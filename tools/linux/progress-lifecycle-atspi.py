@@ -18,6 +18,8 @@ def inspect(process, nodes, _rules):
             action, = [node for node in nodes if node.get_name() == BUTTON]
             if not action.do_action(0):
                 raise RuntimeError(f"AT-SPI rejected stage {stage}")
+            # Visibility changes can remove objects still cached by libatspi.
+            nodes[0].clear_cache()
         rules = [{"name": f"Progress stage {stage}", "count": 1}, {"name": BUTTON, "count": 1}]
         rules += [{"name": name, "role": "progress-bar", "count": 0 if stage == 4 else 1,
                    "absentStates": ["focusable", "indeterminate"] if stage == 6 else ["focusable"],

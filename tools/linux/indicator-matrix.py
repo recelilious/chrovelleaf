@@ -22,7 +22,20 @@ def require(condition, message):
         raise RuntimeError(message)
 
 
-def capture(executable, protocol, native, profile, font, env, full_size):
+def x11_size(info):
+    dimensions = re.search(r"Width:\s+(\d+)\s+Height:\s+(\d+)", info)
+    return tuple(map(int, dimensions.groups())) if dimensions else None
+
+
+def x11_in_viewport(info, viewport):
+    origin = re.search(r"Absolute upper-left X:\s+(-?\d+)\s+Absolute upper-left Y:\s+(-?\d+)", info)
+    if not origin or x11_size(info) != (872, 1264) or "Map State: IsViewable" not in info:
+        return False
+    x, y = map(int, origin.groups())
+    return 0 <= x <= viewport[0] - 872 and 0 <= y <= viewport[1] - 1264
+
+
+def capture(executable, protocol, native, profile, font, env, full_size, x11_viewport):
     for attempt in range(1, 4):
         suffix = "" if attempt == 1 else f".retry-{attempt}"
         trace = native / f"{profile}{suffix}.connect"
@@ -35,11 +48,13 @@ def capture(executable, protocol, native, profile, font, env, full_size):
         with log.open("wb") as stream:
             with subprocess.Popen(command, env=env, stdout=stream, stderr=stream) as process:
                 deadline = time.monotonic() + 4
-                while full_size and protocol == "x11" and process.poll() is None and time.monotonic() < deadline:
+                while x11_viewport and process.poll() is None and time.monotonic() < deadline:
                     started = re.search(r"for PID (\d+)", log.read_text(errors="replace"))
-                    if started and (drawable := mapped_x11_window(env, int(started[1]))):
-                        x11_bounds = query(env, "xwininfo", "-id", drawable.split()[0])
-                        break
+                    if started and (mapped := mapped_x11_window(env, int(started[1]))):
+                        x11_bounds = query(env, "xwininfo", "-id", mapped.split()[0])
+                        if x11_in_viewport(x11_bounds, x11_viewport):
+                            drawable = mapped
+                            break
                     time.sleep(0.1)
                 try:
                     returncode = process.wait(timeout=25)
@@ -62,8 +77,8 @@ def capture(executable, protocol, native, profile, font, env, full_size):
         if returncode == 0 and not missing_frame:
             return trace, contents
         connection_lost = "Broken pipe (os error 32)" in contents or "Connection reset by peer (os error 104)" in contents
-        transient = connection_lost or (missing_frame and returncode == 0)
-        if protocol != "wayland" or not transient or "panicked at" in contents or attempt == 3:
+        transient = (protocol == "wayland" and connection_lost) or (missing_frame and returncode == 0)
+        if not transient or "panicked at" in contents or attempt == 3:
             raise RuntimeError(f"{protocol}/{profile} lacked transport evidence or exited {returncode}. See {log}.")
         print(f"Retrying {protocol}/{profile} after display startup failed. See {log}.", flush=True)
         time.sleep(0.3)
@@ -97,8 +112,14 @@ def main():
     run("node", ref / "indicators.mjs", browser, font)
 
     env, endpoint, projected = session(protocol)
+    x11_viewport = None
     if protocol == "x11":
         require("XWAYLAND" in query(env, "xdpyinfo", "-queryExtensions"), "Expected the WSLg XWayland server")
+        if args.full_size:
+            root_info = query(env, "xwininfo", "-root")
+            (native / "outputs.log").write_text(root_info)
+            x11_viewport = x11_size(root_info)
+            require(x11_viewport, "Missing XWayland root window bounds")
     elif args.full_size and shutil.which("wayland-info"):
         (native / "outputs.log").write_text(query(env, "wayland-info", timeout=8))
     target = Path(env.get("CARGO_TARGET_DIR", str(Path.home() / ".cache/chrovelleaf/linux-smoke"))).resolve()
@@ -114,7 +135,7 @@ def main():
     executable = target / "debug/chrovelleaf-indicators-example"
 
     for profile in ("light", "dark", "coarse", "reduced"):
-        trace, contents = capture(executable, protocol, native, profile, font, env, args.full_size)
+        trace, contents = capture(executable, protocol, native, profile, font, env, args.full_size, x11_viewport)
         socket = next((line for line in trace.read_text().splitlines()
                        if line.endswith("= 0") and (str(endpoint) in line or str(projected) in line)), None)
         require(socket, f"Missing successful WSLg socket connection for {profile}")
