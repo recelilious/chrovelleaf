@@ -22,6 +22,12 @@ An external application built from the Cargo archive rendered all 20 family page
 
 These checks establish that an application can import the archive and draw each page. Use the [component index](components.md) for visual and interaction comparisons. [Reproduce the Fedora runs](linux-public-consumer.md#keep-the-archive-and-display-records-together)
 
+Both Apple targets (`aarch64-apple-darwin` and `x86_64-apple-darwin`) passed locked Cargo checks for the public API and preferences examples and for the library with all features. These were cross-compilation checks from Fedora. macOS remains unsupported.
+
+### Retained consumer records at dba72a0
+
+The separate [archive at this revision](https://github.com/recelilious/chrovelleaf/tree/dba72a021237357015b25b7ae632146c54800af3) had SHA-256 `6fcd8ec1ee5a0c1103b1b7d100f43e8d736f92ba1c4b9820f94a0466260960b4`. The Windows source audit and both Fedora audit files agreed on all 165 members. The two commands in the [Fedora guide](linux-public-consumer.md#keep-the-archive-and-display-records-together) built fresh executables for each pair of servers. All four logs contained the 20 page markers in order and the final Collection check. Each receipt recorded a software frame, a connection to the expected server and exit code 0.
+
 The first Windows packaging attempt used an older checkout with CRLF in several Rust files despite a clean Git status. Its crate digest differed from Fedora's. The fresh checkout applied the repository's LF rules and reproduced the Fedora archive. For a release rebuild, check the working-tree line endings with `git ls-files --eol` and use a fresh checkout when they differ from the attributes. [Reproduction instructions](distribution.md#reproduce-the-same-source-archive-on-windows-and-fedora)
 
 ## Serde refresh at fe836cf

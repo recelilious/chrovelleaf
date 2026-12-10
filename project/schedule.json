@@ -1531,7 +1531,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "PR 353 observes programmatic outside focus in the prepared Slint runtime. Direct consumers retain the explicit paint reset. Verify both profiles against the pinned browser and all local desktop protocols.",
+      "resume": "PR 353 covers programmatic outside focus and reentrant redirects in the prepared runtime on Windows and both WSLg paths. Direct consumers retain the explicit reset. Follow the eight native stepper focus differences in docs/numbers-verification.md.",
       "pr": 353
     },
     {
@@ -2134,9 +2134,10 @@
       "owner": "menus",
       "branch": "codex/combo-commit-lookup",
       "needs": ["editable-menu-model-work"],
-      "status": "in-progress",
+      "status": "done",
+      "pr": 364,
       "acceptance": "Compare release-mode source reads and dispatch with the same 16,384-option fixture. Preserve selection, text, host matcher and live row updates on Windows and both WSLg clients.",
-      "resume": "Start from PR 305. Distant ComboBox selection reads 33,281 rows for 16,640 logical rows. Separate key lookup from the ensuing filter and preserve source-label authority."
+      "resume": "The default ComboBox selection reads 16,641 rows instead of 33,281 on Win32 and both WSLg paths. Custom matchers retain the source scan. See docs/menus-verification.md."
     },
     {
       "id": "popover-shadow",
@@ -2145,9 +2146,10 @@
       "owner": "overlays",
       "branch": "codex/popover-shadow",
       "needs": ["popover-general-hit-testing"],
-      "status": "in-progress",
+      "status": "done",
+      "pr": 365,
       "acceptance": "Compare aligned arrow and hidden controls at both scales, all four placements and both themes. Improve tip shadow falloff while preserving fill, outlines, geometry, motion and input.",
-      "resume": "Start at the Popover arrow comparison in docs/overlays.md. Chromium darkens the center near the tip by 2.02 RGB units versus 0.31 in the native capture."
+      "resume": "The 104-state comparisons agree on Windows and both WSLg clients. Neutral tip contrast measures 2.09 RGB against 2.00 in Chromium. Track the larger dark-background distal error and scale limits in docs/overlays.md."
     },
     {
       "id": "indicator-forced-colors",

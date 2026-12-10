@@ -23,7 +23,7 @@ Historical receipts remain available for inspection. Resumption requires the sig
 
 Exercise the runner with `node --test tools/local-ci.test.mjs`. Its temporary repositories and mock GitHub client leave the project coordinator's runs and commit statuses untouched.
 
-The plan also exercises license profile selection and replays synthetic Breadcrumbs and Popover records, including damaged captures. Those tests check how the comparators handle missing states, identities and timestamps. Collect live client evidence separately using the [packaged application procedure](linux-public-consumer.md#keep-the-archive-and-display-records-together).
+The plan also exercises license profile selection and replays synthetic Breadcrumbs, ComboBox, NumberField and Popover records, including damaged captures. These tests check how the comparators handle missing states, identities and timestamps. Windows uses the pinned reference dependencies to regenerate and compare the eight Popover arrow masks. Collect live client evidence separately using the [packaged application procedure](linux-public-consumer.md#keep-the-archive-and-display-records-together).
 
 The packaged menu installer check runs a standalone offscreen application with the default row callbacks and host overrides. The accessibility composition check runs the extended table preparer against a source archive and checks the patches for Disclosure, Table and Tree together. Populate the pinned Slint and AccessKit archives on a fresh host with `cargo fetch --locked --manifest-path examples/consumer/Cargo.toml` before running that check.
 

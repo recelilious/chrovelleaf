@@ -281,6 +281,11 @@
     ]
   },
   {
+    "name": "ComboBox commit reads and selection evidence",
+    "program": "node",
+    "args": ["--test", "tools/compare-menu-commit-lookup.test.mjs"]
+  },
+  {
     "name": "Generated menu token provenance",
     "program": "node",
     "args": ["tools/generate-menus-tokens.mjs", "--check"]
@@ -581,6 +586,12 @@
     "args": ["tools/check-consumer-package.mjs", "--fixture", "navigation"]
   },
   {
+    "name": "Generated Popover arrow masks from the pinned S2 archive",
+    "platform": "win32",
+    "program": "node",
+    "args": ["tools/generate-popover-arrow-shadow.mjs", "--check"]
+  },
+  {
     "name": "Generated overlay tokens and provenance",
     "program": "node",
     "args": [
@@ -611,6 +622,11 @@
       "--",
       "--verify-headless"
     ]
+  },
+  {
+    "name": "NumberField mixed focus and paint lifecycle evidence",
+    "program": "node",
+    "args": ["--test", "reference/compare-numberfield-mixed-focus.test.mjs"]
   },
   {
     "name": "Generated numeric token provenance",
