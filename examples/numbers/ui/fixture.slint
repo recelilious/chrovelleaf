@@ -1,4 +1,4 @@
-import { Button, ChrovelleafTheme, ControlSize, Dialog, NumberField, NumericCommitBehavior, NumericFocusModality,
+import { ChrovelleafTheme, ControlSize, Dialog, NumberField, NumericCommitBehavior, NumericFocusModality,
     NumericFormatStyle, NumericRange, NumericStepperRepeatState, NumericValue, OverlayFocusBackground, OverlayFocusHost,
     RangeSlider, Slider, SliderThumbStyle, SliderTrackStyle } from "@chrovelleaf";
 
@@ -382,7 +382,13 @@ export component NumericStepperProvider inherits Window {
             restore-focus => { after.focus(); }
             focus-content-first => { close.focus(); }
             focus-content-last => { close.focus(); }
-            close := Button { text: "Close provider modal"; activated => { modal.dismiss(); } }
+            close := FocusScope {
+                width: 180px; height: 32px;
+                accessible-role: button;
+                accessible-label: "Close provider modal";
+                accessible-action-default => { modal.dismiss(); }
+                Text { text: "Close provider modal"; horizontal-alignment: center; accessible-role: none; }
+            }
         }
     }
 }

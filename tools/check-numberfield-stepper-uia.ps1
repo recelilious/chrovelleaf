@@ -194,6 +194,9 @@ try {
     $report.modal.actionAttempt = Invoke-Observed { $held.Invoke() }
     $report.modal.afterAction = Observe-Modal $stepperName
     $report.modal.closeAttempt = Invoke-Observed { $close.GetCurrentPattern($invokePattern).Invoke() }
+    $null = Until 'closed modal and restored sibling' {
+        !(Get-Node $modalButton) -and (Focused-Owner) -eq $siblingName
+    }
     $report.modal.closed = Observe-Modal $stepperName
     $null = Send-Request quit
     if (!$client.WaitForExit(5000)) { throw 'Fixture did not exit.' }

@@ -147,6 +147,11 @@ def collect(args, report, process, initial, activate_window, display):
     modal["actionAttempt"] = attempt(lambda: held.do_action(0))
     modal["afterAction"] = observe_modal(stepper_name)
     modal["closeAttempt"] = attempt(lambda: close.do_action(0))
+    deadline = time.monotonic() + 5
+    while node(MODAL_BUTTON, optional=True) is not None or focused_owners() != [SIBLING]:
+        if time.monotonic() > deadline or process.poll() is not None:
+            raise RuntimeError("Modal did not close and restore the sibling's focus")
+        time.sleep(0.03)
     modal["closed"] = observe_modal(stepper_name)
     request("quit")
     report["exit"] = process.wait(timeout=5)
