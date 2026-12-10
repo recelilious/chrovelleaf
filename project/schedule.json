@@ -687,8 +687,8 @@
       "owner": "menus",
       "branch": "codex/menu-pointer-trajectory",
       "status": "in-progress",
-      "pr": null,
-      "resume": "Compare safe pointer travel across submenu rows with pinned React Aria in both directions. Check reversal, expiry, focus and action delivery. PR 364 covered the ComboBox selection scan."
+      "pr": 402,
+      "resume": "Review PR 402 for mouse travel across submenu rows, including both physical directions, collision flips, reversal, idle expiry, focus and action delivery. PR 364 covered the ComboBox selection scan."
     },
     {
       "id": "navigation",

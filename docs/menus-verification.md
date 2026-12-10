@@ -382,9 +382,48 @@ The comparison checks both reports against the fixed control, matcher and size m
 
 For WSLg, use the protocol-specific release builds and guarded smoke command from [editable model work](#editable-model-work-comparison). Run both archives with `--model-work` in fresh output directories. Compare each pair using the same script.
 
+## Submenu pointer trajectory comparison
+
+The [pointer travel contract](menus-contract.md#pointer-travel-between-panels) follows the locked S2 and React Aria menu hooks. The browser and standalone fixture share the named input steps in `examples/menus-consumer/src/trajectory-cases.json`. They start positions from the active panel and item rectangles, so the mouse path crosses the same rows with each client's measured placement. The workload uses scale 1, fine input, reduced motion and a 640 × 470 viewport. The 72 ms movement spacing exceeds the reference's 50 ms sample throttle. The idle observations bracket the expiry and delayed hover replay.
+
+The root contains a travel branch, an adjacent action, an alternate branch and a disabled branch. The first submenu contains the distant target. Four profiles exercise an ordinary right placement, an ordinary left placement and a collision flip from either logical direction. Each profile covers diagonal entry and activation, direct sibling movement, a branch switch after entering the child, reversal, exit and re-entry, idle expiry, entering a disabled row and keyboard takeover. The reference samples DOM focus and branch expansion. The candidate samples the native menu's accessible focus delegate, the visible child and action callbacks.
+
+At the first sample after activation, Chromium still reported `Target`, `Alternate` or `Adjacent` as the active element in all 12 activation cases. The native trigger already had focus at that sample. After every browser menu left the DOM and focus held for at least 100 ms across animation frames, `document.activeElement` was the original `Trajectory` button in all 12 cases. The fixture records its DOM identity as `trajectory-trigger` and verifies node identity. The 100 ms threshold defines the settled sample.
+
+Chromium 141.0.7390.37 kept the travel branch across the adjacent row and activated the child target once in all four profiles. An archived Windows consumer from `c0bece4` (SHA-256 `4d0352246905309221539088054e0ec996721ddf50a77a04a7d726c1f0fa8e08`) closed the original branch upon crossing in all four profiles, and the subsequent click produced no target action. Chromium preserved the branch on the first reversing movement and changed focus on the next movement. Crossing the parent and hovering the disabled branch delivered no action.
+
+The standalone consumer used the audited archive at `ca78b90` (SHA-256 `ecf261852c073186908e2129b07815c56ae27a2368520d788363ebdb8bcdb208`). Each profile compared branch, focus and action state through the 32 Chromium sequences and checked trigger restoration after every commit. The comparator rejects an early branch close, incorrect focus, duplicate action, an incomplete settled browser sample and focus on a different element.
+
+| Environment | Observed result |
+| --- | --- |
+| Windows winit/software | All 32 sequences matched. The five-descendant, trigger-mode, editable virtualization and stock keyboard and pointer suites also passed. |
+| WSLg Wayland winit/software | All 32 sequences matched. The five-descendant suite also passed. Both clients presented `wl_shm` buffers in configured Wayland windows and exited with code 0. |
+| WSLg XWayland winit/software | All 32 sequences matched. The five-descendant suite also passed. Both X11 windows became viewable through WSLg and exited with code 0. |
+
+Stage the same downstream fixture against the audited package with `stageFixture` from `tools/distribution/consumer.mjs`. Use the prior archive for the baseline and fresh report paths for each run.
+
+```powershell
+node reference/menus.mjs "$project/reference" "$out/chromium" --pointer-trajectory
+cargo build --offline --locked --manifest-path "$stage/fixture/Cargo.toml"
+& "$project/tools/with-desktop.ps1" -Program $client -ArgumentList @("$out/windows", '--pointer-trajectory')
+node tools/compare-menu-pointer-trajectory.mjs "$out/chromium" "$out/baseline" "$out/windows"
+```
+
+For WSLg, build the staged consumer twice with `--no-default-features --features wayland` and `--no-default-features --features x11`. Save each binary separately. Run the corresponding client through the guarded Linux desktop launcher, using `protocol` set to `wayland` or `x11`.
+
+```sh
+export SLINT_SCALE_FACTOR=1
+frame_args=()
+if [[ $protocol == wayland ]]; then frame_args+=(--frameless); fi
+python3 tools/linux/smoke.py --require-exit --logs "$out/receipt-$protocol" \
+  "$protocol" "$client" "$out/$protocol" --pointer-trajectory "${frame_args[@]}"
+```
+
+Pass both WSLg reports and the Windows report to the same comparator. The fixture uses directed pointer and key events in actual windows. Physical touch, pen input and trajectory behavior with animation enabled were untested.
+
 ## Known differences
 
-- The in-window menu's outside-pointer shield consumes that click. Pointer-trajectory protection and a native touch tray still need implementation.
+- The in-window menu's outside-pointer shield consumes the outside click. A native touch tray still needs implementation.
 - The geometry fixture uses directed input. Separate UI Automation and AT-SPI fixtures cover native roles and actions. [Native menu accessibility](menus-accessibility.md)
 - The full filtered model is materialized even though editable result delegates are bounded by their viewport. Command-menu and Picker pagination and spinner pixel and phase parity remain open. The public localized matching comparison covers `en-US`, `tr-TR`, `sv-SE`, `de-DE`, `ar`, `cs`, `lt` and `th-TH`. Broader locale tailoring across ICU data versions remains unmeasured.
 - Menu and option rows use a fixed height per size. Rich slots, long labels, quiet layouts and press-scale motion have limited coverage. The popup geometry comparison covers M controls at scale 1 with synthetic labels. Touch input, interrupted animations, other control sizes and additional scale factors were untested.

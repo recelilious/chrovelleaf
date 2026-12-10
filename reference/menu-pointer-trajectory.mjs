@@ -5,6 +5,39 @@ import {readFile} from 'node:fs/promises';
 const plan = JSON.parse(await readFile(new URL('../examples/menus-consumer/src/trajectory-cases.json', import.meta.url)));
 const centerY = rect => rect.y + rect.height / 2;
 const center = rect => [rect.x + rect.width / 2, centerY(rect)];
+const activationSteps = new Set(['activate', 'alternate-leaf', 'activate-adjacent']);
+
+async function settledActivation(page, trigger) {
+  const closed = button => button.getAttribute('aria-expanded') !== 'true' &&
+    document.querySelectorAll('[role="menu"]').length === 0;
+  await page.waitForFunction(closed, trigger, {timeout: 2500});
+  return page.evaluate(async button => {
+    let active = document.activeElement;
+    let stableSince = performance.now();
+    const deadline = stableSince + 2500;
+    while (performance.now() < deadline) {
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      if (active !== document.activeElement) {
+        active = document.activeElement;
+        stableSince = performance.now();
+      }
+      const stableMs = performance.now() - stableSince;
+      if (stableMs >= 100) {
+        return {
+          stableMs,
+          menuCount: document.querySelectorAll('[role="menu"]').length,
+          expanded: button.getAttribute('aria-expanded') === 'true',
+          triggerId: button.id,
+          activeId: active?.id ?? '',
+          activeTag: active?.tagName ?? '',
+          focus: active?.textContent.trim() ?? '',
+          triggerFocused: active === button,
+        };
+      }
+    }
+    throw new Error('Focus did not stabilize after menu activation');
+  }, trigger);
+}
 
 export async function menuPointerTrajectory(browser, origin) {
   const result = {};
@@ -23,7 +56,9 @@ export async function menuPointerTrajectory(browser, origin) {
       const url = `${origin}/?trajectory=${profile.x}${profile.rtl ? '&rtl' : ''}`;
       for (const [name, steps] of Object.entries(plan.scenarios)) {
         await page.goto(url);
-        await page.getByRole('button', {name: 'Trajectory'}).click();
+        const trigger = await page.getByRole('button', {name: 'Trajectory'}).elementHandle();
+        assert.ok(trigger);
+        await trigger.click();
         await page.waitForTimeout(170);
         const parent = await box(popup('Travel'));
         const travel = await box(row('Travel'));
@@ -69,7 +104,9 @@ export async function menuPointerTrajectory(browser, origin) {
             if (await row('Alternate leaf').count()) await page.mouse.click(...center(await box(row('Alternate leaf'))));
           } else await page.mouse.move(...points[step]);
           await page.waitForTimeout(['sibling','disabled'].includes(step) ? 280 : 72);
-          trace.push(await state(step));
+          const sample = await state(step);
+          if (activationSteps.has(step)) sample.settledActivation = await settledActivation(page, trigger);
+          trace.push(sample);
         }
         samples[name] = {side: profile.side, parent, child, trace};
       }

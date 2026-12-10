@@ -58,7 +58,7 @@ function SubmenuEndpoint() {
 
 function TrajectoryMenu() {
   return <MenuTrigger>
-    <ActionButton>Trajectory</ActionButton>
+    <ActionButton id="trajectory-trigger">Trajectory</ActionButton>
     <Commands>
       <SubmenuTrigger>
         <MenuItem id="travel">Travel</MenuItem>
