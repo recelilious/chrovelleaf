@@ -105,6 +105,19 @@ Download `chrovelleaf-0.1.0.crate` and the checksum list from the prerelease. Ve
 chrovelleaf = { path = "../chrovelleaf-0.1.0", default-features = false }
 ```
 
+## Verify the first window on Windows
+
+For an automated check, run `cargo build --locked` in the example after its first build. In PowerShell 7, open a [source checkout](https://github.com/recelilious/chrovelleaf) on the interactive desktop. Set `$example` to the executable you built and run the following from the checkout root.
+
+```powershell
+$example = 'C:\dev\spectrum-example\target\debug\spectrum-example.exe'
+./tools/with-desktop.ps1 -Program pwsh.exe -ArgumentList @(
+    '-NoProfile', '-File', './tools/check-first-window.ps1', '-Fixture', $example
+)
+```
+
+The [Windows probe](https://github.com/recelilious/chrovelleaf/blob/main/tools/check-first-window.ps1) opens its own window, focuses **Save** through UI Automation and sends Space directly to that window. It checks that the same button now reads **Saved**, then closes the example. To check Tab navigation, use the manual steps above.
+
 ## Choose a Linux window protocol
 
 On Fedora under WSLg, Slint 1.19.1 selects X11 when both winit protocols are compiled. The dual-protocol binary requires an accessible X server on that host. To select Wayland explicitly, replace `backend-winit` with `backend-winit-wayland` in the application manifest. Use `backend-winit-x11` for an X11-only build. Both profiles keep the same Slint source and Rust entry point.
