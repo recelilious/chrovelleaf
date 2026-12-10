@@ -43,7 +43,7 @@ def attempt(action):
 
 def describe(node):
     state = atspi.describe(node)
-    state["actions"] = [node.get_action_name(index) for index in range(node.get_n_actions())]
+    state["actions"] = attempt(lambda: [node.get_action_name(index) for index in range(node.get_n_actions())])
     return state
 
 
@@ -111,7 +111,7 @@ def collect(args, report, process, initial, activate_window, display):
             fresh = node(stepper_name)
             observe("disabled-action", {
                 "held": attempt(lambda: held.do_action(0)),
-                "fresh": attempt(lambda: fresh.do_action(0)) if fresh.get_n_actions() else "unavailable",
+                "fresh": attempt(lambda: fresh.do_action(0) if fresh.get_n_actions() > 0 else "unavailable"),
             })
             if path == "depart":
                 observe("departed", attempt(node(SIBLING).grab_focus))
