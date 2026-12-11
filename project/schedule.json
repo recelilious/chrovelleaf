@@ -305,7 +305,7 @@
       ],
       "status": "implemented-with-gaps",
       "branch": "codex/divider-projected-coverage",
-      "pr": null,
+      "pr": 433,
       "acceptance": "Match every upstream divider size, orientation, static color and theme, round ends and native accessibility. Ship documented Slint example, deterministic visual comparison and per-platform records.",
       "resume": "Frameless projected WSLg Wayland archive verification completed for stock and opt-in under #9 at five forced Slint scales. See docs/divider.md for protocol, placement and coverage results. Live mixed-DPI and physical presentation remain open.",
       "controls": [
