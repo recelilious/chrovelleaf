@@ -285,6 +285,7 @@ pub(crate) fn run(directory: PathBuf, frameless: bool) -> Result<(), PlatformErr
             }
         }
         slint::quit_event_loop().unwrap();
-    })?;
+    })
+    .expect("spawn Escape focus probe");
     app.run()
 }
