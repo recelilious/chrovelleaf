@@ -2128,10 +2128,10 @@
         "indicator-wrapped-linebox",
         "indicator-forced-colors"
       ],
-      "status": "in-progress",
-      "pr": null,
+      "status": "done",
+      "pr": 428,
       "acceptance": "Compare unbroken and spaced values at narrow and ordinary widths with the pinned S2 reference. Check direction, density, reflow, track geometry and accessible text on Windows and both projected clients.",
-      "resume": "Reproduce the constrained value column and preserve matching short values and accessible text."
+      "resume": "PR #428 verified 192 constrained values and 96 accessible nodes across Windows and both WSLg clients. All 32 ordinary Windows frames match the prior baseline. See the indicator verification guide for remaining text and Meter differences."
     },
     {
       "id": "linked-workspace-cli",
