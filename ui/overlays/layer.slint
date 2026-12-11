@@ -182,7 +182,7 @@ export component OverlayLayer inherits Rectangle {
     private property <float> animated-progress;
     private property <float> opacity-span: 1;
     animate animated-progress {
-        enabled: root.motion-ready && !root.instant-motion && !root.entry-follows-slide;
+        enabled: root.motion-ready && !root.instant-motion && !root.entry-follows-slide && !root.holding-exit;
         duration: root.opacity-span * (root.modal
             ? (root.open ? SpectrumOverlayTokens.modal-enter : SpectrumOverlayTokens.modal-exit)
             : SpectrumOverlayTokens.anchor-duration);
@@ -339,11 +339,17 @@ export component OverlayLayer inherits Rectangle {
         if (root.open) {
             let continued = root.live-content-exit && root.has-presented;
             if (root.reset-scroll-on-open && !continued) { scroll.content-y = 0px; }
+            let resume-capture = root.exit-clock-pending && !root.modal;
             root.exit-clock-pending = false;
+            // Reopening before the capture timer fires leaves motion-open true.
+            if (resume-capture) { root.retarget-opacity(); }
             root.retained-exit-paint = root.empty-exit-paint;
             root.has-presented = !root.passive;
             if (root.interactive && !continued) { root.pending-focus = 1; }
         } else {
+            // Stop the original entry at the sampled frame. Otherwise a late
+            // capture timer reverses from a newer and brighter value.
+            if (root.holding-exit && !root.modal) { root.animated-progress = root.held-progress; }
             if (root.instant-motion || root.progress <= 0) {
                 root.retained-exit-paint = root.empty-exit-paint;
             }

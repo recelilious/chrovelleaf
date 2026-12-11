@@ -112,3 +112,78 @@ fn anchored_reversals() {
         }
     }
 }
+#[cfg(test)]
+#[test]
+fn captured_entry_reverses_from_the_held_frame() {
+    use i_slint_backend_testing::{init_no_event_loop, mock_elapsed_time};
+    init_no_event_loop();
+    let ui = MotionFixture::new().unwrap();
+    let calls = Rc::new(Cell::new(0));
+    let count = calls.clone();
+    ui.global::<OverlayExitCapture>()
+        .on_sample(move |_, _, _, _, white| {
+            assert_eq!(white, count.get() % 2 == 1);
+            count.set(count.get() + 1);
+            slint::Image::from_rgba8(slint::SharedPixelBuffer::new(1, 1))
+        });
+    ui.set_kind(1);
+    ui.show().unwrap();
+    let step = |ms| {
+        mock_elapsed_time(Duration::from_millis(ms));
+        for _ in 0..4 {
+            let _ = (ui.get_opacity_sample(), ui.get_bounds());
+            mock_elapsed_time(Duration::ZERO);
+        }
+    };
+    ui.invoke_focus_origin();
+    step(0);
+    ui.set_opened(true);
+    step(0);
+    step(50);
+    let held = ui.get_opacity_sample();
+    let y = ui.get_bounds().y;
+    assert!((held - 0.40851).abs() < 0.002);
+    ui.invoke_capture_popover();
+    ui.set_opened(false);
+    step(0);
+    assert_eq!(calls.get(), 2);
+    assert!(ui.get_origin_focused());
+    assert_eq!(ui.get_opacity_sample(), held);
+    // A busy event loop can deliver the one-shot timer a frame late.
+    step(17);
+    assert_eq!(
+        ui.get_opacity_sample(),
+        held,
+        "opacity jumped at capture handoff"
+    );
+    assert_eq!(
+        ui.get_bounds().y,
+        y,
+        "translation jumped at capture handoff"
+    );
+    step(38);
+    assert!(ui.get_opacity_sample() > 0. && ui.get_opacity_sample() < held);
+    step(46);
+    assert_eq!(ui.get_opacity_sample(), 0.);
+    assert_eq!(ui.get_restored(), 1);
+
+    // A reopen on the same event-loop tick cancels the pending exit. It must
+    // not strand the surface at the opacity of the sampled frame.
+    ui.set_opened(true);
+    step(0);
+    step(50);
+    ui.invoke_capture_popover();
+    ui.set_opened(false);
+    step(0);
+    assert_eq!(calls.get(), 4);
+    assert_eq!(ui.get_opacity_sample(), held);
+    ui.set_opened(true);
+    step(0);
+    assert_eq!(ui.get_opacity_sample(), held);
+    step(60);
+    assert!(ui.get_opacity_sample() > held && ui.get_opacity_sample() < 1.);
+    step(61);
+    assert_eq!(ui.get_opacity_sample(), 1.);
+    assert!(ui.get_child_focused());
+    assert_eq!(ui.get_restored(), 2);
+}

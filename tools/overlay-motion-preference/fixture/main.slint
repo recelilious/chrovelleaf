@@ -48,6 +48,7 @@ export component MotionFixture inherits Window {
 
     public function focus-origin() { origin.focus(); }
     public function focus-outside() { outside.focus(); }
+    public function capture-popover() { popover.retain-exit-paint(); }
 
     origin := FocusScope { x: 190px; y: 96px; width: 60px; height: 28px; }
     outside := FocusScope { x: 10px; y: 10px; width: 30px; height: 30px; }

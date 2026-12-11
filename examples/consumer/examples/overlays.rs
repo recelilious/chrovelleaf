@@ -752,9 +752,26 @@ async fn verify_exit_paint(ui: &OverlayExitFixture, sample_calls: &Cell<u32>) {
     ui.set_open(true);
     wait(250).await;
     ui.invoke_dismiss();
-    wait(85).await;
+    // A close-to-open reversal shortens with the distance remaining. Sample
+    // the actual exit before reversing so the rise has a visible interior.
+    let start = std::time::Instant::now();
+    while ui.get_surface_opacity() > 0.55 {
+        assert!(
+            start.elapsed() < Duration::from_secs(2),
+            "exit did not start"
+        );
+        wait(5).await;
+    }
+    let at_reverse = ui.get_surface_opacity();
+    assert!(at_reverse > 0.0, "missed the intermediate exit frame");
     ui.set_open(true);
-    wait(20).await;
+    while ui.get_surface_opacity() <= at_reverse {
+        assert!(
+            start.elapsed() < Duration::from_secs(2),
+            "reopen did not rise"
+        );
+        wait(5).await;
+    }
     assert!(
         ui.get_surface_opacity() < 0.97,
         "first reversal must still be in progress"
