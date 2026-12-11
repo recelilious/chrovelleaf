@@ -316,8 +316,8 @@
       "issue": 10,
       "title": "Deliver remaining native control families and performance evidence",
       "owner": "root",
-      "branch": "codex/dialog-delay-dismissal",
-      "pr": 424,
+      "branch": "codex/anchor-reversal",
+      "pr": null,
       "needs": [
         "coverage",
         "divider",
@@ -345,7 +345,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "PR #424 verified dismissal and reversal during the transparent delay across five modal presentations. Next compare the retained popover exit marker at 2x on both projected release clients and check remaining input, accessibility and timing gaps under #31."
+      "resume": "Compare anchored Popover and command menu CSS reversal with the native layer during entry, exit and a second reversal. Verify live and retained content, motion preferences and focus under #31 and #33."
     },
     {
       "id": "release",
