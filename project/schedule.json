@@ -318,7 +318,7 @@
       "title": "Deliver remaining native control families and performance evidence",
       "owner": "root",
       "branch": "codex/menu-child-exit-focus",
-      "pr": null,
+      "pr": 434,
       "needs": [
         "coverage",
         "divider",
@@ -346,7 +346,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "Under #33 and #31 reproduce the missing trigger return when a reversing submenu disappears before its parent. Check cancellation on reopen or transfer to the host. Coordinate the captured-release branch separately."
+      "resume": "PR #434 verified trigger restoration after early child removal and eight native focus transfers per client on Windows and both WSLg protocols. Continue #33 with deep drag releases, cross-window cancellation and physical touch. See the interrupted child action results in docs/menus-verification.md."
     },
     {
       "id": "release",
