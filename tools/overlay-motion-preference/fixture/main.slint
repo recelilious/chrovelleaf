@@ -13,6 +13,7 @@ export component MotionFixture inherits Window {
     in property <int> kind;
     in property <bool> opened;
     in property <bool> local-reduced;
+    in property <bool> force-full-motion;
     in property <bool> live-popover;
     out property <float> opacity-sample: root.kind == 0 ? dialog.surface-opacity
         : root.kind == 1 ? popover.surface-opacity : tooltip.surface-opacity;
@@ -24,6 +25,19 @@ export component MotionFixture inherits Window {
     out property <int> restored;
     private property <OverlayAnchor> anchor: { x: 190px, y: 96px, width: 60px, height: 28px };
 
+    states [
+        local-reduction when root.local-reduced: {
+            dialog.reduced-motion: true;
+            popover.reduced-motion: true;
+            tooltip.reduced-motion: true;
+        }
+        override-theme when root.force-full-motion: {
+            dialog.reduced-motion: false;
+            popover.reduced-motion: false;
+            tooltip.reduced-motion: false;
+        }
+    ]
+
     public function focus-origin() { origin.focus(); }
     public function focus-outside() { outside.focus(); }
 
@@ -34,7 +48,6 @@ export component MotionFixture inherits Window {
         open: root.kind == 0 && root.opened;
         heading: "Motion dialog";
         panel-color: #ff0000;
-        reduced-motion: root.local-reduced || ChrovelleafTheme.reduced-motion;
         initial-focus => { dialog-child.focus(); }
         restore-focus => { root.restored += 1; origin.focus(); }
         dialog-child := FocusScope { min-width: 110px; min-height: 30px; }
@@ -44,7 +57,6 @@ export component MotionFixture inherits Window {
         anchor: root.anchor;
         live-content-exit: root.live-popover;
         panel-color: #ff0000;
-        reduced-motion: root.local-reduced || ChrovelleafTheme.reduced-motion;
         initial-focus => { popover-child.focus(); }
         restore-focus => { root.restored += 1; origin.focus(); }
         popover-child := FocusScope { min-width: 110px; min-height: 42px; }
@@ -54,6 +66,5 @@ export component MotionFixture inherits Window {
         text: "Motion tooltip";
         anchor: root.anchor;
         panel-color: #ff0000;
-        reduced-motion: root.local-reduced || ChrovelleafTheme.reduced-motion;
     }
 }

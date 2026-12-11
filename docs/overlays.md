@@ -212,6 +212,43 @@ The separately archived Windows overlays consumer also passed its general and he
 
 On 2026-12-11, both the baseline and candidate archives ran the dedicated fixture on Fedora 44 under WSLg using Rust 1.96.0, Slint 1.19.1 and a 440 × 320 logical winit/software window at 1×. All four clients presented and exited with code 0. The frameless Wayland clients configured an xdg toplevel and committed a `wl_shm` buffer. The decorated XWayland clients became `IsViewable`. The candidate reached opacity 1 with panel pixels on the first sample after enabling the app preference during entry. Switching the theme snapshot during exit reached opacity 0 with no panel pixels. These endpoints held after clearing the preference. The baseline retained partial exit paint on both paths, with opacity between 0.83 and 0.95 across the three components at the equivalent exit checkpoint. The candidate also kept a programmatically selected outside focus target in the live Dialog and Popover checks on both protocols. The native samples came from debug builds. Decorated projected Wayland, physical Linux desktops, macOS and live operating-system preference changes were outside this comparison.
 
+### Linux portal delivery
+
+The stock consumer subscribes with `chrovelleaf::preferences::watch`, applies each motion snapshot to `ChrovelleafTheme.system-preferences` on the Slint UI thread, and uses the controls' default theme bindings. The runner owns `org.freedesktop.portal.Desktop` on a disposable D-Bus session and emits `org.freedesktop.portal.Settings.SettingChanged` for the `org.freedesktop.appearance/reduced-motion` key. It exercises the direct mundy path without changing desktop settings. The pinned Chromium comparison above still describes browser media preferences.
+
+Build from the audited stock archive on the guarded Fedora session. Use a task-owned `CARGO_TARGET_DIR` and the corresponding `app-wayland` or `app-x11` binary. Run the fixture with the project desktop guards. The Wayland runner selects a frameless host. The XWayland runner verifies the fixture window becomes viewable. The fixture takes software framebuffer snapshots and reads focus through its own Slint items.
+
+```bash
+node tools/overlay-motion-preference/stage.mjs "$archive" "$stage"
+cargo +1.96.0 update --workspace --offline --manifest-path "$stage/app/Cargo.toml"
+for protocol in wayland x11; do
+    cargo +1.96.0 build --locked --offline -j2 --manifest-path "$stage/app/Cargo.toml" \
+        --no-default-features --features "$protocol,portal"
+    cp "$CARGO_TARGET_DIR/debug/overlay-motion-preference" "$stage/app-$protocol"
+done
+
+# Run this part with the desktop guard and a new output directory.
+for protocol in wayland x11; do
+    uv run --no-project --with dbus-next==0.2.3 python3 -B tools/linux/preferences-portal.py \
+        "$stage/app-$protocol" --overlay "$protocol" --output "$evidence/$protocol"
+    uv run --no-project --with dbus-next==0.2.3 python3 -B \
+        tools/overlay-motion-preference/check-portal-negatives.py "$evidence/$protocol/timeline.json"
+done
+```
+
+Each run requires 14 ordered interventions. The Dialog entry delay and the active entry and exit of each control run once with its default theme binding and once with an explicit full-motion override. Theme-bound cases snap while the panel is still delayed or visibly transitioning. The full-motion controls continue moving after receiving the same private signal. Each clear preserves the settled pixels and focus and allows later ordinary transitions. Dialog and Popover return focus to their origin on close. Tooltip keeps origin focus throughout. A change sent while the old watcher is dropped leaves the theme unchanged. A new subscription reads the cleared value, and an explicit `reduced-motion: true` still applies.
+
+The cold Dialog trials idle for 300 ms before starting. Earlier trials reopened after the 130 ms opacity fade and sampled a 13.3–14.0 px remaining entry offset where the cold trial's offset is 20 px. The modal travel still uses 250 ms on exit and can be unobserved once the window stops drawing it. The cold trials retain the 20 px assertion. Immediate reopening after the fade remains a separate behavior to compare.
+
+On 2026-12-11 the Fedora 44 debug clients used Rust 1.96.0, Slint 1.19.1 and software rendering in a 440 × 320 window at 1×. Both ran the audited stock revision `fc0cc1c70c720d958fc2092e0c124895debe7e4f`, archive SHA-256 `974de5c948b8f293abdcce74ccc89d06b3bab3b6d6ff2efdce168c8322149389`. Each presented a projected frame and exited 0 with 30 settings signals, 31 UI-thread snapshots and 66 paint samples. The separate #400 fixture also passed on both clients.
+
+| WSLg path | Signal to UI callback, min / median / max | UI callback to the first software sample, min / median / max | Dialog delay at callback |
+| --- | ---: | ---: | ---: |
+| Frameless Wayland | 2.41 / 8.01 / 11.61 ms | 13.47 / 16.30 / 23.46 ms | 76.84 ms |
+| XWayland | 1.75 / 7.15 / 10.25 ms | 12.61 / 15.10 / 18.51 ms | 71.43 ms |
+
+Each timing summary uses the 14 interventions from one run. Signal-to-UI time includes asynchronous D-Bus and event-loop delivery. The software sample interval includes polling and capture. A separate Wayland run delayed the first exit signal by 250 ms. The fixture rejected it after receiving that signal with panel opacity already at 0 and 304 ms elapsed. Both successful timelines also rejected a missing Popover override exit with no signal, callback or paint records, an absent resubscription snapshot, an absent clear signal and a corrupted Tooltip exit sample. The GNOME fallback, live operating-system changes, decorated Wayland, physical display timing, macOS and Windows were outside this portal-specific run.
+
 ## Dialog live exit
 
 `Dialog` keeps its children live during the fade, including their accessibility names, keyboard actions and pointer input. Dismissal releases Tab containment immediately. While focus is still inside, a fresh Escape press is consumed without another close notification when the shortcut is enabled. Auto-repeat and Escape from outside the dialog reach the application. The `restore-focus` callback can run when the children leave the window. Explicit host reduced motion still closes immediately. Keep `Dialog` mounted and bind its `open` property when composing it through a trigger. Alert, custom and fullscreen dialogs keep their existing lifecycle.

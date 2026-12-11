@@ -8,10 +8,14 @@ publish = false
 default = ["slint/backend-winit"]
 wayland = ["slint/backend-winit-wayland"]
 x11 = ["slint/backend-winit-x11"]
+portal = ["dep:chrovelleaf"]
 
 [dependencies]
 slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "renderer-software"] }
 i-slint-core = "=1.19.1"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+chrovelleaf = { path = "../chrovelleaf-0.1.0", default-features = false, features = ["native-preferences"], optional = true }
 
 [build-dependencies]
 chrovelleaf = { path = "../chrovelleaf-0.1.0", default-features = false }
