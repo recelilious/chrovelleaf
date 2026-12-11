@@ -111,7 +111,7 @@ export component MenuTrigger inherits MenuStyle {
     private property <bool> pointer-panel-on-open;
     private property <bool> interrupted-pointer-open;
     private property <string> interrupted-row;
-    private property <bool> restore-after-action;
+    private property <bool> restore-after-exit;
     private property <bool> keyboard-open;
     private property <bool> outside-armed;
     private property <bool> context-mode: !self.option-trigger && !self.editable && !self.inline
@@ -292,15 +292,22 @@ export component MenuTrigger inherits MenuStyle {
         root.open-changed(false);
     }
 
-    function finish-action-focus() {
-        if (root.restore-after-action && !root.open && main.surface-opacity == 0) {
-            root.restore-after-action = false;
+    function close-with-focus-restoration(owns-focus: bool, revert: bool) {
+        let command-menu = !root.option-trigger && !root.editable;
+        let restore = !command-menu || owns-focus;
+        root.restore-after-exit = command-menu && owns-focus && !root.reduced-motion && main.surface-opacity > 0;
+        root.close-menu(restore && !root.restore-after-exit, revert);
+    }
+
+    function finish-exit-focus() {
+        if (root.restore-after-exit && !root.open && main.surface-opacity == 0) {
+            root.restore-after-exit = false;
             root.restore-menu-focus();
         }
     }
 
     function exit-focus-lost() {
-        if (main.surface-opacity > 0) { root.restore-after-action = false; }
+        if (main.surface-opacity > 0) { root.restore-after-exit = false; }
     }
 
     function finalize(key: string, input: string, owns-focus: bool) {
@@ -318,10 +325,7 @@ export component MenuTrigger inherits MenuStyle {
             || (root.close-on-select == MenuClosePolicy.automatic
                 && (input == Key.Return || root.selection-mode == MenuSelectionMode.none
                     || (input == "" && root.selection-mode != MenuSelectionMode.multiple)))) {
-            let command-menu = !root.option-trigger && !root.editable;
-            let restore = !command-menu || owns-focus;
-            root.restore-after-action = command-menu && restore && !root.reduced-motion && main.surface-opacity > 0;
-            root.close-menu(restore && !root.restore-after-action, false);
+            root.close-with-focus-restoration(owns-focus, false);
         }
     }
 
@@ -418,9 +422,9 @@ export component MenuTrigger inherits MenuStyle {
         root.request-submenu-focus(level - 1, key, MenuMovement.keep);
     }
 
-    function close-innermost() {
+    function close-innermost(owns-focus: bool) {
         if (root.submenu-depth > 0) { root.close-branch(root.submenu-depth); }
-        else { root.close-menu(true, true); }
+        else { root.close-with-focus-restoration(owns-focus, true); }
     }
 
     function commit-custom() {
@@ -445,7 +449,7 @@ export component MenuTrigger inherits MenuStyle {
 
     changed open => {
         if (root.open) {
-            root.restore-after-action = false;
+            root.restore-after-exit = false;
             if (!root.focus-pending) {
                 root.has-gesture-anchor = false;
                 root.pointer-panel-on-open = false;
@@ -902,7 +906,7 @@ export component MenuTrigger inherits MenuStyle {
                 return reject;
             }
             if (event.text == Key.Escape) {
-                if (!event.repeat) { root.close-innermost(); }
+                if (!event.repeat) { root.close-innermost(self.has-focus); }
                 return accept;
             }
             if (event.text == (root.rtl ? Key.RightArrow : Key.LeftArrow)) {
@@ -954,13 +958,13 @@ export component MenuTrigger inherits MenuStyle {
             menu-size: root.menu-size;
             virtual-focus: root.editable;
             command-menu: !root.option-trigger && !root.editable;
-            hold-focus: root.restore-after-action;
+            hold-focus: root.restore-after-exit;
             selected-key <=> root.selected-key;
             selected-keys <=> root.selected-keys;
             selection-mode: root.selection-mode;
             action(key) => { root.action(key); }
             committed(key, input) => { root.finalize(key, input, self.owns-focus); }
-            changed surface-opacity => { root.finish-action-focus(); }
+            changed surface-opacity => { root.finish-exit-focus(); }
             held-focus-lost => { root.exit-focus-lost(); }
             selection-changed => { root.selection-changed(); }
             load-more => { root.load-more(); }
@@ -972,7 +976,7 @@ export component MenuTrigger inherits MenuStyle {
             cancel-hover(key) => { if (root.pending-branch == key) { root.pending-branch = ""; } }
             keyboard-used => { root.cancel-pointer-navigation(); }
             keyboard-navigated(key) => { root.keyboard-navigated(0, key); }
-            close-requested => { root.close-innermost(); }
+            close-requested => { root.close-innermost(self.owns-focus); }
             back-requested => { root.close-branch(1); }
             tab-requested => { root.close-menu(true, true); }
         }
@@ -1006,7 +1010,7 @@ export component MenuTrigger inherits MenuStyle {
             dark: root.dark;
             coarse-input: root.coarse-input;
             reduced-motion: root.reduced-motion;
-            hold-focus: root.restore-after-action;
+            hold-focus: root.restore-after-exit;
             contain-tab: !root.option-trigger && !root.editable;
             rtl: root.rtl;
             menu-size: root.menu-size;
@@ -1066,7 +1070,7 @@ export component MenuTrigger inherits MenuStyle {
             cancel-hover(key) => { if (root.pending-branch == key) { root.pending-branch = ""; } }
             keyboard-used => { root.cancel-pointer-navigation(); }
             keyboard-navigated(key) => { root.keyboard-navigated(self.level, key); }
-            close-requested => { root.close-innermost(); }
+            close-requested => { root.close-innermost(self.owns-focus); }
             back-requested => { root.close-branch(self.level); }
             tab-requested => { root.close-menu(true, true); }
         }
