@@ -137,8 +137,8 @@ function main() {
     'Usage: node tools/compare-menu-tab-cycle.mjs CHROMIUM BASELINE CANDIDATE [CANDIDATE...]');
   const read = directory => readJSON(join(directory, 'observed.json'));
   const browser = read(referenceDir);
-  assert.equal(browser.upstream.commit, s2.commit);
-  assert.match(browser.browser, /^\d+\.\d+\.\d+\.\d+$/);
+  assert.deepEqual(browser.upstream, s2, 'locked Spectrum release');
+  assert.equal(browser.browser, '141.0.7390.37', 'locked Chromium release');
   checkMatrix(browser, true, 'Chromium');
   const baseline = read(baselineDir);
   assert.equal(baseline.platform, 'windows');

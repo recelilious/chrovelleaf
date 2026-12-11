@@ -475,7 +475,7 @@ The baseline archive was packaged at `03e42b4` with the runtime from `8c3ed45` (
 
 The three Wayland runs committed shared-memory buffers in configured windows. The three XWayland runs reported viewable windows. All six exited with code 0. The archive also passed the Windows five-descendant, trigger-mode and stock consumer checks. The original interrupted recovery assertions cover forward Tab. The comparison below adds reverse Tab. System shortcuts outside the application event path remain unmeasured.
 
-Stage `menus-consumer` from the audited Cargo archive in a clean directory. Run both clients with `--reopen-focus`, and use the same guarded Window and WSLg launchers as in the [animated comparison](#animated-submenu-routing-comparison).
+Stage `menus-consumer` from the audited Cargo archive in a clean directory. Run both clients with `--reopen-focus`, and use the same guarded Windows and WSLg launchers as in the [animated comparison](#animated-submenu-routing-comparison). Replay the historical archive with the comparator at `4f5876b`. The current comparator uses the Tab outcomes described below.
 
 ```powershell
 node reference/menus.mjs "$project/reference" "$out/chromium-reopen" --reopen-focus
@@ -488,7 +488,7 @@ For WSLg, build the Wayland and X11 fixture executables from the same extracted 
 
 ## Command popup Tab comparison
 
-The [Tab contract](menus-contract.md#tab-within-a-command-popup) follows the locked S2 1.8.2 menu and React Aria `useSelectableCollection.mjs` and `FocusScope.mjs`. The scale-1, 640 × 420 fixture runs with motion enabled in Chromium 141.0.7390.37. It exercises ordinary pointer, secondary context, pointer long press and Arrow Down from a focused trigger. For each opening it tests the initial focus, a focused root row, a focused child row, all-disabled rows, an empty collection and a transfer to the host during exit. For ordinary and context activation it also tests a genuine partially painted exit followed by a reopen, separately for each Tab direction. The 28 traces record the actual active element or native focus item, logical open and child visibility, paint progress, actions and host key dispatch. The Chromium capture also records root row tab stops and the order and flags of document key events.
+The [Tab contract](menus-contract.md#tab-within-a-command-popup) follows the locked S2 1.8.2 menu and React Aria 3.53.1 `useSelectableCollection.mjs` and `FocusScope.mjs`. The scale-1, 640 × 420 fixture runs with motion enabled in Chromium 141.0.7390.37. It exercises ordinary pointer, secondary context, pointer long press and Arrow Down from a focused trigger. For each opening it tests the initial focus, a focused root row, a focused child row, all-disabled rows, an empty collection and a transfer to the host during exit. For ordinary and context activation it also tests a genuine partially painted exit followed by a reopen, separately for each Tab direction. The 28 traces record the actual active element or native focus item, logical open and child visibility, paint progress, actions and host key dispatch. The Chromium capture also records root row tab stops and the order and flags of document key events.
 
 | Situation | Locked Chromium and updated native behavior |
 | --- | --- |
@@ -499,7 +499,17 @@ The [Tab contract](menus-contract.md#tab-within-a-command-popup) follows the loc
 
 The browser Tab events reach the document listener without a prevented default. They do not reach either adjacent host control while the menu owns focus. The native popup consumes both directions to prevent its window focus traversal from taking over while it owns focus. The comparator checks the host transfer separately. The original Windows archive at `fc0cc1c` (SHA-256 `974de5c948b8f293abdcce74ccc89d06b3bab3b6d6ff2efdce168c8322149389`) closed each of the four fresh openings on Tab, focused After and dispatched the key to the host. In both interrupted modes Shift+Tab left the original recovery waiting and Down still did nothing.
 
-Both clients return to the trigger after Escape finishes. In the two Chromium runs the first sample after root Escape still showed the closing panel with focus on its previous panel or row. The native window returned focus to the trigger at logical close. The comparator checks the respective immediate focus and then requires the same settled focus. Action-driven exit still keeps native row focus until exit when the menu owns it.
+Both clients return to the trigger after Escape finishes. In the two Chromium runs the sample after two animation frames still showed the closing panel with focus on its previous panel or row. The native window returned focus to the trigger at logical close and the probe observed it after a 12 ms wait. The comparator checks the respective early focus and then requires the same settled focus. Action-driven exit still keeps native row focus until exit when the menu owns it.
+
+The external consumer used the audited archive built at `faa0658` (SHA-256 `2e6e963bb1eb4b176359fbe7932f51edfe7cdecc6175e002827f6025d73b2fc0`). Every native client passed the Tab and reopen comparisons against both respective Chromium captures.
+
+| Archived consumer | Tab paths | Reopen and host focus | Animated submenu routing | Reduced-motion trajectory |
+| --- | ---: | ---: | ---: | ---: |
+| Windows winit/software | 28 passed | 66 passed | 24 passed | 32 passed |
+| WSLg Wayland winit/software | 28 passed | 66 passed | 24 passed | 32 passed |
+| WSLg XWayland winit/software | 28 passed | 66 passed | 24 passed | 32 passed |
+
+The Wayland receipts show configured windows with committed shared-memory software buffers. The XWayland receipts show viewable software windows. Both sets record exit code 0. All three clients also passed the five-descendant and stock consumer runs. These checks include Picker dismissal on Tab and traversal from the ComboBox editor to Autocomplete. The Windows trigger-mode and offscreen runs passed as well.
 
 Run the fixture with the same clean archive staging and desktop guards as the root reopening comparison.
 
@@ -510,7 +520,7 @@ node tools/compare-menu-tab-cycle.mjs "$out/chromium-tab" "$out/windows-baseline
 node --test tools/compare-menu-tab-cycle.test.mjs
 ```
 
-The Linux smoke launcher uses the matching Cargo feature and `--require-exit` with `--tab-cycle` passed to the consumer. Add `--frameless` for Wayland. The damaged-report tests reject a focus jump, an extra action, host dispatch while the popup holds focus, a missing browser repeat, a missing state and an unknown trigger mode. Input is directed to the displayed application window. Physical keyboard autorepeat, system shortcuts and physical touch remain untested for this comparison.
+The Linux smoke launcher uses the matching Cargo feature and `--require-exit` with `--tab-cycle` passed to the consumer. Add `--frameless` for Wayland. Tests reject a focus jump, an extra action, host dispatch while the popup holds focus, a missing browser repeat, a missing state and an unknown trigger mode. The comparator also rejected eight damaged copies of the actual native and browser reports. Input is directed to the displayed application window. Physical keyboard autorepeat, system shortcuts and physical touch remain untested for this comparison.
 
 ## Known differences
 
