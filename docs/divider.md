@@ -437,3 +437,29 @@ the stock app repeatedly lost its connection to the WSLg Wayland compositor.
 The sampled redraw rate there reached the compositor's pacing limit. These
 measurements count winit redraw events. Physical presentation, macOS, and
 other GPU renderers remain untested.
+
+### Projected WSLg Wayland verification
+
+The projected test uses the public Divider from the same audited Cargo
+archive in two isolated external workspaces. Build one with stock Slint and
+one with `extended --divider-placement`. Both build the Wayland-only winit
+software fixture and run on the projected WSLg socket. Use the same Slint
+build inputs, DejaVu Sans setting and reference geometry in both workspaces.
+
+The live fixture must set its frameless property before opening a window.
+Start a separate process for each forced Slint scale of 1, 1.25, 1.5, 2
+and 3. Each process keeps its window mapped while sampling aligned, X-shifted,
+Y-shifted, nested and short Dividers in both themes. It also captures the
+unmarked control. The protocol receipt must identify the traced executable
+and its SHA-256, a verified connection to the projected socket, a configured
+top-level with a committed software buffer, a compositor frame callback and
+exit code 0. Save the native view size and actual Slint scale with the
+capture. Forced Slint scales exercise the raster at different ratios. Live
+changes in physical monitor scale are a separate case.
+
+Use the existing stock placement comparison for the stock output. Use the
+strict placement and full-straight-span coverage comparisons for the
+prepared output. Verify that the integer-scale and short prepared captures
+match the retained raster. Use the same pinned Chromium frames for both
+runs. Run the desktop stage under the project guard and stop on the first
+connection reset or compositor failure. Preserve the failed protocol log.
