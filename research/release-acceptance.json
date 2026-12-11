@@ -506,10 +506,10 @@
           "input",
           "motion"
         ],
-        "observed": "At M and scale 1, nested layouts and positioned hosts matched Picker and ComboBox geometry. Windows and both WSLg clients each passed 24 animated and 32 reduced-motion submenu paths. Each client also ran 66 root menu traces. Reopening an ordinary or context menu during exit leaves no active row. Tab restores the previous row, and hovering or clicking a row resumes input. Closing preserves a successful transfer of focus to the host.",
-        "remaining": "During interrupted reopening, the native panel owns focus while Chromium focuses the document body. From a fresh menu, native Tab continues to the next host control while Chromium retains focus. Chromium can block focus changes inside the action callback. The native trigger regained focus earlier in the sampled animated runs. Reverse Tab during recovery, system shortcuts, physical touch and pen input, the touch tray and outside-click routing need more coverage.",
-        "check": "Compare Tab in both directions, focus held across shortcuts and outside presses, physical hold and cancellation, and deep pointer traversal across sizes, scales, rich slots and long labels.",
-        "source": "docs/menus-verification.md#root-menu-reopening-and-focus-ownership",
+        "observed": "At M and scale 1, positioned and nested layouts matched Picker and ComboBox geometry. Each of Windows and both WSLg clients passed 24 animated and 32 reduced-motion submenu paths, 66 root reopening cases and 28 Tab paths. Both Tab directions keep focus in fresh command popups and recover the previous row after an interrupted pointer reopen. A successful focus transfer to the host survives exit.",
+        "remaining": "During interrupted reopening, the native panel owns focus while Chromium focuses the document body. Root Escape restores native trigger focus at logical close, while Chromium retains menu focus during exit. Chromium can block focus changes in the action callback. System shortcuts, physical touch and pen, the touch tray and outside clicks need more coverage.",
+        "check": "Compare immediate and settled focus after Escape and actions. Check outside presses, system shortcuts, physical hold and cancellation, and deep pointer traversal across sizes, scales, rich slots and long labels.",
+        "source": "docs/menus-verification.md#command-popup-tab-comparison",
         "issues": [
           33
         ]

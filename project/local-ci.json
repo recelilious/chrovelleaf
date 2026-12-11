@@ -310,7 +310,8 @@
       "--test",
       "tools/compare-menu-motion-routing.test.mjs",
       "tools/compare-menu-pointer-trajectory.test.mjs",
-      "tools/compare-menu-reopen-focus.test.mjs"
+      "tools/compare-menu-reopen-focus.test.mjs",
+      "tools/compare-menu-tab-cycle.test.mjs"
     ]
   },
   {

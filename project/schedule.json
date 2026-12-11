@@ -690,7 +690,7 @@
       "branch": "codex/menu-tab-cycle",
       "status": "implemented-with-gaps",
       "pr": 417,
-      "resume": "Review command popup Tab containment and interrupted reverse recovery using the pinned Chromium and archived native traces. The comparator records the existing timing difference in focus restoration after root Escape."
+      "resume": "PR 417 verified 28 Tab and Shift+Tab paths and 122 menu regressions per client. Check immediate Escape focus, callback focus transfer, system shortcuts, physical touch and pen input. Keep standalone and editable focus traversal independent."
     },
     {
       "id": "navigation",
