@@ -27,7 +27,22 @@ function Lifecycle() {
   </>;
 }
 
-createRoot(document.getElementById('app')).render(location.search ? <Lifecycle /> : <>
+function ValueOverflow() {
+  return [ProgressBar, Meter].flatMap((Control, kind) =>
+    ['top', 'side'].flatMap(labelPosition => [false, true].flatMap(rtl =>
+      [['long', '123456789012345GB'], ['units', '7 of 20 GB']].flatMap(([form, valueLabel]) =>
+        [132, 208].map(width => {
+          const id = `${kind === 0 ? 'progress' : 'meter'}-${labelPosition}-${rtl ? 'rtl' : 'ltr'}-${form}-${width}`;
+          return <Case id={id} width={width} rtl={rtl} key={id}>
+            <Control label="Job" labelPosition={labelPosition} value={35} valueLabel={valueLabel} />
+          </Case>;
+        })
+      )
+    ))
+  );
+}
+
+createRoot(document.getElementById('app')).render(location.search === '?values' ? <ValueOverflow /> : location.search ? <Lifecycle /> : <>
   <button id="before">Before</button>
   <Case id="default"><ProgressBar aria-label="Default progress" /></Case>
   <Case id="bar-top"><ProgressBar label="Transfer" minValue={10} maxValue={30} value={15} /></Case>

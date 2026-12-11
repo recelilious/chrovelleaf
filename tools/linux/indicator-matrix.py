@@ -92,10 +92,12 @@ def main():
     parser.add_argument("output", type=Path, help="local directory for captures and logs")
     parser.add_argument("--archive", type=Path, help="build a new external consumer from this crate and run AT-SPI")
     parser.add_argument("--full-size", action="store_true", help="request one continuous winit surface for every case")
-    parser.add_argument("--forced", action="store_true", help="compare the Chromium forced palette and replay native palette changes")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--forced", action="store_true", help="compare the Chromium forced palette and replay native palette changes")
+    mode.add_argument("--values", action="store_true", help="compare constrained value text and bidirectional reflow")
     args = parser.parse_args()
-    if args.forced and not args.full_size:
-        parser.error("--forced requires --full-size")
+    if (args.forced or args.values) and not args.full_size:
+        parser.error("--forced and --values require --full-size")
     protocol = args.protocol
     root = Path(__file__).resolve().parents[2]
     output = args.output.resolve()
@@ -104,7 +106,7 @@ def main():
     native.mkdir(parents=True, exist_ok=True)
 
     # Use Linux npm binaries even when the worktree is shared with Windows.
-    cache = Path.home() / ".cache/chrovelleaf/indicators-reference"
+    cache = Path.home() / ".cache/chrovelleaf" / ("indicator-value-overflow" if args.values else "indicators-reference")
     ref = cache / "reference"
     ref.mkdir(parents=True, exist_ok=True)
     (cache / "research").mkdir(exist_ok=True)
@@ -114,7 +116,8 @@ def main():
     run("npm", "ci", "--no-audit", "--no-fund", cwd=ref)
     run("npx", "playwright", "install", "chromium", "--only-shell", cwd=ref)
     font = "Liberation Sans"
-    run("node", ref / "indicators.mjs", browser, font, *(["--forced"] if args.forced else []))
+    comparison = ["--forced"] if args.forced else ["--values"] if args.values else []
+    run("node", ref / "indicators.mjs", browser, font, *comparison)
     profiles = json.loads((browser / "reference-indicators.json").read_text())["profiles"]
     ambient = next(iter(profiles.values()))["ambient"]
     require(len(ambient["platformFonts"]) == 1, "Expected a single platform font for the Chromium ambient probe")
@@ -164,10 +167,11 @@ def main():
             print(replay)
     run("node", ref / "compare-indicators.mjs", native, browser)
     if args.archive:
-        with (native / "progress-atspi.jsonl").open("w") as log:
-            run("python3", "-B", root / "tools/linux/progress-lifecycle-atspi.py", protocol, executable, stdout=log)
+        if not args.values:
+            with (native / "progress-atspi.jsonl").open("w") as log:
+                run("python3", "-B", root / "tools/linux/progress-lifecycle-atspi.py", protocol, executable, stdout=log)
         with (native / "indicator-label-atspi.jsonl").open("w") as log:
-            mode = "--forced-palette" if args.forced else "--wrapped-labels"
+            mode = "--forced-palette" if args.forced else "--value-overflow" if args.values else "--wrapped-labels"
             run("python3", "-B", root / "tools/linux/progress-lifecycle-atspi.py", protocol, executable, mode, stdout=log)
 
 

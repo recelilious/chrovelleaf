@@ -103,7 +103,9 @@ component LinearIndicator inherits IndicatorRange {
     in property <bool> animated;
     in property <bool> motion-reduced;
     in property <color> normal-fill;
-    in property <bool> wrap-side-value;
+    in property <bool> wrap-side-value: true;
+    // Meter retains its start alignment even when the whole side value fits.
+    in property <bool> wrap-fitting-side-value;
 
     accessibility-label: label;
     accessible-value: animated ? "" : "\{self.bounded-value}";
@@ -113,7 +115,9 @@ component LinearIndicator inherits IndicatorRange {
     private property <bool> labeled: label != "";
     private property <bool> show-value: labeled && !animated;
     private property <bool> side: labeled && label-position == IndicatorLabelPosition.side;
-    private property <bool> wrap-value: side && wrap-side-value && show-value;
+    private property <bool> wrap-value: side && wrap-side-value && show-value && end-width > 0px
+        && end-width >= value-wrap-measure.min-width
+        && (wrap-fitting-side-value || value-wrap-measure.preferred-height > line-height);
     private property <bool> rtl: direction == IndicatorDirection.rtl;
     private property <bool> use-forced-colors: ChrovelleafTheme.forced-colors
         && ChrovelleafTheme.button-face.alpha > 0 && ChrovelleafTheme.button-text.alpha > 0
@@ -123,11 +127,13 @@ component LinearIndicator inherits IndicatorRange {
     private property <length> gap: IndicatorTokens.column-gap;
     private property <length> side-gaps: gap * (show-value ? 2 : 1);
     private property <length> available-label-width: max(0px, self.width - minimum-track-width - side-gaps);
-    private property <length> end-width: !show-value ? 0px : !side
-        ? min(value-label.preferred-width, max(0px, self.width - gap))
-        : wrap-value
-        ? min(value-label.preferred-width, max(0px, available-label-width - label-wrap-measure.preferred-width))
-        : min(value-label.preferred-width, max(available-label-width / 2, available-label-width - label-wrap-measure.preferred-width));
+    private property <length> top-text-width: max(0px, self.width - gap);
+    private property <length> top-label-reserve: min(label-wrap-measure.min-width, top-text-width / 2);
+    // Prefer the label's natural width and reserve room for a value word when possible.
+    private property <length> side-value-width: max(available-label-width - label-wrap-measure.preferred-width,
+        min(value-wrap-measure.min-width, available-label-width / 2));
+    private property <length> end-width: !show-value ? 0px : min(value-wrap-measure.preferred-width,
+        side ? side-value-width : top-text-width - top-label-reserve);
     private property <length> start-width: side
         ? min(label-wrap-measure.preferred-width, available-label-width - end-width)
         : max(0px, self.width - end-width - (show-value ? gap : 0px));
@@ -210,6 +216,16 @@ component LinearIndicator inherits IndicatorRange {
         font-size: root.label-font-size;
         line-height-factor: root.line-spacing;
         text: root.label;
+        overflow: clip;
+        wrap: word-wrap;
+    }
+
+    value-wrap-measure := IndicatorText {
+        visible: false;
+        width: root.end-width;
+        font-size: root.label-font-size;
+        line-height-factor: root.line-spacing;
+        text: root.formatted-value;
         overflow: clip;
         wrap: word-wrap;
     }
@@ -298,7 +314,7 @@ export component ProgressBar inherits LinearIndicator {
 export component Meter inherits LinearIndicator {
     in property <MeterVariant> variant: MeterVariant.informative;
 
-    wrap-side-value: true;
+    wrap-fitting-side-value: true;
     normal-fill: variant == MeterVariant.positive
         ? (self.dark ? IndicatorTokens.meter-positive-dark : IndicatorTokens.meter-positive-light)
         : variant == MeterVariant.notice
