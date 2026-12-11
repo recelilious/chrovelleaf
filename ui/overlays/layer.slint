@@ -174,11 +174,13 @@ export component OverlayLayer inherits Rectangle {
         easing: ease;
     }
     private property <float> progress: root.instant-motion ? (root.open ? 1 : 0)
-        : root.holding-exit ? root.held-progress : root.animated-progress;
+        : root.holding-exit ? root.held-progress
+        : root.entry-follows-slide ? 1 - root.animated-travel-y / root.slide-y : root.animated-progress;
+    private property <bool> entry-follows-slide;
     private property <float> animated-progress;
     private property <float> modal-opacity-span: 1;
     animate animated-progress {
-        enabled: root.motion-ready && !root.instant-motion;
+        enabled: root.motion-ready && !root.instant-motion && !root.entry-follows-slide;
         duration: root.modal ? root.modal-opacity-span
             * (root.open ? SpectrumOverlayTokens.modal-enter : SpectrumOverlayTokens.modal-exit)
             : SpectrumOverlayTokens.anchor-duration;
@@ -201,13 +203,26 @@ export component OverlayLayer inherits Rectangle {
     }
 
     function retarget-opacity() {
-        // For two opposite CSS endpoints, the reversing shortening factor
-        // equals the remaining distance to the new target. Sample before writing.
+        root.animated-backdrop = root.motion-open ? 1 : 0;
+        // During fresh entry, use one eased sample for both properties. Two
+        // independent delays can end on different fractional-millisecond ticks.
+        if (root.modal && root.live-content-exit && root.motion-open && !root.instant-motion
+            && root.slide-y > 0px && root.animated-travel-y == root.slide-y) {
+            root.entry-follows-slide = true;
+            return;
+        }
+        if (root.entry-follows-slide) {
+            // Seed the separate fade without animating this handoff. The
+            // original translation continues toward center on its own clock.
+            root.animated-progress = root.progress;
+            root.entry-follows-slide = false;
+        }
+        // For two opposite CSS endpoints the reversing shortening factor
+        // equals the remaining distance to the new target.
         if (root.modal) {
             root.modal-opacity-span = root.motion-open ? 1 - root.animated-progress : root.animated-progress;
         }
         root.animated-progress = root.motion-open ? 1 : 0;
-        root.animated-backdrop = root.motion-open ? 1 : 0;
     }
 
     function retarget-travel() {
