@@ -106,6 +106,10 @@ In pinned Chromium an ordinary or context pointer reopen during exit reuses the 
 
 An action delivers its callback before logical dismissal. An animated command close keeps focus on its existing menu item until exit while focus remains owned by that menu. A host focus transfer or a subsequent open cancels the pending return. The close uses the usual per-trigger restoration destination. See React Aria `dist/private/focus/FocusScope.mjs` and React Aria Components `dist/private/Popover.mjs` for retained scope and conditional restoration. Check actual keyboard focus, exposed active row and callback sequence separately for both reopen phases, all three trigger modes and an explicit host focus transfer.
 
+### Focus when an entering child closes before its parent
+
+React Aria `dist/private/focus/FocusScope.mjs` restores a surviving opener when the outgoing scope disappears. With the interrupted CSS transition in S2 `src/Popover.tsx`, a child can finish its reversal while the root still paints. The locked Chromium cross-commit trace briefly moves focus to the document body, then to the trigger after root exit. The native host must distinguish disappearance of its own child from a transfer to another host control. Do not focus the trigger during visible root paint. Preserve a successful host transfer during this interval, and invalidate the pending return if the menu reopens. Check both directions and both collision flips with the archived motion fixture.
+
 ### Outside presses and drag releases
 
 S2 `src/Menu.tsx` uses a Popover whose underlay covers the host while the menu is open. React Aria Components `dist/private/Popover.mjs` removes the underlay on logical close. React Aria `dist/private/interactions/useInteractOutside.mjs` records a primary pointerdown and checks the click target. Its `dist/private/menu/useMenuItem.mjs` accepts a different mouse press origin and invokes the item on press up. Test actual browser clicks because the click target may be a common ancestor of the press and release elements.
