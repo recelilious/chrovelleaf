@@ -115,6 +115,8 @@ S2 `src/Menu.tsx` uses a Popover whose underlay covers the host while the menu i
 - A context menu dismisses on secondary outside down. Other trigger modes stay open on a secondary outside click. A nested outside dismissal closes the whole chain. Track the focused child and parent, host activation, close callback and trigger return separately.
 - Keep genuine touch and pointer cancellation distinct from mouse release. The drag action applies to command menus, not editable options or pickers.
 
+The native `Menu.release-command-at(x, y)` helper takes absolute window coordinates in logical pixels. It returns true only when an interactive, enabled command accepts the release. It uses the same inset, scroll offset and row bounds as hover replay, preserves the current highlight and follows the ordinary selection and close policy. The trigger calls it for a captured mouse release on the root surface with no child open. Nested dismissal returns native focus through the parent branch to the surviving trigger. Chromium can leave focus on the document body.
+
 ### Escape and root focus restoration
 
 For a new Wayland window, distinguish directed fixture input from compositor-delivered input. Compare the same press and early Escape at startup and after the first acknowledged frame on the configured top-level surface. Preserve key order, the close callback, focus during exit and the first hidden sample in both cases. Determine order from the shared client trace. A compositor frame callback is not a physical presentation timestamp. Do not infer a user-visible transition duration from an interval that crosses initial window mapping.

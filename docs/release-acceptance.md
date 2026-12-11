@@ -493,11 +493,11 @@ Run the example with `cargo run --locked --manifest-path examples/menus-consumer
 
 ### Menu layout, motion and physical touch
 
-**Recorded evidence** At M and scale 1, positioned and nested layouts matched Picker and ComboBox geometry. Windows and both WSLg clients each passed 24 animated and 32 reduced-motion submenu paths, 66 root reopening cases, 28 Tab paths and 26 Escape paths. A closing command popup retains the focused row or panel while visible. A successful host focus transfer survives exit. Early Escape now reverses from the observed opacity on all three clients. On Wayland, 11 paired runs separated startup input from input after the first compositor callback.
+**Recorded evidence** At M and scale 1, positioned and nested layouts matched Picker and ComboBox geometry. Windows and both WSLg clients each passed 24 animated and 32 reduced-motion submenu paths, 66 root reopening cases, 28 Tab paths and 26 Escape paths. A closing command popup retains the focused row or panel while visible. A successful host focus transfer survives exit. Early Escape now reverses from the observed opacity on all three clients. On Wayland, 11 paired runs separated startup input from input after the first compositor callback. Each archived client passed 30 outside press and drag paths, including drag-in activation and drag-out cancellation.
 
-After interrupted reopening the native panel owns focus while Chromium focuses the document body. Chromium can block a host focus change in a callback and continues animating under reduced motion. System shortcuts, physical touch and pen, the touch tray and outside clicks need more coverage.
+Chromium can leave focus on the document body after nested dismissal or an interrupted reopen and can block host focus in a callback. It continues animating under reduced motion. Physical touch, pen, the touch tray, system shortcuts and cross-window cancellation need coverage.
 
-**Reproduce** Check outside presses, system shortcuts, physical hold and cancellation, and deep pointer traversal across sizes, scales, rich slots and long labels.
+**Reproduce** Check dragging into child menus, cross-window cancellation, system shortcuts and physical hold gestures across sizes, scales, rich slots and long labels.
 
 **Areas** visual, input, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#command-popup-escape-focus-comparison) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
 
