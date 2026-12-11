@@ -263,6 +263,17 @@ async fn scenario(
             pointer_move(window, child_point.0, child_point.1);
             wait(12).await;
             pointer_move(window, child_point.0 + 3., child_point.1);
+            // Chromium had focus on Target and child opacity near 0.39 at Escape.
+            // A fixed delay can leave too little time to interrupt the reversal.
+            assert!(
+                probe
+                    .until(|sample| {
+                        sample["focus"] == "Target"
+                            && has_panel(sample, "child", |opacity| (0.35..1.).contains(&opacity))
+                    })
+                    .await,
+                "missed the focused child during entry"
+            );
             probe.mark("child");
             key(window, Key::Escape, None);
             probe.mark("close");

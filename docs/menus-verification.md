@@ -688,6 +688,24 @@ An additional `--motion-routing` diagnostic exercised an ordinary click on a chi
 & $client "$out/pane-hit-test" --child-release-hit-test
 ```
 
+## Focus after an interrupted child action
+
+Click **Target** while the submenu is still opening. Its shorter return trip can leave the parent visible after the child disappears. In the [pinned S2 reference](../README.md#adobe-spectrum-2-sources), Chromium 141.0.7390.37 briefly focused the document body in all four placements. It returned focus to the trigger after the parent closed. Some runs also visited the parent row in between.
+
+The previous archive at `b2ee2404` lost the trigger return in all four placements on Windows, WSLg Wayland and WSLg XWayland. The target action still fired once. A native cascade now holds focus without an active row for the rest of the exit. If a host field takes focus or the menu reopens, the pending return is canceled.
+
+Use the [animated routing commands](#animated-submenu-routing-comparison) with the consumer in this checkout. The archive at `5e6a8e48` has SHA-256 `aeb601b336cf79887e70ad28fb02a04a5b764cff2154621b75e40fd22c03a871`. Keep the reference and stock baseline directories separate from the new candidate reports.
+
+| Check per client | Result on Windows 11 with winit/software |
+| --- | --- |
+| 24 animated routes | All matched the reference assertions. Each interrupted child click left at least one sample with just the parent visible. Focus returned after it disappeared. |
+| 8 native host transfers | The test focused **Next field** while both levels were fading or while just the parent remained. The field kept focus through dismissal and for at least 100 ms afterwards. |
+| Other input paths | 45 paired child releases, three native policies, 30 root boundaries, 26 Escape paths, 28 Tab paths and five levels of keyboard and pointer navigation passed. |
+
+The host transfers use a programmatic focus request. They do not establish physical input latency or browser focus equivalence during the exit. The comparator rejected 12 altered Windows reports, including early trigger focus, a missing parent-only interval and a changed host field.
+
+One initial Windows reversal missed its sampling window. The child was at opacity 0.137 when Escape arrived and was gone 26.9 ms later when the next key arrived. The Chromium reference closed at about 0.39. The external fixture now waits for **Target** focus and an entering opacity of at least 0.35 before Escape in the reopen and exit-hit cases. It still requires a visible, partially transparent child on the next input. The library timing is unchanged.
+
 ## Known differences
 
 - Nested outside dismissal and programmatic host focus can produce different focus owners. A native touch tray still needs implementation.
