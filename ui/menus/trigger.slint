@@ -114,6 +114,8 @@ export component MenuTrigger inherits MenuStyle {
     private property <bool> restore-after-exit;
     private property <bool> keyboard-open;
     private property <bool> outside-armed;
+    private property <int> outside-finger;
+    private property <int> focused-pane;
     private property <bool> context-mode: !self.option-trigger && !self.editable && !self.inline
         && self.trigger-mode == MenuTriggerMode.context-menu;
     private property <bool> hold-mode: !self.option-trigger && !self.editable && !self.inline
@@ -285,6 +287,7 @@ export component MenuTrigger inherits MenuStyle {
 
     function close-menu(restore: bool, revert: bool) {
         if (!root.open) { return; }
+        root.outside-armed = false;
         if (revert) { root.revert-query(); }
         root.open = false;
         root.reset-branches();
@@ -297,6 +300,13 @@ export component MenuTrigger inherits MenuStyle {
         let restore = !command-menu || owns-focus;
         root.restore-after-exit = command-menu && owns-focus && !root.reduced-motion && main.surface-opacity > 0;
         root.close-menu(restore && !root.restore-after-exit, revert);
+    }
+
+    function dismiss-outside() {
+        if (root.focused-pane > 0 && root.submenu-depth > 0) {
+            main.take-focus(root.submenu-key(1), MenuMovement.keep, true);
+        }
+        root.close-with-focus-restoration(main.owns-focus, true);
     }
 
     function finish-exit-focus() {
@@ -448,6 +458,7 @@ export component MenuTrigger inherits MenuStyle {
     }
 
     changed open => {
+        root.outside-armed = false;
         if (root.open) {
             root.restore-after-exit = false;
             if (!root.focus-pending) {
@@ -547,12 +558,18 @@ export component MenuTrigger inherits MenuStyle {
             else if (root.context-mode && event.kind == PointerEventKind.down
                      && (event.button == PointerEventButton.right
                          || (root.mac-context && event.button == PointerEventButton.left && event.modifiers.control))) {
-                root.close-menu(true, true);
+                root.dismiss-outside();
             } else if (event.button == PointerEventButton.left) {
-                if (event.kind == PointerEventKind.down) { root.outside-armed = true; }
-                else if (event.kind == PointerEventKind.up && root.outside-armed) {
+                if (event.kind == PointerEventKind.down && !root.outside-armed) {
+                    root.outside-armed = true;
+                    root.outside-finger = event.touch-finger-id;
+                } else if (event.kind == PointerEventKind.up && root.outside-armed
+                           && root.outside-finger == event.touch-finger-id) {
                     root.outside-armed = false;
-                    root.close-menu(true, true);
+                    if (event.touch-finger-id == 0 && root.submenu-depth == 0
+                        && main.release-command-at(self.absolute-position.x + self.mouse-x,
+                                                   self.absolute-position.y + self.mouse-y)) { return; }
+                    root.dismiss-outside();
                 }
             }
         }
@@ -758,6 +775,7 @@ export component MenuTrigger inherits MenuStyle {
             width: parent.width;
             height: parent.height;
             enabled: root.enabled && !root.inline;
+            pointer-enabled: !root.open || root.option-trigger || root.editable;
             tab-stop: !root.editable;
             handles-activation-keys: !root.alternate-mode;
             mouse-start-activated: root.editable;
@@ -1018,6 +1036,10 @@ export component MenuTrigger inherits MenuStyle {
             selected-keys <=> root.selected-keys;
             selection-mode: root.selection-mode;
 
+            changed owns-focus => {
+                if (self.owns-focus) { root.focused-pane = self.level; }
+                else if (root.focused-pane == self.level) { root.focused-pane = 0; }
+            }
             changed valid => { if (!self.valid) { root.close-branch(self.level); } }
             changed open => {
                 if (self.open) {
