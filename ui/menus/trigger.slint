@@ -916,10 +916,14 @@ export component MenuTrigger inherits MenuStyle {
     cascade := FocusScope {
         x: root.viewport-x; y: root.viewport-y;
         width: root.viewport.width; height: root.viewport.height;
-        enabled: root.open;
+        enabled: root.open || root.restore-after-exit;
         focus-on-tab-navigation: false;
         focus-on-click: false;
+        focus-lost(_) => {
+            if (!root.open && root.restore-after-exit) { root.exit-focus-lost(); }
+        }
         key-pressed(event) => {
+            if (!root.open) { return event.text == Key.Escape ? accept : reject; }
             if (root.focus-level == 0 || event.modifiers.control || event.modifiers.alt || event.modifiers.meta) {
                 return reject;
             }
@@ -1084,7 +1088,13 @@ export component MenuTrigger inherits MenuStyle {
 
             action(key) => { root.action(key); }
             committed(key, input) => { root.finalize(key, input, self.owns-focus); }
-            held-focus-lost => { root.exit-focus-lost(); }
+            held-focus-lost => {
+                // An interrupted child can run out of paint before its parent.
+                // Keep a focus owner until the root fades or the host takes over.
+                if (self.surface-opacity == 0 && main.surface-opacity > 0 && root.restore-after-exit) {
+                    cascade.focus();
+                } else { root.exit-focus-lost(); }
+            }
             selection-changed => { root.selection-changed(); }
             branch-requested(key, keyboard) => { root.open-branch(self.level, key, self.item-anchor(key), keyboard); }
             branch-dismissed(key) => { if (self.branch-key == key) { root.close-branch(self.level + 1); } }
