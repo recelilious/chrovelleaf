@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: Apache-2.0
+use super::*;
+
+fn check_offset(ui: &MotionFixture, placed: &OverlayAnchor, side: i32) {
+    let f = 4.0 * (1.0 - ui.get_opacity_sample());
+    let (x, y) = match side {
+        0 => (0., -f),
+        1 => (f, 0.),
+        2 => (0., f),
+        _ => (-f, 0.),
+    };
+    let bounds = ui.get_bounds();
+    assert!((bounds.x - placed.x - x).abs() < 0.01, "x {side}: {x}");
+    assert!((bounds.y - placed.y - y).abs() < 0.01, "y {side}: {y}");
+}
+
+#[cfg(test)]
+#[test]
+fn anchored_reversals() {
+    use i_slint_backend_testing::{init_no_event_loop, mock_elapsed_time};
+    init_no_event_loop();
+    let ui = MotionFixture::new().unwrap();
+    ui.show().unwrap();
+    let advance = |ms| {
+        mock_elapsed_time(Duration::from_millis(ms));
+        for _ in 0..4 {
+            let _ = (ui.get_opacity_sample(), ui.get_bounds());
+            mock_elapsed_time(Duration::ZERO);
+        }
+    };
+    let change = |open| {
+        let alpha = ui.get_opacity_sample();
+        ui.set_opened(open);
+        advance(0);
+        assert_eq!(ui.get_opacity_sample(), alpha);
+    };
+    for (kind, live) in [(1, false), (1, true), (2, false)] {
+        ui.set_kind(kind);
+        ui.set_live_popover(live);
+        for side in 0..4 {
+            ui.set_side(side);
+            ui.invoke_focus_origin();
+            advance(250);
+            change(true);
+            advance(200);
+            let placed = ui.get_bounds();
+            change(false);
+            advance(200);
+            assert!(ui.get_origin_focused());
+            for ms in [17, 50, 80, 140] {
+                let restored = ui.get_restored();
+                change(true);
+                advance(ms);
+                let p = ui.get_opacity_sample();
+                assert!(p > 0. && p < 1.);
+                if ms == 50 {
+                    assert!((p - 0.40851).abs() < 0.002, "CSS ease at 50 ms: {p}");
+                }
+                check_offset(&ui, &placed, side);
+                change(false);
+                assert_eq!(ui.get_child_focused(), live);
+                let span = (200.0 * p).round() as u64;
+                advance(span - 2);
+                assert!(ui.get_opacity_sample() > 0.);
+                assert_eq!(ui.get_child_focused(), live);
+                check_offset(&ui, &placed, side);
+                advance(4);
+                assert_eq!(ui.get_opacity_sample(), 0., "reverse from {p} at {ms} ms");
+                assert!(ui.get_origin_focused());
+                assert_eq!(ui.get_restored(), restored + i32::from(kind == 1));
+            }
+            // Reverse twice without visiting either endpoint.
+            change(true);
+            advance(50);
+            change(false);
+            advance(32);
+            let falling = ui.get_opacity_sample();
+            assert!((0.30..0.36).contains(&falling), "falling {falling}");
+            check_offset(&ui, &placed, side);
+            change(true);
+            advance(42);
+            let rising = ui.get_opacity_sample();
+            assert!((0.65..0.77).contains(&rising), "rising {rising}");
+            check_offset(&ui, &placed, side);
+            change(false);
+            advance((200.0 * rising).round() as u64 + 2);
+            assert_eq!(ui.get_opacity_sample(), 0.);
+            assert!(ui.get_origin_focused());
+
+            change(true);
+            advance(200);
+            change(false);
+            advance(100);
+            let half_exit = ui.get_opacity_sample();
+            assert!((half_exit - 0.722).abs() < 0.01, "exit ease: {half_exit}");
+            change(true);
+            let span = (200.0 * (1.0 - half_exit)).round() as u64;
+            advance(span - 2);
+            assert!(ui.get_opacity_sample() < 1.);
+            check_offset(&ui, &placed, side);
+            advance(4);
+            assert_eq!(ui.get_opacity_sample(), 1.);
+            change(false);
+            advance(35);
+            ui.set_local_reduced(true);
+            advance(0);
+            assert_eq!(ui.get_opacity_sample(), 0.);
+            ui.set_local_reduced(false);
+            advance(0);
+            assert_eq!(ui.get_opacity_sample(), 0.);
+            assert!(ui.get_origin_focused());
+        }
+    }
+}

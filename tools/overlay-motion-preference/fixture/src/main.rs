@@ -13,6 +13,8 @@ use std::{
 slint::include_modules!();
 
 #[cfg(test)]
+mod anchor_reversal;
+#[cfg(test)]
 mod entry_clock;
 mod modal_delay;
 

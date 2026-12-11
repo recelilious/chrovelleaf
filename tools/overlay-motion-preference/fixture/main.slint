@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { ChrovelleafTheme, ChrovelleafSystemPreferences, Dialog, OverlayAnchor, OverlayExitCapture,
+import { ChrovelleafTheme, ChrovelleafSystemPreferences, Dialog, OverlayAnchor, OverlayExitCapture, OverlayPlacement,
     Popover, SystemMotionPreference, Tooltip } from "@chrovelleaf";
 export { ChrovelleafTheme, ChrovelleafSystemPreferences, OverlayExitCapture, SystemMotionPreference }
 
@@ -20,6 +20,9 @@ export component MotionFixture inherits Window {
     in property <bool> local-reduced;
     in property <bool> force-full-motion;
     in property <bool> live-popover;
+    in property <int> side: -1;
+    private property <OverlayPlacement> direction: root.side == 1 ? OverlayPlacement.left
+        : root.side == 2 ? OverlayPlacement.top : root.side == 3 ? OverlayPlacement.right : OverlayPlacement.bottom;
     out property <float> opacity-sample: root.kind == 0 ? dialog.surface-opacity
         : root.kind == 1 ? popover.surface-opacity : tooltip.surface-opacity;
     out property <OverlayAnchor> bounds: root.kind == 0 ? dialog.surface-bounds
@@ -58,6 +61,7 @@ export component MotionFixture inherits Window {
         dialog-child := FocusScope { min-width: 110px; min-height: 30px; }
     }
     popover := Popover {
+        placement: root.direction;
         open: root.kind == 1 && root.opened;
         anchor: root.anchor;
         live-content-exit: root.live-popover;
@@ -67,6 +71,7 @@ export component MotionFixture inherits Window {
         popover-child := FocusScope { min-width: 110px; min-height: 42px; }
     }
     tooltip := Tooltip {
+        placement: root.side < 0 ? OverlayPlacement.top : root.direction;
         open: root.kind == 2 && root.opened;
         text: "Motion tooltip";
         anchor: root.anchor;

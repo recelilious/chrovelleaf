@@ -7,6 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import pngjs from 'pngjs';
+import {measureAnchors} from './anchor-reversal.mjs';
 import {measureExitActions, measureExitLifecycle, measureGeneralExitHitTesting} from './overlay-exit-lifecycle.mjs';
 import {measureModalProvider} from './modal-provider.mjs';
 import {measureDelayKeys, measureModalDelay, measureMotionPreference} from './overlay-motion-preference.mjs';
@@ -62,7 +63,8 @@ const modalProviderUia = process.argv.includes('--modal-provider-uia');
 const modalProviderOnly = modalProviderUia || process.argv.includes('--modal-provider-only');
 const motionPreferenceOnly = process.argv.includes('--motion-preference-only');
 const modalDelayOnly = process.argv.includes('--modal-delay-only');
-const exitOnly = exitPaintOnly || exitLifecycleOnly || exitUiaOnly || exitLatencyOnly || generalExitOnly || modalProviderOnly || arrowShadows || motionPreferenceOnly || modalDelayOnly;
+const anchorOnly = process.argv.includes('--anchor-reversal-only');
+const exitOnly = anchorOnly || exitPaintOnly || exitLifecycleOnly || exitUiaOnly || exitLatencyOnly || generalExitOnly || modalProviderOnly || arrowShadows || motionPreferenceOnly || modalDelayOnly;
 let browser;
 const getSurface = page => page.locator('#surface, [role="dialog"], [role="alertdialog"], [role="tooltip"]').last();
 
@@ -387,6 +389,7 @@ try {
   browser = await chromium.launch({headless: !exitUiaOnly && !modalProviderUia, args});
   const result = {browser: browser.version(), viewport, locale: 'en-US', cases: {}, traces: {}};
   if (motionPreferenceOnly) result.traces.motionPreference = await measureMotionPreference(browser, base, viewport);
+  if (anchorOnly) result.traces.anchorReversal = await measureAnchors(browser, base, viewport);
   if (modalDelayOnly) {
     result.traces.modalDelayKeys = await measureDelayKeys(browser, base, viewport);
     result.traces.modalDelay = await measureModalDelay(browser, base, viewport);

@@ -3,7 +3,7 @@ import {flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
 import {
   ActionButton, AlertDialog, Button, ButtonGroup, Content, ContextualHelp, CustomDialog,
-  Dialog, DialogContainer, DialogTrigger, FullscreenDialog, Heading, Popover, Provider,
+  Dialog, DialogContainer, DialogTrigger, FullscreenDialog, Heading, Menu, MenuItem, MenuTrigger, Popover, Provider,
   Tooltip, TooltipTrigger
 } from '@react-spectrum/s2';
 import {ContextualHelpPopover} from '@react-spectrum/s2/ContextualHelp';
@@ -26,8 +26,11 @@ function MotionPreferenceFixture() {
   const origin = <Button id="motion-origin">Open overlay</Button>;
   const child = <button id="motion-child">Inside overlay</button>;
   return <Provider locale="en-US" colorScheme="light" background="base">
-    <div style={{padding: 140}}>
-      {kind === 'tooltip' ? <TooltipTrigger isOpen={open} onOpenChange={setOpen}>
+    <div style={placement ? {position: 'absolute', left: 260, top: 190} : {padding: 140}}>
+      {kind === 'menu' ? <MenuTrigger isOpen={open} onOpenChange={setOpen} direction={placement}>
+        <ActionButton id="motion-origin">Commands</ActionButton>
+        <Menu aria-label="Commands"><MenuItem id="alpha">Alpha</MenuItem><MenuItem id="bravo">Bravo</MenuItem></Menu>
+      </MenuTrigger> : kind === 'tooltip' ? <TooltipTrigger isOpen={open} onOpenChange={setOpen} placement={placement}>
         {origin}<Tooltip id="motion-surface">Motion tooltip</Tooltip>
       </TooltipTrigger> : <DialogTrigger isOpen={open} onOpenChange={value => {
         trace.push(value ? 'open' : 'close');
@@ -40,7 +43,7 @@ function MotionPreferenceFixture() {
           : variant === 'fullscreen' || variant === 'fullscreenTakeover'
           ? <FullscreenDialog variant={variant}><Heading slot="title">Motion dialog</Heading><Content>{child}</Content></FullscreenDialog>
           : kind === 'dialog' ? <Dialog><Heading slot="title">Motion dialog</Heading><Content>{child}</Content></Dialog>
-          : <Popover id="motion-surface">{child}</Popover>}
+          : <Popover id="motion-surface" placement={placement}>{child}</Popover>}
       </DialogTrigger>}
     </div>
   </Provider>;
