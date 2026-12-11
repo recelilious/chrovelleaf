@@ -358,7 +358,11 @@ pub(crate) fn run(
             }
             if releases && mode == "press" {
                 paths.extend(plan["timed"].as_array().unwrap().iter().cloned());
-                paths.extend([json!("keep-child"), json!("multiple-parent")]);
+                paths.extend([
+                    json!("keep-child"),
+                    json!("multiple-parent"),
+                    json!("transfer-parent"),
+                ]);
             }
             for path in paths {
                 let path = path.as_str().unwrap();

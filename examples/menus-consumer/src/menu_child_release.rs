@@ -44,6 +44,7 @@ pub(super) async fn run(mut p: Probe<'_>, mode: &str, path: &str) -> Value {
     p.until("previous exit", |state| state["painted"] == false)
         .await;
     app.set_shape("child-release".into());
+    app.set_focus_on_action(path == "transfer-parent");
     app.set_release_policy(
         match path {
             "keep-child" => "keep",
@@ -95,7 +96,7 @@ pub(super) async fn run(mut p: Probe<'_>, mode: &str, path: &str) -> Value {
         "child" | "child-held" | "keep-child" => child_row(88.),
         "child-disabled" => child_row(56.),
         "child-padding" => child_row(3.),
-        "parent" | "parent-held" | "multiple-parent" => row(24.),
+        "parent" | "parent-held" | "multiple-parent" | "transfer-parent" => row(24.),
         "parent-disabled" => row(56.),
         "parent-padding" => row(3.),
         "branch" => row(88.),
