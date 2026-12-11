@@ -537,9 +537,17 @@ The [Escape contract](menus-contract.md#escape-and-root-focus-restoration) uses 
 
 The Windows baseline uses the menu runtime from `e13aa2b` (archive SHA-256 `a9b0ef5ea173fc2b2c0a5855a39c94d75066e55138b8a78d471177a1e7dbb2cb`). All four trigger modes focused the trigger immediately after Escape during entry and after entry, with the outgoing popup still visible. The native close callback began after that premature return. The audited candidate archive is from `8d7b79d6` (SHA-256 `1610d01867f99470dc01b5b5597064c34df4ea999bea4dc99e9c11d42370db1e`). The external fixture at `648ff60` supplies the same actual-focus condition for the baseline and candidate reduced-motion probes. The external fixture is a development tool.
 
-S2 `src/Popover.tsx` specifies 200 ms CSS transitions for opacity and translation. In the early-entry Chromium traces the close reverses the active transition and the first trigger-focus sample comes about 13–19 ms after Escape. The native nonmodal overlay uses its existing 200 ms anchored transition for that same interruption. The Windows candidate first reports trigger focus about 202–208 ms after the early Escape. These elapsed times are software observations. The focus contract is relative to each client's visible exit.
+S2 `src/Popover.tsx` specifies 200 ms CSS transitions for opacity and translation. In the early-entry Chromium traces the close reverses the active transition from an opacity near 0.071, and the first trigger-focus sample comes about 13–19 ms after Escape. The native nonmodal overlay uses its existing 200 ms anchored transition. Its early keydowns span opacities from 0.013 to 0.206. The first trigger-focus sample came 201–210 ms after the early Escape except for one Wayland pointer sample at 286 ms. These elapsed times are software observations. The focus contract is relative to each client's visible exit.
 
 The preliminary browser runs could hit a warm-up frame and leave a transparent DOM panel in the capture. The final stable-entry probe checks the preceding animation as well as full opacity. The preliminary native reduced-motion probe also exposed the gap between immediate visibility and focus assignment. The final path observes actual popup focus before sending Escape.
+
+| Archived consumer | Escape paths | Tab paths | Reopen and host focus | Animated submenu routing | Reduced-motion trajectory |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Windows winit/software | 26 passed | 28 passed | 66 passed | 24 passed | 32 passed |
+| WSLg Wayland winit/software | 26 passed | 28 passed | 66 passed | 24 passed | 32 passed |
+| WSLg XWayland winit/software | 26 passed | 28 passed | 66 passed | 24 passed | 32 passed |
+
+Both Chromium Escape runs yield the same compared outcomes. The comparator rejected ten altered copies of the observed reports, including early restoration, transient and persistent focus changes after host transfer, an unexpected action, missing repeat evidence and a missing second dismissal. Wayland reports configured windows with shared-memory software commits. XWayland reports viewable software windows. All 14 WSLg runs exited successfully. The five-descendant and stock fixtures passed on all three clients. The Windows trigger-mode checks also passed.
 
 Stage the external `menus-consumer` fixture from the archived crate. Use the guarded desktop runners and software rendering at scale 1.
 
