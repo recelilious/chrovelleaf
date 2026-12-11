@@ -316,8 +316,8 @@
       "issue": 10,
       "title": "Deliver remaining native control families and performance evidence",
       "owner": "root",
-      "branch": "codex/anchor-reversal",
-      "pr": 426,
+      "branch": "codex/menu-first-frame",
+      "pr": null,
       "needs": [
         "coverage",
         "divider",
@@ -345,7 +345,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "PR #426 verified shortened anchor reversals, captured opacity and focus on Windows and both WSLg clients. The retained marker was measured in release at both scales. Resolve startup gaps, host activation, accessibility and physical display timing under #31 and #33. Check the integrated archive and remaining acceptance rows before release."
+      "resume": "After PR #426, locate early Escape relative to the first Wayland buffer and compositor callback. Compare a mapped window with the same input. Keep host activation, accessibility and physical presentation open under #31 and #33."
     },
     {
       "id": "release",
