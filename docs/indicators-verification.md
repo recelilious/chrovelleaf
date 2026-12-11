@@ -80,6 +80,45 @@ python3 -B tools/linux/indicator-matrix.py wayland OUT --full-size --archive ARC
 python3 -B tools/linux/indicator-matrix.py x11 OUT --full-size --archive ARCHIVE
 ```
 
+## Constrained value text
+
+The public S2 ProgressBar and Meter fixtures use `123456789012345GB` and `7 of 20 GB` at 132 and 208 px. Both controls run with the value above or beside the track, in LTR and RTL, at fine and coarse density. Chromium 141.0.7390.37 uses Segoe UI with a Times New Roman host on Windows and Liberation Sans with a Noto Sans host on Fedora. The browser reports the computed grid, the track rectangle, the value's text rectangles and the full ARIA value. The native comparator reads painted track geometry, checks all surrounding gutters for escaped ink, and verifies that the label stays visible and the value's lines align in their own column.
+
+At 132 px, both Chromium controls wrap the spaced side value into two fine rows and three coarse rows. At 208 px the side value fits on one line, as does each top spaced value. The unbroken 132 px case overflows at inline end in both directions. On Windows the top track extends beyond the widget by 10.84 px in fine and 38.88 px in coarse density. Fedora measures 17.03 and 46.39 px. The narrow side value extends as far as 116.91 px beyond the Windows widget and 125.81 px beyond the Fedora widget. Native tracks stay inside the widget, and native unbroken values stay on one line with the full text exposed through accessibility.
+
+The fixture swaps 132 and 208 px on the same widgets and restores their widths. Chromium compares the relative layout with the paired starting case. The native fixture compares the resulting cell rasters and requires byte-for-byte restoration. Each profile contains 32 cases. UIA and AT-SPI query all 32 nodes under coarse density and check the full descriptions alongside the 0–100 range and value 35.
+
+The 64-case comparisons use the same archive and continuous 1088×1264 winit/software windows at scale 1. The table reports maximum pixel deltas across the two densities. The top track comparison uses the widget width when Chromium's track extends beyond it. The value offsets include cases where Chromium keeps the value inside the widget.
+
+| Platform | Track width / inline position / top | Value first row / inline start |
+| --- | ---: | ---: |
+| Win32 | 2.19 / 1.56 / 1.50 px | 1 / 2 px |
+| WSLg Wayland | 1.48 / 1.42 / 3 px | 3 / 3 px |
+| WSLg XWayland | 1.48 / 1.42 / 3 px | 3 / 3 px |
+
+The Win32 baseline reproduced two failures. The leading label was absent beside a long top value at 132 px, and the fine side ProgressBar elided `7 of 20 GB` on one line where Chromium wrapped it onto two. Both cases pass the final raster checks.
+
+The ordinary Win32 software comparison also passed 320 raster samples and 276 label placements. Of 1,664 crops compared against the previous Windows render, 1,568 matched byte for byte. The remaining crops show the three side ProgressBar cases with short percentage values. Their changed pixels are confined to the value text. In the fine and coarse light captures the text edge shifted by at most 2 px and its vertical extent stayed the same. Other renderers, non-Latin shaping beyond the existing RTL examples, native Linux outside WSLg, macOS, and physical presentation timing remain untested here.
+
+Stage the crate archive as described below and build the indicator consumer with `--features comparison`. Set `$exe` to the packaged consumer, `$out` to a private results directory, and build the UIA probe using the Windows command above.
+
+```powershell
+node reference/indicators.mjs "$out/browser" 'Segoe UI' --values
+foreach ($profile in 'values', 'values-coarse') {
+    & tools/with-desktop.ps1 -Program $exe -ArgumentList @(
+        '--compare-winit-full', "$out/windows", $profile, 'Segoe UI', 'Times New Roman', '16')
+}
+node reference/compare-indicators.mjs "$out/windows" "$out/browser"
+& tools/with-desktop.ps1 -Program "$out/check-indicator-uia.exe" -ArgumentList @($exe, '--value-overflow')
+```
+
+Run each WSLg path through `tools/with-linux.ps1 -Desktop` with an independent `CARGO_TARGET_DIR`. The runner builds the external consumer and records drawable and accessibility evidence. It uses frameless windows on both WSLg paths.
+
+```bash
+python3 -B tools/linux/indicator-matrix.py wayland WAYLAND_OUT --full-size --values --archive ARCHIVE
+python3 -B tools/linux/indicator-matrix.py x11 X11_OUT --full-size --values --archive ARCHIVE
+```
+
 ## Forced-color palette
 
 Pinned Chromium 141.0.7390.37 ran the same public controls under `forced-colors: active` in fine and coarse profiles. Its emulated ButtonFace, Background and Canvas resolved to white. ButtonText and CanvasText resolved to black. The fixture records all computed roles, the linear outline width and offset, and all three circle strokes. It spaces the browser cases so adjacent examples cannot cover the 1 px exterior outline. The raster probe verifies the linear outline and clipping at both ends, ring coverage and phase, and visible label and value ink independently of the track. The circle comparison divides the difference in raster ink coverage by the centerline circumference to report an equivalent stroke-width delta.
@@ -153,4 +192,4 @@ python3 -B tools/linux/indicator-matrix.py x11 OUT --archive ARCHIVE
 
 - Slint 1.19.1 exposes Meter through the progress-indicator role. Windows UIA exposes formatted text through `FullDescription` alongside the native numeric range. Chromium uses `meter` and `aria-valuetext`.
 - Default native progress matches Chromium across a reduced-motion preference change. A host that explicitly sets `reduced-motion: true` requests a stationary presentation. The browser reference has no app-local stationary override.
-- Side tracks depend on label width. Slint and Chromium differ in text metrics and baseline placement for some layouts. Native primary labels wrap when each word fits the column. Native text elides unbroken overflow and keeps the full accessible label. The ProgressBar value uses a constrained single line. Meter's side value wraps in both renderers. Compositor presentation timing remains outside the pixel comparison.
+- Side tracks depend on label width. Slint and Chromium differ in text metrics and baseline placement for some layouts. Native primary labels and side values wrap when each word fits the column. Native text elides unbroken overflow and keeps the full accessible label and value. Chromium can extend an unbroken value or its top track beyond the control. Compositor presentation timing remains outside the pixel comparison.

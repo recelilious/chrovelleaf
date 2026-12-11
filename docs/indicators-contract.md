@@ -12,6 +12,7 @@
 | `accessibility-label` (string) | Defaults to `label` | Empty. Supply a name for the progress node. | Defaults to `label` |
 | `value-text` (string) | Empty selects default percent text | — | Empty selects default percent text |
 | `label-position` | `IndicatorLabelPosition.top`, `side` | — | `IndicatorLabelPosition.top`, `side` |
+| `wrap-side-value` (bool) | `true`. Set false for a single line. | — | Same |
 | `direction` | `IndicatorDirection.ltr`, `rtl` | Clockwise in both locales | `IndicatorDirection.ltr`, `rtl` |
 | `variant` | — | — | `MeterVariant.informative`, `positive`, `notice`, `negative` |
 | `indeterminate` (bool) | False | False | — |

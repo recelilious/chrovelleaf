@@ -339,6 +339,8 @@ function compareValueOverflow(profile, cases) {
     const nativeLabel = labelInk(native, position, {...label, rect: [labelX, 0, labelWidth, label.rect[3]]}, white, bottom);
     const nativeValue = labelInk(native, position, valueProbe, white, bottom);
     assert(nativeLabel.lines === 1 && nativeLabel.ink >= 3, `${key} the label must remain visible beside the value`);
+    const labelInset = rtl ? width - 1 - nativeLabel.bounds[2] : nativeLabel.bounds[0];
+    assert(labelInset <= 4, `${key} primary label missing at inline start: ${nativeLabel.bounds}`);
     assert(nativeValue.ink >= 3 && nativeValue.lines === value.lines,
       `${key} native value lines ${nativeValue.lines}, Chromium ${value.lines}`);
     const browserValue = labelInk(browser, example.origin, value, white,
@@ -368,7 +370,7 @@ function compareValueOverflow(profile, cases) {
     }
     states.push({profile, id, browserValueOverflow, browserTrackOverflow, browserValue: value,
       nativeValue: nativeValue.runs, nativeLabel: nativeLabel.runs, nativeTrack: paint,
-      trackWidthDelta: dw, trackStartDelta: dx, trackTopDelta: dy, firstRowDelta, inlineStartDelta});
+      trackWidthDelta: dw, trackStartDelta: dx, trackTopDelta: dy, labelInset, firstRowDelta, inlineStartDelta});
     summary.states++;
     summary.browserOverflow += Number(browserValueOverflow > 0.5 || browserTrackOverflow > 0.5);
     summary.wrappedValues += Number(value.lines > 1);
