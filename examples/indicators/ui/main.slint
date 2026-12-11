@@ -36,6 +36,7 @@ export component IndicatorWindow inherits Window {
     in property <bool> row-matrix;
     in property <bool> frameless;
     in property <bool> swap-value-widths;
+    in property <bool> force-single-line-side-values;
     in property <string> ambient-font-family;
     in property <length> ambient-font-size;
     out property <length> ambient-line-height: ambient-measure.preferred-height;
@@ -121,6 +122,7 @@ export component IndicatorWindow inherits Window {
                 states [
                     stationary when root.still: { reduced-motion: true; }
                     host when root.follow-host-motion: { reduced-motion: ChrovelleafTheme.reduced-motion; }
+                    single-line when root.force-single-line-side-values: { wrap-side-value: false; }
                 ]
             }
 

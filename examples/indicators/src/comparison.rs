@@ -480,6 +480,29 @@ fn capture_profile(
         frames.push(pixels);
     }
 
+    let fitting_side_values: Vec<_> = samples
+        .iter()
+        .enumerate()
+        .filter(|(_, sample)| {
+            matches!(
+                sample.name.as_str(),
+                "bar-side" | "bar-side-rtl" | "bar-narrow-rtl"
+            )
+        })
+        .collect();
+    if !fitting_side_values.is_empty() {
+        window.set_force_single_line_side_values(true);
+        let single_line = snapshot(window);
+        window.set_force_single_line_side_values(false);
+        for (index, sample) in fitting_side_values {
+            assert!(
+                crop(&initial, index, columns) == crop(&single_line, index, columns),
+                "{} changed when explicitly disabling side value wrapping",
+                sample.name
+            );
+        }
+    }
+
     if profile == "light" {
         window.invoke_focus_before();
         for event in [

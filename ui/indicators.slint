@@ -104,6 +104,8 @@ component LinearIndicator inherits IndicatorRange {
     in property <bool> motion-reduced;
     in property <color> normal-fill;
     in property <bool> wrap-side-value: true;
+    // Meter retains its start alignment even when the whole side value fits.
+    in property <bool> wrap-fitting-side-value;
 
     accessibility-label: label;
     accessible-value: animated ? "" : "\{self.bounded-value}";
@@ -114,7 +116,8 @@ component LinearIndicator inherits IndicatorRange {
     private property <bool> show-value: labeled && !animated;
     private property <bool> side: labeled && label-position == IndicatorLabelPosition.side;
     private property <bool> wrap-value: side && wrap-side-value && show-value && end-width > 0px
-        && end-width >= value-wrap-measure.min-width;
+        && end-width >= value-wrap-measure.min-width
+        && (wrap-fitting-side-value || value-wrap-measure.preferred-height > line-height);
     private property <bool> rtl: direction == IndicatorDirection.rtl;
     private property <bool> use-forced-colors: ChrovelleafTheme.forced-colors
         && ChrovelleafTheme.button-face.alpha > 0 && ChrovelleafTheme.button-text.alpha > 0
@@ -219,7 +222,9 @@ component LinearIndicator inherits IndicatorRange {
 
     value-wrap-measure := IndicatorText {
         visible: false;
+        width: root.end-width;
         font-size: root.label-font-size;
+        line-height-factor: root.line-spacing;
         text: root.formatted-value;
         overflow: clip;
         wrap: word-wrap;
@@ -309,6 +314,7 @@ export component ProgressBar inherits LinearIndicator {
 export component Meter inherits LinearIndicator {
     in property <MeterVariant> variant: MeterVariant.informative;
 
+    wrap-fitting-side-value: true;
     normal-fill: variant == MeterVariant.positive
         ? (self.dark ? IndicatorTokens.meter-positive-dark : IndicatorTokens.meter-positive-light)
         : variant == MeterVariant.notice
