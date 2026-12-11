@@ -1638,6 +1638,112 @@ async fn capture_arrow_shadows(ui: &OverlaysFixture, output: &Path) -> Result<()
     Ok(())
 }
 
+#[cfg(feature = "overlay-exit-paint")]
+fn run_retained_exit_timing(frameless: bool) -> Result<(), Box<dyn Error>> {
+    use std::{cell::RefCell, time::Instant};
+
+    const WARM_UP: usize = 2;
+    const MEASURED: usize = 9;
+    const FRAMES: usize = 24;
+    const POLL_MS: u64 = 10;
+
+    let ui = OverlayExitFixture::new()?;
+    ui.set_frameless(frameless);
+    let clock = Instant::now();
+    let sampler = chrovelleaf::overlays::exit_paint_sampler(ui.as_weak());
+    let captures = Rc::new(RefCell::new(Vec::with_capacity(2)));
+    let recorded = captures.clone();
+    ui.global::<OverlayExitCapture>()
+        .on_sample(move |x, y, width, height, white| {
+            let start = clock.elapsed().as_micros();
+            let image = sampler(x, y, width, height, white);
+            let end = clock.elapsed().as_micros();
+            let size = image.size();
+            recorded
+                .borrow_mut()
+                .push((white, start, end, size.width, size.height));
+            image
+        });
+
+    let weak = ui.as_weak();
+    slint::spawn_local(async move {
+        wait(250).await;
+        let ui = weak.unwrap();
+        let window = ui.window();
+        let scale = window.scale_factor();
+        assert!(scale == 1.0 || scale == 2.0, "measure at scale 1 or 2");
+        let width = (640.0 * scale) as usize;
+        let height = (440.0 * scale) as usize;
+        println!(
+            "retained config 1 {scale} {width} {height} {WARM_UP} {MEASURED} {FRAMES} {POLL_MS}"
+        );
+        let snapshot_at = |x: usize, y: usize| {
+            let start = clock.elapsed().as_micros();
+            let frame = window
+                .take_snapshot()
+                .expect("measure software framebuffer");
+            let end = clock.elapsed().as_micros();
+            assert_eq!(
+                (frame.width() as usize, frame.height() as usize),
+                (width, height)
+            );
+            assert!(x < width && y < height);
+            let pixel = frame.as_slice()[y * width + x];
+            (start, end, pixel)
+        };
+
+        for trial in 0..WARM_UP + MEASURED {
+            ui.set_open(true);
+            wait(300).await;
+            assert_eq!(ui.get_surface_opacity(), 1.0);
+            assert!(ui.get_action_focused());
+            let x = (ui.get_marker_x() * scale).round() as usize;
+            let y = (ui.get_marker_y() * scale).round() as usize;
+            let (baseline_start, baseline_end, baseline) = snapshot_at(x, y);
+            assert_eq!(
+                [baseline.r, baseline.g, baseline.b, baseline.a],
+                [255, 0, 0, 255]
+            );
+            assert!(captures.borrow().is_empty());
+
+            let dispatched = clock.elapsed().as_micros();
+            window_key(window, Key::Escape, false);
+            let returned = clock.elapsed().as_micros();
+            assert!(!ui.get_open());
+            assert!(ui.get_origin_focused());
+
+            let mut frames = Vec::with_capacity(FRAMES);
+            for index in 0..FRAMES {
+                if index != 0 {
+                    wait(POLL_MS).await;
+                }
+                frames.push(snapshot_at(x, y));
+            }
+
+            println!(
+                "retained trial {trial} {dispatched} {returned} {x} {y} {baseline_start} {baseline_end} {} {} {} {}",
+                baseline.r, baseline.g, baseline.b, baseline.a,
+            );
+            for (white, start, end, w, h) in captures.borrow_mut().drain(..) {
+                let pass = if white { "white" } else { "black" };
+                println!("retained capture {trial} {pass} {start} {end} {w} {h}");
+            }
+            for (index, (start, end, pixel)) in frames.into_iter().enumerate() {
+                println!(
+                    "retained frame {trial} {index} {start} {end} {} {} {} {}",
+                    pixel.r, pixel.g, pixel.b, pixel.a,
+                );
+            }
+        }
+        println!("retained complete {}", WARM_UP + MEASURED);
+        println!("fixture: retained Popover software timing completed");
+        wait(350).await;
+        slint::quit_event_loop().expect("quit retained paint timing fixture");
+    })?;
+    ui.run()?;
+    Ok(())
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     let mut args = std::env::args().skip(1).peekable();
     let frameless = args.next_if(|arg| arg == "--frameless").is_some();
@@ -1649,6 +1755,10 @@ fn main() -> Result<(), Box<dyn Error>> {
             .backend_name("winit".into())
             .renderer_name("software".into())
             .select()?;
+    }
+    #[cfg(feature = "overlay-exit-paint")]
+    if mode.as_deref() == Some("--measure-retained-exit") {
+        return run_retained_exit_timing(frameless);
     }
     if mode.as_deref() == Some("--verify-popover-drop-negotiation") {
         let ui = PopoverHitTestingFixture::new()?;
