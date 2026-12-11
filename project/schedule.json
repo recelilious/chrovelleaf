@@ -690,7 +690,7 @@
       "branch": "codex/menu-escape-focus",
       "status": "implemented-with-gaps",
       "pr": 423,
-      "resume": "PR #423 retains command focus to the end of animated Escape dismissal on Windows and both WSLg protocols. Compare early anchored reversals with S2 under #33 and #31. Host transfers, interrupted reopen and reduced motion still differ. Keep physical touch and screen-reader checks open."
+      "resume": "PR #423 retains command focus until dismissal. The shared overlay at 665ef2f8 shortens early reversals on Windows and both WSLg paths. Investigate the Wayland startup sampling gap, callback focus, interrupted reopening and reduced motion under #33 and #31. Physical touch and screen-reader checks remain open."
     },
     {
       "id": "navigation",
