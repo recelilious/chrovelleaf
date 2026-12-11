@@ -485,6 +485,18 @@ This check uses local files after each build has been verified. It cannot
 replace verification against the original build or authenticate a download.
 Keep process logs and traces private.
 
+After replay, run this command in the checkout. Each argument points to a
+complete launch log directory. Additional directories can supply repeated
+runs of any client.
+
+```powershell
+node tools/native-semantics/compare-public-launches.mjs "$logs/windows" "$logs/wayland" "$logs/x11" "$logs/windows-repeat"
+```
+
+The JSON summary identifies the crate or bundle manifest by SHA-256. It
+reports the lockfile and page digests and counts distinct binaries and
+processes. It omits local paths, process IDs and timestamps.
+
 ### Individual initialization check at 1bf899d
 
 The revised consumer ran against the source archive from `1bf899d` (SHA-256
