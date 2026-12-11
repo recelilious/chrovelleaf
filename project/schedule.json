@@ -690,7 +690,7 @@
       "branch": "codex/menu-child-release",
       "status": "implemented-with-gaps",
       "pr": 431,
-      "resume": "Review the one-child captured release fixture and the separate multi-level pane hit test. Confirm the archived gesture, policy, focus and boundary regressions before merging under #33."
+      "resume": "PR #431 passed 45 one-child drags and three native policies on all three clients. The nine direct bounds cases cover multi-level overlaps. Under #33 and #31 recheck ordinary clicks while an entering child reverses before the root. Keep cross-window, physical touch and screen reader checks open."
     },
     {
       "id": "navigation",
