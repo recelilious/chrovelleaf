@@ -314,7 +314,8 @@
       "tools/compare-menu-tab-cycle.test.mjs",
       "tools/compare-menu-escape-focus.test.mjs",
       "tools/compare-menu-startup.test.mjs",
-      "tools/compare-menu-outside.test.mjs"
+      "tools/compare-menu-outside.test.mjs",
+      "tools/compare-menu-child-release.test.mjs"
     ]
   },
   {

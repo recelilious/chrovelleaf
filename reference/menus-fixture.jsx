@@ -261,10 +261,11 @@ function TabCycleMenu() {
         <Menu aria-label="Commands" onAction={action} UNSAFE_style={{width: 180}}>
           {shape !== 'empty' && <MenuItem id="alpha" isDisabled={shape === 'disabled'}>Alpha</MenuItem>}
           {shape !== 'empty' && <MenuItem id="blocked" isDisabled>Blocked</MenuItem>}
-          {shape === 'nested' ? <SubmenuTrigger>
+          {['nested', 'child-release'].includes(shape) ? <SubmenuTrigger>
             <MenuItem id="branch">Branch</MenuItem>
             <Menu aria-label="Branch" onAction={action} UNSAFE_style={{width: 180}}>
               <MenuItem id="child-first">Child first</MenuItem>
+              {shape === 'child-release' && <MenuItem id="child-disabled" isDisabled>Child disabled</MenuItem>}
               <MenuItem id="child-last">Child last</MenuItem>
             </Menu>
           </SubmenuTrigger> : shape !== 'empty' && <MenuItem id="bravo" isDisabled={shape === 'disabled'}>Bravo</MenuItem>}

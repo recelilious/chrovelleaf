@@ -353,8 +353,8 @@
       "issue": 11,
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
-      "branch": "codex/stock-archive-metadata",
-      "pr": 416,
+      "branch": "codex/retained-window-proof",
+      "pr": 432,
       "needs": [
         "families",
         "linux",
@@ -396,7 +396,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "PR 416 checked dirty and absent Git revisions on both hosts. All three ebcbcd4 profiles ran on Windows, both WSLg clients and isolated Weston and Xvfb. Complete the signed plans and refresh distribution checks for later runtime changes. Physical Linux and macOS desktop validation remains open."
+      "resume": "PR #432 added offline verification of raw window, process and trace evidence. Windows and Fedora independently reproduced all three 0761b9ee archives. Recheck the remaining saved launches, signed plans and later runtime changes. Physical Linux and macOS desktop validation remains open."
     },
     {
       "id": "press",
@@ -688,10 +688,10 @@
       "acceptance": "Open/close, disabled item skipping, nested keyboard navigation, popover layout, filtering, IME and focus restoration.",
       "issue": 33,
       "owner": "menus",
-      "branch": "codex/menu-escape-focus",
+      "branch": "codex/menu-child-release",
       "status": "implemented-with-gaps",
-      "pr": 423,
-      "resume": "PR #423 retains command focus until dismissal. The shared overlay at 665ef2f8 shortens early reversals on Windows and both WSLg paths. The initial directed WSLg Escape preceded surface creation. Keep callback focus, interrupted reopening and reduced motion open under #33 and #31. Physical touch and screen-reader checks remain open."
+      "pr": 431,
+      "resume": "PR #431 passed 45 one-child drags and three native policies on all three clients. The nine direct bounds cases cover multi-level overlaps. Under #33 and #31 recheck ordinary clicks while an entering child reverses before the root. Keep cross-window, physical touch and screen reader checks open."
     },
     {
       "id": "navigation",
