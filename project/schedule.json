@@ -610,7 +610,7 @@
       "owner": "disclosure",
       "status": "implemented-with-gaps",
       "pr": 419,
-      "resume": "Draft PR #419 matches Disclosure and Accordion transition distance and measured endpoints. The archived Windows, WSLg Wayland and XWayland consumers passed 190 clock and 190 live checkpoints each. The guide records Chromium's media-cancellation cleanup differences. Await integration review under #30.",
+      "resume": "PR 419 verified independent panel and chevron reversal, dynamic content and focus through 190 clock and 190 live checkpoints on each of Windows and both WSLg paths. Verify physical touch, forced colors, assistive technology and physical frame timing. Keep the two media cancellation differences explicit.",
       "branch": "codex/disclosure-transition"
     },
     {
