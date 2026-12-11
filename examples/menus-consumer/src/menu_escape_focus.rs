@@ -140,6 +140,12 @@ async fn run_path(mut p: Probe<'_>, mode: &str, path: &str) -> Value {
     } else {
         p.until("entry settled", |state| state["opacity"] == 1.)
             .await;
+        if path == "reduced" {
+            p.until("instant popup receives focus", |state| {
+                state["focus"] == "menu"
+            })
+            .await;
+        }
         if path != "empty" && path != "reduced" {
             let label = if path == "nested-repeat" {
                 "Branch"
