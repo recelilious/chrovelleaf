@@ -111,7 +111,10 @@ async fn interrupt_entry(ui: &MotionFixture, open_y: f32, reopen: bool, strict: 
     let alpha = ui.get_opacity_sample();
     let offset = || ui.get_bounds().y - open_y;
     let start_y = offset();
-    assert!(alpha < 0.8 && (start_y - 20.0 * (1.0 - alpha)).abs() < 0.1);
+    assert!(
+        alpha < 0.8 && (start_y - 20.0 * (1.0 - alpha)).abs() < 0.1,
+        "entry channels out of sync: opacity {alpha}, offset {start_y}"
+    );
     assert!(ui.get_child_focused());
     let start = Instant::now();
     ui.set_opened(false);
@@ -237,6 +240,15 @@ async fn verify(ui: &MotionFixture, strict: bool) {
             settled(ui, false).await;
             assert_eq!(ui.get_restored(), restored + 2);
             let frame = ui.window().take_snapshot().expect("software framebuffer");
+            let scale = ui.window().scale_factor();
+            if let Ok(requested) = std::env::var("SLINT_SCALE_FACTOR") {
+                assert_eq!(
+                    scale,
+                    requested.parse::<f32>().expect("numeric scale factor")
+                );
+            }
+            assert_eq!(frame.width(), (440.0 * scale).round() as u32);
+            assert_eq!(frame.height(), (320.0 * scale).round() as u32);
             println!(
                 "{{\"check\":\"entry-viewport\",\"scale\":{},\"width\":{},\"height\":{}}}",
                 ui.window().scale_factor(),

@@ -215,9 +215,18 @@ export component OverlayLayer inherits Rectangle {
         root.animated-travel-y = root.target-travel-y;
     }
 
-    changed motion-open => { root.retarget-opacity(); }
+    changed motion-open => {
+        root.retarget-opacity();
+        // Start both entry channels on the same animation tick. A reversal
+        // already has a running (or completed) slide and must not restart it.
+        if (root.modal && root.motion-open && root.animated-travel-y == root.slide-y) {
+            root.animated-travel-y = 0px;
+        }
+    }
     changed target-travel-x => { root.animated-travel-x = root.target-travel-x; }
-    changed target-travel-y => { root.animated-travel-y = root.target-travel-y; }
+    changed target-travel-y => {
+        if (!root.modal || !root.motion-open) { root.animated-travel-y = root.target-travel-y; }
+    }
     changed instant-motion => {
         if (root.instant-motion) {
             root.exit-clock-pending = false;
