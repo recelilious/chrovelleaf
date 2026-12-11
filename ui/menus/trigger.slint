@@ -9,9 +9,8 @@ import { MenuChevron, MenuMetrics, MenuStyle } from "metrics.slint";
 import { Menu } from "menu.slint";
 import { MenuSurface } from "surface.slint";
 import { ActionMenuSize, ComboBoxOpenMode, MenuClosePolicy, MenuLabelPosition, MenuLogic, MenuMovement,
-    MenuLoadingState, MenuRow, MenuRowKind, MenuSelectionMode, MenuTriggerMode } from "model.slint";
+    MenuLoadingState, MenuRow, MenuRowKind, MenuSelectionMode, MenuSubmenuSlot, MenuTriggerMode } from "model.slint";
 
-struct SubmenuSlot { key: string, anchor: OverlayAnchor, bounds: OverlayAnchor }
 struct CapturedMenuRelease { level: int, key: string, x: length, y: length }
 
 global MenuViewportState {
@@ -97,7 +96,7 @@ export component MenuTrigger inherits MenuStyle {
     callback load-more();
 
     // Retain the visited slots so a panel can finish its exit before its slot is reused.
-    private property <[SubmenuSlot]> submenu-slots: [];
+    private property <[MenuSubmenuSlot]> submenu-slots: [];
     private property <int> submenu-depth;
     private property <int> pointer-epoch;
     private property <OverlayAnchor> tip-bounds;
@@ -316,14 +315,6 @@ export component MenuTrigger inherits MenuStyle {
         root.close-with-focus-restoration(main.owns-focus, true);
     }
 
-    function release-pane-at(level: int, x: length, y: length) -> int {
-        if (level <= 0) { return 0; }
-        let bounds = root.child-bounds(level - 1);
-        if (x >= bounds.x && x < bounds.x + bounds.width
-            && y >= bounds.y && y < bounds.y + bounds.height) { return level; }
-        return root.release-pane-at(level - 1, x, y);
-    }
-
     function dismiss-captured-release() {
         if (root.submenu-depth > 0 && root.outside-travelled) {
             root.close-with-focus-restoration(main.owns-focus || root.focused-pane > 0, true);
@@ -333,7 +324,7 @@ export component MenuTrigger inherits MenuStyle {
     }
 
     function release-captured-command(x: length, y: length) {
-        let level = root.release-pane-at(root.submenu-depth, x, y);
+        let level = MenuLogic.default-release-pane(root.submenu-slots, root.submenu-depth, x / 1px, y / 1px);
         if (level > 0) {
             root.captured-release = { level: level, key: root.submenu-key(level), x: x, y: y };
             return;

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
+import { OverlayAnchor } from "../overlays/layer.slint";
+
 export enum MenuRowKind { item, section, submenu, unavailable }
 export enum MenuSelectionMode { none, single, multiple }
 export enum MenuClosePolicy { automatic, always, never }
@@ -22,6 +24,8 @@ export struct MenuRow {
     icon: image,
 }
 
+export struct MenuSubmenuSlot { key: string, anchor: OverlayAnchor, bounds: OverlayAnchor }
+
 /// Install the native defaults once on the external Window. Each host callback can override its default independently.
 export global MenuLogic {
     in property <string> locale: "en-US";
@@ -40,6 +44,7 @@ export global MenuLogic {
     pure callback default-toggle-key([string], string) -> [string];
     pure callback default-section-gaps([MenuRow]) -> [int];
     pure callback default-row-at([int], float, float, float) -> int;
+    pure callback default-release-pane([MenuSubmenuSlot], int, float, float) -> int;
 
     visible-rows(rows, parent, query) => { root.default-visible-rows-in-locale(rows, parent, query, root.locale) }
     default-visible-rows-in-locale(rows, parent, query, locale) => { root.default-visible-rows(rows, parent, query) }
