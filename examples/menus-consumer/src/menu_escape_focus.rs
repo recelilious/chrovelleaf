@@ -13,6 +13,9 @@ use slint::{
 };
 use std::{cell::RefCell, fs, path::PathBuf, rc::Rc, time::Instant};
 
+#[path = "menu_child_release.rs"]
+mod child_release;
+pub(crate) use child_release::check_release_hits;
 #[path = "menu_outside.rs"]
 mod outside;
 
@@ -253,6 +256,7 @@ pub(crate) fn run(
     frameless: bool,
     startup: bool,
     outside: bool,
+    releases: bool,
 ) -> Result<(), PlatformError> {
     let app = ReopenFocusWindow::new()?;
     app.set_frameless(frameless);
@@ -268,6 +272,14 @@ pub(crate) fn run(
                 .borrow_mut()
                 .events
                 .push(json!(["action", key.as_str()]))
+        });
+        let selection = callbacks.clone();
+        app.on_observed_selection(move |keys| {
+            use slint::Model;
+            selection.borrow_mut().events.push(json!([
+                "select",
+                keys.iter().map(|key| key.to_string()).collect::<Vec<_>>()
+            ]));
         });
         let pressed = callbacks.clone();
         app.on_host_press(move |name| pressed.borrow_mut().presses.push(name.to_string()));
@@ -290,7 +302,9 @@ pub(crate) fn run(
                 events.after_focus = Some(after);
             }
         });
-        let plan: Value = serde_json::from_str(if outside {
+        let plan: Value = serde_json::from_str(if releases {
+            include_str!("menu-child-release-cases.json")
+        } else if outside {
             include_str!("menu-outside-cases.json")
         } else {
             include_str!("menu-escape-focus-cases.json")
@@ -335,7 +349,7 @@ pub(crate) fn run(
         }
         // Preserve the first press separately. Initial window configuration
         // can occupy the event loop for longer than the entire reversal.
-        if !outside {
+        if !outside && !releases {
             report["startupPress"] = run_path(fresh_probe(None), "press", "first-focused").await;
         }
         for mode in plan["modes"].as_array().unwrap() {
@@ -343,10 +357,21 @@ pub(crate) fn run(
             if let Some(extra) = plan["extra"][mode.as_str().unwrap()].as_array() {
                 paths.extend(extra.iter().cloned());
             }
+            if releases && mode == "press" {
+                paths.extend(plan["timed"].as_array().unwrap().iter().cloned());
+                paths.extend([
+                    json!("keep-child"),
+                    json!("multiple-parent"),
+                    json!("transfer-parent"),
+                ]);
+            }
             for path in paths {
                 let path = path.as_str().unwrap();
                 let mode = mode.as_str().unwrap();
-                if outside {
+                if releases {
+                    report["childRelease"][mode][path] =
+                        child_release::run(fresh_probe(None), mode, path).await;
+                } else if outside {
                     report["outside"][mode][path] =
                         outside::run(fresh_probe(None), mode, path).await;
                 } else {

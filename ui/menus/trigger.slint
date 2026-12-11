@@ -9,9 +9,9 @@ import { MenuChevron, MenuMetrics, MenuStyle } from "metrics.slint";
 import { Menu } from "menu.slint";
 import { MenuSurface } from "surface.slint";
 import { ActionMenuSize, ComboBoxOpenMode, MenuClosePolicy, MenuLabelPosition, MenuLogic, MenuMovement,
-    MenuLoadingState, MenuRow, MenuRowKind, MenuSelectionMode, MenuTriggerMode } from "model.slint";
+    MenuLoadingState, MenuRow, MenuRowKind, MenuSelectionMode, MenuSubmenuSlot, MenuTriggerMode } from "model.slint";
 
-struct SubmenuSlot { key: string, anchor: OverlayAnchor, bounds: OverlayAnchor }
+struct CapturedMenuRelease { level: int, key: string, x: length, y: length }
 
 global MenuViewportState {
     in-out property <OverlayAnchor> bounds;
@@ -96,7 +96,7 @@ export component MenuTrigger inherits MenuStyle {
     callback load-more();
 
     // Retain the visited slots so a panel can finish its exit before its slot is reused.
-    private property <[SubmenuSlot]> submenu-slots: [];
+    private property <[MenuSubmenuSlot]> submenu-slots: [];
     private property <int> submenu-depth;
     private property <int> pointer-epoch;
     private property <OverlayAnchor> tip-bounds;
@@ -115,6 +115,12 @@ export component MenuTrigger inherits MenuStyle {
     private property <bool> keyboard-open;
     private property <bool> outside-armed;
     private property <int> outside-finger;
+    private property <length> outside-x;
+    private property <length> outside-y;
+    private property <bool> outside-travelled;
+    private property <CapturedMenuRelease> captured-release;
+    private property <bool> committing-captured-release;
+    private property <bool> suppress-release-hover;
     private property <int> focused-pane;
     private property <bool> context-mode: !self.option-trigger && !self.editable && !self.inline
         && self.trigger-mode == MenuTriggerMode.context-menu;
@@ -288,6 +294,7 @@ export component MenuTrigger inherits MenuStyle {
     function close-menu(restore: bool, revert: bool) {
         if (!root.open) { return; }
         root.outside-armed = false;
+        root.captured-release = {};
         if (revert) { root.revert-query(); }
         root.open = false;
         root.reset-branches();
@@ -307,6 +314,28 @@ export component MenuTrigger inherits MenuStyle {
             main.take-focus(root.submenu-key(1), MenuMovement.keep, true);
         }
         root.close-with-focus-restoration(main.owns-focus, true);
+    }
+
+    function dismiss-captured-release() {
+        if (root.submenu-depth > 0 && root.outside-travelled) {
+            root.close-with-focus-restoration(main.owns-focus || root.focused-pane > 0, true);
+        } else {
+            root.dismiss-outside();
+        }
+    }
+
+    function release-captured-command(x: length, y: length) {
+        root.suppress-release-hover = root.submenu-depth > 0;
+        let level = MenuLogic.default-release-pane(root.submenu-slots, root.submenu-depth, x / 1px, y / 1px);
+        if (level > 0) {
+            root.captured-release = { level: level, key: root.submenu-key(level), x: x, y: y };
+            return;
+        }
+        if (main.open-branch-at(x, y)) { return; }
+        root.committing-captured-release = true;
+        let committed = main.release-command-at(x, y);
+        root.committing-captured-release = false;
+        if (!committed) { root.dismiss-captured-release(); }
     }
 
     function finish-exit-focus() {
@@ -335,7 +364,8 @@ export component MenuTrigger inherits MenuStyle {
             || (root.close-on-select == MenuClosePolicy.automatic
                 && (input == Key.Return || root.selection-mode == MenuSelectionMode.none
                     || (input == "" && root.selection-mode != MenuSelectionMode.multiple)))) {
-            root.close-with-focus-restoration(owns-focus, false);
+            root.close-with-focus-restoration(owns-focus
+                || (root.committing-captured-release && (main.owns-focus || root.focused-pane > 0)), false);
         }
     }
 
@@ -459,6 +489,8 @@ export component MenuTrigger inherits MenuStyle {
 
     changed open => {
         root.outside-armed = false;
+        root.captured-release = {};
+        root.suppress-release-hover = false;
         if (root.open) {
             root.restore-after-exit = false;
             if (!root.focus-pending) {
@@ -549,12 +581,35 @@ export component MenuTrigger inherits MenuStyle {
         }
     }
 
+    // A later event-loop turn distinguishes a held shield press from the
+    // synchronous outside click that uses the existing branch fallback.
+    Timer {
+        interval: 0ms;
+        running: root.outside-armed && root.outside-finger == 0 && root.submenu-depth > 0
+            && !root.outside-travelled;
+        triggered => { root.outside-travelled = true; }
+    }
+
+    // Releasing the shield grab synthesizes a hover refresh. Keep it from
+    // moving focus or trimming a chain that remains open after the release.
+    Timer {
+        interval: 0ms;
+        running: root.suppress-release-hover;
+        triggered => { root.suppress-release-hover = false; }
+    }
+
     TouchArea {
         x: root.viewport-x; y: root.viewport-y;
         width: root.viewport.width; height: root.viewport.height;
         enabled: root.open;
         pointer-event(event) => {
+            let x = self.absolute-position.x + self.mouse-x;
+            let y = self.absolute-position.y + self.mouse-y;
             if (event.kind == PointerEventKind.cancel) { root.outside-armed = false; }
+            else if (event.kind == PointerEventKind.move && root.outside-armed && root.outside-finger == 0
+                     && (x != root.outside-x || y != root.outside-y)) {
+                root.outside-travelled = true;
+            }
             else if (root.context-mode && event.kind == PointerEventKind.down
                      && (event.button == PointerEventButton.right
                          || (root.mac-context && event.button == PointerEventButton.left && event.modifiers.control))) {
@@ -563,13 +618,16 @@ export component MenuTrigger inherits MenuStyle {
                 if (event.kind == PointerEventKind.down && !root.outside-armed) {
                     root.outside-armed = true;
                     root.outside-finger = event.touch-finger-id;
+                    root.outside-x = x;
+                    root.outside-y = y;
+                    root.outside-travelled = false;
                 } else if (event.kind == PointerEventKind.up && root.outside-armed
                            && root.outside-finger == event.touch-finger-id) {
                     root.outside-armed = false;
-                    if (event.touch-finger-id == 0 && root.submenu-depth == 0
-                        && main.release-command-at(self.absolute-position.x + self.mouse-x,
-                                                   self.absolute-position.y + self.mouse-y)) { return; }
-                    root.dismiss-outside();
+                    if (event.touch-finger-id == 0 && !root.option-trigger && !root.editable) {
+                        root.outside-travelled = root.outside-travelled || x != root.outside-x || y != root.outside-y;
+                        root.release-captured-command(x, y);
+                    } else { root.dismiss-outside(); }
                 }
             }
         }
@@ -981,6 +1039,7 @@ export component MenuTrigger inherits MenuStyle {
             virtual-focus: root.editable;
             command-menu: !root.option-trigger && !root.editable;
             hold-focus: root.restore-after-exit;
+            suppress-release-hover: root.suppress-release-hover;
             selected-key <=> root.selected-key;
             selected-keys <=> root.selected-keys;
             selection-mode: root.selection-mode;
@@ -1005,6 +1064,7 @@ export component MenuTrigger inherits MenuStyle {
 
         for slot[index] in root.submenu-slots: pane := MenuSurface {
             property <int> level: index + 1;
+            property <int> release-level: root.captured-release.level;
             property <bool> tip: self.open && self.level == root.submenu-depth;
             property <bool> announced;
             property <bool> continuing;
@@ -1033,6 +1093,7 @@ export component MenuTrigger inherits MenuStyle {
             coarse-input: root.coarse-input;
             reduced-motion: root.reduced-motion;
             hold-focus: root.restore-after-exit;
+            suppress-release-hover: root.suppress-release-hover;
             contain-tab: !root.option-trigger && !root.editable;
             rtl: root.rtl;
             menu-size: root.menu-size;
@@ -1043,6 +1104,22 @@ export component MenuTrigger inherits MenuStyle {
             changed owns-focus => {
                 if (self.owns-focus) { root.focused-pane = self.level; }
                 else if (root.focused-pane == self.level) { root.focused-pane = 0; }
+            }
+            focus-left => {
+                if (root.focused-pane == self.level) { root.focused-pane = 0; }
+            }
+            changed release-level => {
+                if (self.release-level == self.level) {
+                    let release = root.captured-release;
+                    root.captured-release = {};
+                    if (!self.open || self.parent-key != release.key || self.open-branch-at(release.x, release.y)) {
+                        return;
+                    }
+                    root.committing-captured-release = true;
+                    let committed = self.release-command-at(release.x, release.y);
+                    root.committing-captured-release = false;
+                    if (!committed) { root.dismiss-captured-release(); }
+                }
             }
             changed valid => { if (!self.valid) { root.close-branch(self.level); } }
             changed open => {
