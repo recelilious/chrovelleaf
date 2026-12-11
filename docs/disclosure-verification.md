@@ -257,6 +257,35 @@ On Fedora 44 under WSL2 kernel `6.6.114.1-microsoft-standard-WSL2`, both package
 
 The focus trace dispatches window-local pointer and keyboard events through Slint. It checks the native item's accessible visibility as the panel closes. Physical input hardware, screen-reader announcements and other platforms were outside these comparisons.
 
+## Panel height and chevron transition distance
+
+The Disclosure and Accordion fixture compares Chromium 141.0.7390.37, S2 1.8.2 at revision `064154814f6de5cd96968947b982431f8e6ff605` and React Aria 3.53.1 at `740c6c5c4a717ca8c82fc4d15d199f6166cd42dc`. It requests Arial at 1× in light LTR and dark RTL, plus light LTR starting with reduced motion. The published control code is shared by both native compositions. The browser seeks the actual CSS `height` and SVG `rotate` transitions, including the durations assigned by Chromium after interruption. The packaged native example measures `panel.height` and the angle consumed by the chevron artwork with the Slint mock clock and again in a real winit/software window. Live samples include their monotonic event-loop times. The original native measurements below came from the standalone LTR baseline.
+
+| Interruption | Chromium observation | Original native observation |
+| --- | --- | --- |
+| Close 25ms after reversing a 65ms opening | The 71.70ms return leg was at 21.34px and 30.02°. | The panel was at 21.14px. The chevron was still at 40.60° on a new 150ms leg. |
+| Reverse twice in succession | The next two legs lasted 99.97ms and 71.47ms, starting at the sampled height and angle. | The panel shortened each return. The chevron started a new full-length leg each time. |
+| Grow the body from 64px to 84px while opening | The 45ms clip stayed at 13.70px on the edit. It was 39.27px at 75ms and 84px once settled. | The same edit jumped from 13.71px to 18.00px. The 75ms clip measured 51.55px. |
+| Grow during collapse and reverse | The 45ms clip stayed at 50.28px on the edit. Reopening to a new target took 150ms and was at 57.50px at 45ms. The chevron reached 90° independently. | The same edit jumped from 50.29px to 66.00px. At 45ms after reopening the clip was already 84px and the arrow was 74.85°. |
+
+For settled content, grow and shrink both take effect without a transition. The native clock comparison uses 0.45 logical px and 0.55° tolerances for Chromium's fractional geometry and Slint's integer-millisecond durations. Both normal-motion cases also track focus on the body during collapse and reversal, Space activation in the body, collapse exclusion, Tab past the closed panel, and Enter on the title. The test dispatches input to the Chromium page or to the Slint window.
+
+Chromium media emulation removes panel height motion and keeps chevron motion. The native test sets the public panel's `reduced-motion` override and leaves the host motion setting alone. On mid-close cancellation Chromium reached 0px but retained the DOM panel without `hidden` at the settled sample. When reduction cancelled an opening, Chromium held the old 64px inline height through a later edit. The native panel excluded its collapsed body and used the live 84px intrinsic height on the edit. A new full open after restoring motion reached 84px on both. These browser cleanup cases have their own required assertions.
+
+Run `node tools/check-consumer-package.mjs --audit --save-archive <archive-directory>` at the clean source revision. Build `examples/disclosure` as an external application with its `chrovelleaf` build dependency pointing to the extracted crate. On Fedora use a separate `--no-default-features --features wayland` and `--no-default-features --features x11` build. Use the desktop wrappers and `tools/linux/smoke.py --require-exit` for live runs. The case subdirectories are `<control>/<profile>`, with `disclosure` and `accordion` as controls.
+
+| Profile | Browser arguments after the case directory and control |
+| --- | --- |
+| `ltr` | `disabled-accessory --transition` |
+| `rtl` | `dark-rtl --transition` |
+| `initial-reduced` | `disabled-accessory --transition-reduced` |
+
+Run `node reference/capture-accordion-parts.mjs <browser-case> <control> <browser arguments>` for each case. Run the downstream executable as `--transition-clock <control> <profile> <clock-case>` and `--transition-live <control> <profile> <live-case>`. Run `node reference/compare-disclosure-transition.mjs <browser-root> <native-root> <clock|live> --negative` for each native matrix. The comparator requires all 190 checkpoints, preserves independent panel and chevron samples, and rejects ten corruptions including missing cases, missing samples, fabricated height or angle, wrong focus, and an invalid clock. The live comparison also rejects synthetic timestamps relabeled as live.
+
+The audit verified 173 members of `chrovelleaf-0.1.0.crate` from `9240daf6e378c455addb975972c1749c9c7256b8` with SHA-256 `a1ec59b9b8e6fbecdce014b3c9697b7772edc15f5fa513bc64443b51466f0f55`. Cargo metadata resolved the downstream build dependency to that extracted crate. On Windows 11 x64 build 26200, all six clock and six live winit/software runs passed and exited 0. The maximum deterministic differences outside the recorded browser cleanup cases were 0.212 logical px and 0.312°. The largest cumulative live timer drift was 18.667ms. The archived consumer also passed its existing headless disclosure and tab-model checks. The Windows executable SHA-256 was `372816ac9cf6f7f1ae48d291872cd2dae93c5a5f2a2def0bc782642a706571df`.
+
+The separate Fedora Wayland and X11 builds independently verified and extracted the same archive. For each of the six case files the native clock traces were byte-for-byte identical across all three binaries.
+
 ## Named disclosure and tab parts
 
 The part trace extends the runnable family consumer with 61 matched checkpoints over light and dark M/regular, horizontal automatic and manual activation, horizontal RTL, vertical navigation, and multiple expansion. It uses pinned S2 1.8.2 and the same 1× Chromium reference and winit/software fixture as above. The comparator reads named Slint elements and their scoped descendants through `ElementHandle`. It reads reference roles, relationships and exposed descendants through Chromium's DOM and ARIA state. The trace uses targeted input. These are accessibility metadata observations in the fixtures. External screen-reader behavior and OS accessibility bridges have separate results.

@@ -47,12 +47,13 @@ const reversals = {
   'second-close-start': [71.4711, 71.4711], 'resize-reopen-start': [150, 32.1396],
   'reduce-during-close': [0, 150], 'reduce-during-open': [0, 150], 'reduced-open-start': [0, 150]
 };
-// At these samples we know the physical value is stationary or has snapped.
-const stableHeight = new Set([
-  ...closedAndHidden, ...cancelledPixelHeight, 'open-start', 'grow-settled', 'open-shrunk',
-  'resize-reopen-settled', 'reduce-during-close', 'reduce-close-settled', 'reduce-during-open',
-  'reduced-open-start', 'reduced-open-45', 'reduced-open-settled', 'motion-restored-open',
-  'body-focused', 'body-reopened', 'body-activated', 'title-activated'
+// Independent reference endpoints. Chromium can retain its temporary height after cancellation.
+const endpoints = new Map([
+  ...[...closedAndHidden, 'open-start', 'reduce-during-close', 'reduce-close-settled'].map(key => [key, 0]),
+  ...[...cancelledPixelHeight, 'open-shrunk', 'reduce-during-open', 'reduced-open-start', 'reduced-open-45',
+    'reduced-open-settled'].map(key => [key, 64]),
+  ...['grow-settled', 'resize-reopen-settled', 'motion-restored-open',
+    'body-focused', 'body-reopened', 'body-activated', 'title-activated'].map(key => [key, 84])
 ]);
 
 function near(actual, expected, limit, where) {
@@ -93,6 +94,10 @@ function compareCase(entry, mode) {
     base + ' browser capture identity');
   assert.deepEqual(Object.keys(browser.samples), keys, base + ' browser checkpoints');
   assert.deepEqual(Object.keys(native), keys, base + ' native checkpoints');
+  if (mode === 'live') {
+    assert.ok(keys.some(key => Math.abs(native[key].time - native.idle.time - schedule[key]) > 0.05),
+      base + ' has exact synthetic clock timestamps in a live capture');
+  }
   let previousTime = native.idle.time;
   let previousTick = 0;
   let maximumDrift = 0;
@@ -123,9 +128,10 @@ function compareCase(entry, mode) {
       maximumDrift = Math.max(maximumDrift, n.time - native.idle.time - tick);
     }
     const drift = mode === 'live' ? Math.max(0, n.time - native.idle.time - tick) : 0;
+    const endpoint = endpoints.get(key);
+    if (endpoint !== undefined) assert.equal(b.height, endpoint, tag + ' reference panel endpoint');
     const expectedHeight = cancelledPixelHeight.has(key) ? 84 : b.height;
-    if (cancelledPixelHeight.has(key)) assert.equal(b.height, 64, tag + ' browser cancellation cleanup');
-    const heightTolerance = mode === 'live' && !stableHeight.has(key) ? Math.min(22, 3 + drift * 1.1) : 0.45;
+    const heightTolerance = mode === 'live' && endpoint === undefined ? Math.min(22, 3 + drift * 1.1) : 0.45;
     const angleInFlight = b.angleDuration > 0 || ['resize-reopen-45', 'body-reopen-35'].includes(key);
     const angleTolerance = mode === 'live' && angleInFlight ? Math.min(25, 4 + drift * 1.3) : 0.55;
     near(n.height, expectedHeight, heightTolerance, tag + ' native height');
@@ -146,6 +152,14 @@ function compareCase(entry, mode) {
     previousTick = tick;
   }
   if (!reducedInitially) {
+    for (const samples of [browser.samples, native]) {
+      assert.ok(0 < samples['open-35'].height && samples['open-35'].height < samples['open-65'].height &&
+        samples['open-65'].height < 64, base + ' opening advances through intermediate heights');
+      assert.ok(samples['close-25'].height < samples['close-start'].height &&
+        samples['reopen-30'].height > samples['reopen-start'].height &&
+        samples['second-close-20'].height < samples['second-close-start'].height,
+        base + ' height moves in each reversed direction');
+    }
     for (const [before, after] of [['grow-open-45', 'grow-still-45'],
       ['resize-close-45', 'resize-close-still-45']]) {
       const elapsed = native[after].time - native[before].time;
@@ -181,9 +195,17 @@ if (option === '--negative') {
     [/native angle/, ([entry]) => { entry.native['close-25'].angle = 90; }],
     [/native height/, ([entry]) => { entry.native['grow-still-45'].height = 84; }],
     [/native height/, ([entry]) => { entry.native['reduce-grow'].height = 64; }],
+    [/reference panel endpoint/, ([entry]) => {
+      entry.browser.samples['grow-settled'].height = entry.native['grow-settled'].height = 64;
+    }],
     [/native focus/, ([entry]) => { entry.native['body-reopen-35'].focus = 'none'; }],
     [/clock|interval/, ([entry]) => { entry.native['open-65'].time = 0; }]
   ];
+  if (mode === 'live') {
+    mutations.push([/synthetic clock/, ([entry]) => {
+      for (const [key, time] of Object.entries(standard)) entry.native[key].time = time;
+    }]);
+  }
   for (const [reason, mutate] of mutations) {
     const modified = structuredClone(entries);
     mutate(modified);
