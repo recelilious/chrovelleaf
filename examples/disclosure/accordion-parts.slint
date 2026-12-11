@@ -51,6 +51,7 @@ export component AccordionPartsExample inherits Window {
     in property <bool> growing;
     in property <bool> reduced-motion;
     out property <bool> expanded: standalone ? disclosure.expanded : item.expanded;
+    out property <float> chevron-angle: (standalone ? single-trigger.chevron-angle : trigger.chevron-angle) / 1deg;
     out property <bool> title-focus-visible: standalone ? single-trigger.focus-visible : trigger.focus-visible;
     out property <string> active-part: before.has-focus ? "before" :
         (standalone ? single-trigger.has-focus : trigger.has-focus) ? "title" :

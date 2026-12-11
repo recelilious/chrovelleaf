@@ -316,8 +316,8 @@
       "issue": 10,
       "title": "Deliver remaining native control families and performance evidence",
       "owner": "root",
-      "branch": "codex/schedule-picker-viewport",
-      "pr": 412,
+      "branch": "codex/clock-menu-regressions",
+      "pr": 418,
       "needs": [
         "coverage",
         "divider",
@@ -345,7 +345,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "PR 412 assigns #411 to the dates owner after the independent default-validation checks in #410. Verify both anchor placement and overflow, then rerun timing and bounds comparisons before integrating a fix."
+      "resume": "PR 418 adds negative clock and menu comparator coverage. The stock archive at fc0cc1c ran on Windows and both WSLg paths. Complete both revised local plans after integrating the next controls. Remaining per-family differences are listed in the release acceptance index."
     },
     {
       "id": "release",
@@ -609,9 +609,9 @@
       "issue": 30,
       "owner": "disclosure",
       "status": "implemented-with-gaps",
-      "pr": 405,
-      "resume": "PR 405 verified the opt-in window policy across 32 focus checkpoints per control and mode on Windows and both WSLg clients. Stock Slint retains focus on rejected presses. Keep physical touch, forced colors, transition timing and assistive technology delivery open.",
-      "branch": "codex/disclosure-focus-interruption"
+      "pr": 419,
+      "resume": "PR 419 verified independent panel and chevron reversal, dynamic content and focus through 190 clock and 190 live checkpoints on each of Windows and both WSLg paths. Verify physical touch, forced colors, assistive technology and physical frame timing. Keep the two media cancellation differences explicit.",
+      "branch": "codex/disclosure-transition"
     },
     {
       "id": "overlays",
@@ -687,10 +687,10 @@
       "acceptance": "Open/close, disabled item skipping, nested keyboard navigation, popover layout, filtering, IME and focus restoration.",
       "issue": 33,
       "owner": "menus",
-      "branch": "codex/menu-reopen-focus",
+      "branch": "codex/menu-tab-cycle",
       "status": "implemented-with-gaps",
-      "pr": 414,
-      "resume": "PR 414 verified 66 root menu cases, 24 animated paths and 32 reduced-motion paths per Windows and WSLg client. Resolve fresh Tab and callback focus differences. Check reverse Tab, system shortcuts, physical touch and pen input."
+      "pr": 417,
+      "resume": "PR 417 verified 28 Tab and Shift+Tab paths and 122 menu regressions per client. Check immediate Escape focus, callback focus transfer, system shortcuts, physical touch and pen input. Keep standalone and editable focus traversal independent."
     },
     {
       "id": "navigation",

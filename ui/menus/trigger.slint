@@ -909,8 +909,17 @@ export component MenuTrigger inherits MenuStyle {
                 if (!event.repeat) { root.close-branch(root.focus-level); }
                 return accept;
             }
-            if ((event.text == Key.Tab || event.text == Key.Backtab) && !event.repeat) {
-                root.close-menu(true, true);
+            if (event.text == Key.Tab || event.text == Key.Backtab) {
+                if (!root.option-trigger && !root.editable) { return accept; }
+                if (!event.repeat) { root.close-menu(true, true); }
+            }
+            return reject;
+        }
+        key-released(event) => {
+            if (root.focus-level != 0 && !root.option-trigger && !root.editable
+                && (event.text == Key.Tab || event.text == Key.Backtab)
+                && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta) {
+                return accept;
             }
             return reject;
         }
@@ -998,6 +1007,7 @@ export component MenuTrigger inherits MenuStyle {
             coarse-input: root.coarse-input;
             reduced-motion: root.reduced-motion;
             hold-focus: root.restore-after-action;
+            contain-tab: !root.option-trigger && !root.editable;
             rtl: root.rtl;
             menu-size: root.menu-size;
             selected-key <=> root.selected-key;

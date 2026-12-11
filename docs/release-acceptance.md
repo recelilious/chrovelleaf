@@ -349,15 +349,15 @@ Run the example with `cargo run --locked --manifest-path examples/disclosure/Car
 
 ### Disclosure coarse, dark and RTL profiles
 
-**Recorded evidence** A standalone Windows application built from the audited 08999fb archive passed 108 checkpoints across eight Accordion and Disclosure profiles. Pinned Chromium and winit/software covered clipped and exposed input, reversal, coarse touch simulation, dark RTL and reduced motion at scale 1. The 24-checkpoint Accordion parts comparison used the existing worktree fixture. Each WSLg protocol passed the same 108 checkpoints against 124 hash-verified browser files, with eight verified native window receipts per protocol. A separate 32-checkpoint trace per control and mode on Windows and both WSLg paths matched Chromium with the host policy enabled. Exposed and neighboring targets still accepted input. In reduced motion the clip reached zero immediately, focus cleared by the stable sample and Tab skipped the hidden body.
+**Recorded evidence** A standalone Windows application built from the audited 08999fb archive passed 108 checkpoints across eight Accordion and Disclosure profiles. Pinned Chromium and winit/software covered clipped and exposed input, reversal, coarse touch simulation, dark RTL and reduced motion at scale 1. The 24-checkpoint Accordion parts comparison used the existing worktree fixture. Each WSLg protocol passed the same 108 checkpoints against 124 hash-verified browser files, with eight verified native window receipts per protocol. A separate 32-checkpoint trace per control and mode on Windows and both WSLg paths matched Chromium with the host policy enabled. Exposed and neighboring targets still accepted input. In reduced motion the clip reached zero immediately, focus cleared by the stable sample and Tab skipped the hidden body. A separate 190-checkpoint matrix for each of Windows and the two WSLg clients verified panel height, chevron angle, repeated reversal, content resizing and focus on a deterministic clock and in a live software window.
 
-Stock Slint retains focus after a rejected mouse press. The optional host policy applies to unhandled primary mouse presses across the window. Physical touch, forced colors, additional sizes and elapsed-time comparisons remain open.
+Stock Slint retains focus after a rejected mouse press. The opt-in policy covers unhandled primary presses across the window. When media preferences change during motion, Chromium can retain a stale pixel height or defer hiding the panel. Native reduction settles to the logical endpoint. Physical touch, forced colors, other sizes and physical presentation timing remain open.
 
 **Reproduce** Replay the packaged example and pinned reference for each input profile. Check clipped and exposed children, per-step focus and reversal. Record the input path, geometry and frame endpoints separately on each platform.
 
 **Entries** `Accordion`, `AccordionItem`, `AccordionItemHeader`, `AccordionItemPanel`, `AccordionItemTitle`, `Disclosure`, `DisclosureHeader`, `DisclosurePanel`, `DisclosureTitle`.
 
-**Areas** visual, input, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](disclosure-verification.md#interruption-profiles) · [#30](https://github.com/recelilious/chrovelleaf/issues/30)
+**Areas** visual, input, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](disclosure-verification.md#panel-height-and-chevron-transition-distance) · [#30](https://github.com/recelilious/chrovelleaf/issues/30)
 
 ### Responsive tab typography and screen readers
 
@@ -493,13 +493,13 @@ Run the example with `cargo run --locked --manifest-path examples/menus-consumer
 
 ### Menu layout, motion and physical touch
 
-**Recorded evidence** At M and scale 1, nested layouts and positioned hosts matched Picker and ComboBox geometry. Windows and both WSLg clients each passed 24 animated and 32 reduced-motion submenu paths. Each client also ran 66 root menu traces. Reopening an ordinary or context menu during exit leaves no active row. Tab restores the previous row, and hovering or clicking a row resumes input. Closing preserves a successful transfer of focus to the host.
+**Recorded evidence** At M and scale 1, positioned and nested layouts matched Picker and ComboBox geometry. Each of Windows and both WSLg clients passed 24 animated and 32 reduced-motion submenu paths, 66 root reopening cases and 28 Tab paths. Both Tab directions keep focus in fresh command popups and recover the previous row after an interrupted pointer reopen. A successful focus transfer to the host survives exit.
 
-During interrupted reopening, the native panel owns focus while Chromium focuses the document body. From a fresh menu, native Tab continues to the next host control while Chromium retains focus. Chromium can block focus changes inside the action callback. The native trigger regained focus earlier in the sampled animated runs. Reverse Tab during recovery, system shortcuts, physical touch and pen input, the touch tray and outside-click routing need more coverage.
+During interrupted reopening, the native panel owns focus while Chromium focuses the document body. Root Escape restores native trigger focus at logical close, while Chromium retains menu focus during exit. Chromium can block focus changes in the action callback. System shortcuts, physical touch and pen, the touch tray and outside clicks need more coverage.
 
-**Reproduce** Compare Tab in both directions, focus held across shortcuts and outside presses, physical hold and cancellation, and deep pointer traversal across sizes, scales, rich slots and long labels.
+**Reproduce** Compare immediate and settled focus after Escape and actions. Check outside presses, system shortcuts, physical hold and cancellation, and deep pointer traversal across sizes, scales, rich slots and long labels.
 
-**Areas** visual, input, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#root-menu-reopening-and-focus-ownership) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
+**Areas** visual, input, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#command-popup-tab-comparison) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
 
 ### Editable menu loading and long result lists
 

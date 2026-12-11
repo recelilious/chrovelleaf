@@ -24,6 +24,7 @@ export component MenuSurface inherits Popover {
     in property <bool> submenu;
     in property <bool> virtual-focus;
     in property <bool> command-menu: true;
+    in property <bool> contain-tab: self.command-menu;
     in property <bool> hold-focus;
     in property <ControlSize> menu-size;
     in property <MenuSelectionMode> selection-mode;
@@ -176,6 +177,7 @@ export component MenuSurface inherits Popover {
             hold-focus: root.hold-focus;
             virtual-focus: root.virtual-focus;
             command-menu: root.command-menu;
+            contain-tab: root.contain-tab;
             cascade-pointer: root.command-menu;
             pointer-protected: root.pointer-protected;
             padded: true;

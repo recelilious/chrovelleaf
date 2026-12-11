@@ -460,7 +460,7 @@ The [root reopening contract](menus-contract.md#root-menu-focus-on-reopening) us
 | Ordinary or context reopen during exit | Document body owns focus and Bravo is the old row tab stop. Arrows, Enter, Escape and F2 leave the menu unchanged. Tab moves to Bravo. Hover Alpha and a direct click also recover row input. | The menu panel owns focus with no active row and consumes keys before they can reach the host. The ignored keys, Tab recovery, hover and click have the same menu and action outcomes. |
 | Ordinary or context reopen after exit | The new panel starts without an active row. Directional navigation and Escape work immediately. Direct Enter leaves the menu open. | The panel and keys have the same initial states and actions. |
 | Long press, begun during exit or after exit | The outgoing panel is gone by the end of the hold. Alpha owns focus, Down skips the disabled row to Bravo, and Up wraps to Charlie. | The new presentation has the same row focus and actions. |
-| Tab from a fresh menu | The menu retains focus on its panel or initial row. | Tab closes the popup and focuses the following host control. Escape after Tab leaves that host control focused. |
+| Tab from a fresh menu | The menu retains focus on its panel or initial row. | At `4f5876b`, Tab closed the popup and focused the following host control. The [command popup Tab comparison](#command-popup-tab-comparison) covers the correction. |
 | Host focus while the menu closes | Focus directed to the host from the action callback is blocked while the menu is still active. After logical close, an actual transfer to the host survives the exit. | Programmatic host focus succeeds in both paths and stays there after exit, without another callback. |
 
 The baseline runtime at `8c3ed45` selected Alpha on an ordinary pointer reopen, so direct Enter committed Alpha. The baseline context and long-press modes gave trigger focus back while the exit was still visible and overrode host focus from the action callback. The updated native menu keeps its actual row focus during the animated action exit when it still owns focus. Reopening releases the pending restoration. The comparator checks the baseline failures, the retained row and all demonstrated recovery paths, action order, actual native focus and sustained ownership. It also checks that an ignored key press or release during the interrupted reopen does not reach the fixture's ancestor shortcut handler.
@@ -473,9 +473,9 @@ The baseline archive was packaged at `03e42b4` with the runtime from `8c3ed45` (
 | WSLg Wayland winit/software | 66 passed | 24 passed | 32 passed |
 | WSLg XWayland winit/software | 66 passed | 24 passed | 32 passed |
 
-The three Wayland runs committed shared-memory buffers in configured windows. The three XWayland runs reported viewable windows. All six exited with code 0. The archive also passed the Windows five-descendant, trigger-mode and stock consumer checks. The interrupted recovery assertions cover forward Tab. Reverse Tab and system shortcuts outside the application event path remain unmeasured.
+The three Wayland runs committed shared-memory buffers in configured windows. The three XWayland runs reported viewable windows. All six exited with code 0. The archive also passed the Windows five-descendant, trigger-mode and stock consumer checks. The original interrupted recovery assertions cover forward Tab. The comparison below adds reverse Tab. System shortcuts outside the application event path remain unmeasured.
 
-Stage `menus-consumer` from the audited Cargo archive in a clean directory. Run both clients with `--reopen-focus`, and use the same guarded Window and WSLg launchers as in the [animated comparison](#animated-submenu-routing-comparison).
+Stage `menus-consumer` from the audited Cargo archive in a clean directory. Run both clients with `--reopen-focus`, and use the same guarded Windows and WSLg launchers as in the [animated comparison](#animated-submenu-routing-comparison). Replay the historical archive with the comparator at `4f5876b`. The current comparator uses the Tab outcomes described below.
 
 ```powershell
 node reference/menus.mjs "$project/reference" "$out/chromium-reopen" --reopen-focus
@@ -485,6 +485,42 @@ node --test tools/compare-menu-reopen-focus.test.mjs
 ```
 
 For WSLg, build the Wayland and X11 fixture executables from the same extracted archive, then use the matching display receipt from `tools/linux/smoke.py --require-exit`. The input probe directs mouse and keyboard events to the Windows or WSLg window. Physical touch, pen and platform timing outside these software windows remain unmeasured.
+
+## Command popup Tab comparison
+
+The [Tab contract](menus-contract.md#tab-within-a-command-popup) follows the locked S2 1.8.2 menu and React Aria 3.53.1 `useSelectableCollection.mjs` and `FocusScope.mjs`. The scale-1, 640 × 420 fixture runs with motion enabled in Chromium 141.0.7390.37. It exercises ordinary pointer, secondary context, pointer long press and Arrow Down from a focused trigger. For each opening it tests the initial focus, a focused root row, a focused child row, all-disabled rows, an empty collection and a transfer to the host during exit. For ordinary and context activation it also tests a genuine partially painted exit followed by a reopen, separately for each Tab direction. The 28 traces record the actual active element or native focus item, logical open and child visibility, paint progress, actions and host key dispatch. The Chromium capture also records root row tab stops and the order and flags of document key events.
+
+| Situation | Locked Chromium and updated native behavior |
+| --- | --- |
+| Fresh command popup | Ordinary and context activation focus the panel. Long press and keyboard activation focus Alpha when a row is available. Empty and all-disabled menus focus the panel. Tab, Shift+Tab and both repeats keep the same focus and emit no action. |
+| Focused row or child popup | The current row and open panels survive both Tab directions and repeats. Escape returns from the child to Branch, then from the root to the trigger. |
+| Ordinary or context reopen while exiting | The first Tab in either direction restores the prior Bravo row, its repeat leaves Bravo focused, and Down reaches Charlie. Escape restores the trigger. Only the original Bravo selection emits an action. Before recovery the browser focuses the document body and the native window focuses its panel without an active key. |
+| Host focus during exit | After keeps focus while the popup finishes closing. Shift+Tab then reaches the trigger through host traversal. The host receives the key and the only action is the earlier Bravo selection. |
+
+The browser Tab events reach the document listener without a prevented default. They do not reach either adjacent host control while the menu owns focus. The native popup consumes both directions to prevent its window focus traversal from taking over while it owns focus. The comparator checks the host transfer separately. The original Windows archive at `fc0cc1c` (SHA-256 `974de5c948b8f293abdcce74ccc89d06b3bab3b6d6ff2efdce168c8322149389`) closed each of the four fresh openings on Tab, focused After and dispatched the key to the host. In both interrupted modes Shift+Tab left the original recovery waiting and Down still did nothing.
+
+Both clients return to the trigger after Escape finishes. In the two Chromium runs the sample after two animation frames still showed the closing panel with focus on its previous panel or row. The native window returned focus to the trigger at logical close and the probe observed it after a 12 ms wait. The comparator checks the respective early focus and then requires the same settled focus. Action-driven exit still keeps native row focus until exit when the menu owns it.
+
+The external consumer used the audited archive built at `faa0658` (SHA-256 `2e6e963bb1eb4b176359fbe7932f51edfe7cdecc6175e002827f6025d73b2fc0`). Every native client passed the Tab and reopen comparisons against both respective Chromium captures.
+
+| Archived consumer | Tab paths | Reopen and host focus | Animated submenu routing | Reduced-motion trajectory |
+| --- | ---: | ---: | ---: | ---: |
+| Windows winit/software | 28 passed | 66 passed | 24 passed | 32 passed |
+| WSLg Wayland winit/software | 28 passed | 66 passed | 24 passed | 32 passed |
+| WSLg XWayland winit/software | 28 passed | 66 passed | 24 passed | 32 passed |
+
+The Wayland receipts show configured windows with committed shared-memory software buffers. The XWayland receipts show viewable software windows. Both sets record exit code 0. All three clients also passed the five-descendant and stock consumer runs. These checks include Picker dismissal on Tab and traversal from the ComboBox editor to Autocomplete. The Windows trigger-mode and offscreen runs passed as well.
+
+Run the fixture with the same clean archive staging and desktop guards as the root reopening comparison.
+
+```powershell
+node reference/menus.mjs "$project/reference" "$out/chromium-tab" --tab-cycle
+& "$project/tools/with-desktop.ps1" -Program $client -ArgumentList @("$out/windows-tab", '--tab-cycle')
+node tools/compare-menu-tab-cycle.mjs "$out/chromium-tab" "$out/windows-baseline-tab" "$out/windows-tab" "$out/wayland-tab" "$out/x11-tab"
+node --test tools/compare-menu-tab-cycle.test.mjs
+```
+
+The Linux smoke launcher uses the matching Cargo feature and `--require-exit` with `--tab-cycle` passed to the consumer. Add `--frameless` for Wayland. Tests reject a focus jump, an extra action, host dispatch while the popup holds focus, a missing browser repeat, a missing state and an unknown trigger mode. The comparator also rejected eight damaged copies of the actual native and browser reports. Input is directed to the displayed application window. Physical keyboard autorepeat, system shortcuts and physical touch remain untested for this comparison.
 
 ## Known differences
 
