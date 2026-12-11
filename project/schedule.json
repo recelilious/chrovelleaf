@@ -316,8 +316,8 @@
       "issue": 10,
       "title": "Deliver remaining native control families and performance evidence",
       "owner": "root",
-      "branch": "codex/menu-first-frame",
-      "pr": 429,
+      "branch": "codex/menu-outside",
+      "pr": null,
       "needs": [
         "coverage",
         "divider",
@@ -345,7 +345,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "PR #429 separated directed input from initial mapping in 11 Wayland clients. The first WSLg Escape preceded surface creation. Focus and callbacks passed on Windows and both tested Wayland servers. Continue host, pointer and accessibility coverage under #31 and #33."
+      "resume": "After #429, compare command menu dismissal, callback and focus order when a pointer presses outside or crosses the boundary. Verify trigger, host, disabled and nested paths against pinned S2 on archived consumers under #31 and #33."
     },
     {
       "id": "release",
