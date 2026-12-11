@@ -644,6 +644,34 @@ node --test tools/compare-menu-outside.test.mjs
 
 For WSLg run the Wayland and X11 builds in turn under the [desktop guard](desktop-tests.md) through `tools/linux/smoke.py --require-live-frame --require-exit`. Pass the output directory and `--outside` to each client, plus `--frameless` on Wayland. Append those two output directories to the comparison command. The probes direct events to the window. Physical touch, pen input, dragging into a child surface and cancellation across windows remain untested here.
 
+## Captured mouse releases into an open child
+
+The [submenu release contract](menus-contract.md#captured-mouse-releases-with-an-open-submenu) uses the locked S2 1.8.2 MenuTrigger and SubmenuTrigger with React Aria 3.53.1. The Chromium 141.0.7390.37 fixture uses the same 640 × 420 window and scale-1 fine-input profiles as the outside-press comparison. Open the root by press, Arrow Down, secondary release or a pointer hold. Enter Branch by keyboard and wait for its child to finish entering. The fixture measures each panel before directing a press and release. It records both logical open states, both painted surfaces, actual focus, host clicks and callback order. Chromium records the pointer event targets and intervening animation frames.
+
+| Gesture with the child already open | Locked Chromium outcome |
+| --- | --- |
+| Shield press to an enabled child or parent row | The child remains open while held. The released key fires once before the root close callback. Child first retains focus through the painted exit and the trigger regains focus after it. |
+| Shield press to a disabled row, either panel's padding or the gap | The whole chain closes without an action. The child keeps focus through exit after focus containment has resumed. |
+| Shield press to the already open Branch | Both panels stay open on Child first. The release produces no command action. |
+| Child last press to the shield | Both panels remain open on Child last. The release cancels activation. |
+| Quick stationary shield click | Both panels close. Browser focus remains on the document body. Native retains the established Branch-to-trigger fallback for that case. |
+| Shield press held for 320 ms or dragged to a different outside point | The browser recovers the child focus before dismissal. The child keeps focus through exit and ultimately returns to the trigger. |
+
+Two independent Chromium runs reproduced all 45 paths, including the held and reverse-held cases. The stationary quick releases occurred 3.3–4.4 ms after down. The stationary held samples occurred 326–340 ms after down and had already regained child focus before release. The comparator checks the actual focus at pointerup in addition to the sampled interval. These are directed software measurements.
+
+In the Windows baseline, an enabled destination in the child or parent emitted no action, and release onto the expanded Branch closed the chain. That archive used the runtime state at `853c6064` with SHA-256 `4925d03e2b5a12a88cde951e8c850ba0c8fe7c000b126b3e9ace7c1771abe9f3`. The audited candidate was built at `b2ee2404` with SHA-256 `3a7559b290feab9b0cdc618bfd482f291eb7a9694171ccd47947ba6fc2140749`. The native fixture additionally checks a command with the never-close policy, a multiple-selection command with selection dispatched before action, and a parent action whose callback successfully transfers focus to the host.
+
+Stage `menus-consumer` from the archive and run each displayed client using the desktop guard.
+
+```powershell
+node reference/menus.mjs "$project/reference" "$out/chromium" --child-release
+& "$project/tools/with-desktop.ps1" -RequireQuotaGate -Program $client -ArgumentList @("$out/windows", '--child-release')
+node tools/compare-menu-child-release.mjs "$out/chromium" "$out/windows-baseline" "$out/windows" "$out/wayland" "$out/x11"
+node --test tools/compare-menu-child-release.test.mjs
+```
+
+On Fedora use the existing WSLg launcher and `tools/linux/smoke.py --require-live-frame --require-exit`. Pass `--frameless` to the Wayland fixture. Use the same archive for each build. The traced input is directed within the displayed window. Physical mouse capture across top-level windows, touch, pen, macOS and native Linux compositor sessions remain unmeasured in this comparison.
+
 ## Known differences
 
 - Nested outside dismissal and programmatic host focus can produce different focus owners. A native touch tray still needs implementation.
