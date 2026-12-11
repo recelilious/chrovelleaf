@@ -182,6 +182,11 @@ export component Menu inherits MenuStyle {
             root.branch-requested(key, keyboard-key != "");
             return;
         }
+        root.commit-row(row, keyboard-key);
+    }
+
+    function commit-row(row: MenuRow, keyboard-key: string) {
+        let key = row.key;
         if (root.selection-mode == MenuSelectionMode.single && root.selected-key != key) {
             root.selected-key = key;
             root.selection-changed();
@@ -203,15 +208,30 @@ export component Menu inherits MenuStyle {
         root.branch-hovered(row.kind == MenuRowKind.submenu || row.kind == MenuRowKind.unavailable ? row.key : "");
     }
 
-    public function replay-hover(x: length, y: length) {
+    pure function pointer-row(x: length, y: length) -> int {
         let local-x = x - root.absolute-position.x;
         let local-y = y - root.absolute-position.y;
         if (local-x < root.inset || local-x >= root.width - root.inset
-            || local-y < 0px || local-y >= list.height || root.displayed.length == 0) { return; }
+            || local-y < 0px || local-y >= list.height || root.displayed.length == 0) { return -1; }
         let content-y = local-y - list.content-y;
         let index = root.row-at(content-y);
         let top = root.row-top(index);
-        if (content-y >= top && content-y < top + root.row-height) { root.hover-row(index); }
+        return content-y >= top && content-y < top + root.row-height ? index : -1;
+    }
+
+    public function replay-hover(x: length, y: length) {
+        let index = root.pointer-row(x, y);
+        if (index >= 0) { root.hover-row(index); }
+    }
+
+    // A mouse grab begun on the underlay bypasses the row's own press handler.
+    public function release-command-at(x: length, y: length) -> bool {
+        let index = root.pointer-row(x, y);
+        if (index < 0 || !root.interactive || !root.command-menu) { return false; }
+        let row = root.displayed[index];
+        if (!row.enabled || row.kind != MenuRowKind.item) { return false; }
+        root.commit-row(row, "");
+        return true;
     }
 
     function typeahead(text: string) {

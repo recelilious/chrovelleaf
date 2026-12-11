@@ -142,6 +142,9 @@ export component MenuSurface inherits Popover {
     public function focus-panel(keyboard: bool) { view.focus-panel(keyboard); }
     public function focus-interrupted-panel(key: string) { view.focus-interrupted-panel(key); }
     public function move-focus(move: MenuMovement) { view.move-focus(move); }
+    public function release-command-at(x: length, y: length) -> bool {
+        return view.release-command-at(x, y);
+    }
     public function clear-highlight() { view.clear-highlight(); }
     public function commit-focus(keyboard-key: string) { view.commit-focus(keyboard-key); }
 

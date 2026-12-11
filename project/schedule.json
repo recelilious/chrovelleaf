@@ -316,8 +316,8 @@
       "issue": 10,
       "title": "Deliver remaining native control families and performance evidence",
       "owner": "root",
-      "branch": "codex/menu-first-frame",
-      "pr": 429,
+      "branch": "codex/menu-outside",
+      "pr": 430,
       "needs": [
         "coverage",
         "divider",
@@ -345,7 +345,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "PR #429 separated directed input from initial mapping in 11 Wayland clients. The first WSLg Escape preceded surface creation. Focus and callbacks passed on Windows and both tested Wayland servers. Continue host, pointer and accessibility coverage under #31 and #33."
+      "resume": "PR #430 verified 30 command-menu boundary paths plus 26 Escape and 28 Tab cases on Windows and both WSLg clients. Follow up under #33 on captured drag releases into open child menus and on cancellation. See the outside-press section of docs/menus-verification.md."
     },
     {
       "id": "release",

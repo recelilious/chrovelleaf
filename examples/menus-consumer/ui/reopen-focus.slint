@@ -13,6 +13,7 @@ export component ReopenFocusWindow inherits Window {
     out property <OverlayAnchor> popup: commands.popup-bounds;
     out property <bool> child-open: commands.submenu-bounds.width > 0px;
     callback observed-action(string);
+    callback host-press(string);
     callback observed-open(bool);
     callback host-key(string, string);
     callback host-tab(string, bool, bool);
@@ -54,6 +55,7 @@ export component ReopenFocusWindow inherits Window {
         before := ActionButton {
             x: 48px; y: 48px; width: 74px; height: 32px;
             text: "Before";
+            activated => { root.host-press("before"); }
         }
 
         commands := MenuTrigger {
@@ -82,6 +84,7 @@ export component ReopenFocusWindow inherits Window {
         after := ActionButton {
             x: 326px; y: 48px; width: 74px; height: 32px;
             text: "After";
+            activated => { root.host-press("after"); }
         }
     }
 }

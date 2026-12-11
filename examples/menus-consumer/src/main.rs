@@ -102,11 +102,13 @@ fn main() -> Result<(), slint::PlatformError> {
         );
     }
     let startup = flags.iter().any(|argument| argument == "--escape-startup");
-    if startup || flags.iter().any(|argument| argument == "--escape-focus") {
+    let outside = flags.iter().any(|argument| argument == "--outside");
+    if startup || outside || flags.iter().any(|argument| argument == "--escape-focus") {
         return menu_escape_focus::run(
             directory.expect("artifact directory").into(),
             flags.iter().any(|argument| argument == "--frameless"),
             startup,
+            outside,
         );
     }
     if flags.iter().any(|argument| argument == "--locale-filter") {

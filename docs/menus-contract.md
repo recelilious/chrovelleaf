@@ -106,6 +106,17 @@ In pinned Chromium an ordinary or context pointer reopen during exit reuses the 
 
 An action delivers its callback before logical dismissal. An animated command close keeps focus on its existing menu item until exit while focus remains owned by that menu. A host focus transfer or a subsequent open cancels the pending return. The close uses the usual per-trigger restoration destination. See React Aria `dist/private/focus/FocusScope.mjs` and React Aria Components `dist/private/Popover.mjs` for retained scope and conditional restoration. Check actual keyboard focus, exposed active row and callback sequence separately for both reopen phases, all three trigger modes and an explicit host focus transfer.
 
+### Outside presses and drag releases
+
+S2 `src/Menu.tsx` uses a Popover whose underlay covers the host while the menu is open. React Aria Components `dist/private/Popover.mjs` removes the underlay on logical close. React Aria `dist/private/interactions/useInteractOutside.mjs` records a primary pointerdown and checks the click target. Its `dist/private/menu/useMenuItem.mjs` accepts a different mouse press origin and invokes the item on press up. Test actual browser clicks because the click target may be a common ancestor of the press and release elements.
+
+- A primary press on the shield leaves the menu open until release. Dismiss once, consume that click and return focus to the opener after visible exit. A second click on a host button during exit can focus and activate it. A successful host focus change cancels the pending return.
+- Releasing the mouse over an enabled command after a shield press invokes the released command once before close. Releasing over padding or a disabled row dismisses without an action. Pressing an enabled row and releasing outside leaves the menu open without an action. Pressing and releasing on a disabled row leaves the menu open.
+- A context menu dismisses on secondary outside down. Other trigger modes stay open on a secondary outside click. A nested outside dismissal closes the whole chain. Track the focused child and parent, host activation, close callback and trigger return separately.
+- Keep genuine touch and pointer cancellation distinct from mouse release. The drag action applies to command menus, not editable options or pickers.
+
+The native `Menu.release-command-at(x, y)` helper takes absolute window coordinates in logical pixels. It returns true only when an interactive, enabled command accepts the release. It uses the same inset, scroll offset and row bounds as hover replay, preserves the current highlight and follows the ordinary selection and close policy. The trigger calls it for a captured mouse release on the root surface with no child open. Nested dismissal returns native focus through the parent branch to the surviving trigger. Chromium can leave focus on the document body.
+
 ### Escape and root focus restoration
 
 For a new Wayland window, distinguish directed fixture input from compositor-delivered input. Compare the same press and early Escape at startup and after the first acknowledged frame on the configured top-level surface. Preserve key order, the close callback, focus during exit and the first hidden sample in both cases. Determine order from the shared client trace. A compositor frame callback is not a physical presentation timestamp. Do not infer a user-visible transition duration from an interval that crosses initial window mapping.

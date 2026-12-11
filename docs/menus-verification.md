@@ -605,9 +605,48 @@ node tools/compare-menu-startup.mjs "$client" "$out/projected" "$out/private" "$
 
 The verifier matches the executable hash, connection, configured surface, first shared-memory buffer and callback to the client log. It orders protocol events and fixture markers on the same stream. Elapsed times come solely from the application's monotonic clock. Redraws after the comparison allow the smoke harness to confirm a live renderer.
 
+## Outside presses and drag releases
+
+The [boundary contract](menus-contract.md#outside-presses-and-drag-releases) covers one open command menu in a 640 × 420 host at scale 1. The fixture opens with a click, a key, a context click or a long press. It records focus, popup visibility, opacity, actions, close callbacks and host button activations separately at press, release, partial exit and rest.
+
+| Gesture | Measured outcome |
+| --- | --- |
+| Press outside, release over Alpha | Alpha fires once before close. Bravo keeps focus through the exit. |
+| Press Alpha, release outside | No action fires. The popup stays open on Alpha. |
+| Release on padding or a disabled row after pressing outside | The popup closes without an action. Pressing and releasing on the disabled row keeps it open. |
+| Click outside or on the covered trigger | The shield consumes the click. A second click on After during exit activates it once and keeps its focus. |
+| Right-click outside | The context menu closes on button down. The other three modes stay open. |
+| Click outside a submenu | The whole chain closes. Chromium left focus on the document body in both runs. Native focus moved from the child to Branch during exit and then to the trigger. |
+
+Chromium also moved focus to the document body during an ordinary outside press. The native window kept its focused row. An explicit native host focus transfer before dismissal or in the close callback survived exit. Chromium's modal scope blocked those two transfer attempts. The comparator checks the observed owner on each client.
+
+The Windows baseline at `e8900670` failed 22 of 30 paths, including all four missing drag-in actions and early focus restoration. The consumer at `83b76f50` used the audited archive with SHA-256 `ac5e814f8de39f7b48d92ed5f77d5438a6bbbd275256a35bbf9c9d245472d90f`. Two independent reference runs used S2 1.8.2 in Chromium 141.0.7390.37.
+
+| Archived winit/software client | Boundary paths | Escape | Tab |
+| --- | ---: | ---: | ---: |
+| Windows | 30 passed | 26 passed | 28 passed |
+| WSLg Wayland, frameless | 30 passed | 26 passed | 28 passed |
+| WSLg XWayland | 30 passed | 26 passed | 28 passed |
+
+All six Linux receipts matched their client binary and recorded exit code zero. Wayland committed shared-memory buffers and received frame callbacks. XWayland reported viewable windows owned by the client process. Windows also passed the 66 reopen traces, both trigger densities and four five-level navigation profiles.
+
+### Reproduce the boundary comparison
+
+Use the staged external `menus-consumer` executable as `$client`, the checkout as `$project` and a fresh output directory as `$out`. Run from the checkout with the pinned reference dependencies installed.
+
+```powershell
+$env:SLINT_SCALE_FACTOR = '1'
+node reference/menus.mjs "$project/reference" "$out/chromium" --outside
+& "$project/tools/with-desktop.ps1" -RequireQuotaGate -Program $client -ArgumentList @("$out/windows", '--outside')
+node tools/compare-menu-outside.mjs "$out/chromium" "$out/windows"
+node --test tools/compare-menu-outside.test.mjs
+```
+
+For WSLg run the Wayland and X11 builds in turn under the [desktop guard](desktop-tests.md) through `tools/linux/smoke.py --require-live-frame --require-exit`. Pass the output directory and `--outside` to each client, plus `--frameless` on Wayland. Append those two output directories to the comparison command. The probes direct events to the window. Physical touch, pen input, dragging into a child surface and cancellation across windows remain untested here.
+
 ## Known differences
 
-- The in-window menu's outside-pointer shield consumes the outside click. A native touch tray still needs implementation.
+- Nested outside dismissal and programmatic host focus can produce different focus owners. A native touch tray still needs implementation.
 - The geometry fixture uses directed input. Separate UI Automation and AT-SPI fixtures cover native roles and actions. [Native menu accessibility](menus-accessibility.md)
 - The full filtered model is materialized even though editable result delegates are bounded by their viewport. Command-menu and Picker pagination and spinner pixel and phase parity remain open. The public localized matching comparison covers `en-US`, `tr-TR`, `sv-SE`, `de-DE`, `ar`, `cs`, `lt` and `th-TH`. Broader locale tailoring across ICU data versions remains unmeasured.
 - Menu and option rows use a fixed height per size. Rich slots, long labels, quiet layouts and press-scale motion have limited coverage. The popup geometry comparison covers M controls at scale 1 with synthetic labels. Physical touch, pen input, interruptions outside the animated submenu fixture, other control sizes and additional scale factors were untested.

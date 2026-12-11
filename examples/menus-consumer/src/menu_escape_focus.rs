@@ -13,8 +13,12 @@ use slint::{
 };
 use std::{cell::RefCell, fs, path::PathBuf, rc::Rc, time::Instant};
 
+#[path = "menu_outside.rs"]
+mod outside;
+
 #[derive(Default)]
 struct Callbacks {
+    presses: Vec<String>,
     events: Vec<Value>,
     host: Vec<Value>,
     before_focus: Option<Value>,
@@ -48,6 +52,9 @@ impl Probe<'_> {
         let callbacks = self.callbacks.borrow();
         state["ms"] = json!(self.start.elapsed().as_secs_f64() * 1000.);
         state["events"] = json!(callbacks.events);
+        if !callbacks.presses.is_empty() {
+            state["host"] = json!(callbacks.presses);
+        }
         state["callbackBefore"] = json!(callbacks.before_focus);
         state["callbackFocus"] = json!(callbacks.after_focus);
         state
@@ -241,7 +248,12 @@ async fn run_path(mut p: Probe<'_>, mode: &str, path: &str) -> Value {
     json!({"states":p.states, "frames":p.frames, "keys":p.keys, "hostEvents":p.callbacks.borrow().host})
 }
 
-pub(crate) fn run(directory: PathBuf, frameless: bool, startup: bool) -> Result<(), PlatformError> {
+pub(crate) fn run(
+    directory: PathBuf,
+    frameless: bool,
+    startup: bool,
+    outside: bool,
+) -> Result<(), PlatformError> {
     let app = ReopenFocusWindow::new()?;
     app.set_frameless(frameless);
     install_menu_logic(app.global::<MenuLogic>());
@@ -257,6 +269,8 @@ pub(crate) fn run(directory: PathBuf, frameless: bool, startup: bool) -> Result<
                 .events
                 .push(json!(["action", key.as_str()]))
         });
+        let pressed = callbacks.clone();
+        app.on_host_press(move |name| pressed.borrow_mut().presses.push(name.to_string()));
         let host = callbacks.clone();
         app.on_host_escape(move |kind, repeat| {
             host.borrow_mut().host.push(json!([kind.as_str(), repeat]))
@@ -276,8 +290,12 @@ pub(crate) fn run(directory: PathBuf, frameless: bool, startup: bool) -> Result<
                 events.after_focus = Some(after);
             }
         });
-        let plan: Value =
-            serde_json::from_str(include_str!("menu-escape-focus-cases.json")).unwrap();
+        let plan: Value = serde_json::from_str(if outside {
+            include_str!("menu-outside-cases.json")
+        } else {
+            include_str!("menu-escape-focus-cases.json")
+        })
+        .unwrap();
         fs::create_dir_all(&directory).unwrap();
         let mut report =
             json!({"platform":std::env::consts::OS,"backend":"winit/software","escapeFocus":{}});
@@ -317,7 +335,9 @@ pub(crate) fn run(directory: PathBuf, frameless: bool, startup: bool) -> Result<
         }
         // Preserve the first press separately. Initial window configuration
         // can occupy the event loop for longer than the entire reversal.
-        report["startupPress"] = run_path(fresh_probe(None), "press", "first-focused").await;
+        if !outside {
+            report["startupPress"] = run_path(fresh_probe(None), "press", "first-focused").await;
+        }
         for mode in plan["modes"].as_array().unwrap() {
             let mut paths = plan["paths"].as_array().unwrap().clone();
             if let Some(extra) = plan["extra"][mode.as_str().unwrap()].as_array() {
@@ -326,13 +346,19 @@ pub(crate) fn run(directory: PathBuf, frameless: bool, startup: bool) -> Result<
             for path in paths {
                 let path = path.as_str().unwrap();
                 let mode = mode.as_str().unwrap();
-                report["escapeFocus"][mode][path] = run_path(fresh_probe(None), mode, path).await;
+                if outside {
+                    report["outside"][mode][path] =
+                        outside::run(fresh_probe(None), mode, path).await;
+                } else {
+                    report["escapeFocus"][mode][path] =
+                        run_path(fresh_probe(None), mode, path).await;
+                }
                 fs::write(
                     directory.join("observed.json"),
                     serde_json::to_vec_pretty(&report).unwrap(),
                 )
                 .unwrap();
-                println!("{mode} {path}: Escape focus trace recorded");
+                println!("{mode} {path}: menu focus trace recorded");
             }
         }
         slint::quit_event_loop().unwrap();
