@@ -1,0 +1,5 @@
+{
+  "modes": ["press", "keyboard", "context", "long-press"],
+  "paths": ["child", "child-disabled", "child-padding", "parent", "parent-disabled", "parent-padding", "branch", "gap", "reverse", "outside"],
+  "timed": ["child-held", "parent-held", "outside-held", "outside-move", "reverse-held"]
+}
