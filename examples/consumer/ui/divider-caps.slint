@@ -103,7 +103,11 @@ export component DividerCaps inherits Window {
     width: 352px;
     height: 200px;
     background: surface;
+    title: "Chrovelleaf Divider placement";
+    no-frame: frameless;
+    default-font-family: "DejaVu Sans";
 
+    in property <bool> frameless;
     in property <int> drawing;
     in property <length> offset-x;
     in property <length> offset-y;
