@@ -73,6 +73,14 @@
     "args": ["--test", "reference/compare-picker-date-time-bounds.test.mjs"]
   },
   {
+    "name": "Picker viewport, keyboard focus and pointer edit evidence",
+    "program": "node",
+    "args": [
+      "--test",
+      "reference/compare-picker-clock-viewport.test.mjs"
+    ]
+  },
+  {
     "name": "Packaged picker validation timing and stale error regressions",
     "program": "node",
     "args": ["tools/check-consumer-package.mjs", "--fixture", "dates-consumer", "--features", "fixture", "--run", "--", "--picker-validation-timing-isolated"]
@@ -294,6 +302,16 @@
     "name": "ComboBox commit reads and selection evidence",
     "program": "node",
     "args": ["--test", "tools/compare-menu-commit-lookup.test.mjs"]
+  },
+  {
+    "name": "Menu pointer routing, motion and focus recovery evidence",
+    "program": "node",
+    "args": [
+      "--test",
+      "tools/compare-menu-motion-routing.test.mjs",
+      "tools/compare-menu-pointer-trajectory.test.mjs",
+      "tools/compare-menu-reopen-focus.test.mjs"
+    ]
   },
   {
     "name": "Generated menu token provenance",

@@ -2,6 +2,12 @@
 
 [Rebuild a source archive](distribution.md#reproduce-a-retained-release-archive) · [Test all public imports](#downstream-public-api-smoke) · [Run a retained stock build](#run-a-retained-stock-build) · [Test an extended build](extended-workspace-verification.md#render-all-public-imports-from-an-extended-bundle)
 
+## Stock application at fc0cc1c
+
+The [integrated development revision](https://github.com/recelilious/chrovelleaf/tree/fc0cc1c70c720d958fc2092e0c124895debe7e4f) includes the constrained date picker and menu reopening fixes. Windows 11 and Fedora 44 built identical 826,603-byte crates and identical source audit reports. The crate SHA-256 is `974de5c948b8f293abdcce74ccc89d06b3bab3b6d6ff2efdce168c8322149389`. All 171 repository files matched the Git blobs, including the original manifest. Cargo supplied the normalized manifest and Git metadata.
+
+The [retained stock check](#run-a-retained-stock-build) verified the same dependency lock and ordered page log across all three builds. Each separate application mounted 136 component instances and checked Collection data on 20 pages. The Windows executable ran twice in separate visible processes. The dedicated WSLg clients produced a Wayland frame callback and a viewable XWayland window. All four processes exited successfully. These results cover the stock profile. The extended builds and signed plan below use an earlier revision.
+
 ## Retained application at ebcbcd4
 
 The [development revision](https://github.com/recelilious/chrovelleaf/tree/ebcbcd40679d24d4ae1a351251a9524743c9cf45) includes the menu and date picker timing changes. Windows 11 and Fedora 44 on WSL2 produced byte-identical source archives, audit reports and extended bundles using Cargo 1.96.0. A Windows registry dry run reproduced the crate without an upload. For the published preview, use the [Preview 7 checksums](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.7).
@@ -17,6 +23,8 @@ The [retained stock check](#run-a-retained-stock-build) used a separate Cargo ap
 Both extended profiles passed the Windows workspace tests. The stock build, the extended build and the extended build with software Divider placement rendered the same 20 pages on Windows and both WSLg clients. Fedora also ran all three profiles on isolated Weston 15.0.1 (headless, Pixman) and X.Org Xvfb 21.1.26 displays. All six runs produced the expected page sequence and exited successfully.
 
 Fedora compared all 173 extracted files with the retained crate before running locked, offline Cargo checks for Intel and Apple Silicon macOS. The public API example, native preferences example and library with all features passed on both targets. These checks cover compilation only. Physical Linux and macOS desktop validation remains open.
+
+Both hosts completed the [101-entry verification plan](https://github.com/recelilious/chrovelleaf/blob/ebcbcd40679d24d4ae1a351251a9524743c9cf45/project/local-ci.json) at `ebcbcd4`. Windows passed 94 entries and skipped seven for other platforms. Fedora passed 82 and skipped 19. Both signed receipts matched the clean checkouts and the frozen plan.
 
 ## Integrated archive at 055c014
 
