@@ -638,8 +638,8 @@
       "owner": "overlays",
       "branch": "codex/retained-exit-wslg",
       "status": "implemented-with-gaps",
-      "pr": null,
-      "resume": "Measure retained Popover exit paint with the packaged release client on WSLg Wayland and XWayland at both scales. Separate capture, dispatch and observed framebuffer latency under #31."
+      "pr": 425,
+      "resume": "Draft PR 425 verifies retained Popover exit from the stock release archive on projected Wayland and XWayland at both scales. It records sampler, Escape dispatch and software pixel timing with receipt controls. Awaiting root review. Issue 31 remains open."
     },
     {
       "id": "collections",
