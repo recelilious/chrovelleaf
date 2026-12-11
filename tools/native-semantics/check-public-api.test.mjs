@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {test} from 'node:test';
 import {checkStockArtifacts, publicFeatures, stagePaths, stockGraph, verifyPublicGraph} from './check-public-api.mjs';
-import {verifyBuild, verifyLaunch} from './launch-public-api.mjs';
+import {launchRecord, replayLaunch, verifyBuild, verifyLaunch} from './launch-public-api.mjs';
 
 const tasks = [{id: 'items', controls: ['ListView', 'Collection']}];
 const pages = 'fixture: items page rendered with 1 component instances\n' +
@@ -100,11 +100,12 @@ test('launch checks the exact locally built binary, manifest, lock and page log 
 
 test('native runs need all pages, a visible window, positive software frames and exit zero', () => {
   const win = {title: 'Chrovelleaf public consumer', visible: true, exitCode: 0,
-    processId: 2357, startedUtc: '2026-12-01T10:11:12.1234567Z'};
+    processId: 2357, windowOwner: 2357, executableSha256: 'abc', startedUtc: '2026-12-01T10:11:12.1234567Z'};
   const log = pages + renderer + '\n' + frame;
   const check = (change, text = log) => verifyLaunch(tasks, undefined, 'abc', {...win, ...change}, text);
   check({});
-  for (const change of [{visible: false}, {exitCode: 1}, {title: 'Other'}, {processId: 0}, {startedUtc: 'unknown'}]) {
+  for (const change of [{visible: false}, {exitCode: 1}, {title: 'Other'}, {processId: 0}, {startedUtc: 'unknown'},
+    {windowOwner: undefined}, {windowOwner: 2358}, {executableSha256: undefined}, {executableSha256: 'def'}]) {
     assert.throws(() => check(change));
   }
   for (const text of [log.slice(pages.length), log.replace('software', 'skia'), log.replace('30', '0')]) {
@@ -117,18 +118,81 @@ test('WSLg launch binds the traced process, protocol and completed frame to the 
     const wayland = protocol === 'wayland';
     const window = wayland ? 'committed wl_shm buffer wl_buffer#1; compositor frame callback wl_callback#2 done'
       : '0x101 _NET_WM_PID=100 Map State: IsViewable';
-    const evidence = {renderer, frame, window};
+    const socket = wayland ? '/run/user/1000/wayland-0' : '/tmp/.X11-unix/X0';
+    const connection = 'connect(4, {sa_family=AF_UNIX, sun_path="' + socket + '"}, 110) = 0';
+    const evidence = {renderer, frame, window, connection};
+    const logs = {client: protocol + '.log', connection: protocol + '.connect.100'};
     const completion = {mode: 'require-exit', verified_exit_code: 0};
-    const obs = {protocol, server: wayland ? 'WSLg' : 'WSLg XWayland', executable: {sha256: 'abc'}, evidence, completion};
-    const check = change => verifyLaunch(tasks, protocol, 'abc', {...obs, ...change}, pages);
+    const obs = {protocol, server: wayland ? 'WSLg' : 'WSLg XWayland', executable: {sha256: 'abc'},
+      client_pid: 100, logs, display: {connected_socket: socket}, evidence, completion};
+    const check = (change, trace = connection + '\n') => verifyLaunch(tasks, protocol, 'abc', {...obs, ...change}, pages, trace);
     check({});
-    for (const change of [{protocol: 'wrong'}, {server: 'private'}, {executable: {sha256: 'def'}},
+    assert.throws(() => check({}, ''), /Missing successful connection/);
+    assert.throws(() => check({}, 'prefix ' + connection), /Missing successful connection/);
+    const failed = connection.replace('= 0', '= -1 ENOENT');
+    assert.throws(() => check({evidence: {...evidence, connection: failed}}, failed));
+    if (!wayland) assert.throws(() => check({evidence: {...evidence, window: window.replace('100', '1000')}}));
+    for (const change of [{client_pid: undefined}, {client_pid: 0}, {client_pid: 101},
+      {logs: {...logs, connection: '../' + logs.connection}}, {display: {connected_socket: '/wrong'}},
+      {protocol: 'wrong'}, {server: 'private'}, {executable: {sha256: 'def'}},
       {completion: {...completion, mode: 'frame-only'}}, {completion: {...completion, verified_exit_code: 7}},
       {evidence: {...evidence, frame: 'average frames per second: 0'}},
       {evidence: {...evidence, window: wayland ? 'committed wl_shm buffer wl_buffer#1' : 'Map State: IsUnmapped'}}]) {
       assert.throws(() => check(change));
     }
   }
+});
+
+test('saved Windows runs must agree with the raw process, logs, build and revision', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'window-replay-'));
+  t.after(() => rmSync(dir, {recursive: true, force: true}));
+  const observation = {title: 'Chrovelleaf public consumer', visible: true, exitCode: 0, processId: 87,
+    windowOwner: 87, executableSha256: 'abc', startedUtc: '2026-12-01T10:11:12.1234567Z'};
+  const receipt = {binarySha256: 'abc', lockSha256: 'lock'};
+  const save = (file, item) => writeFileSync(join(dir, file), JSON.stringify(item));
+  save('window.json', observation);
+  writeFileSync(join(dir, 'stdout.log'), pages);
+  writeFileSync(join(dir, 'stderr.log'), renderer + '\n' + frame);
+  const record = launchRecord(tasks, undefined, receipt, 'rev', dir);
+  save('native.json', record);
+  const check = () => replayLaunch(tasks, undefined, receipt, 'rev', dir);
+  check();
+  for (const change of [{revision: 'other'}, {build: {...receipt, lockSha256: 'other'}},
+    {observation: {...observation, processId: 88, windowOwner: 88}}, {logSha256: 'other'}]) {
+    save('native.json', {...record, ...change});
+    assert.throws(check, /Saved launch/);
+  }
+  save('native.json', record);
+  save('window.json', {...observation, windowOwner: 88});
+  assert.throws(check, /window owner/);
+  save('window.json', observation);
+  writeFileSync(join(dir, 'stderr.log'), renderer + '\n' + frame + '\nextra');
+  assert.throws(check, /Saved launch/);
+});
+
+test('replay requires the complete original PID-specific connection trace', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'trace-replay-'));
+  t.after(() => rmSync(dir, {recursive: true, force: true}));
+  const connection = 'connect(4, {sa_family=AF_UNIX, sun_path="/tmp/.X11-unix/X0"}, 110) = 0';
+  const file = join(dir, 'x11.connect.102');
+  const observation = {
+    protocol: 'x11', server: 'WSLg XWayland', client_pid: 102, executable: {sha256: 'abc'},
+    display: {connected_socket: '/tmp/.X11-unix/X0'}, logs: {client: 'x11.log', connection: 'x11.connect.102'},
+    evidence: {window: '0x101 _NET_WM_PID=102 Map State: IsViewable', renderer, frame, connection},
+    completion: {mode: 'require-exit', verified_exit_code: 0}
+  };
+  const receipt = {binarySha256: 'abc'};
+  writeFileSync(join(dir, 'x11.receipt.json'), JSON.stringify(observation));
+  writeFileSync(join(dir, 'x11.log'), pages);
+  writeFileSync(file, connection + '\n');
+  const record = launchRecord(tasks, 'x11', receipt, 'rev', dir);
+  writeFileSync(join(dir, 'native.json'), JSON.stringify(record));
+  const check = () => replayLaunch(tasks, 'x11', receipt, 'rev', dir);
+  check();
+  writeFileSync(file, connection + '\nother connection\n');
+  assert.throws(check, /Saved launch/);
+  writeFileSync(file, '');
+  assert.throws(check, /Missing successful connection/);
 });
 
 test('the public example exercises both dependency paths and selects one Linux backend', () => {

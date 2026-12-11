@@ -420,14 +420,40 @@ compiler, runtime and winit artifacts. The build saves `source-audit.json`,
 The launcher checks both archive copies, the audit, lockfile, page log and
 executable. It writes `native.json` only after observing a window, software
 frames, all 20 pages and a successful exit. To repeat the desktop check,
-keep the build directory and choose a new log directory. On Windows, record the launched process ID, start time, owner of the visible
-window and SHA-256 of the running executable. Replaying the observation
-must reject a different owner or binary. On WSLg, match the client PID
-to its connection trace and check that the recorded connection succeeded.
-For XWayland the viewable window must also report the same PID. Keep the
-raw trace with the logs. Re-run the launcher for earlier Windows records
-that lack the owner and executable fields. Launch only programs you built locally. These hashes detect changes to a local build
-and cannot authenticate a downloaded program.
+keep the build directory and choose a new log directory.
+
+On Windows the launcher records the process ID, start time, owner of the
+visible window and SHA-256 of the running executable. On WSLg it matches
+the client PID to its connection trace and checks for a successful connection
+to the display socket. On XWayland the viewable window must also report the
+same PID. Keep the raw trace with the logs. Only launch programs you built locally.
+
+### Replay a saved window check
+
+Keep the local build, its original source archive or extracted bundle and the
+whole log directory. Add `--replay` before the original launcher arguments
+to verify them again on the build host. This reads the retained files without
+starting the application or sending input.
+
+```powershell
+node tools/native-semantics/launch-public-api.mjs --replay --stock $archive "$outside/build" "$outside/live"
+```
+
+```sh
+for backend in wayland x11; do
+  node tools/native-semantics/launch-public-api.mjs --replay --stock "$archive" \
+    "$outside/build-$backend" "$outside/live-$backend" "$backend" || exit 1
+done
+```
+
+For an extended build, replace `--stock` and the archive path with the
+extracted bundle directory. Replay compares `native.json` with the build
+receipt, revision, page output and raw window record. Windows uses
+`window.json`. WSLg uses the protocol receipt and the full connection trace
+for the recorded PID. Older logs without these fields need a fresh launch.
+A successful replay confirms the saved observations, including the software
+frame report. It cannot establish current desktop behavior or authenticate
+files from an untrusted source.
 
 ### Individual initialization check at 1bf899d
 
