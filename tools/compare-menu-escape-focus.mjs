@@ -43,6 +43,7 @@ export function checkTrace(trace, mode, path, browser, label) {
   const noMotion = path === 'reduced' && !browser;
   const initial = nested ? 'Child first'
     : ['empty', 'reduced'].includes(path) ? 'menu'
+    : path === 'first-focused' ? 'menu'
     : path === 'entering' ? (['press', 'context'].includes(mode) ? 'menu' : 'Alpha')
     : 'Bravo';
   const ready = mark('ready', initial, [open]);
@@ -97,7 +98,9 @@ export function checkTrace(trace, mode, path, browser, label) {
   assert.deepEqual(keys.map(sample => [sample.type, sample.repeat]), expectedKeys, `${label} key sequence`);
   assert.equal(keys[0].focus, initial, `${label} Escape input owner`);
   assert.equal(keys[0].open, true, `${label} Escape input while open`);
-  if (path === 'entering') {
+  if (path === 'first-focused') {
+    assert.ok(partial(keys[0]) || keys[0].opacity === 1, `${label} first visible focus`);
+  } else if (path === 'entering') {
     assert.ok(partial(keys[0]), `${label} input during partial entry`);
   } else {
     assert.equal(keys[0].opacity, 1, `${label} input after entry`);
@@ -111,7 +114,7 @@ export function checkTrace(trace, mode, path, browser, label) {
   }
   assert.ok(frames.length && frames.every((sample, index) => Number.isFinite(sample.ms) && sample.ms >= 0
     && (index === 0 || sample.ms >= frames[index - 1].ms)), `${label} ordered samples`);
-  if (['entering', 'settled', 'repeat', 'empty', 'reduced', 'host-callback'].includes(path) && !noMotion) {
+  if (['first-focused', 'entering', 'settled', 'repeat', 'empty', 'reduced', 'host-callback'].includes(path) && !noMotion) {
     const exitFrames = frames.filter(sample => sample.ms >= keys[0].ms && sample.exiting && partial(sample));
     // The initial Escape sample can be the only visible frame of a short browser reversal.
     if (!browser || path !== 'entering') assert.ok(exitFrames.length > 0, `${label} painted exit samples`);
@@ -140,7 +143,7 @@ export function checkEntryTiming(trace, label) {
 export function checkMatrix(report, browser, label) {
   // The first press also covers focus during initial window configuration.
   // Avoid interpreting a blocked event loop as a measurement of animation duration.
-  if (!browser) checkTrace(report.startupPress, 'press', 'entering', false, `${label} startup`);
+  if (!browser) checkTrace(report.startupPress, 'press', 'first-focused', false, `${label} startup`);
   const traces = report.escapeFocus;
   exact(traces, modes, `${label} activation modes`);
   let count = 0;

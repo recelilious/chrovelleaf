@@ -690,7 +690,7 @@
       "branch": "codex/menu-escape-focus",
       "status": "implemented-with-gaps",
       "pr": 423,
-      "resume": "PR #423 retains command focus until dismissal. The shared overlay at 665ef2f8 shortens early reversals on Windows and both WSLg paths. Investigate the Wayland startup sampling gap, callback focus, interrupted reopening and reduced motion under #33 and #31. Physical touch and screen-reader checks remain open."
+      "resume": "PR #423 retains command focus until dismissal. The shared overlay at 665ef2f8 shortens early reversals on Windows and both WSLg paths. The initial directed WSLg Escape preceded surface creation. Keep callback focus, interrupted reopening and reduced motion open under #33 and #31. Physical touch and screen-reader checks remain open."
     },
     {
       "id": "navigation",

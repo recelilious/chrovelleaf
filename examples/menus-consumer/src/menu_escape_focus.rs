@@ -26,12 +26,23 @@ struct Probe<'a> {
     owners: &'a FocusOwners,
     callbacks: &'a RefCell<Callbacks>,
     start: Instant,
+    sequence: Option<&'static str>,
     states: Map<String, Value>,
     frames: Vec<Value>,
     keys: Vec<Value>,
 }
 
 impl Probe<'_> {
+    // The Wayland client trace uses the same stderr stream. Compare line
+    // order across the two sources without assuming a shared clock epoch.
+    fn marker(&self, event: &str) {
+        if let Some(sequence) = self.sequence {
+            use std::io::Write;
+            let line = format!("menu-startup {sequence} {event}\n");
+            std::io::stderr().write_all(line.as_bytes()).unwrap();
+        }
+    }
+
     fn sample(&self) -> Value {
         let mut state = menu_state(self.view, self.owners);
         let callbacks = self.callbacks.borrow();
@@ -131,10 +142,14 @@ async fn run_path(mut p: Probe<'_>, mode: &str, path: &str) -> Value {
     });
     app.invoke_focus_before();
     *p.callbacks.borrow_mut() = Callbacks::default();
+    p.marker("press");
     p.open(mode).await;
-    if path == "entering" {
+    if matches!(path, "entering" | "first-focused") {
         p.until("focus during entry", |state| {
-            partial(state) && matches!(state["focus"].as_str(), Some("menu" | "Alpha"))
+            // Startup can block until entry is already complete. Record that
+            // endpoint as such. The mapped comparison still requires partial entry.
+            let visible = partial(state) || (path == "first-focused" && state["opacity"] == 1.);
+            visible && matches!(state["focus"].as_str(), Some("menu" | "Alpha"))
         })
         .await;
     } else {
@@ -170,6 +185,7 @@ async fn run_path(mut p: Probe<'_>, mode: &str, path: &str) -> Value {
         }
     }
     p.mark("ready");
+    p.marker("escape");
     p.escape(true, false);
     if path == "nested-repeat" {
         p.until("parent branch receives focus", |state| {
@@ -219,12 +235,13 @@ async fn run_path(mut p: Probe<'_>, mode: &str, path: &str) -> Value {
     }
     p.until("exit settled", |state| state["painted"] == false)
         .await;
+    p.marker("hidden");
     wait(24).await;
     p.mark("settled");
     json!({"states":p.states, "frames":p.frames, "keys":p.keys, "hostEvents":p.callbacks.borrow().host})
 }
 
-pub(crate) fn run(directory: PathBuf, frameless: bool) -> Result<(), PlatformError> {
+pub(crate) fn run(directory: PathBuf, frameless: bool, startup: bool) -> Result<(), PlatformError> {
     let app = ReopenFocusWindow::new()?;
     app.set_frameless(frameless);
     install_menu_logic(app.global::<MenuLogic>());
@@ -264,7 +281,8 @@ pub(crate) fn run(directory: PathBuf, frameless: bool) -> Result<(), PlatformErr
         fs::create_dir_all(&directory).unwrap();
         let mut report =
             json!({"platform":std::env::consts::OS,"backend":"winit/software","escapeFocus":{}});
-        let fresh_probe = || Probe {
+        let fresh_probe = |sequence| Probe {
+            sequence,
             view: &app,
             owners: &owners,
             callbacks: &callbacks,
@@ -273,9 +291,33 @@ pub(crate) fn run(directory: PathBuf, frameless: bool) -> Result<(), PlatformErr
             frames: Vec::new(),
             keys: Vec::new(),
         };
+        if startup {
+            report["frameless"] = json!(frameless);
+            report["startupPress"] =
+                run_path(fresh_probe(Some("startup")), "press", "first-focused").await;
+            // The verifier requires an actual compositor frame callback
+            // before the second press, independent of this settling delay.
+            wait(1250).await;
+            report["mappedPress"] =
+                run_path(fresh_probe(Some("mapped")), "press", "entering").await;
+            fs::write(
+                directory.join("observed.json"),
+                serde_json::to_vec_pretty(&report).unwrap(),
+            )
+            .unwrap();
+            // Keep the renderer active after both measurements so the smoke
+            // harness can verify a live frame even with lazy rendering.
+            for _ in 0..30 {
+                app.window().request_redraw();
+                wait(50).await;
+            }
+            eprintln!("menu-startup complete");
+            slint::quit_event_loop().unwrap();
+            return;
+        }
         // Preserve the first press separately. Initial window configuration
         // can occupy the event loop for longer than the entire reversal.
-        report["startupPress"] = run_path(fresh_probe(), "press", "entering").await;
+        report["startupPress"] = run_path(fresh_probe(None), "press", "first-focused").await;
         for mode in plan["modes"].as_array().unwrap() {
             let mut paths = plan["paths"].as_array().unwrap().clone();
             if let Some(extra) = plan["extra"][mode.as_str().unwrap()].as_array() {
@@ -284,7 +326,7 @@ pub(crate) fn run(directory: PathBuf, frameless: bool) -> Result<(), PlatformErr
             for path in paths {
                 let path = path.as_str().unwrap();
                 let mode = mode.as_str().unwrap();
-                report["escapeFocus"][mode][path] = run_path(fresh_probe(), mode, path).await;
+                report["escapeFocus"][mode][path] = run_path(fresh_probe(None), mode, path).await;
                 fs::write(
                     directory.join("observed.json"),
                     serde_json::to_vec_pretty(&report).unwrap(),
