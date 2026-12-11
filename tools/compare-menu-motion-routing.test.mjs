@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {checkEntry, checkStableFocus} from './compare-menu-motion-routing.mjs';
+import {checkEntry, checkExitTransfer, checkStableFocus} from './compare-menu-motion-routing.mjs';
 
 const root = {role: 'root', opacity: 1, exiting: false, bounds: {x: 30, y: 60, width: 180, height: 120}};
 const child = {role: 'child', opacity: 0.4, exiting: false, bounds: {x: 204, y: 60, width: 180, height: 120}};
@@ -13,6 +13,46 @@ test('requires real partial opacity in the entering child on the resolved side',
     assert.throws(() => checkEntry({panels}, 'right', 'entry'), /partial mounted entry/);
   }
   assert.throws(() => checkEntry({panels: [root, child]}, 'left', 'entry'), /physical side/);
+});
+
+test('host focus stays on the field before and after an interrupted child disappears', () => {
+  const exiting = {...root, exiting: true, opacity: 0.7};
+  const both = [exiting, {...child, exiting: true}];
+  const closed = {expanded: false, triggerFocused: false, actions: ['target'], hostFocused: false, panels: both};
+  const commit = {...closed, at: 10, focus: 'Target'};
+  const transfer = {...closed, at: 25, hostFocused: true, focus: 'Next field', panels: [exiting]};
+  const settled = {...transfer, at: 100, panels: []};
+  const trace = {side: 'right', events: [{type: 'action', key: 'target'}],
+    marks: {entry: {at: 2, panels: [root, child]}, child: {at: 8, hit: 'Target'},
+      commit, 'before-transfer': {...closed, at: 24, panels: [exiting]}, transfer, settled},
+    frames: [transfer, settled, {...settled, at: 150}], final: {...settled, at: 201}};
+  const check = (value, after = true) => checkExitTransfer(value, after, 'right', 'exit');
+  check(trace);
+  assert.throws(() => check(trace, false), /child visibility/);
+  const early = structuredClone(trace);
+  early.marks['before-transfer'].panels = both;
+  early.marks.transfer.panels = both;
+  check(early, false);
+  for (const mutate of [
+    t => { t.frames[1].hostFocused = false; },
+    t => { t.frames[2].focus = 'Another field'; },
+    t => { t.frames.pop(); },
+    t => { t.marks.child.hit = 'Adjacent'; },
+    t => { t.marks.entry.at = 9; },
+    t => { t.frames[1].triggerFocused = true; },
+    t => { t.marks['before-transfer'].panels = []; },
+    t => { t.marks.transfer.at = 5; },
+    t => { t.marks.transfer.panels = []; },
+    t => { t.marks.transfer.panels = both; },
+    t => { t.final.at = 150; },
+    t => { t.events.push(t.events[0]); },
+    t => { t.marks.commit.panels = [exiting]; },
+    t => { t.final.panels = [exiting]; }
+  ]) {
+    const damaged = structuredClone(trace);
+    mutate(damaged);
+    assert.throws(() => check(damaged), assert.AssertionError);
+  }
 });
 
 const held = {at: 200, triggerFocused: true, focus: 'trajectory-trigger', panels: [], expanded: false};

@@ -10,6 +10,7 @@ export component NestedMenuWindow inherits Window {
     in property <bool> frameless;
     in property <length> trajectory-x: -1px;
     in property <bool> animate-trajectory;
+    in property <bool> show-host-field;
     out property <bool> open: menu.open;
     out property <bool> trigger-focused: menu.trigger-focused;
     out property <string> focused-key: menu.focused-key;
@@ -36,6 +37,7 @@ export component NestedMenuWindow inherits Window {
     background: white;
     no-frame: root.frameless;
     init => { ChrovelleafTheme.font-family = "Arial"; }
+    public function focus-host-field() { next.focus(); }
     public function focus-trigger() { menu.focus-trigger(); }
     public function dismiss-menu() { menu.dismiss(); }
     public function focus-peer() { peer.take-focus(peer.focused-key, MenuMovement.keep, true); }
@@ -87,7 +89,7 @@ export component NestedMenuWindow inherits Window {
     }
 
     next := TextInput {
-        visible: root.option-rows.length > 0;
+        visible: root.option-rows.length > 0 || root.show-host-field;
         x: 425px; y: 390px; width: 94px; height: 32px;
         accessible-label: "Next field";
     }

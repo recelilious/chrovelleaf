@@ -45,6 +45,44 @@ export function checkStableFocus(trace, restored, label) {
   }
 }
 
+// A short child reversal leaves the root on screen. Check both sides
+// of that boundary so a delayed return cannot overwrite a host transfer.
+export function checkExitTransfer(trace, after, side, label) {
+  const {marks, frames, events, final} = trace;
+  const before = marks['before-transfer'];
+  const {commit, transfer, settled} = marks;
+  assert.equal(trace.side, side, label + ' placement');
+  assert.deepEqual(events.map(event => [event.type, event.key]), [['action', 'target']], label + ' action');
+  assert.ok(commit.at < before.at && before.at <= transfer.at && transfer.at < settled.at,
+    label + ' transfer interval');
+  assert.equal(commit.focus, 'Target', label + ' focused command');
+  checkEntry(marks.entry, side, label);
+  assert.equal(marks.child.hit, 'Target', label + ' pointer hit');
+  assert.ok(marks.entry.at < marks.child.at && marks.child.at <= commit.at, label + ' entry interval');
+  assert.ok(partial(panel(commit, 'child')) && panel(commit, 'child').exiting, label + ' child reversal');
+  for (const sample of [before, transfer]) {
+    assert.ok(partial(panel(sample, 'root')) && panel(sample, 'root').exiting, label + ' visible root');
+    const child = panel(sample, 'child');
+    assert.equal(Boolean(child), !after, label + ' child visibility');
+    if (!after) assert.ok(partial(child) && child.exiting, label + ' child exiting');
+  }
+  assert.equal(before.hostFocused, false, label + ' premature transfer');
+  const samples = frames.filter(sample => sample.at >= transfer.at);
+  assert.ok(samples.filter(sample => sample.at >= settled.at && sample.at <= final.at).length >= 2
+    && final.at - settled.at >= 100, label + ' sustained transfer');
+  for (const sample of [commit, before, ...frames.filter(s => s.at >= commit.at), transfer, settled, final]) {
+    assert.equal(sample.triggerFocused, false, label + ' unexpected trigger focus');
+    assert.equal(sample.expanded, false, label + ' root reopened');
+  }
+  for (const sample of [transfer, ...samples, settled, final]) {
+    assert.equal(sample.hostFocused, true, label + ' host lost focus');
+    assert.equal(sample.focus, 'Next field', label + ' host identity');
+    assert.deepEqual(sample.actions, ['target'], label + ' action order');
+  }
+  assert.deepEqual(settled.panels, [], label + ' settled surfaces');
+  assert.deepEqual(final.panels, [], label + ' final surfaces');
+}
+
 function checkMatrix(report) {
   const data = report.motionRouting;
   assert.deepEqual(Object.keys(data).sort(), profiles.map(profile => profile.name).sort(), 'placement matrix');
@@ -150,6 +188,12 @@ function checkTrajectory(trace, scenario, side, browser, label) {
       assert.ok(frames.some(sample => sample.at > commit.at && sample.at < restored.at
         && partial(panel(sample, 'root')) && panel(sample, 'root').exiting && !sample.triggerFocused),
       `${label} painted exit before focus restoration`);
+      const closing = frames.filter(sample => sample.at > commit.at && sample.at < restored.at);
+      assert.ok(closing.every(sample => !sample.panels.length || !sample.triggerFocused), `${label} premature trigger focus`);
+      if (scenario === 'cross-commit') {
+        assert.ok(closing.some(sample => partial(panel(sample, 'root')) && !panel(sample, 'child')),
+          `${label} child disappears before root`);
+      }
       assert.equal(restored.triggerFocused, true, `${label} first trigger restoration`);
       assert.deepEqual(restored.panels, [], `${label} no panels at first restoration`);
     } else {
@@ -188,10 +232,15 @@ function main() {
     assert.ok(['windows', 'linux'].includes(candidate.platform));
     assert.equal(candidate.backend, 'winit/software');
     const native = checkMatrix(candidate);
+    assert.deepEqual(Object.keys(candidate.exitTransfers ?? {}).sort(), Object.keys(native).sort(), 'transfer placements');
     for (const {name, side} of profiles) {
+      for (const phase of ['before', 'after']) {
+        const key = 'host-' + phase + '-child-exit';
+        checkExitTransfer(candidate.exitTransfers[name][key], phase === 'after', side, name + ' ' + key);
+      }
       for (const scenario of scenarios) checkTrajectory(native[name][scenario], scenario, side, false, `native ${name} ${scenario}`);
     }
-    console.log(`${directory}: ${profiles.length} placements × ${scenarios.length} animated paths compared with Chromium ${browser.browser}`);
+    console.log(`${directory}: ${profiles.length} placements × ${scenarios.length} animated paths compared with Chromium ${browser.browser}, ${profiles.length * 2} native focus transfers verified`);
   }
 }
 

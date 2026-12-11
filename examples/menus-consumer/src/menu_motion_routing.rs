@@ -161,6 +161,7 @@ impl Probe<'_> {
             "childOpen":child.width > 0.,
             "focus":if trigger_focused {"trajectory-trigger".into()} else {focused.as_ref().map(focus_label).unwrap_or_default()},
             "triggerFocused":trigger_focused,
+            "hostFocused":self.ui.get_next_focused(),
             "actions":self.actions.borrow().iter().map(|(_, key)| key).collect::<Vec<_>>(),
             "hit":hit,
             "panels":panels,
@@ -207,6 +208,8 @@ async fn scenario(
 ) -> Value {
     let window = ui.window();
     ui.invoke_dismiss_menu();
+    let transfer = matches!(name, "host-before-child-exit" | "host-after-child-exit");
+    ui.set_show_host_field(transfer);
     wait(230).await;
     ui.invoke_focus_trigger();
     actions.borrow_mut().clear();
@@ -260,6 +263,17 @@ async fn scenario(
             pointer_move(window, child_point.0, child_point.1);
             wait(12).await;
             pointer_move(window, child_point.0 + 3., child_point.1);
+            // Chromium had focus on Target and child opacity near 0.39 at Escape.
+            // A fixed delay can leave too little time to interrupt the reversal.
+            assert!(
+                probe
+                    .until(|sample| {
+                        sample["focus"] == "Target"
+                            && has_panel(sample, "child", |opacity| (0.35..1.).contains(&opacity))
+                    })
+                    .await,
+                "missed the focused child during entry"
+            );
             probe.mark("child");
             key(window, Key::Escape, None);
             probe.mark("close");
@@ -285,7 +299,7 @@ async fn scenario(
                 .await;
             pointer_move(window, toward(0.81), center(&root, 1).1);
             probe.mark("cross");
-            if name == "cross-commit" {
+            if name == "cross-commit" || transfer {
                 pointer_move(window, child_point.0, child_point.1);
                 probe.mark("child");
                 click(window, child_point);
@@ -295,7 +309,24 @@ async fn scenario(
                 key(window, Key::Return, None);
             }
             probe.mark("commit");
-            if name == "reopen-root" {
+            if transfer {
+                let after = name == "host-after-child-exit";
+                // Transfer before and after the child disappears, while the root still paints.
+                assert!(
+                    probe
+                        .until(|sample| {
+                            has_panel(sample, "root", |opacity| opacity > 0. && opacity < 1.)
+                                && has_panel(sample, "child", |opacity| opacity > 0.) != after
+                        })
+                        .await,
+                    "missed the requested child exit phase"
+                );
+                probe.mark("before-transfer");
+                ui.invoke_focus_host_field();
+                probe.mark("transfer");
+                assert!(ui.get_next_focused());
+                assert!(probe.until(|sample| sample["panels"] == json!([])).await);
+            } else if name == "reopen-root" {
                 wait(12).await;
                 click(window, trigger_point);
                 probe.mark("reopen");
@@ -320,12 +351,22 @@ async fn scenario(
         .await;
     assert!(settled, "presentation did not settle: {name}");
     let settled_at = probe.mark("settled");
-    if matches!(name, "cross-commit" | "keyboard-takeover" | "reopen-root") {
+    if transfer || matches!(name, "cross-commit" | "keyboard-takeover" | "reopen-root") {
         probe
             .until(|sample| sample["at"].as_f64().unwrap() - settled_at >= 100.)
             .await;
     }
     let final_sample = probe.sample();
+    if transfer {
+        let at = probe.marks["transfer"]["at"].as_f64().unwrap();
+        assert!(probe
+            .frames
+            .iter()
+            .filter(|s| s["at"].as_f64().unwrap() >= at)
+            .all(|s| s["hostFocused"] == true && s["triggerFocused"] == false));
+        assert!(ui.get_next_focused());
+        assert_eq!(final_sample["actions"], json!(["target"]));
+    }
     if let Some(capture) = capture {
         capture_window_frame(window, capture, "steady");
     }
@@ -390,7 +431,16 @@ pub(crate) fn run(directory: PathBuf, frameless: bool) -> Result<(), PlatformErr
                 )
                 .unwrap();
             }
-            println!("{name}: animated menu routes recorded");
+            for case in ["host-before-child-exit", "host-after-child-exit"] {
+                let trace = scenario(&ui, &actions, x, rtl, case, None).await;
+                report["exitTransfers"][name][case] = trace;
+            }
+            fs::write(
+                directory.join("observed.json"),
+                serde_json::to_vec_pretty(&report).unwrap(),
+            )
+            .unwrap();
+            println!("{name}: animated menu routes and exit transfers recorded");
         }
         slint::quit_event_loop().unwrap();
     })
