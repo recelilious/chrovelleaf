@@ -493,13 +493,13 @@ Run the example with `cargo run --locked --manifest-path examples/menus-consumer
 
 ### Menu layout, motion and physical touch
 
-**Recorded evidence** Positioned and nested Picker and ComboBox layouts matched at M and scale 1. Windows and both WSLg clients each passed 30 root boundary paths, 45 paired child release cases, three native policy cases, 28 Tab paths and 26 Escape paths. Earlier builds passed 24 animated and 32 reduced-motion submenu routes and 66 reopening paths. Early Escape reverses from observed opacity. Eleven paired Wayland runs isolated startup input before the first compositor callback.
+**Recorded evidence** Positioned and nested Picker and ComboBox layouts matched at M and scale 1. Windows and both WSLg clients each passed 24 animated submenu paths, eight host transfers, 30 root boundary paths, 45 paired child releases, three native policy cases, 28 Tab paths and 26 Escape paths. The trigger regained focus after an interrupted child closed before its parent. Earlier builds passed 32 reduced-motion routes and 66 reopening paths. Early Escape reverses from observed opacity. Eleven paired Wayland runs isolated startup input before the first compositor callback.
 
-An ordinary click during child entry can lose focus when the child hides before the root. Chromium can leave focus on the document body after nested dismissal or interrupted reopening, block host focus inside a callback and animate under reduced motion. Physical touch, pen, the touch tray, system shortcuts and cross-window cancellation need coverage.
+Chromium can briefly focus the document body or the parent row while the native cascade holds focus without an active row. Chromium can leave focus on the document body after nested dismissal or interrupted reopening, block host focus inside a callback and animate under reduced motion. Physical touch, pen, the touch tray, system shortcuts and cross-window cancellation need coverage.
 
-**Reproduce** Verify trigger restoration after early child removal and preserve a host transfer before or after removal. Exercise deep drags, system shortcuts and physical hold gestures across sizes and scales.
+**Reproduce** Exercise deep drags, system shortcuts and physical hold gestures across sizes and scales. Check cross-window transfers with real operating system input.
 
-**Areas** visual, input, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#command-popup-escape-focus-comparison) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
+**Areas** visual, input, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#focus-after-an-interrupted-child-action) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
 
 ### Editable menu loading and long result lists
 
