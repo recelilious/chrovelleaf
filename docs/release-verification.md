@@ -471,6 +471,20 @@ A successful replay confirms the saved observations, including the software
 frame report. It cannot establish current desktop behavior or authenticate
 files from an untrusted source.
 
+### Compare saved runs across clients
+
+First replay each log on its build host. Keep a complete Windows, WSLg
+Wayland and WSLg XWayland log directory for the same archive or bundle.
+The comparison must recheck the raw observations and require the same
+source revision, profile digest, consumer lockfile and ordered offscreen
+page output. Require a separate binary for each client. A repeated run
+of the same client must use the same build and a different process record.
+Compare stock, extended and extended with Divider placement separately.
+
+This check uses local files after each build has been verified. It cannot
+replace verification against the original build or authenticate a download.
+Keep process logs and traces private.
+
 ### Individual initialization check at 1bf899d
 
 The revised consumer ran against the source archive from `1bf899d` (SHA-256
