@@ -696,11 +696,13 @@ The previous archive at `b2ee2404` lost the trigger return in all four placement
 
 Use the [animated routing commands](#animated-submenu-routing-comparison) with the consumer in this checkout. The archive at `5e6a8e48` has SHA-256 `aeb601b336cf79887e70ad28fb02a04a5b764cff2154621b75e40fd22c03a871`. Keep the reference and stock baseline directories separate from the new candidate reports.
 
-| Check per client | Result on Windows 11 with winit/software |
+| Check per client | Windows 11, WSLg Wayland and WSLg XWayland with winit/software |
 | --- | --- |
 | 24 animated routes | All matched the reference assertions. Each interrupted child click left at least one sample with just the parent visible. Focus returned after it disappeared. |
 | 8 native host transfers | The test focused **Next field** while both levels were fading or while just the parent remained. The field kept focus through dismissal and for at least 100 ms afterwards. |
 | Other input paths | 45 paired child releases, three native policies, 30 root boundaries, 26 Escape paths, 28 Tab paths and five levels of keyboard and pointer navigation passed. |
+
+Each Fedora 44 client ran all six suites from its own executable. The 12 WSLg records matched the two executable digests and verified exit code 0. The frameless Wayland windows committed shared-memory buffers and received compositor frame callbacks. The XWayland windows were viewable.
 
 The host transfers use a programmatic focus request. They do not establish physical input latency or browser focus equivalence during the exit. The comparator rejected 12 altered Windows reports, including early trigger focus, a missing parent-only interval and a changed host field.
 
