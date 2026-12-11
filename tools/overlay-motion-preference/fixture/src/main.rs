@@ -124,15 +124,57 @@ async fn verify(ui: &MotionFixture, strict: bool) {
         ui.set_opened(false);
         until("animated exit", || partial(ui)).await;
         let reversing = ui.get_opacity_sample();
+        let restored = ui.get_restored();
         receipt(ui, "nominal-exit", start);
         ui.set_opened(true);
         assert!(
             (ui.get_opacity_sample() - reversing).abs() < 0.15,
             "reversal preserves the current opacity"
         );
+        if kind == 0 {
+            wait(40).await;
+            receipt(ui, "reverse-delay", start);
+            assert!(ui.get_child_focused());
+            assert_eq!(ui.get_restored(), restored);
+            if strict {
+                assert!(
+                    (ui.get_bounds().y - open_y).abs() < 0.1,
+                    "reversal stays centered"
+                );
+            }
+        }
         settled(ui, true).await;
+        let close = Instant::now();
         ui.set_opened(false);
         settled(ui, false).await;
+        if kind == 0 {
+            assert_eq!(ui.get_restored(), restored + 1);
+            // Reopen as soon as the fade has released focus. Waiting for a
+            // second timer here would conceal stale translation from the exit.
+            assert!(
+                close.elapsed() < Duration::from_millis(250),
+                "missed the close-to-reopen window"
+            );
+            ui.set_opened(true);
+            let remount = Instant::now();
+            wait(40).await;
+            let offset = ui.get_bounds().y - open_y;
+            assert!(remount.elapsed() < Duration::from_millis(160));
+            assert_eq!(ui.get_opacity_sample(), 0.0);
+            assert!(ui.get_child_focused());
+            receipt(ui, "remount-delay", remount);
+            if strict {
+                assert!(
+                    (offset - 20.0).abs() < 0.1,
+                    "remounted Dialog offset {offset}"
+                );
+            }
+            settled(ui, true).await;
+            assert_eq!(ui.get_bounds().y, open_y);
+            ui.set_opened(false);
+            settled(ui, false).await;
+            assert_eq!(ui.get_restored(), restored + 2);
+        }
 
         // A platform preference suppresses new Slint animations even while the widget binding is false.
         platform(true);
