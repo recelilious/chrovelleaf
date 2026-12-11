@@ -493,11 +493,11 @@ Run the example with `cargo run --locked --manifest-path examples/menus-consumer
 
 ### Menu layout, motion and physical touch
 
-**Recorded evidence** At M and scale 1, positioned and nested layouts matched Picker and ComboBox geometry. Windows and both WSLg clients each passed 24 animated and 32 reduced-motion submenu paths, 66 root reopening cases, 28 Tab paths and 26 Escape paths. A closing command popup retains the focused row or panel while visible. A successful host focus transfer survives exit. Early Escape now reverses from the observed opacity on all three clients.
+**Recorded evidence** At M and scale 1, positioned and nested layouts matched Picker and ComboBox geometry. Windows and both WSLg clients each passed 24 animated and 32 reduced-motion submenu paths, 66 root reopening cases, 28 Tab paths and 26 Escape paths. A closing command popup retains the focused row or panel while visible. A successful host focus transfer survives exit. Early Escape now reverses from the observed opacity on all three clients. On Wayland, 11 paired runs separated startup input from input after the first compositor callback.
 
-After interrupted reopening the native panel owns focus while Chromium focuses the document body. Chromium can block a host focus change in a callback and continues animating under reduced motion. Initial Wayland window configuration overlaps a sampling gap. System shortcuts, physical touch and pen, the touch tray and outside clicks need more coverage.
+After interrupted reopening the native panel owns focus while Chromium focuses the document body. Chromium can block a host focus change in a callback and continues animating under reduced motion. System shortcuts, physical touch and pen, the touch tray and outside clicks need more coverage.
 
-**Reproduce** Separate Wayland startup costs from popup timing. Check outside presses, system shortcuts, physical hold and cancellation, and deep pointer traversal across sizes, scales, rich slots and long labels.
+**Reproduce** Check outside presses, system shortcuts, physical hold and cancellation, and deep pointer traversal across sizes, scales, rich slots and long labels.
 
 **Areas** visual, input, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#command-popup-escape-focus-comparison) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
 
@@ -662,7 +662,7 @@ The comparison asserts interior and backdrop samples. Typography, warning glyphs
 
 A Slint platform preference alone suppresses new transitions but does not end an active one. Physical settings changes, decorated Wayland, physical presentation and full input and accessibility coverage across modal variants remain open.
 
-**Reproduce** Compare host focus, pointer and accessibility activation during each modal exit. Separate software capture costs from physical display timing and investigate the Wayland startup sampling gap.
+**Reproduce** Compare host focus, pointer and accessibility activation during each modal exit. Separate software capture costs from physical display timing and compositor-delivered input.
 
 **Entries** `Dialog`, `DialogContainer`, `DialogTrigger`, `Popover`, `AlertDialog`, `CustomDialog`, `FullscreenDialog`.
 

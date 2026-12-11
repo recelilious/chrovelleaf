@@ -561,7 +561,7 @@ With the [shortened reversal](overlays.md#reversing-an-anchored-transition) in a
 
 For each early keydown the comparator checks the first hidden frame against 200 ms times the observed opacity, allowing 50 ms for dispatch and sampling. It rejects the previous full-duration Windows trace. The separate controlled clock checks the transition endpoint within 2 ms.
 
-The native fixture also records the first press in a new window as `startupPress` and checks its focus and callback order separately. The first hidden sample came after 11.3 ms on Windows, 168.4 ms on Wayland and 38.0 ms on XWayland. The Wayland sampling gap overlapped initial window configuration on repeated runs. It remains unresolved. These samples cannot establish when the compositor displayed the frame.
+The native fixture also records the first press in a new window as `startupPress` and checks its focus and callback order separately. The first hidden sample came after 11.3 ms on Windows, 168.4 ms on Wayland and 38.0 ms on XWayland. The [first-frame comparison](#when-escape-precedes-the-first-wayland-frame) separates this startup interval from a reversal in an already mapped window.
 
 Stage the external `menus-consumer` fixture from the archived crate. Use the guarded desktop runners and software rendering at scale 1.
 
@@ -573,6 +573,37 @@ node --test tools/compare-menu-escape-focus.test.mjs tools/compare-menu-tab-cycl
 ```
 
 For the WSLg runs, pass `--escape-focus` to the client under `tools/linux/smoke.py --require-exit`. Use `--frameless` on Wayland. The comparator exercises actual focus throughout visible exit, the callback order, repeat flags and host ownership. The input path uses window-directed events. Physical autorepeat, platform shortcuts, screen reader announcements during exit and touchscreen dismissal remain unmeasured in this fixture.
+
+### When Escape precedes the first Wayland frame
+
+The test can send a key before the operating system could deliver one to the window. The diagnostic sends the same pointer press and Escape twice. It sends the first Escape as soon as the menu has focus and nonzero opacity. The second press must follow the first compositor callback, and the second Escape must interrupt entry. The diagnostic records the first hidden sample with focus back on the trigger.
+
+On Fedora 44, the packaged winit/software client used a 640 × 420 logical window at 1×. The [archive revision](https://github.com/recelilious/chrovelleaf/commit/e890067098f33a838d760e2cead52a997c792667) had SHA-256 `ce5cbd76d1ab9b872f2440efc83d08793d0857c12249b65a50329d0e042bbfa5`. Each run started a fresh debug process. The table reports elapsed time from Escape to the first hidden sample, in milliseconds.
+
+| Wayland environment | Runs | Startup opacity at Escape | Startup | After first callback |
+| --- | ---: | ---: | ---: | ---: |
+| WSLg, frameless | 5 | 0.060–0.080 | 182.0–216.1 | 10.5–14.2 |
+| Weston 15.0.1 headless, frameless | 3 | 0.999–1 | 201.0–209.8 | 12.5–13.2 |
+| Weston 15.0.1 headless, decorated | 3 | 1.000 rounded | 199.9–207.7 | 10.8–15.5 |
+
+In all five WSLg runs the startup Escape preceded creation of the top-level surface. The first hidden sample followed the first buffer commit and preceded its callback. A single 180–215 ms sampling gap covered almost the entire interval. On private Weston the initial **press** also preceded surface creation, but Escape arrived at nearly full opacity. In five cases it came after the first buffer commit, and in one it came just before that commit. The first hidden sample always followed the callback. Similar elapsed times therefore describe different starting states.
+
+The 26-path Escape suite also passed on Windows, frameless WSLg Wayland and decorated private Weston against both Chromium recordings. Its four early-entry paths still require partial opacity. Only the additional first-focus diagnostic admits a fully opened menu. A callback confirms compositor progress. Physical presentation, system input latency and decorated WSLg remain unmeasured here.
+
+Build the staged menu consumer with `--locked --no-default-features --features wayland`. Run the following in Fedora through the [desktop guard](desktop-tests.md), with `client` set to its executable and `out` to a fresh absolute directory outside `/tmp`. The shared WSLg session uses a frameless window. Only the isolated server runs the decorated case.
+
+```bash
+export SLINT_SCALE_FACTOR=1
+python3 -B tools/linux/smoke.py --require-exit --require-live-frame --timeout 35 \
+  --logs "$out/projected/trace" wayland -- "$client" "$out/projected" --escape-startup --frameless
+python3 -B tools/linux/isolated.py --require-exit --record-receipt --timeout 35 \
+  --logs "$out/private/trace" wayland -- "$client" "$out/private" --escape-startup --frameless
+python3 -B tools/linux/isolated.py --require-exit --record-receipt --timeout 35 \
+  --logs "$out/decorated/trace" wayland -- "$client" "$out/decorated" --escape-startup
+node tools/compare-menu-startup.mjs "$client" "$out/projected" "$out/private" "$out/decorated"
+```
+
+The verifier matches the executable hash, connection, configured surface, first shared-memory buffer and callback to the client log. It orders protocol events and fixture markers on the same stream. Elapsed times come solely from the application's monotonic clock. Redraws after the comparison allow the smoke harness to confirm a live renderer.
 
 ## Known differences
 
