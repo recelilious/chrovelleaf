@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-import { ActionButton, ChrovelleafTheme, MenuTrigger, MenuTriggerMode, MenuRowKind, OverlayAnchor } from "@chrovelleaf";
+import { ActionButton, ChrovelleafTheme, MenuTrigger, MenuTriggerMode, MenuRowKind,
+    MenuClosePolicy, MenuSelectionMode, OverlayAnchor } from "@chrovelleaf";
 
 export component ReopenFocusWindow inherits Window {
     in property <bool> frameless;
@@ -8,13 +9,17 @@ export component ReopenFocusWindow inherits Window {
     in property <bool> focus-on-close;
     in property <bool> reduced;
     in property <string> shape;
+    in property <string> release-policy;
+    private property <bool> nested: self.shape == "nested" || self.shape == "child-release";
     out property <bool> open: commands.open;
     out property <string> active-key: commands.focused-key;
     out property <OverlayAnchor> popup: commands.popup-bounds;
     out property <bool> child-open: commands.submenu-bounds.width > 0px;
+    out property <OverlayAnchor> child-popup: commands.submenu-bounds;
     callback observed-action(string);
     callback host-press(string);
     callback observed-open(bool);
+    callback observed-selection([string]);
     callback host-key(string, string);
     callback host-tab(string, bool, bool);
     callback host-escape(string, bool);
@@ -65,13 +70,17 @@ export component ReopenFocusWindow inherits Window {
             menu-width: 180px;
             reduced-motion: root.reduced;
             coarse-input: false;
+            close-on-select: root.release-policy == "keep" ? MenuClosePolicy.never : MenuClosePolicy.automatic;
+            selection-mode: root.release-policy == "multiple" ? MenuSelectionMode.multiple : MenuSelectionMode.none;
             rows: root.shape == "empty" ? [] : [
                 { key: "alpha", label: "Alpha", enabled: root.shape != "disabled" },
                 { key: "blocked", label: "Blocked" },
-                { key: root.shape == "nested" ? "branch" : "bravo", label: root.shape == "nested" ? "Branch" : "Bravo",
-                    kind: root.shape == "nested" ? MenuRowKind.submenu : MenuRowKind.item, enabled: root.shape != "disabled" },
+                { key: root.nested ? "branch" : "bravo", label: root.nested ? "Branch" : "Bravo",
+                    kind: root.nested ? MenuRowKind.submenu : MenuRowKind.item, enabled: root.shape != "disabled" },
                 { key: "charlie", label: "Charlie", enabled: root.shape != "disabled" },
                 { key: "child-first", label: "Child first", parent-key: "branch", enabled: true },
+                { key: "child-disabled", label: "Child disabled",
+                    parent-key: root.shape == "child-release" ? "branch" : "unused-fixture-parent" },
                 { key: "child-last", label: "Child last", parent-key: "branch", enabled: true },
             ];
             action(key) => {
@@ -79,6 +88,7 @@ export component ReopenFocusWindow inherits Window {
                 if (root.focus-on-action) { after.focus(); }
             }
             open-changed(open) => { root.observed-open(open); }
+            selection-changed => { root.observed-selection(self.selected-keys); }
         }
 
         after := ActionButton {

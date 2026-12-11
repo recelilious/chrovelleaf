@@ -451,6 +451,21 @@ macro_rules! install_menu_logic {
                 .collect::<Vec<_>>();
             ModelRc::new(VecModel::from(offsets))
         });
+        logic.on_default_release_pane(|slots, depth, x, y| {
+            // Later open panels paint on top. Ignore retained closing slots.
+            let open = slots.row_count().min(depth.max(0) as usize);
+            (0..open)
+                .rev()
+                .find_map(|index| {
+                    let bounds = slots.row_data(index)?.bounds;
+                    (x >= bounds.x
+                        && x < bounds.x + bounds.width
+                        && y >= bounds.y
+                        && y < bounds.y + bounds.height)
+                        .then_some(index as i32 + 1)
+                })
+                .unwrap_or(0)
+        });
         logic.on_default_row_at(|gaps, offset, row_height, gap_height| {
             // A divider band is part of the following heading's frame.
             let mut first = 0;
