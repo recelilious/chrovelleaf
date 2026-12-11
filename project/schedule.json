@@ -690,7 +690,7 @@
       "branch": "codex/menu-escape-focus",
       "status": "implemented-with-gaps",
       "pr": 423,
-      "resume": "Review archived command Escape focus through entry, exit and interrupted reopening. The comparison records native host ownership and the reduced-motion difference against the pinned browser."
+      "resume": "PR #423 retains command focus to the end of animated Escape dismissal on Windows and both WSLg protocols. Compare early anchored reversals with S2 under #33 and #31. Host transfers, interrupted reopen and reduced motion still differ. Keep physical touch and screen-reader checks open."
     },
     {
       "id": "navigation",
