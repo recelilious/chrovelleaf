@@ -658,15 +658,15 @@ The comparison asserts interior and backdrop samples. Typography, warning glyphs
 
 ### Overlay exit timing and reversal
 
-**Recorded evidence** A live Dialog entering at partial opacity continued sliding on dismissal and held child focus until the slide and shortened fade finished. Immediate reopens after removal started 20 px below center. Exit reversals after settled entry stayed centered. Debug and optimized winit/software clients passed at 1× and 2× on Windows and both WSLg protocols. Dialog, Popover and Tooltip settled on the first sampled frame after an app motion override. Chromium kept animating under reduced motion. Both WSLg paths passed 14 private portal interventions, including full-motion overrides and resubscription.
+**Recorded evidence** Dialog, CustomDialog, AlertDialog and both fullscreen variants retain focus through a transparent early exit. The original slide finishes before a reopened panel reaches full opacity. Dismissal after visible entry and settled reversals also passed for Dialog. Debug and optimized winit/software clients ran at 1× and 2× on Windows and both WSLg protocols. Dialog, Popover and Tooltip settled on an app motion override. Chromium kept animating under reduced motion. Both WSLg paths passed 14 private portal interventions, including overrides and resubscription.
 
-A Slint platform preference alone suppresses new transitions but does not end an active one. Dismissal during the initial delay, other modal variants, physical settings changes, decorated Wayland and physical presentation need separate checks.
+A Slint platform preference alone suppresses new transitions but does not end an active one. Physical settings changes, decorated Wayland, physical presentation and full input and accessibility coverage across modal variants remain open.
 
-**Reproduce** Compare dismissal before the first visible Dialog frame with pinned S2. Replay the retained exit marker at 2× on both projected release clients and distinguish style, captured frame and physical display timing.
+**Reproduce** Replay the retained exit marker at 2× on both projected release clients. Compare host focus, pointer and accessibility activation during each modal exit and distinguish style, captured frame and physical display timing.
 
 **Entries** `Dialog`, `DialogContainer`, `DialogTrigger`, `Popover`, `AlertDialog`, `CustomDialog`, `FullscreenDialog`.
 
-**Areas** motion, performance. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](overlays.md#overlay-motion-preferences) · [#31](https://github.com/recelilious/chrovelleaf/issues/31)
+**Areas** motion, performance. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](overlays.md#closing-during-the-entry-delay) · [#31](https://github.com/recelilious/chrovelleaf/issues/31)
 
 ## Checkboxes, switches and radios
 
