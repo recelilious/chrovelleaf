@@ -208,11 +208,6 @@ async fn settled_paint(ui: &MotionFixture, opened: bool) {
 async fn interrupt(ui: &MotionFixture, portal: &mut Portal, phase: Phase, follow_theme: bool) {
     let ending_open = phase != Phase::Exit;
     let label = phase.label(follow_theme);
-    if ui.get_kind() == 0 {
-        // The closed modal stops drawing after the 130 ms fade. Its hidden travel
-        // can still be running until 250 ms and does not keep the window active.
-        wait(300).await;
-    }
     ui.set_force_full_motion(!follow_theme);
     ui.invoke_focus_origin();
     if !ending_open {

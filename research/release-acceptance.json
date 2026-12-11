@@ -448,7 +448,7 @@
       {
         "id": "overlay-exit-timing",
         "title": "Overlay exit timing and reversal",
-        "observed": "On Win32 and both WSLg protocols, Dialog, Popover and Tooltip reached the requested endpoint in the first sampled frame after an application motion override. Clearing it kept the endpoint stable. The pinned browser continued animating under reduced motion. On each WSLg path, 14 private portal interventions reached the UI thread during motion. The default binding settled the overlay, while an explicit full-motion override continued animating. Unsubscribing and subscribing again also passed.",
+        "observed": "On Win32 and both WSLg protocols, Dialog, Popover and Tooltip reached the requested endpoint in the first sampled frame after an application motion override. Clearing it kept the endpoint stable. The pinned browser continued animating under reduced motion. On each WSLg path, 14 private portal interventions reached the UI thread during motion. The default binding settled the overlay, while an explicit full-motion override continued animating. Unsubscribing and subscribing again also passed. On all three clients a fully open Dialog stayed centered when its exit reversed. Reopening immediately after a completed fade restored the full 20 px entry offset. Both WSLg portal runs passed without an extra wait.",
         "areas": [
           "motion",
           "performance"

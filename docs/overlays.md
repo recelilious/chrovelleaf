@@ -238,7 +238,7 @@ done
 
 Each run requires 14 ordered interventions. The Dialog entry delay and the active entry and exit of each control run once with its default theme binding and once with an explicit full-motion override. Theme-bound cases snap while the panel is still delayed or visibly transitioning. The full-motion controls continue moving after receiving the same private signal. Each clear preserves the settled pixels and focus and allows later ordinary transitions. Dialog and Popover return focus to their origin on close. Tooltip keeps origin focus throughout. A change sent while the old watcher is dropped leaves the theme unchanged. A new subscription reads the cleared value, and an explicit `reduced-motion: true` still applies.
 
-The cold Dialog trials idle for 300 ms before starting. Earlier trials reopened after the 130 ms opacity fade and sampled a 13.3–14.0 px remaining entry offset where the cold trial's offset is 20 px. The modal travel still uses 250 ms on exit and can be unobserved once the window stops drawing it. The cold trials retain the 20 px assertion. Immediate reopening after the fade remains a separate behavior to compare.
+The original portal run on `fc0cc1c` waited 300 ms before each Dialog case to isolate the settings signal. Earlier runs immediately after a completed fade exposed a shorter offset. The [Dialog reopening check](#dialog-reopening-after-a-fade) below tests that path directly.
 
 On 2026-12-11 the Fedora 44 debug clients used Rust 1.96.0, Slint 1.19.1 and software rendering in a 440 × 320 window at 1×. Both ran the audited stock revision `fc0cc1c70c720d958fc2092e0c124895debe7e4f`, archive SHA-256 `974de5c948b8f293abdcce74ccc89d06b3bab3b6d6ff2efdce168c8322149389`. Each presented a projected frame and exited 0 with 30 settings signals, 31 UI-thread snapshots and 66 paint samples. The separate #400 fixture also passed on both clients.
 
@@ -248,6 +248,24 @@ On 2026-12-11 the Fedora 44 debug clients used Rust 1.96.0, Slint 1.19.1 and sof
 | XWayland | 1.75 / 7.15 / 10.25 ms | 12.61 / 15.10 / 18.51 ms | 71.43 ms |
 
 Each timing summary uses the 14 interventions from one run. Signal-to-UI time includes asynchronous D-Bus and event-loop delivery. The software sample interval includes polling and capture. A separate Wayland run delayed the first exit signal by 250 ms. The fixture rejected it after receiving that signal with panel opacity already at 0 and 304 ms elapsed. Both successful timelines also rejected a missing Popover override exit with no signal, callback or paint records, an absent resubscription snapshot, an absent clear signal and a corrupted Tooltip exit sample. The GNOME fallback, live operating-system changes, decorated Wayland, physical display timing, macOS and Windows were outside this portal-specific run.
+
+## Dialog reopening after a fade
+
+A new Dialog starts 20 logical pixels below center. Reversing the exit of a fully open Dialog keeps the same panel centered. Those paths used to share an unfinished 250 ms translation after the 130 ms fade. Now the panel holds its centered position through the fade. Once opacity reaches zero, it resets the hidden position immediately for the next entry.
+
+Two runs of the [motion preference fixture](#overlay-motion-preferences) in pinned Chromium 141.0.7390.37 followed the actual element identity under both media preferences. The exiting element survived a reversal without translation. After unmount and focus restoration, a different element started 20 px below center during its 160 ms entry delay. [Source and behavior contract](overlays-contract.md#motion-and-comparison)
+
+The same downstream probe ran against the audited stock archives at `fc0cc1c` and `aec7d336f82ba3033652d1814cf74018310c6083`. The latter contained 173 files and had SHA-256 `ae2c5fb323841e237a349b687312cb555a2edace639ce3b63baf9647f1e8ab95`. Both used winit/software at 1× in a 440 × 320 window. The table reports vertical distance from the settled position in logical pixels.
+
+| Client | Reverse during exit, before | Reverse during exit, fixed | Reopen after exit, before | Reopen after exit, fixed |
+| --- | ---: | ---: | ---: | ---: |
+| Windows 11 | 0.67 | 0 | 13.86 | 20 |
+| Fedora 44, WSLg Wayland | 0.72 | 0 | 13.58 | 20 |
+| Fedora 44, WSLg XWayland | 0.63 | 0 | 13.16 | 20 |
+
+With the fixed archive, the [Linux portal test](#linux-portal-delivery) also passed without the extra 300 ms wait. Each WSLg client completed all 14 interventions with 30 signals, 31 UI deliveries and 66 paint samples. The checker rejected four damaged traces per client. The separate motion probe again measured 0 px on reversal and 20 px on reopening on Windows and both WSLg paths.
+
+Run the [motion fixture](#overlay-motion-preferences) with the retained archive. Pass `--observe-baseline` only when measuring the earlier library. The normal run checks the offset within 0.1 px, requires reopening less than 250 ms after close began, and samples during the entry delay. It checks that a reversal keeps child focus, each completed close restores focus exactly once and a fresh presentation focuses its child. These are directed state changes and software snapshots. Physical presentation timing and interrupted entry from a partially opened panel remain outside this comparison.
 
 ## Dialog live exit
 
