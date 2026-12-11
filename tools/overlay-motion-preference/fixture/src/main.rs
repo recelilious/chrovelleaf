@@ -12,6 +12,9 @@ use std::{
 
 slint::include_modules!();
 
+#[cfg(all(target_os = "linux", feature = "portal"))]
+mod portal;
+
 async fn wait(ms: u64) {
     let ready = Rc::new(Cell::new(false));
     let mut started = false;
@@ -336,8 +339,16 @@ fn main() -> Result<(), Box<dyn Error>> {
     let weak = ui.as_weak();
     slint::spawn_local(async move {
         wait(150).await;
+        let ui = weak.unwrap();
+        #[cfg(all(target_os = "linux", feature = "portal"))]
+        if args.iter().any(|arg| arg == "--portal") {
+            portal::verify(&ui).await;
+            println!("fixture: overlay Linux portal checks completed");
+            slint::quit_event_loop().unwrap();
+            return;
+        }
         platform(false);
-        verify(&weak.unwrap(), strict).await;
+        verify(&ui, strict).await;
         platform(platform_initial);
         println!("fixture: overlay motion preference checks completed");
         slint::quit_event_loop().unwrap();

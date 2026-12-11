@@ -658,7 +658,7 @@ The comparison asserts interior and backdrop samples. Typography, warning glyphs
 
 ### Overlay exit timing and reversal
 
-**Recorded evidence** On Win32 and both WSLg protocols, Dialog, Popover and Tooltip reached the requested endpoint in the first sampled frame after an application motion override. Clearing it kept the endpoint stable. The pinned browser continued animating under reduced motion.
+**Recorded evidence** On Win32 and both WSLg protocols, Dialog, Popover and Tooltip reached the requested endpoint in the first sampled frame after an application motion override. Clearing it kept the endpoint stable. The pinned browser continued animating under reduced motion. On each WSLg path, 14 private portal interventions reached the UI thread during motion. The default binding settled the overlay, while an explicit full-motion override continued animating. Unsubscribing and subscribing again also passed.
 
 A Slint platform preference alone suppresses new transitions but does not end an active one. Physical system changes, Fedora release latency, 2×, decorated Wayland and physical presentation remain open.
 
