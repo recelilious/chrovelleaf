@@ -687,10 +687,10 @@
       "acceptance": "Open/close, disabled item skipping, nested keyboard navigation, popover layout, filtering, IME and focus restoration.",
       "issue": 33,
       "owner": "menus",
-      "branch": "codex/menu-escape-focus",
+      "branch": "codex/menu-child-release",
       "status": "implemented-with-gaps",
-      "pr": 423,
-      "resume": "PR #423 retains command focus until dismissal. The shared overlay at 665ef2f8 shortens early reversals on Windows and both WSLg paths. The initial directed WSLg Escape preceded surface creation. Keep callback focus, interrupted reopening and reduced motion open under #33 and #31. Physical touch and screen-reader checks remain open."
+      "pr": null,
+      "resume": "After #430 compare outside mouse releases into a visible child panel, parent and gaps under #33. Record submenu lifecycle, action keys, cancellation and actual focus on the archived consumer. Preserve #423 Escape and #430 boundary behavior."
     },
     {
       "id": "navigation",
