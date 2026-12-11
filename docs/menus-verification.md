@@ -537,6 +537,10 @@ The [Escape contract](menus-contract.md#escape-and-root-focus-restoration) uses 
 
 The Windows baseline uses the menu runtime from `e13aa2b` (archive SHA-256 `a9b0ef5ea173fc2b2c0a5855a39c94d75066e55138b8a78d471177a1e7dbb2cb`). All four trigger modes focused the trigger immediately after Escape during entry and after entry, with the outgoing popup still visible. The native close callback began after that premature return. The audited candidate archive is from `8d7b79d6` (SHA-256 `1610d01867f99470dc01b5b5597064c34df4ea999bea4dc99e9c11d42370db1e`). The external fixture at `648ff60` supplies the same actual-focus condition for the baseline and candidate reduced-motion probes. The external fixture is a development tool.
 
+S2 `src/Popover.tsx` specifies 200 ms CSS transitions for opacity and translation. In the early-entry Chromium traces the close reverses the active transition and the first trigger-focus sample comes about 13–19 ms after Escape. The native nonmodal overlay uses its existing 200 ms anchored transition for that same interruption. The Windows candidate first reports trigger focus about 202–208 ms after the early Escape. These elapsed times are software observations. The focus contract is relative to each client's visible exit.
+
+The preliminary browser runs could hit a warm-up frame and leave a transparent DOM panel in the capture. The final stable-entry probe checks the preceding animation as well as full opacity. The preliminary native reduced-motion probe also exposed the gap between immediate visibility and focus assignment. The final path observes actual popup focus before sending Escape.
+
 Stage the external `menus-consumer` fixture from the archived crate. Use the guarded desktop runners and software rendering at scale 1.
 
 ```powershell

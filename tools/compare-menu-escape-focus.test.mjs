@@ -52,6 +52,17 @@ test('rejects stale restoration after a host transfer', () => {
   assert.throws(() => check(trace, 'host-callback'), /settled actual focus/);
 });
 
+test('rejects a transient focus change away from the host during exit', () => {
+  const trace = rootTrace();
+  trace.states.exit = {...trace.frames[0]};
+  trace.states.host = {...trace.states.exit, focus: 'after', ms: 151};
+  trace.states.settled.focus = 'after';
+  trace.frames[1].focus = 'after';
+  assert.doesNotThrow(() => check(trace, 'host-exit'));
+  trace.frames.splice(1, 0, {...trace.states.host, ms: 152, focus: 'trigger'});
+  assert.throws(() => check(trace, 'host-exit'), /focus after host transfer/);
+});
+
 test('rejects missing repeat evidence and dispatch into the host while exiting', () => {
   const trace = rootTrace();
   trace.states.repeat = {...trace.states.first};

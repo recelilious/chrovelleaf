@@ -111,10 +111,16 @@ export function checkTrace(trace, mode, path, browser, label) {
   }
   assert.ok(frames.length && frames.every((sample, index) => Number.isFinite(sample.ms) && sample.ms >= 0
     && (index === 0 || sample.ms >= frames[index - 1].ms)), `${label} ordered samples`);
-  if (['settled', 'repeat', 'empty', 'reduced'].includes(path) && !noMotion) {
+  if (['entering', 'settled', 'repeat', 'empty', 'reduced', 'host-callback'].includes(path) && !noMotion) {
     const exitFrames = frames.filter(sample => sample.ms >= keys[0].ms && sample.exiting && partial(sample));
-    assert.ok(exitFrames.length > 0, `${label} painted exit samples`);
-    assert.ok(exitFrames.every(sample => sample.focus === initial), `${label} focus until hidden`);
+    // The initial Escape sample can be the only visible frame of a short browser reversal.
+    if (!browser || path !== 'entering') assert.ok(exitFrames.length > 0, `${label} painted exit samples`);
+    assert.ok(exitFrames.every(sample => sample.focus === firstFocus), `${label} focus until hidden`);
+  }
+  if (path === 'host-exit') {
+    const afterTransfer = frames.filter(sample => sample.ms >= states.host.ms);
+    assert.ok(afterTransfer.length && afterTransfer.every(sample => sample.focus === 'after'),
+      `${label} focus after host transfer`);
   }
   if (noMotion) assert.equal(first.painted, false, `${label} reduced-motion exit snaps`);
 }

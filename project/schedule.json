@@ -689,8 +689,8 @@
       "owner": "menus",
       "branch": "codex/menu-escape-focus",
       "status": "implemented-with-gaps",
-      "pr": null,
-      "resume": "Compare immediate Escape during menu entry and exit, keep origin and callback focus behavior distinct, and verify delayed focus restoration on stock archived clients."
+      "pr": 423,
+      "resume": "Review archived command Escape focus through entry, exit and interrupted reopening. The comparison records native host ownership and the reduced-motion difference against the pinned browser."
     },
     {
       "id": "navigation",
