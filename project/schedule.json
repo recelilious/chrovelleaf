@@ -689,8 +689,8 @@
       "owner": "menus",
       "branch": "codex/menu-tab-cycle",
       "status": "implemented-with-gaps",
-      "pr": null,
-      "resume": "Compare Tab and Shift+Tab on fresh and interrupted command menus with pinned S2. Verify keyboard containment and focus restoration without changing editable or listbox behavior."
+      "pr": 417,
+      "resume": "Review command popup Tab containment and interrupted reverse recovery using the pinned Chromium and archived native traces. The comparator records the existing timing difference in focus restoration after root Escape."
     },
     {
       "id": "navigation",

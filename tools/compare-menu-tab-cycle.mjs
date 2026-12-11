@@ -83,6 +83,11 @@ export function checkTrace(trace, mode, path, browser, label) {
   const host = path === 'host';
   const selected = host || interrupted;
   const closed = {open: false, actions: selected ? action : []};
+  const focusedRow = nested ? 'Child first' : path === 'row' ? 'Bravo' : initial;
+  function checkRootEscape(mark, lastFocus) {
+    const browserExit = browser && states[mark]?.painted;
+    check(mark, {...closed, focus: browserExit ? lastFocus : 'trigger', exiting: browserExit});
+  }
   check('open', {focus: initial});
   if (path === 'row' || nested || selected) check('row', {focus: nested ? 'Branch' : 'Bravo'});
   if (nested) check('child', {focus: 'Child first', child: true});
@@ -96,14 +101,15 @@ export function checkTrace(trace, mode, path, browser, label) {
     check('recovery', {focus: 'Bravo', actions: action});
     check('navigation', {focus: 'Charlie', actions: action});
   } else {
-    const focus = nested ? 'Child first' : path === 'row' ? 'Bravo' : initial;
-    for (const mark of tabMarks) check(mark, {focus, child: nested});
+    for (const mark of tabMarks) check(mark, {focus: focusedRow, child: nested});
   }
   if (nested) {
     check('escape', {focus: 'Branch'});
-    check('root-escape', closed);
+    checkRootEscape('root-escape', 'Branch');
+  } else if (host) {
+    check('escape', {...closed, focus: 'trigger'});
   } else {
-    check('escape', host ? {...closed, focus: 'trigger'} : closed);
+    checkRootEscape('escape', interrupted ? 'Charlie' : focusedRow);
   }
   check('settled', {...closed, focus: 'trigger'});
   exactKeys(states, marks, `${label} recorded states`);

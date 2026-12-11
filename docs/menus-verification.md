@@ -499,6 +499,8 @@ The [Tab contract](menus-contract.md#tab-within-a-command-popup) follows the loc
 
 The browser Tab events reach the document listener without a prevented default. They do not reach either adjacent host control while the menu owns focus. The native popup consumes both directions to prevent its window focus traversal from taking over while it owns focus. The comparator checks the host transfer separately. The original Windows archive at `fc0cc1c` (SHA-256 `974de5c948b8f293abdcce74ccc89d06b3bab3b6d6ff2efdce168c8322149389`) closed each of the four fresh openings on Tab, focused After and dispatched the key to the host. In both interrupted modes Shift+Tab left the original recovery waiting and Down still did nothing.
 
+Both clients return to the trigger after Escape finishes. In the two Chromium runs the first sample after root Escape still showed the closing panel with focus on its previous panel or row. The native window returned focus to the trigger at logical close. The comparator checks the respective immediate focus and then requires the same settled focus. Action-driven exit still keeps native row focus until exit when the menu owns it.
+
 Run the fixture with the same clean archive staging and desktop guards as the root reopening comparison.
 
 ```powershell

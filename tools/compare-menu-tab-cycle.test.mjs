@@ -58,6 +58,14 @@ test('rejects a missing browser key repeat', () => {
   assert.throws(() => run(trace, true), /Tab dispatch and repeat/);
 });
 
+test('checks the browser focus while Escape is still visibly exiting', () => {
+  const trace = fresh(true);
+  Object.assign(trace.states.escape, {painted: true, exiting: true, opacity: 0.9, focus: 'menu'});
+  assert.doesNotThrow(() => run(trace, true));
+  trace.states.escape.focus = 'trigger';
+  assert.throws(() => run(trace, true), /escape actual focus/);
+});
+
 test('rejects a missing state and an unknown trigger mode', () => {
   const trace = fresh(true);
   delete trace.states.settled;
