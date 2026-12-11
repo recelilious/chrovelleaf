@@ -353,8 +353,8 @@
       "issue": 11,
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
-      "branch": "codex/public-launch-comparison",
-      "pr": 435,
+      "branch": "codex/adobe-source-links",
+      "pr": null,
       "needs": [
         "families",
         "linux",
@@ -396,7 +396,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "PR #435 compared all three development profiles at 0761b9ee. Windows and both WSLg clients passed with nine binaries and 12 launches. Six isolated Linux runs passed. Verify the remaining signed Fedora plan, then rebuild for later menu changes. Physical Linux and macOS runtime checks remain open."
+      "resume": "After #435, protect the Adobe source links in the README and the distribution guide. Verify the integrated 2f588d91 archive and its public consumer independently on Windows and WSLg."
     },
     {
       "id": "press",

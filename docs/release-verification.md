@@ -2,9 +2,25 @@
 
 [Rebuild a source archive](distribution.md#reproduce-a-retained-release-archive) · [Test all public imports](#downstream-public-api-smoke) · [Run a retained stock build](#run-a-retained-stock-build) · [Test an extended build](extended-workspace-verification.md#render-all-public-imports-from-an-extended-bundle)
 
+For the published build, start with the [Preview 7 downloads and checksums](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.7). The development archives below are identified by their own commits and hashes.
+
+## Stock application at 2f588d9
+
+[This revision](https://github.com/recelilious/chrovelleaf/tree/2f588d911955c28a6dae6c52a6d5807d35f352da) includes the [interrupted submenu focus fix](menus-verification.md#focus-after-an-interrupted-child-action). The packaged README links to the three [official Adobe repositories](../README.md#adobe-spectrum-2-sources). Check those links against the source locks and the [distribution credits](distribution.md) with `node --test tools/distribution/distribution.test.mjs`. This local check compares link targets and revisions. It does not contact GitHub.
+
+Windows 11 and Fedora 44 produced byte-identical copies of all three files with Cargo 1.96.0. The two bundles embedded the same 173-member crate and source audit. A Windows registry dry run reproduced the crate without uploading it.
+
+| Artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Stock crate | 844,660 | `961ecbb0312b558e6cd7a6466382090f9e94c104bb994fc75f2364810e8671df` |
+| Extended bundle | 931,230 | `1310021d877bf64d291a40337ae036d67bb8ef30be0d4f186bf0546983647a63` |
+| Extended bundle with Divider placement | 931,300 | `d94cfc7d6651608878890c4da176e7bcc9342cf0591647bad092854dfb5e480d` |
+
+The [stock comparison](#compare-saved-runs-across-clients) covered two Windows launches and one each on WSLg Wayland and XWayland. All three independent builds used the same lockfile and produced the same 20 pages, mounting 136 component instances and checking Collection data. The Linux executables also passed on private Weston and Xvfb displays. The extended bundles at this revision were checked for reproducibility only.
+
 ## Development archive at 0761b9e
 
-[This revision](https://github.com/recelilious/chrovelleaf/tree/0761b9eef9e0a9dffa5675a97d6376cdd40f1a66) includes the menu boundary and constrained indicator fixes. For the published preview use the [preview 7 downloads and checksums](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.7).
+[This revision](https://github.com/recelilious/chrovelleaf/tree/0761b9eef9e0a9dffa5675a97d6376cdd40f1a66) includes the menu boundary and constrained indicator fixes.
 
 Windows 11 and Fedora 44 on WSL2 produced byte-identical archives with Cargo 1.96.0. Both extracted bundles contained the same 173-member crate and source audit. The Windows registry dry run reproduced the crate without uploading it.
 
