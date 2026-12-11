@@ -661,6 +661,14 @@ Two independent Chromium runs reproduced all 45 paths, including the held and re
 
 In the Windows baseline, an enabled destination in the child or parent emitted no action, and release onto the expanded Branch closed the chain. That archive used the runtime state at `853c6064` with SHA-256 `4925d03e2b5a12a88cde951e8c850ba0c8fe7c000b126b3e9ace7c1771abe9f3`. The audited candidate was built at `b2ee2404` with SHA-256 `3a7559b290feab9b0cdc618bfd482f291eb7a9694171ccd47947ba6fc2140749`. The native fixture additionally checks a command with the never-close policy, a multiple-selection command with selection dispatched before action, and a parent action whose callback successfully transfers focus to the host.
 
+| Archived consumer | Submenu release | Native policy | Outside | Escape | Tab | Five-descendant fixture |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Windows winit/software | 45 | 3 | 30 | 26 | 28 | 4 profiles |
+| WSLg Wayland winit/software | 45 | 3 | 30 | 26 | 28 | 4 profiles |
+| WSLg XWayland winit/software | 45 | 3 | 30 | 26 | 28 | 4 profiles |
+
+The Wayland receipts record configured frameless windows, shared-memory software buffers and compositor frame callbacks. The XWayland receipts record viewable software windows. The comparator rejected ten altered real reports, including an early child close, a substituted action, a disabled action, loss of focus and an unexpected host click.
+
 Stage `menus-consumer` from the archive and run each displayed client using the desktop guard.
 
 ```powershell
@@ -673,6 +681,8 @@ node --test tools/compare-menu-child-release.test.mjs
 On Fedora use the existing WSLg launcher and `tools/linux/smoke.py --require-live-frame --require-exit`. Pass `--frameless` to the Wayland fixture. Use the same archive for each build. The traced input is directed within the displayed window. Physical mouse capture across top-level windows, touch, pen, macOS and native Linux compositor sessions remain unmeasured in this comparison.
 
 The displayed input sequence opens one child level. A separate offscreen run of the extracted Windows package calls the installed native `MenuLogic` callback with three overlapping pane bounds and a retained fourth slot. All nine cases passed. They check that the deepest open pane receives an overlap, that closed slots drop out of the search, that shared right and bottom edges fall through to an underlying pane, that left and top edges are included, and that an empty depth produces no child hit. This probe verifies the pane lookup in isolation.
+
+An additional `--motion-routing` diagnostic exercised an ordinary click on a child before its entry settled. Both Windows archives missed the final trigger focus in `cross-commit` for all four placements. Focus became empty while the root was still visibly exiting after the child disappeared. The keyboard-takeover case restored the trigger in all four placements on both archives. The captured-release comparison above begins with a fully painted child.
 
 ```powershell
 & $client "$out/pane-hit-test" --child-release-hit-test
