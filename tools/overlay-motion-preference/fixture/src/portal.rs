@@ -195,6 +195,16 @@ impl Phase {
     }
 }
 
+async fn settled_paint(ui: &MotionFixture, opened: bool) {
+    settled(ui, opened).await;
+    // The modal's travel can outlast its exit fade. Cold starts must begin after both.
+    until("overlay paint and travel settled", || {
+        ui.get_bounds();
+        !ui.window().has_active_animations()
+    })
+    .await;
+}
+
 async fn interrupt(ui: &MotionFixture, portal: &mut Portal, phase: Phase, follow_theme: bool) {
     let ending_open = phase != Phase::Exit;
     let label = phase.label(follow_theme);
@@ -202,7 +212,7 @@ async fn interrupt(ui: &MotionFixture, portal: &mut Portal, phase: Phase, follow
     ui.invoke_focus_origin();
     if !ending_open {
         ui.set_opened(true);
-        settled(ui, true).await;
+        settled_paint(ui, true).await;
     }
     let restored = ui.get_restored();
     let start = Instant::now();
@@ -261,7 +271,7 @@ async fn interrupt(ui: &MotionFixture, portal: &mut Portal, phase: Phase, follow
         paint(ui, &format!("{label}-continues"));
     }
 
-    settled(ui, ending_open).await;
+    settled_paint(ui, ending_open).await;
     assert_eq!(
         ui.get_restored() - restored,
         i32::from(!ending_open && ui.get_kind() != 2)
@@ -274,10 +284,10 @@ async fn interrupt(ui: &MotionFixture, portal: &mut Portal, phase: Phase, follow
     wait(32).await;
     assert_eq!(paint(ui, &format!("{label}-clear")), endpoint);
     assert_eq!(ui.get_bounds().y, y_end);
-    settled(ui, ending_open).await;
+    settled_paint(ui, ending_open).await;
     if ending_open {
         ui.set_opened(false);
-        settled(ui, false).await;
+        settled_paint(ui, false).await;
     }
     ui.set_force_full_motion(false);
 }
@@ -317,8 +327,8 @@ pub async fn verify(ui: &MotionFixture) {
         ui.invoke_focus_origin();
         ui.set_opened(true);
         assert_eq!(ui.get_opacity_sample(), 1.0);
-        assert!(paint(ui, "local-after-resubscribe").red > 0);
         settled(ui, true).await;
+        assert!(paint(ui, "local-after-resubscribe").red > 0);
         ui.set_opened(false);
         assert_eq!(ui.get_opacity_sample(), 0.0);
         settled(ui, false).await;

@@ -123,7 +123,7 @@ def validate_overlay_timeline(signals, events, reads):
                     assert (continues["opacity"] - delivery["after"]) * (1 if opened else -1) >= 0.0499
                 else:
                     assert delivery["after"] == first["opacity"] == endpoint
-                    assert (first["redPixels"] > 0) is opened
+                    assert (first["redPixels"] > 0) is opened, f"{step} first paint red-pixel mismatch"
                     if phase == "delay":
                         assert before["cornerRed"] > first["cornerRed"]
                         assert abs(before["y"] - first["y"] - 20) < 0.1
