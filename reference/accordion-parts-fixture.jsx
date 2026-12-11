@@ -9,7 +9,7 @@ import '@react-spectrum/s2/page.css';
 const params = new URLSearchParams(location.search);
 const standalone = params.get('control') === 'disclosure';
 const darkRtl = params.get('profile') === 'dark-rtl';
-const accessoryDisabled = params.get('profile') === 'disabled-accessory';
+const accessoryDisabled = params.get('profile') === 'disabled-accessory' || params.has('transition');
 const Header = standalone ? DisclosureHeader : AccordionItemHeader;
 const Title = standalone ? DisclosureTitle : AccordionItemTitle;
 const Panel = standalone ? DisclosurePanel : AccordionItemPanel;
@@ -23,7 +23,7 @@ function Fixture() {
   window.fixture = {
     open: value => flushSync(() => setOpen(value)),
     disable: value => flushSync(() => setDisabled(value)),
-    grow: () => flushSync(() => setGrowing(true)),
+    grow: (value = true) => flushSync(() => setGrowing(value)),
     counts: [accessory, body]
   };
   const parts = <>

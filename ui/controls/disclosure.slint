@@ -9,6 +9,39 @@ import { CenterBaseline } from "../content/composition.slint";
 
 export enum DisclosureDensity { compact, regular, spacious }
 
+component DisclosureTransition inherits Rectangle {
+    width: 0px;
+    height: 0px;
+    out property <float> position;
+    out property <bool> moving: position != destination;
+    private property <float> origin;
+    private property <float> destination;
+    private property <float> reversing-start;
+    private property <float> shortening: 1;
+    private property <duration> span;
+
+    animate position { duration: root.span; easing: Tokens.disclosure-easing; }
+
+    public function move-to(current: float, next: float, immediate: bool) {
+        // CSS Transitions' reversing shortening factor applies only to the original endpoint.
+        let reverses = !immediate && moving && next == reversing-start && destination != origin;
+        let previous = destination;
+        let next-shortening = reverses ?
+            clamp(abs((current - origin) / (previous - origin) * shortening + 1 - shortening), 0, 1) : 1;
+        if (current != position) {
+            // A resting open panel uses its live intrinsic height. Seed the next leg from it.
+            span = 0ms;
+            position = current;
+        }
+        reversing-start = reverses ? previous : current;
+        origin = current;
+        destination = next;
+        shortening = next-shortening;
+        span = immediate ? 0ms : Tokens.disclosure-duration * next-shortening;
+        position = next;
+    }
+}
+
 export global DisclosureKeys {
     public pure function token(key: string) -> string {
         return "|" + key.replace-all("%", "%25").replace-all("|", "%7C") + "|";
@@ -68,6 +101,7 @@ export component DisclosureTitle inherits Rectangle {
     in property <string> font-family: ChrovelleafTheme.font-family;
     in property <ControlSize> size: ControlSize.m;
     in property <DisclosureDensity> density: DisclosureDensity.regular;
+    out property <angle> chevron-angle: artwork.angle;
     out property <bool> has-focus: press.has-focus;
     out property <bool> focus-visible: press.focus-visible;
     callback activated();
@@ -75,6 +109,7 @@ export component DisclosureTitle inherits Rectangle {
     public function take-focus() { press.take-focus(); }
 
     private property <float> scale: coarse-input ? SpectrumTokens.density-scale-coarse : 1;
+    private property <angle> chevron-target: expanded ? 90deg : rtl ? 180deg : 0deg;
     private property <length> target-height: scale * (
         size == ControlSize.s ? (density == DisclosureDensity.compact ? Tokens.title-s-compact : density == DisclosureDensity.spacious ? Tokens.title-s-spacious : Tokens.title-s-regular) :
         size == ControlSize.l ? (density == DisclosureDensity.compact ? Tokens.title-l-compact : density == DisclosureDensity.spacious ? Tokens.title-l-spacious : Tokens.title-l-regular) :
@@ -108,17 +143,20 @@ export component DisclosureTitle inherits Rectangle {
     accessible-action-default => { press.activate-accessibly(); }
     accessible-action-expand => { if (!root.expanded) { press.activate-accessibly(); } }
 
+    motion := DisclosureTransition {}
+    init => { motion.move-to(chevron-target / 1deg, chevron-target / 1deg, true); }
+    changed chevron-target => { motion.move-to(motion.position, chevron-target / 1deg, false); }
+
     chevron := CenterBaseline {
         width: root.glyph-size * root.scale;
         height: root.height;
         x: root.rtl ? root.width - root.inset - self.width : root.inset;
-        DisclosureChevronArtwork {
+        artwork := DisclosureChevronArtwork {
             width: root.glyph-size * root.scale;
             height: self.width;
             size: root.size;
             foreground: root.ink;
-            angle: root.expanded ? 90deg : root.rtl ? 180deg : 0deg;
-            animate angle { duration: Tokens.disclosure-duration; easing: Tokens.disclosure-easing; }
+            angle: motion.position * 1deg;
         }
     }
 
@@ -152,29 +190,26 @@ export component DisclosurePanel inherits Rectangle {
     in property <string> accessible-name;
     in property <ControlSize> size: ControlSize.m;
     in property <bool> reduced-motion: ChrovelleafTheme.reduced-motion;
-    private property <float> reveal;
-    private property <duration> reveal-duration: 0ms;
+    private property <bool> open-at-rest;
     private property <length> visible-height: reduced-motion
         ? (expanded ? content.preferred-height : 0px)
-        : reveal * content.preferred-height;
+        : motion.moving ? motion.position * 1px : open-at-rest ? content.preferred-height : 0px;
     // Keep the same children in the shrinking clip so paint, hits and reversal share its bounds.
     private property <bool> content-present: expanded || visible-height > 0px;
-    animate reveal {
-        duration: root.reveal-duration;
-        easing: Tokens.disclosure-easing;
-    }
+    motion := DisclosureTransition {}
 
-    init => { reveal = expanded ? 1 : 0; }
+    init => { open-at-rest = expanded; }
     changed expanded => {
-        let target = expanded ? 1 : 0;
-        // A reversal covers only the remaining fraction of the full transition.
-        reveal-duration = reduced-motion ? 0ms : Tokens.disclosure-duration * abs(target - reveal);
-        reveal = target;
+        let current = visible-height / 1px;
+        let next = expanded ? content.preferred-height / 1px : 0;
+        motion.move-to(current, next, reduced-motion);
+        open-at-rest = expanded;
     }
     changed reduced-motion => {
         if (reduced-motion) {
-            reveal-duration = 0ms;
-            reveal = expanded ? 1 : 0;
+            let next = expanded ? content.preferred-height / 1px : 0;
+            motion.move-to(next, next, true);
+            open-at-rest = expanded;
         }
     }
 
