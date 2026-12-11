@@ -638,8 +638,8 @@
       "owner": "overlays",
       "branch": "codex/overlay-portal-motion",
       "status": "implemented-with-gaps",
-      "pr": null,
-      "resume": "Trace live reduced-motion changes through the Linux settings portal and the native preference subscription into Dialog, Popover and Tooltip on both WSLg protocols. Keep asynchronous delivery and actual OS changes distinct."
+      "pr": 420,
+      "resume": "Draft PR 420 verifies active overlay motion, focus and preference cancellation through a private Linux settings portal on projected Wayland and XWayland. Ordered receipt controls passed. Awaiting root review. Issue 31 remains open."
     },
     {
       "id": "collections",
