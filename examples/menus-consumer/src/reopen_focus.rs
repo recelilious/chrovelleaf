@@ -21,14 +21,14 @@ use std::{cell::RefCell, fs, path::PathBuf, rc::Rc, time::Instant};
 type Events = RefCell<Vec<(Instant, String, String)>>;
 const TRIGGER: (f32, f32) = (234., 64.);
 
-struct FocusOwners {
+pub(crate) struct FocusOwners {
     trigger: ItemRc,
     before: ItemRc,
     after: ItemRc,
 }
 
 impl FocusOwners {
-    fn measure(ui: &ReopenFocusWindow) -> Self {
+    pub(crate) fn measure(ui: &ReopenFocusWindow) -> Self {
         let capture = || {
             WindowInner::from_pub(ui.window())
                 .focus_item
@@ -49,7 +49,7 @@ impl FocusOwners {
         }
     }
 
-    fn name(&self, selected: Option<&ItemRc>) -> String {
+    pub(crate) fn name(&self, selected: Option<&ItemRc>) -> String {
         match selected {
             Some(item) if item == &self.trigger => "trigger".into(),
             Some(item) if item == &self.before => "before".into(),

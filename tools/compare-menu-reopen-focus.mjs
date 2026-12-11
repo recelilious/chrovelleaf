@@ -110,11 +110,6 @@ function checkKeys(marks, mode, scenario, browser, label) {
   const hold = mode === 'long-press';
   const down = hold || marks['Hover Alpha'] ? 'Bravo' : 'Alpha';
   if (marks['Hover Alpha']) checkRow(marks['Hover Alpha'], 'Alpha', browser, `${label} hover`);
-  if (marks.Tab && !browser) {
-    owns(marks.Tab, 'after', false, ['bravo'], `${label} Tab`);
-    owns(marks.stable, 'after', false, ['bravo'], label);
-    return;
-  }
   if (marks.ArrowDown) checkRow(marks.ArrowDown, down, browser, `${label} ArrowDown`);
   if (marks.ArrowUp) checkRow(marks.ArrowUp, 'Charlie', browser, `${label} ArrowUp`);
   if (scenario.endsWith('-enter')) {

@@ -6,6 +6,7 @@ mod async_loading;
 mod ime_probe;
 mod menu_locale_filter;
 mod menu_motion_routing;
+mod menu_tab_cycle;
 mod model_work;
 mod nested_menus;
 mod pointer_trajectory;
@@ -89,6 +90,12 @@ fn main() -> Result<(), slint::PlatformError> {
     }
     if flags.iter().any(|argument| argument == "--reopen-focus") {
         return reopen_focus::run(
+            directory.expect("artifact directory").into(),
+            flags.iter().any(|argument| argument == "--frameless"),
+        );
+    }
+    if flags.iter().any(|argument| argument == "--tab-cycle") {
+        return menu_tab_cycle::run(
             directory.expect("artifact directory").into(),
             flags.iter().any(|argument| argument == "--frameless"),
         );
