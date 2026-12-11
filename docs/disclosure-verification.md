@@ -280,11 +280,21 @@ Run `node tools/check-consumer-package.mjs --audit --save-archive <archive-direc
 | `rtl` | `dark-rtl --transition` |
 | `initial-reduced` | `disabled-accessory --transition-reduced` |
 
-Run `node reference/capture-accordion-parts.mjs <browser-case> <control> <browser arguments>` for each case. Run the downstream executable as `--transition-clock <control> <profile> <clock-case>` and `--transition-live <control> <profile> <live-case>`. Run `node reference/compare-disclosure-transition.mjs <browser-root> <native-root> <clock|live> --negative` for each native matrix. The comparator requires all 190 checkpoints, preserves independent panel and chevron samples, and rejects ten corruptions including missing cases, missing samples, fabricated height or angle, wrong focus, and an invalid clock. The live comparison also rejects synthetic timestamps relabeled as live.
+Run `node reference/capture-accordion-parts.mjs <browser-case> <control> <browser arguments>` for each case. Run the downstream executable as `--transition-clock <control> <profile> <clock-case>` and `--transition-live <control> <profile> <live-case>`. Run `node reference/compare-disclosure-transition.mjs <browser-root> <native-root> <clock|live> --negative` for each native matrix. The comparator requires all 190 checkpoints, preserves independent panel and chevron samples, and rejects eleven corruptions including missing cases, missing samples, fabricated height or angle, wrong focus, and an invalid clock. The live comparison also rejects synthetic timestamps relabeled as live.
 
 The audit verified 173 members of `chrovelleaf-0.1.0.crate` from `9240daf6e378c455addb975972c1749c9c7256b8` with SHA-256 `a1ec59b9b8e6fbecdce014b3c9697b7772edc15f5fa513bc64443b51466f0f55`. Cargo metadata resolved the downstream build dependency to that extracted crate. On Windows 11 x64 build 26200, all six clock and six live winit/software runs passed and exited 0. The maximum deterministic differences outside the recorded browser cleanup cases were 0.212 logical px and 0.312°. The largest cumulative live timer drift was 18.667ms. The archived consumer also passed its existing headless disclosure and tab-model checks. The Windows executable SHA-256 was `372816ac9cf6f7f1ae48d291872cd2dae93c5a5f2a2def0bc782642a706571df`.
 
-The separate Fedora Wayland and X11 builds independently verified and extracted the same archive. For each of the six case files the native clock traces were byte-for-byte identical across all three binaries.
+The separate Fedora Linux 44 Wayland and X11 builds independently verified and extracted the same archive. For each of the six case files the native clock traces were byte-for-byte identical across all three binaries. On WSL2 kernel `6.6.114.1-microsoft-standard-WSL2`, all six live Wayland clients configured an `xdg_toplevel`, attached a shared-memory software frame on `wayland-0` and exited 0. All six live XWayland clients connected to `:0`, mapped a window owned by the traced PID and exited 0. Both live matrices passed all 190 checkpoints. Maximum cumulative timer drift was 36.712ms on Wayland and 44.677ms on XWayland.
+
+One Wayland RTL sample straddled a whole-millisecond Slint tick in 0.285ms of wall time. Height advanced by 0.732px and angle by 1.030°, which is the same fraction of the 64px and 90° tracks. The live comparison checks that relationship and the elapsed tick bound to distinguish a clock tick from an edit-induced clip jump. The original trace was retained.
+
+| Retained evidence | SHA-256 |
+| --- | --- |
+| Wayland client | `81fd708a25b5b856fab3b7d2a2184d8df6a54f679109125fd7fa152413e56b87` |
+| XWayland client | `9d801a9d4d3ea6c21a0efd4449c928e19fc5ed26dbe625eaf5a8aa94b607f4b9` |
+| Manifest binding the archive, browser captures, native traces and launch receipts | `568d50b3b33680f168d6b0784d16d00708bf1e781c370a0c79b83c4c9a758395` |
+
+The projected Linux runs used the installed Arial font. Physical input devices, system preference changes, screen-reader announcements and other platforms were outside this comparison.
 
 ## Named disclosure and tab parts
 

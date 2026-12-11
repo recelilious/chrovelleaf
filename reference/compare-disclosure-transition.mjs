@@ -162,9 +162,15 @@ function compareCase(entry, mode) {
     }
     for (const [before, after] of [['grow-open-45', 'grow-still-45'],
       ['resize-close-45', 'resize-close-still-45']]) {
-      const elapsed = native[after].time - native[before].time;
+      const first = native[before];
+      const second = native[after];
+      const elapsedTicks = Math.ceil(second.time - first.time);
+      // Both tracks have full duration and fixed 64px/90° distances here. The
+      // independent artwork sample distinguishes a clock tick from a clip jump.
+      const angleTravel = (second.angle - first.angle) * (rtl ? -1 : 1);
       near(browser.samples[after].height, browser.samples[before].height, 0, base + ' locked reference endpoint');
-      near(native[after].height, native[before].height, 0.2 + elapsed * 1.2, base + ' native clip continuity');
+      near(second.height - first.height, angleTravel * 64 / 90, 0.2, base + ' native clip continuity');
+      near(second.height, first.height, 0.2 + elapsedTicks * 1.2, base + ' native clip timing');
     }
   }
   return {checkpoints: keys.length, liveDriftMs: Number(maximumDrift.toFixed(3))};
@@ -194,6 +200,7 @@ if (option === '--negative') {
     [/reference angle duration/, ([entry]) => { entry.browser.samples['resize-reopen-start'].angleDuration = 150; }],
     [/native angle/, ([entry]) => { entry.native['close-25'].angle = 90; }],
     [/native height/, ([entry]) => { entry.native['grow-still-45'].height = 84; }],
+    [/native clip continuity/, ([entry]) => { entry.native['grow-still-45'].height += 0.35; }],
     [/native height/, ([entry]) => { entry.native['reduce-grow'].height = 64; }],
     [/reference panel endpoint/, ([entry]) => {
       entry.browser.samples['grow-settled'].height = entry.native['grow-settled'].height = 64;

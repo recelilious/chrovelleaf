@@ -609,8 +609,8 @@
       "issue": 30,
       "owner": "disclosure",
       "status": "implemented-with-gaps",
-      "pr": null,
-      "resume": "Compare Disclosure and Accordion panel height and chevron timing on open, close, reversal and reduced motion against the pinned S2 components. Verify the archived native applications.",
+      "pr": 419,
+      "resume": "Draft PR #419 matches Disclosure and Accordion transition distance and measured endpoints. The archived Windows, WSLg Wayland and XWayland consumers passed 190 clock and 190 live checkpoints each. The guide records Chromium's media-cancellation cleanup differences. Await integration review under #30.",
       "branch": "codex/disclosure-transition"
     },
     {
