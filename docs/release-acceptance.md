@@ -349,15 +349,15 @@ Run the example with `cargo run --locked --manifest-path examples/disclosure/Car
 
 ### Disclosure coarse, dark and RTL profiles
 
-**Recorded evidence** A standalone Windows application built from the audited 08999fb archive passed 108 checkpoints across eight Accordion and Disclosure profiles. Pinned Chromium and winit/software covered clipped and exposed input, reversal, coarse touch simulation, dark RTL and reduced motion at scale 1. The 24-checkpoint Accordion parts comparison used the existing worktree fixture. Each WSLg protocol passed the same 108 checkpoints against 124 hash-verified browser files, with eight verified native window receipts per protocol. A separate 32-checkpoint trace per control and mode on Windows and both WSLg paths matched Chromium with the host policy enabled. Exposed and neighboring targets still accepted input. In reduced motion the clip reached zero immediately, focus cleared by the stable sample and Tab skipped the hidden body.
+**Recorded evidence** A standalone Windows application built from the audited 08999fb archive passed 108 checkpoints across eight Accordion and Disclosure profiles. Pinned Chromium and winit/software covered clipped and exposed input, reversal, coarse touch simulation, dark RTL and reduced motion at scale 1. The 24-checkpoint Accordion parts comparison used the existing worktree fixture. Each WSLg protocol passed the same 108 checkpoints against 124 hash-verified browser files, with eight verified native window receipts per protocol. A separate 32-checkpoint trace per control and mode on Windows and both WSLg paths matched Chromium with the host policy enabled. Exposed and neighboring targets still accepted input. In reduced motion the clip reached zero immediately, focus cleared by the stable sample and Tab skipped the hidden body. A separate 190-checkpoint matrix for each of Windows and the two WSLg clients verified panel height, chevron angle, repeated reversal, content resizing and focus on a deterministic clock and in a live software window.
 
-Stock Slint retains focus after a rejected mouse press. The optional host policy applies to unhandled primary mouse presses across the window. Physical touch, forced colors, additional sizes and elapsed-time comparisons remain open.
+Stock Slint retains focus after a rejected mouse press. The opt-in policy covers unhandled primary presses across the window. When media preferences change during motion, Chromium can retain a stale pixel height or defer hiding the panel. Native reduction settles to the logical endpoint. Physical touch, forced colors, other sizes and physical presentation timing remain open.
 
 **Reproduce** Replay the packaged example and pinned reference for each input profile. Check clipped and exposed children, per-step focus and reversal. Record the input path, geometry and frame endpoints separately on each platform.
 
 **Entries** `Accordion`, `AccordionItem`, `AccordionItemHeader`, `AccordionItemPanel`, `AccordionItemTitle`, `Disclosure`, `DisclosureHeader`, `DisclosurePanel`, `DisclosureTitle`.
 
-**Areas** visual, input, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](disclosure-verification.md#interruption-profiles) · [#30](https://github.com/recelilious/chrovelleaf/issues/30)
+**Areas** visual, input, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](disclosure-verification.md#panel-height-and-chevron-transition-distance) · [#30](https://github.com/recelilious/chrovelleaf/issues/30)
 
 ### Responsive tab typography and screen readers
 
