@@ -44,6 +44,7 @@ export component MenuSurface inherits Popover {
     callback keyboard-used();
     callback keyboard-navigated(string);
     callback held-focus-lost();
+    callback focus-left();
     callback close-requested();
     callback back-requested();
     callback tab-requested();
@@ -145,6 +146,7 @@ export component MenuSurface inherits Popover {
     public function release-command-at(x: length, y: length) -> bool {
         return view.release-command-at(x, y);
     }
+    public pure function open-branch-at(x: length, y: length) -> bool { return view.open-branch-at(x, y); }
     public function clear-highlight() { view.clear-highlight(); }
     public function commit-focus(keyboard-key: string) { view.commit-focus(keyboard-key); }
 
@@ -198,6 +200,7 @@ export component MenuSurface inherits Popover {
             keyboard-used => { root.keyboard-used(); }
             keyboard-navigated(key) => { root.keyboard-navigated(key); }
             held-focus-lost => { root.held-focus-lost(); }
+            focus-left => { root.focus-left(); }
             close-requested => { root.close-requested(); }
             back-requested => { root.back-requested(); }
             tab-requested => { root.tab-requested(); }
