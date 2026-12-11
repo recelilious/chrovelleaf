@@ -639,7 +639,7 @@
       "branch": "codex/overlay-portal-motion",
       "status": "implemented-with-gaps",
       "pr": 420,
-      "resume": "Draft PR 420 verifies active overlay motion, focus and preference cancellation through a private Linux settings portal on projected Wayland and XWayland. Ordered receipt controls passed. Awaiting root review. Issue 31 remains open."
+      "resume": "PR 420 confirmed 14 private settings interventions, 31 delivered snapshots and 66 paint samples on each WSLg path. Distinguish theme changes from Slint platform-only updates. Physical desktop preference changes, release latency and decorated projected Wayland remain unverified."
     },
     {
       "id": "collections",
