@@ -449,13 +449,13 @@ build inputs, DejaVu Sans setting and reference geometry in both workspaces.
 The live fixture must set its frameless property before opening a window.
 Start a separate process for each forced Slint scale of 1, 1.25, 1.5, 2
 and 3. Each process keeps its window mapped while sampling aligned, X-shifted,
-Y-shifted, nested and short Dividers in both themes. It also captures the
-unmarked control. The protocol receipt must identify the traced executable
+Y-shifted, nested and short Dividers in both orientations and themes. It also
+captures the unmarked control. The protocol receipt must identify the traced executable
 and its SHA-256, a verified connection to the projected socket, a configured
 top-level with a committed software buffer, a compositor frame callback and
-exit code 0. Save the native view size and actual Slint scale with the
-capture. Forced Slint scales exercise the raster at different ratios. Live
-changes in physical monitor scale are a separate case.
+exit code 0. Save the size and actual Slint scale of the software snapshots.
+Forced Slint scales exercise the raster at different ratios. Live changes
+in physical monitor scale and physical presentation are separate cases.
 
 Use the existing stock placement comparison for the stock output. Use the
 strict placement and full-straight-span coverage comparisons for the
@@ -463,3 +463,26 @@ prepared output. Verify that the integer-scale and short prepared captures
 match the retained raster. Use the same pinned Chromium frames for both
 runs. Run the desktop stage under the project guard and stop on the first
 connection reset or compositor failure. Preserve the failed protocol log.
+
+Prepare the archive twice with `tools/native-semantics/prepare.mjs`, using
+`stock --overlays` and `extended --overlays --divider-placement` as the
+respective mode and options. Build each workspace on Fedora with
+`cargo build --release --offline --no-default-features --features wayland,divider-caps --example divider-caps`.
+Keep a separate copy of each resulting executable. From the Windows checkout,
+substitute the Fedora executable path, a new output directory for that build,
+and one of the five scales in this guarded command. Repeat for the other
+scales and the other build.
+
+```powershell
+& ./tools/with-linux.ps1 -Worktree . -Desktop -Command 'bash tools/capture-divider-projected-wayland.sh /path/to/divider-caps /path/to/stock 1.25'
+```
+
+Point `$browser` to the pinned Chromium placement capture and `$stock` and
+`$prepared` to the two output directories as seen by Node. Run the comparisons
+from this checkout with the reference dependencies available to Node.
+
+```powershell
+node tools/compare-divider-placement.mjs "$browser" "$stock/native" "$stock/placement.json" --stock
+node tools/compare-divider-placement.mjs "$browser" "$prepared/native" "$prepared/placement.json"
+node tools/compare-divider-coverage.mjs "$browser" "$prepared/native" "$prepared/coverage.json"
+```
