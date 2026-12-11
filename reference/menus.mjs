@@ -12,6 +12,7 @@ import {menuPointerTrajectory} from './menu-pointer-trajectory.mjs';
 import {menuMotionRouting} from './menu-motion-routing.mjs';
 import {menuReopenFocus} from './menu-reopen-focus.mjs';
 import {menuTabCycle} from './menu-tab-cycle.mjs';
+import {menuEscapeFocus} from './menu-escape-focus.mjs';
 import {menuLayouts} from './menu-layouts.mjs';
 import {localizedOptions} from './menu-locale-filter.mjs';
 import {asyncLoading} from './menu-async-loading.mjs';
@@ -181,6 +182,8 @@ try {
     report.reopenFocus = await menuReopenFocus(browser, origin);
   } else if (process.argv[4] === '--tab-cycle') {
     report.tabCycle = await menuTabCycle(browser, origin);
+  } else if (process.argv[4] === '--escape-focus') {
+    report.escapeFocus = await menuEscapeFocus(browser, origin);
   } else if (process.argv[4] === '--layout') {
     report.cases = await menuLayouts(browser, origin, output, waitForPaint);
   } else if (process.argv[4] === '--locale-filter') {

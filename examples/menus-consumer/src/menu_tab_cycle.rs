@@ -31,37 +31,43 @@ struct Probe<'a> {
     trace: &'a RefCell<Trace>,
 }
 
+pub(crate) fn menu_state(view: &ReopenFocusWindow, owners: &FocusOwners) -> Value {
+    let inner = WindowInner::from_pub(view.window());
+    let focus = inner.focus_item.borrow().upgrade();
+    let mut opacity = None;
+    visit_items(
+        &inner.component(),
+        TraversalOrder::BackToFront,
+        |tree, _, index, _| {
+            let item = ItemRc::new(tree.clone(), index);
+            if item.is_visible()
+                && item.accessible_role() == AccessibleRole::List
+                && item
+                    .accessible_string_property(AccessibleStringProperty::Label)
+                    .as_deref()
+                    == Some("Commands")
+            {
+                opacity = Some(ancestor_opacity(&item));
+                return ItemVisitorResult::Abort;
+            }
+            ItemVisitorResult::Continue(())
+        },
+        (),
+    );
+    let open = view.get_open();
+    let active = view.get_active_key();
+    let focus = owners.name(focus.as_ref());
+    json!({"open":open, "painted":opacity.is_some(), "opacity":opacity.unwrap_or(0.),
+            "exiting":!open && opacity.is_some_and(|opacity| opacity > 0.), "child":view.get_child_open(),
+            "focus":if focus == "Branch menu" {"child-menu".into()} else {focus},
+            "activeKey":(!active.is_empty()).then_some(active.as_str())})
+}
+
 impl Probe<'_> {
     fn read(&self) -> Value {
-        let inner = WindowInner::from_pub(self.view.window());
-        let focus = inner.focus_item.borrow().upgrade();
-        let mut opacity = None;
-        visit_items(
-            &inner.component(),
-            TraversalOrder::BackToFront,
-            |tree, _, index, _| {
-                let item = ItemRc::new(tree.clone(), index);
-                if item.is_visible()
-                    && item.accessible_role() == AccessibleRole::List
-                    && item
-                        .accessible_string_property(AccessibleStringProperty::Label)
-                        .as_deref()
-                        == Some("Commands")
-                {
-                    opacity = Some(ancestor_opacity(&item));
-                    return ItemVisitorResult::Abort;
-                }
-                ItemVisitorResult::Continue(())
-            },
-            (),
-        );
-        let open = self.view.get_open();
-        let active = self.view.get_active_key();
-        let focus = self.owners.name(focus.as_ref());
-        json!({"open":open, "painted":opacity.is_some(), "opacity":opacity.unwrap_or(0.),
-            "exiting":!open && opacity.is_some_and(|opacity| opacity > 0.), "child":self.view.get_child_open(),
-            "focus":if focus == "Branch menu" {"child-menu".into()} else {focus},
-            "activeKey":(!active.is_empty()).then_some(active.as_str()), "actions":self.trace.borrow().actions})
+        let mut state = menu_state(self.view, self.owners);
+        state["actions"] = json!(self.trace.borrow().actions);
+        state
     }
 
     async fn mark(&self, states: &mut Map<String, Value>, name: &str) {

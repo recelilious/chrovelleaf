@@ -5,14 +5,18 @@ export component ReopenFocusWindow inherits Window {
     in property <bool> frameless;
     in property <MenuTriggerMode> mode;
     in property <bool> focus-on-action;
+    in property <bool> focus-on-close;
+    in property <bool> reduced;
     in property <string> shape;
     out property <bool> open: commands.open;
     out property <string> active-key: commands.focused-key;
     out property <OverlayAnchor> popup: commands.popup-bounds;
     out property <bool> child-open: commands.submenu-bounds.width > 0px;
     callback observed-action(string);
+    callback observed-open(bool);
     callback host-key(string, string);
     callback host-tab(string, bool, bool);
+    callback host-escape(string, bool);
 
     width: 640px;
     height: 420px;
@@ -35,6 +39,7 @@ export component ReopenFocusWindow inherits Window {
             if (event.text == Key.Tab || event.text == Key.Backtab) {
                 root.host-tab("keydown", event.modifiers.shift || event.text == Key.Backtab, event.repeat);
             }
+            if (event.text == Key.Escape) { root.host-escape("keydown", event.repeat); }
             return reject;
         }
         key-released(event) => {
@@ -42,6 +47,7 @@ export component ReopenFocusWindow inherits Window {
             if (event.text == Key.Tab || event.text == Key.Backtab) {
                 root.host-tab("keyup", event.modifiers.shift || event.text == Key.Backtab, event.repeat);
             }
+            if (event.text == Key.Escape) { root.host-escape("keyup", event.repeat); }
             return reject;
         }
 
@@ -55,7 +61,7 @@ export component ReopenFocusWindow inherits Window {
             trigger-x: 174px; trigger-y: 48px; trigger-width: 120px;
             trigger-text: "Commands";
             menu-width: 180px;
-            reduced-motion: false;
+            reduced-motion: root.reduced;
             coarse-input: false;
             rows: root.shape == "empty" ? [] : [
                 { key: "alpha", label: "Alpha", enabled: root.shape != "disabled" },
@@ -70,6 +76,7 @@ export component ReopenFocusWindow inherits Window {
                 root.observed-action(key);
                 if (root.focus-on-action) { after.focus(); }
             }
+            open-changed(open) => { root.observed-open(open); }
         }
 
         after := ActionButton {
