@@ -331,7 +331,7 @@
   {
     "name": "Disclosure and table accessibility overlay composition",
     "program": "node",
-    "args": ["--test", "tools/native-semantics/composition.test.mjs", "tools/native-semantics/bundle-archive.test.mjs", "tools/native-semantics/check-public-api.test.mjs"]
+    "args": ["--test", "tools/native-semantics/composition.test.mjs", "tools/native-semantics/bundle-archive.test.mjs", "tools/native-semantics/check-public-api.test.mjs", "tools/native-semantics/compare-public-launches.test.mjs"]
   },
   {
     "name": "Packaged menus consumer",
