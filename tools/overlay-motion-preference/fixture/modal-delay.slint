@@ -13,6 +13,7 @@ export component ModalDelayFixture inherits Window {
     in property <bool> opened;
     in property <bool> reduced;
     out property <int> restored;
+    out property <string> events;
     out property <bool> origin-focused: origin.has-focus;
     out property <bool> outside-focused: outside.has-focus;
     out property <float> alpha: root.kind == 0 ? dialog.surface-opacity
@@ -30,6 +31,7 @@ export component ModalDelayFixture inherits Window {
         reduced-motion: root.reduced;
         heading: "Motion dialog";
         initial-focus => { child.focus(); }
+        closed(reason) => { root.events += "close"; }
         restore-focus => { root.restore(); }
         child := FocusScope { min-width: 110px; min-height: 30px; }
     }
@@ -38,6 +40,7 @@ export component ModalDelayFixture inherits Window {
         reduced-motion: root.reduced;
         accessible-name: "Motion dialog";
         initial-focus => { custom-child.focus(); }
+        closed(reason) => { root.events += "close"; }
         restore-focus => { root.restore(); }
         custom-child := FocusScope { min-width: 110px; min-height: 30px; }
     }
@@ -47,7 +50,9 @@ export component ModalDelayFixture inherits Window {
         heading: "Motion dialog";
         message: "Review";
         primary-action-label: "Continue";
+        primary-action => { root.events += " primary"; }
         auto-focus-button: AlertDialogFocus.primary;
+        closed(reason) => { root.events += "close"; }
         restore-focus => { root.restore(); }
     }
     full := FullscreenDialog {
@@ -56,6 +61,7 @@ export component ModalDelayFixture inherits Window {
         heading: "Motion dialog";
         variant: root.kind == 4 ? FullscreenDialogVariant.fullscreen-takeover : FullscreenDialogVariant.fullscreen;
         initial-focus => { full-child.focus(); }
+        closed(reason) => { root.events += "close"; }
         restore-focus => { root.restore(); }
         full-child := FocusScope { min-width: 110px; min-height: 30px; }
     }

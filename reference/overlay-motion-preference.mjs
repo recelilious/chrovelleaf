@@ -114,6 +114,49 @@ function checkModalDelay(rows, mode, reduced) {
   }
 }
 
+export async function measureDelayKeys(browser, url, viewport) {
+  const cases = [];
+  for (const variant of ['dialog', 'custom', 'alert', 'fullscreen', 'fullscreenTakeover']) {
+    for (const key of variant === 'alert' ? ['Escape', 'Enter'] : ['Escape']) {
+      const page = await start(browser, url, viewport, 'dialog', 'no-preference', variant);
+      const before = await page.evaluate(async () => {
+        window.motionSetOpen(true);
+        const started = performance.now();
+        while (performance.now() - started < 1000) {
+          await new Promise(requestAnimationFrame);
+          const f = window.motionFrame();
+          if (f.opacity === 0 && f.backdrop?.opacity >= 0.12 && f.transitions.some(t => t.property === 'translate')) break;
+        }
+        document.querySelector('#motion-child, [data-testid="rsp-AlertDialog-confirmButton"]').focus();
+        return window.motionFrame();
+      });
+      const sample = () => page.evaluate(() => ({...window.motionFrame(), events: [...window.overlayTrace]}));
+      await page.keyboard.press(key);
+      const first = await sample();
+      await page.keyboard.press(key);
+      const second = await sample();
+      assert(before.open && before.surface && before.focusWithin && before.opacity === 0);
+      for (const sample of [first, second]) {
+        assert(!sample.open && sample.exiting && sample.opacity === 0);
+        assert.equal(sample.surface, before.surface);
+        assert.equal(sample.focus, before.focus);
+      }
+      const primary = key === 'Enter';
+      assert.deepEqual(first.events, primary ? ['close', 'primary'] : ['close']);
+      assert.deepEqual(second.events, primary ? ['close', 'primary', 'primary'] : ['close']);
+      await page.waitForFunction(() => !window.motionFrame().surface
+        && document.activeElement?.id === 'motion-origin', null, {timeout: 2000});
+      const after = await sample();
+      assert.deepEqual(after.events, second.events);
+      assert(!after.open && after.surface === null);
+      assert.equal(after.focus, 'motion-origin');
+      cases.push({variant, key, before, first, second, after});
+      await page.close();
+    }
+  }
+  return cases;
+}
+
 export async function measureModalDelay(browser, url, viewport) {
   const results = [];
   for (const variant of ['dialog', 'custom', 'alert', 'fullscreen', 'fullscreenTakeover']) {

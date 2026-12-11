@@ -9,7 +9,7 @@ import {chromium} from 'playwright';
 import pngjs from 'pngjs';
 import {measureExitActions, measureExitLifecycle, measureGeneralExitHitTesting} from './overlay-exit-lifecycle.mjs';
 import {measureModalProvider} from './modal-provider.mjs';
-import {measureModalDelay, measureMotionPreference} from './overlay-motion-preference.mjs';
+import {measureDelayKeys, measureModalDelay, measureMotionPreference} from './overlay-motion-preference.mjs';
 
 const dir = fileURLToPath(new URL('.', import.meta.url));
 const output = process.argv[2] ?? join(dir, 'artifacts', 'overlays');
@@ -387,7 +387,10 @@ try {
   browser = await chromium.launch({headless: !exitUiaOnly && !modalProviderUia, args});
   const result = {browser: browser.version(), viewport, locale: 'en-US', cases: {}, traces: {}};
   if (motionPreferenceOnly) result.traces.motionPreference = await measureMotionPreference(browser, base, viewport);
-  if (modalDelayOnly) result.traces.modalDelay = await measureModalDelay(browser, base, viewport);
+  if (modalDelayOnly) {
+    result.traces.modalDelayKeys = await measureDelayKeys(browser, base, viewport);
+    result.traces.modalDelay = await measureModalDelay(browser, base, viewport);
+  }
   if (arrowShadows) await captureArrowShadows(browser, result.cases);
   if (handoverOnly) result.traces.tooltipHandover = await tooltipHandover(browser);
   if (exitPaintOnly) result.traces.exitPaint = await captureExitPaint(browser);
