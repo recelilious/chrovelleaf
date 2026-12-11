@@ -304,9 +304,10 @@
         "reference"
       ],
       "status": "implemented-with-gaps",
-      "pr": 110,
+      "branch": "codex/divider-projected-coverage",
+      "pr": null,
       "acceptance": "Match every upstream divider size, orientation, static color and theme, round ends and native accessibility. Ship documented Slint example, deterministic visual comparison and per-platform records.",
-      "resume": "PR 110 evaluated five raster profiles and three drawing methods. The guide describes remaining fractional-pixel differences and the extended separator role.",
+      "resume": "Follow up #110 and #393 with a frameless WSLg Wayland archive comparison under #9. Verify stock and opt-in fractional Divider placement and straight-body edge coverage, recording protocol, scale and paint separately. Keep live mixed-DPI and physical presentation gaps explicit.",
       "controls": [
         "Divider"
       ]
