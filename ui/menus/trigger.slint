@@ -120,6 +120,7 @@ export component MenuTrigger inherits MenuStyle {
     private property <bool> outside-travelled;
     private property <CapturedMenuRelease> captured-release;
     private property <bool> committing-captured-release;
+    private property <bool> suppress-release-hover;
     private property <int> focused-pane;
     private property <bool> context-mode: !self.option-trigger && !self.editable && !self.inline
         && self.trigger-mode == MenuTriggerMode.context-menu;
@@ -324,6 +325,7 @@ export component MenuTrigger inherits MenuStyle {
     }
 
     function release-captured-command(x: length, y: length) {
+        root.suppress-release-hover = root.submenu-depth > 0;
         let level = MenuLogic.default-release-pane(root.submenu-slots, root.submenu-depth, x / 1px, y / 1px);
         if (level > 0) {
             root.captured-release = { level: level, key: root.submenu-key(level), x: x, y: y };
@@ -488,6 +490,7 @@ export component MenuTrigger inherits MenuStyle {
     changed open => {
         root.outside-armed = false;
         root.captured-release = {};
+        root.suppress-release-hover = false;
         if (root.open) {
             root.restore-after-exit = false;
             if (!root.focus-pending) {
@@ -585,6 +588,14 @@ export component MenuTrigger inherits MenuStyle {
         running: root.outside-armed && root.outside-finger == 0 && root.submenu-depth > 0
             && !root.outside-travelled;
         triggered => { root.outside-travelled = true; }
+    }
+
+    // Releasing the shield grab synthesizes a hover refresh. Keep it from
+    // moving focus or trimming a chain that remains open after the release.
+    Timer {
+        interval: 0ms;
+        running: root.suppress-release-hover;
+        triggered => { root.suppress-release-hover = false; }
     }
 
     TouchArea {
@@ -1024,6 +1035,7 @@ export component MenuTrigger inherits MenuStyle {
             virtual-focus: root.editable;
             command-menu: !root.option-trigger && !root.editable;
             hold-focus: root.restore-after-exit;
+            suppress-release-hover: root.suppress-release-hover;
             selected-key <=> root.selected-key;
             selected-keys <=> root.selected-keys;
             selection-mode: root.selection-mode;
@@ -1077,6 +1089,7 @@ export component MenuTrigger inherits MenuStyle {
             coarse-input: root.coarse-input;
             reduced-motion: root.reduced-motion;
             hold-focus: root.restore-after-exit;
+            suppress-release-hover: root.suppress-release-hover;
             contain-tab: !root.option-trigger && !root.editable;
             rtl: root.rtl;
             menu-size: root.menu-size;
