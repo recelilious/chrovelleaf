@@ -1,7 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {checkTrace} from './compare-menu-escape-focus.mjs';
+import {checkEntryTiming, checkTrace} from './compare-menu-escape-focus.mjs';
+
+test('checks reversal duration from early opacity and a post-key hidden frame', () => {
+  const trace = {keys: [{ms: 100, opacity: 0.2}], frames: [
+    {ms: 5, painted: false}, {ms: 112, painted: true}, {ms: 145, painted: false}
+  ]};
+  const check = () => checkEntryTiming(trace, 'press');
+  assert.doesNotThrow(check);
+  trace.frames[2].ms = 300;
+  assert.throws(check, /reversal took/);
+  trace.frames.pop();
+  assert.throws(check, /missing hidden/);
+  trace.keys[0].opacity = 0.99;
+  assert.throws(check, /early keydown/);
+});
 
 function rootTrace() {
   const ready = {focus: 'Bravo', open: true, child: false, painted: true, exiting: false,

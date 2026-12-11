@@ -125,7 +125,22 @@ export function checkTrace(trace, mode, path, browser, label) {
   if (noMotion) assert.equal(first.painted, false, `${label} reduced-motion exit snaps`);
 }
 
+export function checkEntryTiming(trace, label) {
+  const key = trace.keys[0];
+  assert.ok(Number.isFinite(key.ms) && key.ms >= 0 && key.opacity > 0 && key.opacity < 0.7,
+    `${label} early keydown`);
+  const hidden = trace.frames.find(frame => frame.ms >= key.ms && frame.painted === false);
+  assert.ok(hidden, `${label} missing hidden sample after Escape`);
+  // The controlled clock checks the curve. Allow for dispatch and sampling on a live window.
+  const elapsed = hidden.ms - key.ms;
+  assert.ok(Math.abs(elapsed - 200 * key.opacity) <= 50,
+    `${label} reversal took ${elapsed} ms at opacity ${key.opacity}`);
+}
+
 export function checkMatrix(report, browser, label) {
+  // The first press also covers focus during initial window configuration.
+  // Avoid interpreting a blocked event loop as a measurement of animation duration.
+  if (!browser) checkTrace(report.startupPress, 'press', 'entering', false, `${label} startup`);
   const traces = report.escapeFocus;
   exact(traces, modes, `${label} activation modes`);
   let count = 0;
@@ -134,6 +149,7 @@ export function checkMatrix(report, browser, label) {
     exact(traces[mode], cases, `${label} ${mode} paths`);
     for (const path of cases) {
       checkTrace(traces[mode][path], mode, path, browser, `${label} ${mode} ${path}`);
+      if (path === 'entering') checkEntryTiming(traces[mode][path], `${label} ${mode}`);
       count++;
     }
   }

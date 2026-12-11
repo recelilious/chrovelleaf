@@ -180,28 +180,31 @@ export component OverlayLayer inherits Rectangle {
         : root.entry-follows-slide ? 1 - root.animated-travel-y / root.slide-y : root.animated-progress;
     private property <bool> entry-follows-slide;
     private property <float> animated-progress;
-    private property <float> modal-opacity-span: 1;
+    private property <float> opacity-span: 1;
     animate animated-progress {
-        enabled: root.motion-ready && !root.instant-motion && !root.entry-follows-slide;
-        duration: root.modal ? root.modal-opacity-span
-            * (root.open ? SpectrumOverlayTokens.modal-enter : SpectrumOverlayTokens.modal-exit)
-            : SpectrumOverlayTokens.anchor-duration;
+        enabled: root.motion-ready && !root.instant-motion && !root.entry-follows-slide && !root.holding-exit;
+        duration: root.opacity-span * (root.modal
+            ? (root.open ? SpectrumOverlayTokens.modal-enter : SpectrumOverlayTokens.modal-exit)
+            : SpectrumOverlayTokens.anchor-duration);
         delay: root.modal && root.open ? SpectrumOverlayTokens.modal-delay : 0ms;
         easing: root.modal ? SpectrumOverlayTokens.ease-modal
             : root.open ? ease : SpectrumOverlayTokens.ease-exit;
     }
+    // Anchored translation shares the opacity clock, including the shortened
+    // reversal. Modal translation continues independently during dismissal.
     private property <length> travel-x: root.instant-motion ? (root.open ? 0px : root.slide-x)
-        : root.holding-exit ? root.held-travel-x : root.animated-travel-x;
+        : root.holding-exit ? root.held-travel-x
+        : root.modal ? root.animated-travel-x : root.slide-x * (1 - root.progress);
     private property <length> travel-y: root.instant-motion ? (root.open ? 0px : root.slide-y)
-        : root.holding-exit ? root.held-travel-y : root.animated-travel-y;
+        : root.holding-exit ? root.held-travel-y
+        : root.modal ? root.animated-travel-y : root.slide-y * (1 - root.progress);
     private property <length> animated-travel-x;
     private property <length> animated-travel-y;
     animate animated-travel-x, animated-travel-y {
-        enabled: root.motion-ready && !root.instant-motion && (!root.modal || root.motion-open);
-        duration: root.modal ? SpectrumOverlayTokens.modal-enter : SpectrumOverlayTokens.anchor-duration;
-        delay: root.modal && root.open ? SpectrumOverlayTokens.modal-delay : 0ms;
-        easing: root.modal ? SpectrumOverlayTokens.ease-modal
-            : root.open ? ease : SpectrumOverlayTokens.ease-exit;
+        enabled: root.modal && root.motion-ready && !root.instant-motion && root.motion-open;
+        duration: SpectrumOverlayTokens.modal-enter;
+        delay: root.open ? SpectrumOverlayTokens.modal-delay : 0ms;
+        easing: SpectrumOverlayTokens.ease-modal;
     }
 
     function retarget-opacity() {
@@ -222,9 +225,7 @@ export component OverlayLayer inherits Rectangle {
         }
         // For two opposite CSS endpoints the reversing shortening factor
         // equals the remaining distance to the new target.
-        if (root.modal) {
-            root.modal-opacity-span = root.motion-open ? 1 - root.animated-progress : root.animated-progress;
-        }
+        root.opacity-span = root.motion-open ? 1 - root.animated-progress : root.animated-progress;
         root.animated-progress = root.motion-open ? 1 : 0;
     }
 
@@ -316,8 +317,8 @@ export component OverlayLayer inherits Rectangle {
                 // event's clock cannot mark the eventual exit bindings dirty.
                 root.held-progress = root.animated-progress;
                 root.held-backdrop-progress = root.backdrop-progress;
-                root.held-travel-x = root.animated-travel-x;
-                root.held-travel-y = root.animated-travel-y;
+                root.held-travel-x = root.travel-x;
+                root.held-travel-y = root.travel-y;
             }
         }
     }
@@ -338,11 +339,17 @@ export component OverlayLayer inherits Rectangle {
         if (root.open) {
             let continued = root.live-content-exit && root.has-presented;
             if (root.reset-scroll-on-open && !continued) { scroll.content-y = 0px; }
+            let resume-capture = root.exit-clock-pending && !root.modal;
             root.exit-clock-pending = false;
+            // Reopening before the capture timer fires leaves motion-open true.
+            if (resume-capture) { root.retarget-opacity(); }
             root.retained-exit-paint = root.empty-exit-paint;
             root.has-presented = !root.passive;
             if (root.interactive && !continued) { root.pending-focus = 1; }
         } else {
+            // Stop the original entry at the sampled frame. Otherwise a late
+            // capture timer reverses from a newer and brighter value.
+            if (root.holding-exit && !root.modal) { root.animated-progress = root.held-progress; }
             if (root.instant-motion || root.progress <= 0) {
                 root.retained-exit-paint = root.empty-exit-paint;
             }

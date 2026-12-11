@@ -493,11 +493,11 @@ Run the example with `cargo run --locked --manifest-path examples/menus-consumer
 
 ### Menu layout, motion and physical touch
 
-**Recorded evidence** At M and scale 1, positioned and nested layouts matched Picker and ComboBox geometry. Windows and both WSLg clients each passed 24 animated and 32 reduced-motion submenu paths, 66 root reopening cases, 28 Tab paths and 26 Escape paths. A closing command popup retains the focused row or panel while visible. A successful host focus transfer survives exit.
+**Recorded evidence** At M and scale 1, positioned and nested layouts matched Picker and ComboBox geometry. Windows and both WSLg clients each passed 24 animated and 32 reduced-motion submenu paths, 66 root reopening cases, 28 Tab paths and 26 Escape paths. A closing command popup retains the focused row or panel while visible. A successful host focus transfer survives exit. Early Escape now reverses from the observed opacity on all three clients.
 
-After interrupted reopening the native panel owns focus while Chromium focuses the document body. Chromium can block a host focus change in a callback and continues animating with the reduced-motion media query. During early Escape, Chromium shortens the reversal while the native transition still takes about 200 ms. System shortcuts, physical touch and pen, the touch tray and outside clicks need more coverage.
+After interrupted reopening the native panel owns focus while Chromium focuses the document body. Chromium can block a host focus change in a callback and continues animating under reduced motion. Initial Wayland window configuration overlaps a sampling gap. System shortcuts, physical touch and pen, the touch tray and outside clicks need more coverage.
 
-**Reproduce** Compare interrupted transition timing with the anchored Popover. Check outside presses, system shortcuts, physical hold and cancellation, and deep pointer traversal across sizes, scales, rich slots and long labels.
+**Reproduce** Separate Wayland startup costs from popup timing. Check outside presses, system shortcuts, physical hold and cancellation, and deep pointer traversal across sizes, scales, rich slots and long labels.
 
 **Areas** visual, input, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#command-popup-escape-focus-comparison) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
 
@@ -658,11 +658,11 @@ The comparison asserts interior and backdrop samples. Typography, warning glyphs
 
 ### Overlay exit timing and reversal
 
-**Recorded evidence** Dialog, CustomDialog, AlertDialog and both fullscreen variants retain focus through a transparent early exit. The original slide finishes before a reopened panel reaches full opacity. Dismissal after visible entry and settled reversals also passed for Dialog. Debug and optimized winit/software clients ran at 1× and 2× on Windows and both WSLg protocols. Dialog, Popover and Tooltip settled on an app motion override. Chromium kept animating under reduced motion. Both WSLg paths passed 14 private portal interventions, including overrides and resubscription.
+**Recorded evidence** Dialog, CustomDialog, AlertDialog and both fullscreen variants retain focus through a transparent early exit. The original slide finishes before a reopened panel reaches full opacity. Dismissal after visible entry and settled reversals also passed for Dialog. Debug and optimized winit/software clients ran at 1× and 2× on Windows and both WSLg protocols. Dialog, Popover and Tooltip settled on an app motion override. Chromium kept animating under reduced motion. Both WSLg paths passed 14 private portal interventions, including overrides and resubscription. All 144 anchored cases passed both directions on four sides. WSLg release probes measured 36 retained exits at 1× and 2× and rejected 44 invalid samples.
 
 A Slint platform preference alone suppresses new transitions but does not end an active one. Physical settings changes, decorated Wayland, physical presentation and full input and accessibility coverage across modal variants remain open.
 
-**Reproduce** Replay the retained exit marker at 2× on both projected release clients. Compare host focus, pointer and accessibility activation during each modal exit and distinguish style, captured frame and physical display timing.
+**Reproduce** Compare host focus, pointer and accessibility activation during each modal exit. Separate software capture costs from physical display timing and investigate the Wayland startup sampling gap.
 
 **Entries** `Dialog`, `DialogContainer`, `DialogTrigger`, `Popover`, `AlertDialog`, `CustomDialog`, `FullscreenDialog`.
 

@@ -345,6 +345,28 @@ All 180 native window cases passed. Each of the 12 configurations ran early dism
 
 The Windows consumer also passed the general, live Dialog, live Popover, retained paint and Tooltip handover regressions. Both WSLg paths passed the [private portal checks](#linux-portal-delivery) on the same archive.
 
+## Reversing an anchored transition
+
+A command menu dismissed just after opening should disappear quickly. For example, closing at 25% opacity takes 50 ms. Reopening at the same opacity takes 150 ms. The [motion contract](overlays-contract.md#reversing-an-anchored-transition) uses the current eased opacity for both the remaining duration and the distance from the anchor. The full transition takes 200 ms.
+
+The paint-only Popover freezes at the captured opacity until the exit clock starts. Previously, a capture at 50 ms followed by a 17 ms wait could jump from 0.409 to 0.579 before fading out. Reopening during that wait now cancels the pending exit and resumes entry from the captured value.
+
+### Reproduce the reversal checks
+
+Use the [staged motion fixture](#overlay-motion-preferences) and its scale loop. Run the browser reference separately.
+
+```powershell
+node reference/overlays.mjs "$evidence/anchor" --anchor-reversal-only
+cargo test --offline --locked --manifest-path $manifest --target-dir $target anchor_reversal
+& "$project/tools/with-desktop.ps1" -RequireQuotaGate -Program $motionFixture -ArgumentList @('--anchor-reversal')
+```
+
+Two Chromium 141.0.7390.37 runs compared S2 1.8.2 Popover, Menu and Tooltip on all four sides in a light 640 × 440 viewport at DPR 1. The probe waits for placement and active translation before reversing. It checks both directions, surface identity and focus. The [menu comparison](https://github.com/recelilious/chrovelleaf/blob/main/docs/menus-verification.md#command-popup-escape-focus-comparison) also covers actual Escape dispatch.
+
+The archived consumer at [`665ef2f8`](https://github.com/recelilious/chrovelleaf/commit/665ef2f825f02536b2092da3041bc83db27b31ab) has SHA-256 `38e8a7ce6da3184d3b78cdfb2966a76d7c2baf873c6ccca0b1223419f06c59f0`. Controlled clocks on Windows and Fedora exercised interruptions at 17, 50, 80 and 140 ms, including a second reversal, reduced motion and a delayed capture handoff.
+
+The live fixture used a 440 × 320 logical-pixel winit/software window. It tested paint-only Popover, live Popover and Tooltip on all four sides in debug and release at 1× and 2× on Windows 11, Fedora 44 WSLg Wayland (frameless) and WSLg XWayland. All 144 cases passed. Across 288 reversed transitions, the largest absolute difference between the predicted duration and the event-loop observation was 16.4 ms rounded up. The live test allows 55 ms for scheduling and sampling. These measurements do not establish physical display timing. Decorated Wayland, standalone Linux desktops and macOS remain untested.
+
 ## Dialog live exit
 
 `Dialog` keeps its children live during the fade, including their accessibility names, keyboard actions and pointer input. Dismissal releases Tab containment immediately. While focus is still inside, a fresh Escape press is consumed without another close notification when the shortcut is enabled. Auto-repeat and Escape from outside the dialog reach the application. The `restore-focus` callback can run when the children leave the window. Explicit host reduced motion still closes immediately. Keep `Dialog` mounted and bind its `open` property when composing it through a trigger. AlertDialog, CustomDialog and both FullscreenDialog variants share this lifecycle.
@@ -429,6 +451,17 @@ The Windows timing probe samples one owned window pixel through the desktop unde
 With the primed targets at `2f9be9f`, the black and white calls took 22.2 and 23.3 ms at 1× and 83.8 and 90.4 ms at 2×. The desktop observer saw an intermediate pixel at 128.1 ms and 338.8 ms, respectively, after the dismissal call began. Dismissal returned in 50.8 and 180.5 ms. The scheduling fix preserves the opportunity for intermediate frames. Synchronous sampling still delays dismissal, especially at 2× on this shared host.
 
 ### Release exit latency
+
+See [WSLg retained exit measurements](https://github.com/recelilious/chrovelleaf/blob/main/docs/overlay-retained-timing.md) for the release sampling method and earlier baseline. Repeating it with the `665ef2f8` archive above yielded the following medians in milliseconds. Each row excludes two warm-ups and includes nine measured exits. All 44 malformed evidence cases were rejected.
+
+| Projected client | Scale | Escape dispatch | Sampler calls | First changed RGBA | Green above 10 |
+| --- | --- | --- | --- | --- | --- |
+| Wayland | 1× | 3.90 | 3.79 | 19.21 | 59.18 |
+| Wayland | 2× | 13.34 | 13.18 | 42.19 | 83.55 |
+| XWayland | 1× | 3.93 | 3.79 | 19.34 | 58.66 |
+| XWayland | 2× | 14.46 | 14.32 | 42.67 | 82.68 |
+
+The sampler work is part of dispatch. The color observations come from software snapshots. Compare Windows desktop samples and browser frame callbacks separately.
 
 Build both revisions with `cargo build --release --locked --manifest-path examples/consumer/Cargo.toml --features overlay-exit-paint --example overlays` using Rust 1.96.0. The release probe presents a 640 × 440 logical-pixel winit/software window with an elevated 336 px Popover, a 120 × 36 red marker and a button. Escape is dispatched into the test window after the entry settles. The polling observer checks a center pixel owned by the window and records both the first green value above its settled baseline and the first green value above 10. The elapsed time starts before Escape dispatch. The two sampler call times include capture and crop or alpha work. Desktop pixel samples include polling delay. Use the desktop mutex for every run.
 

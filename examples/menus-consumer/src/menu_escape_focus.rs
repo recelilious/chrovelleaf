@@ -264,6 +264,18 @@ pub(crate) fn run(directory: PathBuf, frameless: bool) -> Result<(), PlatformErr
         fs::create_dir_all(&directory).unwrap();
         let mut report =
             json!({"platform":std::env::consts::OS,"backend":"winit/software","escapeFocus":{}});
+        let fresh_probe = || Probe {
+            view: &app,
+            owners: &owners,
+            callbacks: &callbacks,
+            start: Instant::now(),
+            states: Map::new(),
+            frames: Vec::new(),
+            keys: Vec::new(),
+        };
+        // Preserve the first press separately. Initial window configuration
+        // can occupy the event loop for longer than the entire reversal.
+        report["startupPress"] = run_path(fresh_probe(), "press", "entering").await;
         for mode in plan["modes"].as_array().unwrap() {
             let mut paths = plan["paths"].as_array().unwrap().clone();
             if let Some(extra) = plan["extra"][mode.as_str().unwrap()].as_array() {
@@ -272,16 +284,7 @@ pub(crate) fn run(directory: PathBuf, frameless: bool) -> Result<(), PlatformErr
             for path in paths {
                 let path = path.as_str().unwrap();
                 let mode = mode.as_str().unwrap();
-                let probe = Probe {
-                    view: &app,
-                    owners: &owners,
-                    callbacks: &callbacks,
-                    start: Instant::now(),
-                    states: Map::new(),
-                    frames: Vec::new(),
-                    keys: Vec::new(),
-                };
-                report["escapeFocus"][mode][path] = run_path(probe, mode, path).await;
+                report["escapeFocus"][mode][path] = run_path(fresh_probe(), mode, path).await;
                 fs::write(
                     directory.join("observed.json"),
                     serde_json::to_vec_pretty(&report).unwrap(),

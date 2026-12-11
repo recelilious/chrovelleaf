@@ -537,7 +537,7 @@ The [Escape contract](menus-contract.md#escape-and-root-focus-restoration) uses 
 
 The Windows baseline uses the menu runtime from `e13aa2b` (archive SHA-256 `a9b0ef5ea173fc2b2c0a5855a39c94d75066e55138b8a78d471177a1e7dbb2cb`). All four trigger modes focused the trigger immediately after Escape during entry and after entry, with the outgoing popup still visible. The native close callback began after that premature return. The audited candidate archive is from `8d7b79d6` (SHA-256 `1610d01867f99470dc01b5b5597064c34df4ea999bea4dc99e9c11d42370db1e`). The external fixture at `648ff60` supplies the same actual-focus condition for the baseline and candidate reduced-motion probes. The external fixture is a development tool.
 
-S2 `src/Popover.tsx` specifies 200 ms CSS transitions for opacity and translation. In the early-entry Chromium traces the close reverses the active transition from an opacity near 0.071, and the first trigger-focus sample comes about 13–19 ms after Escape. The native nonmodal overlay uses its existing 200 ms anchored transition. Its early keydowns span opacities from 0.013 to 0.206. The first trigger-focus sample came 201–210 ms after the early Escape except for one Wayland pointer sample at 286 ms. These elapsed times are software observations. The focus contract is relative to each client's visible exit.
+S2 `src/Popover.tsx` specifies 200 ms CSS transitions for opacity and translation. In the early-entry Chromium traces the close reverses the active transition from an opacity near 0.071, and the first trigger-focus sample comes about 13–19 ms after Escape. The earlier native archive at `8d7b79d6` still ran a full 200 ms transition. Its first trigger-focus sample came 201–210 ms after early Escape except for one Wayland pointer sample at 286 ms. Use the [earlier comparator](https://github.com/recelilious/chrovelleaf/blob/d87970e181d858f7a6cf5438f97f90136f69c82e/tools/compare-menu-escape-focus.mjs) for those historical reports.
 
 The preliminary browser runs could hit a warm-up frame and leave a transparent DOM panel in the capture. The final stable-entry probe checks the preceding animation as well as full opacity. The preliminary native reduced-motion probe also exposed the gap between immediate visibility and focus assignment. The final path observes actual popup focus before sending Escape.
 
@@ -548,6 +548,20 @@ The preliminary browser runs could hit a warm-up frame and leave a transparent D
 | WSLg XWayland winit/software | 26 passed | 28 passed | 66 passed | 24 passed | 32 passed |
 
 Both Chromium Escape runs yield the same compared outcomes. The comparator rejected ten altered copies of the observed reports, including early restoration, transient and persistent focus changes after host transfer, an unexpected action, missing repeat evidence and a missing second dismissal. Wayland reports configured windows with shared-memory software commits. XWayland reports viewable software windows. All 14 WSLg runs exited successfully. The five-descendant and stock fixtures passed on all three clients. The Windows trigger-mode checks also passed.
+
+### Escape during entry
+
+With the [shortened reversal](overlays.md#reversing-an-anchored-transition) in archive `665ef2f8`, all three clients passed 26 Escape and 28 Tab paths against two Chromium recordings. The following ranges cover four ways of opening a command menu in an already running window. The starting opacity depends on the instant of keydown.
+
+| Client | Opacity at Escape | Escape to first trigger focus |
+| --- | --- | --- |
+| Windows 11 | 0.013–0.137 | 10.4–32.5 ms |
+| WSLg Wayland, frameless | 0.028–0.156 | 10.8–45.7 ms |
+| WSLg XWayland | 0.010–0.146 | 10.7–31.2 ms |
+
+For each early keydown the comparator checks the first hidden frame against 200 ms times the observed opacity, allowing 50 ms for dispatch and sampling. It rejects the previous full-duration Windows trace. The separate controlled clock checks the transition endpoint within 2 ms.
+
+The native fixture also records the first press in a new window as `startupPress` and checks its focus and callback order separately. The first hidden sample came after 11.3 ms on Windows, 168.4 ms on Wayland and 38.0 ms on XWayland. The Wayland sampling gap overlapped initial window configuration on repeated runs. It remains unresolved. These samples cannot establish when the compositor displayed the frame.
 
 Stage the external `menus-consumer` fixture from the archived crate. Use the guarded desktop runners and software rendering at scale 1.
 
