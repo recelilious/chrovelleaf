@@ -98,7 +98,6 @@ fn capture_frameless(output: PathBuf, scale_name: &str) -> Result<(), Box<dyn Er
     let active = samples.next().expect("placement samples");
     apply(&ui, active);
     ui.show()?;
-    ui.window().set_size(size);
     let weak = ui.as_weak();
     let (sender, finished) = std::sync::mpsc::channel::<Result<(), String>>();
     let timer = slint::Timer::default();
