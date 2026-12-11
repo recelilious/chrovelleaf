@@ -316,8 +316,8 @@
       "issue": 10,
       "title": "Deliver remaining native control families and performance evidence",
       "owner": "root",
-      "branch": "codex/clock-menu-regressions",
-      "pr": 418,
+      "branch": "codex/dialog-remount-travel",
+      "pr": null,
       "needs": [
         "coverage",
         "divider",
@@ -345,7 +345,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "PR 418 adds negative clock and menu comparator coverage. The stock archive at fc0cc1c ran on Windows and both WSLg paths. Complete both revised local plans after integrating the next controls. Remaining per-family differences are listed in the release acceptance index."
+      "resume": "Reproduce the modal travel left after a completed fade, distinguish a new presentation from a live reversal, and verify the fix against the pinned browser and archived applications."
     },
     {
       "id": "release",
