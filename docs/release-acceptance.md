@@ -460,11 +460,11 @@ Run the example with `cargo run --locked --manifest-path examples/indicators/Car
 
 ### Live progress motion and value text
 
-**Recorded evidence** Windows and both WSLg paths exercised 52 indicator cases in a 1088×1264 window at scale 1. The Wayland AT-SPI label check passed in a frameless window after a decorated-window connection reset. Both WSLg paths also delivered Fedora portal changes to the motion drivers.
+**Recorded evidence** Windows and both WSLg paths exercised 52 indicator cases in a 1088×1264 window at scale 1. The Wayland AT-SPI label check passed in a frameless window after a decorated-window connection reset. Both WSLg paths also delivered Fedora portal changes to the motion drivers. Three archived clients also passed 192 constrained value comparisons and 96 accessible value checks. All 32 ordinary Windows frames matched the earlier baseline byte for byte.
 
-Label wrapping and baseline positions can differ from Chromium. Stock Meter exposes the progress indicator role. Physical presentation timing is unmeasured.
+Unbroken values are elided in their native columns and can overflow in Chromium. Wrapped text positions can differ. Stock Meter exposes the progress indicator role. Physical presentation timing is unmeasured.
 
-**Reproduce** Compare side labels and long unbroken values at matched font metrics and widths. Repeat the decorated Wayland accessibility probe and measure physical presentation separately.
+**Reproduce** Compare unbroken value overflow and wrapped baselines at matched font metrics. Repeat the decorated Wayland accessibility probe and measure physical presentation separately.
 
 **Areas** visual, motion, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](indicators-verification.md#native-platform-results) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 

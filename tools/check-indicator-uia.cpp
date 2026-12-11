@@ -75,6 +75,38 @@ ComPtr<IUIAutomationElement> check_node(IUIAutomation* automation, IUIAutomation
     return element;
 }
 
+void check_range(IUIAutomation* automation, IUIAutomationElement* root, const wchar_t* id,
+                 std::wstring_view name, double min, double max, double current, std::wstring_view text) {
+    auto element = check_node(automation, root, id, name);
+    ComPtr<IUIAutomationRangeValuePattern> range;
+    require(SUCCEEDED(element->GetCurrentPatternAs(UIA_RangeValuePatternId, IID_PPV_ARGS(&range))) &&
+            range.Get(), "missing numeric range");
+    double minimum{}, maximum{}, value{};
+    BOOL read_only{};
+    require(SUCCEEDED(range->get_CurrentMinimum(&minimum)) && minimum == min &&
+            SUCCEEDED(range->get_CurrentMaximum(&maximum)) && maximum == max &&
+            SUCCEEDED(range->get_CurrentValue(&value)) && value == current &&
+            SUCCEEDED(range->get_CurrentIsReadOnly(&read_only)) && read_only, "read-only range and value");
+    require(property(element.Get(), UIA_FullDescriptionPropertyId) == text, "formatted value in FullDescription");
+    std::wcout << value << L" in [" << minimum << L", " << maximum << L"], " << text << L"\n";
+}
+
+void verify_value_overflow(IUIAutomation* automation, IUIAutomationElement* root) {
+    for (const auto* control : {L"progress", L"meter"}) {
+        for (const auto* layout : {L"top", L"side"}) {
+            for (const auto* direction : {L"ltr", L"rtl"}) {
+                const auto prefix = std::wstring(control) + L"-" + layout + L"-" + direction;
+                for (const auto* width : {L"132", L"208"}) {
+                    check_range(automation, root, (prefix + L"-long-" + width).c_str(), L"Job",
+                                0, 100, 35, L"123456789012345GB");
+                    check_range(automation, root, (prefix + L"-units-" + width).c_str(), L"Job",
+                                0, 100, 35, L"7 of 20 GB");
+                }
+            }
+        }
+    }
+}
+
 void verify_lifecycle(IUIAutomation* automation, IUIAutomationElement* root) {
     auto next = find(automation, root, L"advance-progress");
     require(next.Get(), "missing lifecycle action");
@@ -118,8 +150,12 @@ void verify_lifecycle(IUIAutomation* automation, IUIAutomationElement* root) {
     }
 }
 
-int verify(const wchar_t* executable, bool lifecycle, bool forced) {
-    Example child(executable, lifecycle ? L"--lifecycle-semantics" : forced ? L"--forced-palette-semantics" : L"");
+int verify(const wchar_t* executable, std::wstring_view mode) {
+    const bool lifecycle = mode == L"--lifecycle";
+    const bool overflow = mode == L"--value-overflow";
+    Example child(executable, lifecycle ? L"--lifecycle-semantics"
+        : overflow ? L"--value-overflow-semantics --coarse"
+        : mode == L"--forced-palette" ? L"--forced-palette-semantics" : L"");
     ComPtr<IUIAutomation> automation;
     require(SUCCEEDED(CoCreateInstance(CLSID_CUIAutomation, nullptr, CLSCTX_INPROC_SERVER,
                                       IID_PPV_ARGS(&automation))), "create UI Automation client");
@@ -134,13 +170,18 @@ int verify(const wchar_t* executable, bool lifecycle, bool forced) {
             return FALSE;
         }, reinterpret_cast<LPARAM>(&child));
         if (child.window && SUCCEEDED(automation->ElementFromHandle(child.window, &root)) &&
-            find(automation.Get(), root.Get(), lifecycle ? L"progress-stage" : L"default")) break;
+            find(automation.Get(), root.Get(), lifecycle ? L"progress-stage"
+                : overflow ? L"progress-top-ltr-long-132" : L"default")) break;
         root.Reset();
         Sleep(100);
     }
     require(root.Get(), "indicator accessibility tree did not initialize");
     if (lifecycle) {
         verify_lifecycle(automation.Get(), root.Get());
+        return 0;
+    }
+    if (overflow) {
+        verify_value_overflow(automation.Get(), root.Get());
         return 0;
     }
 
@@ -167,19 +208,7 @@ int verify(const wchar_t* executable, bool lifecycle, bool forced) {
         RangeCase{L"meter-positive", L"Capacity", 0, 100, 35, L"7 of 20 GB"},
         RangeCase{L"meter-narrow", L"Capacity", 0, 100, 35, L"7 of 20 GB"},
     }) {
-        auto element = check_node(automation.Get(), root.Get(), row.id, row.name);
-        ComPtr<IUIAutomationRangeValuePattern> range;
-        require(SUCCEEDED(element->GetCurrentPatternAs(UIA_RangeValuePatternId, IID_PPV_ARGS(&range))) &&
-                range.Get(), "missing numeric range");
-        double minimum{}, maximum{}, value{};
-        BOOL read_only{};
-        require(SUCCEEDED(range->get_CurrentMinimum(&minimum)) && minimum == row.minimum &&
-                SUCCEEDED(range->get_CurrentMaximum(&maximum)) && maximum == row.maximum &&
-                SUCCEEDED(range->get_CurrentValue(&value)) && value == row.value &&
-                SUCCEEDED(range->get_CurrentIsReadOnly(&read_only)) && read_only, "read-only range and value");
-        auto text = property(element.Get(), UIA_FullDescriptionPropertyId);
-        require(text == row.text, "formatted value in FullDescription");
-        std::wcout << value << L" in [" << minimum << L", " << maximum << L"], " << text << L"\n";
+        check_range(automation.Get(), root.Get(), row.id, row.name, row.minimum, row.maximum, row.value, row.text);
     }
     for (const auto* id : {L"bar-moving", L"bar-moving-side", L"bar-moving-rtl", L"circle-moving"}) {
         auto element = check_node(automation.Get(), root.Get(), id,
@@ -194,16 +223,15 @@ int verify(const wchar_t* executable, bool lifecycle, bool forced) {
 }
 
 int wmain(int argc, wchar_t** argv) {
-    const bool lifecycle = argc == 3 && std::wstring_view(argv[2]) == L"--lifecycle";
-    const bool forced = argc == 3 && std::wstring_view(argv[2]) == L"--forced-palette";
-    if (argc != 2 && !lifecycle && !forced) {
-        std::cerr << "Pass the absolute path to chrovelleaf-indicators-example.exe and optionally --lifecycle or --forced-palette.\n";
+    const std::wstring_view mode = argc == 3 ? argv[2] : L"";
+    if (argc != 2 && mode != L"--lifecycle" && mode != L"--forced-palette" && mode != L"--value-overflow") {
+        std::cerr << "Pass the absolute path to the indicator example and optionally --lifecycle, --forced-palette or --value-overflow.\n";
         return 1;
     }
     if (FAILED(CoInitializeEx(nullptr, COINIT_MULTITHREADED))) return 1;
     int status = 1;
     try {
-        status = verify(argv[1], lifecycle, forced);
+        status = verify(argv[1], mode);
     } catch (const std::exception& error) {
         std::cerr << "UI Automation check failed: " << error.what() << '\n';
     }

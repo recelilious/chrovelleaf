@@ -2119,6 +2119,21 @@
       "resume": "Replayed 320 raster samples and 276 label placements per client. Maximum wrapped track offset was one pixel on Windows and three on both WSLg clients. See the indicator verification guide for font metrics and the frameless Wayland accessibility replay."
     },
     {
+      "id": "indicator-value-overflow",
+      "issue": 427,
+      "title": "Compare long unbroken ProgressBar and Meter values in constrained layouts",
+      "owner": "indicators",
+      "branch": "codex/indicator-value-overflow",
+      "needs": [
+        "indicator-wrapped-linebox",
+        "indicator-forced-colors"
+      ],
+      "status": "done",
+      "pr": 428,
+      "acceptance": "Compare unbroken and spaced values at narrow and ordinary widths with the pinned S2 reference. Check direction, density, reflow, track geometry and accessible text on Windows and both projected clients.",
+      "resume": "PR #428 verified 192 constrained values and 96 accessible nodes across Windows and both WSLg clients. All 32 ordinary Windows frames match the prior baseline. See the indicator verification guide for remaining text and Meter differences."
+    },
+    {
       "id": "linked-workspace-cli",
       "issue": 348,
       "title": "Run preparation and verification commands through linked directories",

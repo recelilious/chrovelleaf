@@ -12,6 +12,7 @@
 | `accessibility-label` (string) | Defaults to `label` | Empty. Supply a name for the progress node. | Defaults to `label` |
 | `value-text` (string) | Empty selects default percent text | — | Empty selects default percent text |
 | `label-position` | `IndicatorLabelPosition.top`, `side` | — | `IndicatorLabelPosition.top`, `side` |
+| `wrap-side-value` (bool) | `true`. Set false for a single line. | — | Same |
 | `direction` | `IndicatorDirection.ltr`, `rtl` | Clockwise in both locales | `IndicatorDirection.ltr`, `rtl` |
 | `variant` | — | — | `MeterVariant.informative`, `positive`, `notice`, `negative` |
 | `indeterminate` (bool) | False | False | — |
@@ -43,6 +44,10 @@ Use the effective `ChrovelleafTheme` settings when the host supplies an active s
 | ProgressCircle | `src/ProgressCircle.tsx` layers a full ButtonText ring, a narrower Background track and a ButtonText arc on the same centerline. Chromium resolves Background to Canvas. At a 16 px root font size the outer and foreground strokes are 2/3/4 px for S/M/L. The inset track is 1/2/3 px. |
 
 The indicators follow `ChrovelleafTheme.forced-colors` and the effective shared palette properties. Forced colors take precedence over static overlays and Meter severity when the roles needed by the control are available. A transparent role denotes missing data. A linear indicator needs ButtonFace and ButtonText, plus CanvasText if it has a visible label. A circle needs Canvas and ButtonText. Inactive mode and a missing required role use ordinary or static token colors. Palette changes preserve bounds, wrapping, accessibility and the running phase. The indicator's host owns the backdrop. [Verification](indicators-verification.md#forced-color-palette) · [Issue 361](https://github.com/recelilious/chrovelleaf/issues/361)
+
+## Constrained value text
+
+`src/ProgressBar.tsx` and `src/Meter.tsx` both use `fieldLabel()` from `src/style-utils.ts` for the value. The browser uses normal whitespace and allocates its value through the shared grid from `src/bar-utils.ts`. At 132 px, pinned Chromium wraps `7 of 20 GB` across two fine or three coarse side rows on Windows and places them at inline start in the value column. The top case fits on one line. The 132 px unbroken-value example overflows the inline end in both layouts, and the top track grows with its grid. The native contract keeps the track, label and value in their allocated width. ProgressBar uses inline-end alignment when the side value fits on one line and switches to word wrapping and inline-start alignment when the measured value spans multiple lines. Meter keeps its inline-start alignment when side value wrapping is enabled and the words fit. An unbroken value wider than its column elides, and the top layout retains space for the label. The complete formatted value remains the accessible description.
 
 ## Motion
 
