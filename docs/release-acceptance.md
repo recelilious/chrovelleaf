@@ -401,13 +401,13 @@ The fractional cap fixture overrides scale offscreen. Live scale changes and the
 
 ### Divider placement at fractional origins
 
-**Recorded evidence** The optional software renderer matched placement on 1,440 long swatches. It brought all 24,588 fractional straight-edge samples within two levels per color channel of Chromium. The coverage runs used Windows, private headless Weston and WSLg XWayland.
+**Recorded evidence** At five forced scales on frameless WSLg Wayland, stock Slint missed 516 of 1,440 placements. The optional renderer matched all 1,440. All 507,384 straight-edge pixels, including 24,588 partial pixels, were within two RGB levels per channel of Chromium. The 200 snapshots matched the respective retained native rasters. Earlier runs covered Windows, private Weston and WSLg XWayland.
 
 Stock Slint still translates the shifted 2× light L sample by one device pixel. Rounded caps retain their original rasterization. At 1.25×, the optional coverage change reduced Windows redraws from 79.65 to 66.29 per second for 8,192 moving dividers.
 
-**Reproduce** Compare stock and prepared edges at shifted origins. Retest on projected Wayland, keep the short swatches and integer scales as controls, and measure high-density redraws separately from presentation.
+**Reproduce** Compare rounded ends at shifted origins. Repeat high-density redraw measurements with the optional renderer, separating application redraws from physical presentation.
 
-**Areas** visual. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](divider.md#fractional-edge-coverage) · [#9](https://github.com/recelilious/chrovelleaf/issues/9)
+**Areas** visual. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](divider.md#projected-wslg-wayland-verification) · [#9](https://github.com/recelilious/chrovelleaf/issues/9)
 
 ## Avatars, badges and loading
 
