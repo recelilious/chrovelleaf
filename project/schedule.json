@@ -316,8 +316,8 @@
       "issue": 10,
       "title": "Deliver remaining native control families and performance evidence",
       "owner": "root",
-      "branch": "codex/dialog-entry-interruption",
-      "pr": 422,
+      "branch": "codex/dialog-delay-dismissal",
+      "pr": 424,
       "needs": [
         "coverage",
         "divider",
@@ -345,7 +345,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Split the remaining surface into dependency-ordered family PRs, match public behavior, provide examples and local verification per control; collect frame, latency, scrolling and idle evidence.",
-      "resume": "PR 422 verifies mid-entry Dialog dismissal, reversal and motion reduction. Debug and optimized archived applications passed at both scales on Windows and both WSLg protocols. Compare dismissal during the initial delay, other variants and physical presentation under #31. Keep the separate signed plans for be70494 isolated from later changes."
+      "resume": "PR #424 verified dismissal and reversal during the transparent delay across five modal presentations. Next compare the retained popover exit marker at 2x on both projected release clients and check remaining input, accessibility and timing gaps under #31."
     },
     {
       "id": "release",

@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: Apache-2.0
+import { AlertDialog, AlertDialogFocus, CustomDialog, Dialog, FullscreenDialog,
+    FullscreenDialogVariant, OverlayAnchor } from "@chrovelleaf";
+
+export component ModalDelayFixture inherits Window {
+    title: "Chrovelleaf modal delay";
+    width: 440px;
+    height: 320px;
+    background: #808080;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    in property <int> kind;
+    in property <bool> opened;
+    in property <bool> reduced;
+    out property <int> restored;
+    out property <string> events;
+    out property <bool> origin-focused: origin.has-focus;
+    out property <bool> outside-focused: outside.has-focus;
+    out property <float> alpha: root.kind == 0 ? dialog.surface-opacity
+        : root.kind == 1 ? custom.surface-opacity : root.kind == 2 ? alert.surface-opacity : full.surface-opacity;
+    private property <OverlayAnchor> bounds: root.kind == 0 ? dialog.surface-bounds
+        : root.kind == 1 ? custom.surface-bounds : root.kind == 2 ? alert.surface-bounds : full.surface-bounds;
+    out property <length> offset: root.bounds.y - (root.height - root.bounds.height) / 2;
+    public function focus-origin() { origin.focus(); }
+    public function focus-outside() { outside.focus(); }
+    function restore() { root.restored += 1; origin.focus(); }
+    origin := FocusScope { width: 24px; height: 24px; }
+    outside := FocusScope { x: 32px; width: 24px; height: 24px; }
+    dialog := Dialog {
+        open: root.kind == 0 && root.opened;
+        reduced-motion: root.reduced;
+        heading: "Motion dialog";
+        initial-focus => { child.focus(); }
+        closed(reason) => { root.events += "close"; }
+        restore-focus => { root.restore(); }
+        child := FocusScope { min-width: 110px; min-height: 30px; }
+    }
+    custom := CustomDialog {
+        open: root.kind == 1 && root.opened;
+        reduced-motion: root.reduced;
+        accessible-name: "Motion dialog";
+        initial-focus => { custom-child.focus(); }
+        closed(reason) => { root.events += "close"; }
+        restore-focus => { root.restore(); }
+        custom-child := FocusScope { min-width: 110px; min-height: 30px; }
+    }
+    alert := AlertDialog {
+        open: root.kind == 2 && root.opened;
+        reduced-motion: root.reduced;
+        heading: "Motion dialog";
+        message: "Review";
+        primary-action-label: "Continue";
+        primary-action => { root.events += " primary"; }
+        auto-focus-button: AlertDialogFocus.primary;
+        closed(reason) => { root.events += "close"; }
+        restore-focus => { root.restore(); }
+    }
+    full := FullscreenDialog {
+        open: root.kind >= 3 && root.opened;
+        reduced-motion: root.reduced;
+        heading: "Motion dialog";
+        variant: root.kind == 4 ? FullscreenDialogVariant.fullscreen-takeover : FullscreenDialogVariant.fullscreen;
+        initial-focus => { full-child.focus(); }
+        closed(reason) => { root.events += "close"; }
+        restore-focus => { root.restore(); }
+        full-child := FocusScope { min-width: 110px; min-height: 30px; }
+    }
+}

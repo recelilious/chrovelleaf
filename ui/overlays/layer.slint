@@ -140,10 +140,10 @@ export component OverlayLayer inherits Rectangle {
     private property <bool> has-presented;
     private property <bool> live-exiting: root.live-content-exit && root.has-presented && !root.open
         && !root.instant-motion && (root.progress > 0 || root.finishing-slide);
-    // An interrupted modal entry can outlast its shortened opacity transition.
-    // A hidden panel parked at its starting offset has no visible entry to finish.
-    private property <bool> finishing-slide: root.modal && root.animated-travel-y > 0px
-        && root.animated-travel-y < root.slide-y;
+    // The slide outlives even a dismissal during the transparent entry delay.
+    // A reversal keeps this clock, while a new presentation starts a fresh one.
+    private property <bool> modal-slide-started;
+    private property <bool> finishing-slide: root.modal-slide-started && root.animated-travel-y > 0px;
     private property <int> pending-focus;
     private property <image> retained-exit-paint;
     private property <image> empty-exit-paint;
@@ -163,15 +163,17 @@ export component OverlayLayer inherits Rectangle {
     private property <length> target-travel-x: root.motion-open ? 0px : root.slide-x;
     // The entry always targets center, even when opacity reverses. Reset the
     // hidden position only after both transitions have finished.
-    private property <length> target-travel-y: root.motion-open || (root.modal && (root.progress > 0 || root.live-exiting))
+    private property <length> target-travel-y: root.motion-open
+        || (root.modal && (root.progress > 0 || (root.live-content-exit && root.has-presented)))
         ? 0px : root.slide-y;
 
     private property <float> backdrop-progress: root.instant-motion ? (root.open ? 1 : 0) : root.animated-backdrop;
     private property <float> animated-backdrop;
+    private property <float> backdrop-span: 1;
     animate animated-backdrop {
         enabled: root.motion-ready && !root.instant-motion;
-        duration: root.open ? SpectrumOverlayTokens.modal-enter : SpectrumOverlayTokens.modal-exit;
-        easing: ease;
+        duration: root.backdrop-span * (root.open ? SpectrumOverlayTokens.modal-enter : SpectrumOverlayTokens.modal-exit);
+        easing: SpectrumOverlayTokens.ease-modal;
     }
     private property <float> progress: root.instant-motion ? (root.open ? 1 : 0)
         : root.holding-exit ? root.held-progress
@@ -203,11 +205,12 @@ export component OverlayLayer inherits Rectangle {
     }
 
     function retarget-opacity() {
+        root.backdrop-span = root.motion-open ? 1 - root.animated-backdrop : root.animated-backdrop;
         root.animated-backdrop = root.motion-open ? 1 : 0;
         // During fresh entry, use one eased sample for both properties. Two
         // independent delays can end on different fractional-millisecond ticks.
         if (root.modal && root.live-content-exit && root.motion-open && !root.instant-motion
-            && root.slide-y > 0px && root.animated-travel-y == root.slide-y) {
+            && !root.modal-slide-started && root.slide-y > 0px && root.animated-travel-y == root.slide-y) {
             root.entry-follows-slide = true;
             return;
         }
@@ -234,7 +237,8 @@ export component OverlayLayer inherits Rectangle {
         root.retarget-opacity();
         // Start both entry channels on the same animation tick. A reversal
         // already has a running (or completed) slide and must not restart it.
-        if (root.modal && root.motion-open && root.animated-travel-y == root.slide-y) {
+        if (root.modal && root.motion-open && !root.modal-slide-started) {
+            root.modal-slide-started = root.live-content-exit;
             root.animated-travel-y = 0px;
         }
     }
@@ -350,6 +354,7 @@ export component OverlayLayer inherits Rectangle {
     function finish-presentation() {
         if (root.has-presented) {
             root.has-presented = false;
+            root.modal-slide-started = false;
             if (!root.live-content-exit || !OverlayExitCapture.has-visible-focus()) {
                 root.restore-focus();
             }
@@ -367,6 +372,7 @@ export component OverlayLayer inherits Rectangle {
         }
         root.retarget-opacity();
         root.retarget-travel();
+        root.modal-slide-started = root.modal && root.open && root.live-content-exit;
         root.motion-ready = true;
     }
     changed open => { root.update-open(); }

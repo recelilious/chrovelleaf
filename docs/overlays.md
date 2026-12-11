@@ -312,11 +312,42 @@ All six optimized runs also preserved the exact offset on dismissal. The first t
 
 The fixture records the host's reopen request, the UI change handler and a sample during the delay separately. In one XWayland 2× run opacity was 0.333 at the request, 0.316 at the handler and 0.316 during the delay. The fade can advance before the UI processes a write. The test checks continuity at the write and a stable delay from the applied value. The controlled clock checks both sides of the reversal on the same tick.
 
-Both [Linux portal runs](#linux-portal-delivery) also passed on this archive with 14 interventions per client. These observations cover visible entry and a child in a live Dialog. Dismissal before the first visible frame, other modal variants, physical display timing and macOS remain separate checks.
+Both [Linux portal runs](#linux-portal-delivery) also passed on this archive with 14 interventions per client. These observations cover visible entry and a child in a live Dialog. The next section covers the transparent delay and the other modal variants.
+
+## Closing during the entry delay
+
+A modal can own focus before you see its panel. Keep the component mounted and change `open` to dismiss it. If you remove it immediately, it cannot complete the slide or return focus. This applies to Dialog, CustomDialog, AlertDialog, FullscreenDialog and its takeover variant.
+
+| When you close | What happens next |
+| --- | --- |
+| During the first 160 ms | The backdrop reverses from its current opacity. The transparent panel completes its original 20 px slide, then returns focus once. |
+| Close, then reopen during that delay | The same child keeps focus. Travel continues on its original clock. Opacity waits another 160 ms and rises over 250 ms. |
+| After entry finishes | The centered panel fades over 130 ms. Focus returns after removal. |
+| With the native reduced-motion binding enabled | The transition ends immediately. |
+
+**An action can still fire during exit.** Pressing Escape twice closes once. With the AlertDialog primary button focused, two distinct Enter presses produce one close and **two** primary actions. Disable the action while handling a request that must run only once. For a paint-only exit, set `live-content-exit: false`. That also changes when focus returns. [Motion contract and upstream source](overlays-contract.md#closing-during-the-entry-delay)
+
+### Reproduce the delay checks
+
+Use a fresh evidence directory and the [staged motion fixture](#overlay-motion-preferences). Run the browser and native clients separately. Keep the scale loop from that example for native runs.
+
+```powershell
+node reference/overlays.mjs "$evidence/delay" --modal-delay-only
+cargo test --offline --locked --manifest-path $manifest --target-dir $target modal_delay
+& "$project/tools/with-desktop.ps1" -RequireQuotaGate -Program $motionFixture -ArgumentList @('--modal-delay')
+```
+
+Two independent Chromium 141.0.7390.37 runs against S2 1.8.2 each passed 30 motion cases and six keyboard sequences at 640 × 440, DPR 1, light theme. The motion cases cover both media preferences. The keyboard probe waits for an active slide with a transparent panel before sending two separate presses. Checking only backdrop opacity can select the first unstyled frame of an alert.
+
+The archived consumer at `493d32c` returned focus immediately when dismissed at 80 ms. The corrected archive at [`25f49aa`](https://github.com/recelilious/chrovelleaf/commit/25f49aa55bfe7bcfd110932886577d9089b8b7ba) has SHA-256 `4ce0bdf9d552cc8a39739f8928ec0e41a790f9e0262550d8957488a48fcfce61`. On Windows and Fedora the controlled clock checks 25 sequences and six keyboard cases. After an 80 ms dismissal the corner channel returns from 114 (±1) to 128 within 35 ms. The child still owns focus at 409 ms. At 410 ms the origin receives focus once, unless the host has moved focus elsewhere.
+
+All 180 native window cases passed. Each of the 12 configurations ran early dismissal, immediate reopening and settled dismissal on five presentations. The clients used winit with software rendering on Windows 11, Fedora 44 WSLg Wayland (frameless) and WSLg XWayland, in debug and release at 1× and 2×. The viewport was 440 × 320 logical pixels. In the 60 early dismissals, the host closed at 65–87 ms and first observed focus back on the origin at 410–418 ms, measured from opening. These are event-loop observations. Physical presentation, decorated Wayland, a Linux desktop outside WSLg and macOS were untested.
+
+The Windows consumer also passed the general, live Dialog, live Popover, retained paint and Tooltip handover regressions. Both WSLg paths passed the [private portal checks](#linux-portal-delivery) on the same archive.
 
 ## Dialog live exit
 
-`Dialog` keeps its children live during the fade, including their accessibility names, keyboard actions and pointer input. Dismissal releases Tab containment immediately. While focus is still inside, a fresh Escape press is consumed without another close notification when the shortcut is enabled. Auto-repeat and Escape from outside the dialog reach the application. The `restore-focus` callback can run when the children leave the window. Explicit host reduced motion still closes immediately. Keep `Dialog` mounted and bind its `open` property when composing it through a trigger. Alert, custom and fullscreen dialogs keep their existing lifecycle.
+`Dialog` keeps its children live during the fade, including their accessibility names, keyboard actions and pointer input. Dismissal releases Tab containment immediately. While focus is still inside, a fresh Escape press is consumed without another close notification when the shortcut is enabled. Auto-repeat and Escape from outside the dialog reach the application. The `restore-focus` callback can run when the children leave the window. Explicit host reduced motion still closes immediately. Keep `Dialog` mounted and bind its `open` property when composing it through a trigger. AlertDialog, CustomDialog and both FullscreenDialog variants share this lifecycle.
 
 If the application can move focus elsewhere during the fade, its existing `restore-focus` handler can check whether it should move focus back. With the `overlay-exit-paint` Cargo feature, a window can instead register a focus query against the pinned Slint runtime. This query also works in a window that never uses the paint sampler.
 

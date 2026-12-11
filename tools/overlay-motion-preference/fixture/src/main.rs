@@ -14,6 +14,7 @@ slint::include_modules!();
 
 #[cfg(test)]
 mod entry_clock;
+mod modal_delay;
 
 #[cfg(all(target_os = "linux", feature = "portal"))]
 mod portal;
@@ -414,6 +415,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         .backend_name("winit".into())
         .renderer_name("software".into())
         .select()?;
+    if args.iter().any(|arg| arg == "--modal-delay") {
+        return modal_delay::run(args.iter().any(|arg| arg == "--frameless"));
+    }
     let ui = MotionFixture::new()?;
     ui.set_frameless(args.iter().any(|arg| arg == "--frameless"));
     let weak = ui.as_weak();
