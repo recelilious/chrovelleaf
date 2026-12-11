@@ -450,8 +450,8 @@ The live fixture must set its frameless property before opening a window.
 Start a separate process for each forced Slint scale of 1, 1.25, 1.5, 2
 and 3. Each process keeps its window mapped while sampling aligned, X-shifted,
 Y-shifted, nested and short Dividers in both orientations and themes. It also
-captures the unmarked control. The protocol receipt must identify the traced executable
-and its SHA-256, a verified connection to the projected socket, a configured
+captures the unmarked control. The protocol receipt must identify the traced
+executable and its SHA-256, a verified connection to the projected socket, a configured
 top-level with a committed software buffer, a compositor frame callback and
 exit code 0. Save the size and actual Slint scale of the software snapshots.
 Forced Slint scales exercise the raster at different ratios. Live changes
@@ -486,3 +486,33 @@ node tools/compare-divider-placement.mjs "$browser" "$stock/native" "$stock/plac
 node tools/compare-divider-placement.mjs "$browser" "$prepared/native" "$prepared/placement.json"
 node tools/compare-divider-coverage.mjs "$browser" "$prepared/native" "$prepared/coverage.json"
 ```
+
+On 2026-12-11, both Fedora 44 consumers used Slint 1.19.1 winit/software,
+the same DejaVu Sans font file and the same audited 173-member Cargo archive.
+The archive was built from revision `0e331b6ac3e01c95992e001e9f357446437b5392`
+with SHA-256 `80ee8fbb7e3a7e4e981653ba90d2e65df840440ef7d51f778aa151a0022ad716`.
+All ten runs connected to the direct WSLg Wayland socket, configured an
+`xdg_toplevel`, committed a `wl_shm` buffer, received a compositor frame
+callback and exited with code 0. The protocol traces verified the running
+executable digest independently for each invocation.
+
+Each build produced 100 raw snapshots. The stock captures were byte-identical
+to the retained Windows stock captures. The opt-in captures were byte-identical
+to the retained private Weston captures. This equality includes the aligned
+and short controls. Both runs used the same pinned Chromium 141.0.7390.37
+reference from the coverage check above.
+
+| Forced Slint scale | Stock placement misses out of 288 | Opt-in placement misses out of 288 | Opt-in straight-edge pixels | Opt-in maximum RGB channel delta |
+| --- | ---: | ---: | ---: | ---: |
+| 1× | 0 | 0 | 36,444 | 1 |
+| 1.25× | 84 | 0 | 56,568 | 2 |
+| 1.5× | 144 | 0 | 74,616 | 2 |
+| 2× | 144 | 0 | 112,608 | 1 |
+| 3× | 144 | 0 | 227,148 | 1 |
+
+Strict coverage passed all 507,384 pixels, including 24,588 partial pixels.
+The placement check rejected both injected one-device-pixel translations.
+Remaining measured opt-in straight-edge differences reached 0.0344 device
+pixels at 1.25× and 0.0152 at 1.5×. This run did not measure rounded cap
+antialiasing, physical presentation, live mixed-DPI changes or redraw
+throughput.

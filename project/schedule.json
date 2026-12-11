@@ -307,7 +307,7 @@
       "branch": "codex/divider-projected-coverage",
       "pr": null,
       "acceptance": "Match every upstream divider size, orientation, static color and theme, round ends and native accessibility. Ship documented Slint example, deterministic visual comparison and per-platform records.",
-      "resume": "Follow up #110 and #393 with a frameless WSLg Wayland archive comparison under #9. Verify stock and opt-in fractional Divider placement and straight-body edge coverage, recording protocol, scale and paint separately. Keep live mixed-DPI and physical presentation gaps explicit.",
+      "resume": "Frameless projected WSLg Wayland archive verification completed for stock and opt-in under #9 at five forced Slint scales. See docs/divider.md for protocol, placement and coverage results. Live mixed-DPI and physical presentation remain open.",
       "controls": [
         "Divider"
       ]
