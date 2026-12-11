@@ -85,8 +85,10 @@ export function checkTrace(trace, mode, path, browser, label) {
   const closed = {open: false, actions: selected ? action : []};
   const focusedRow = nested ? 'Child first' : path === 'row' ? 'Bravo' : initial;
   function checkRootEscape(mark, lastFocus) {
-    const browserExit = browser && states[mark]?.painted;
-    check(mark, {...closed, focus: browserExit ? lastFocus : 'trigger', exiting: browserExit});
+    const visibleExit = states[mark]?.painted && states[mark].opacity > 0;
+    if (visibleExit) assert.equal(states[mark].exiting, true, `${label} ${mark} exiting`);
+    check(mark, {...closed, focus: visibleExit ? lastFocus : 'trigger',
+      exiting: visibleExit && states[mark].opacity < 1});
   }
   check('open', {focus: initial});
   if (path === 'row' || nested || selected) check('row', {focus: nested ? 'Branch' : 'Bravo'});
