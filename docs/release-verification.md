@@ -14,7 +14,21 @@ Windows 11 and Fedora 44 on WSL2 produced byte-identical archives with Cargo 1.9
 | Extended bundle | 927,026 | `8cb0906591e25f69c76d3163f3ce4be9e3c481623f2288f8ae4adf5944c58b54` |
 | Extended bundle with Divider placement | 927,084 | `f9a4c1216f4dd7199fc9f9c93494bc3db47181df6dc0d467287551ebb5cd32db` |
 
-The [saved window checks](#replay-a-saved-window-check) used the launcher from [e0d97c4](https://github.com/recelilious/chrovelleaf/tree/e0d97c4bb0101bed3b392ef52078dab59db790eb). Each consumer initialized all 136 component instances and checked Collection data on 20 pages. Windows ran each of the three profiles twice in separate processes. The stock Wayland and X11 builds also ran on WSLg. All eight runs produced the same ordered page output. The verifier rejected 35 altered inputs, including an incorrect executable digest, an unrelated window owner and mismatched connection traces.
+The [saved window checks](#replay-a-saved-window-check) used the launcher from [e0d97c4](https://github.com/recelilious/chrovelleaf/tree/e0d97c4bb0101bed3b392ef52078dab59db790eb). Each consumer initialized 136 component instances and verified Collection data on 20 pages.
+
+| Application built from the archive | Windows 11 | WSLg Wayland | WSLg XWayland |
+| --- | ---: | ---: | ---: |
+| Stock | 2 runs | 1 run | 1 run |
+| Extended | 2 runs | 1 run | 1 run |
+| Extended with Divider placement | 2 runs | 1 run | 1 run |
+
+The [cross-client comparison](#compare-saved-runs-across-clients) verified three separate executables per profile and a matching consumer lockfile across its three builds. All 12 launches produced the same ordered page output. The launch verifier rejected 57 altered inputs, including an incorrect executable digest, an unrelated window owner and mismatched connection traces. The comparison also rejected 12 incomplete, duplicated or mixed sets of real logs.
+
+The same six Linux executables ran separately on headless Weston 15.0.1 with Pixman and X.Org Xvfb 21.1.26. Each run checked the executable digest, mapped window, software frame, ordered pages and successful exit. These six isolated runs are separate from the WSLg counts above.
+
+Fedora checked the library with all features and the external public API and native preference examples for both Apple Silicon and Intel macOS targets. These were locked, offline Cargo checks. No macOS process ran.
+
+Windows completed the [103-entry local plan](https://github.com/recelilious/chrovelleaf/blob/0761b9eef9e0a9dffa5675a97d6376cdd40f1a66/project/local-ci.json) with 96 passes and seven platform exclusions. The signed result identified the archive revision and matching plan.
 
 These runs exercise the public import and rendering path. They do not measure physical presentation latency or verify every component interaction.
 
