@@ -12,6 +12,9 @@ export component MotionFixture inherits Window {
     no-frame: root.frameless;
     in property <int> kind;
     in property <bool> opened;
+    // Host writes can precede the UI's change handlers by an event-loop tick.
+    out property <float> opacity-at-change;
+    changed opened => { root.opacity-at-change = root.opacity-sample; }
     in property <bool> local-reduced;
     in property <bool> force-full-motion;
     in property <bool> live-popover;

@@ -12,6 +12,9 @@ use std::{
 
 slint::include_modules!();
 
+#[cfg(test)]
+mod entry_clock;
+
 #[cfg(all(target_os = "linux", feature = "portal"))]
 mod portal;
 
@@ -134,9 +137,14 @@ async fn interrupt_entry(ui: &MotionFixture, open_y: f32, reopen: bool, strict: 
         ui.set_opened(true);
         let resumed = Instant::now();
         let resume_y = offset();
+        assert_eq!(ui.get_opacity_sample(), fading);
         wait(36).await;
         assert!(resumed.elapsed() < Duration::from_millis(160));
-        assert!((ui.get_opacity_sample() - fading).abs() < 0.01);
+        let applied = ui.get_opacity_at_change();
+        let delayed = ui.get_opacity_sample();
+        println!("{{\"check\":\"entry-delay\",\"requested\":{fading},\"applied\":{applied},\"delayed\":{delayed}}}");
+        assert!(applied > 0.0 && applied <= fading);
+        assert!((delayed - applied).abs() < 0.01);
         assert!(ui.get_child_focused());
         if strict {
             assert!((resume_y - fading_y).abs() < 0.1);

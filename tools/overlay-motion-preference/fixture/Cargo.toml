@@ -17,6 +17,9 @@ i-slint-core = "=1.19.1"
 [target.'cfg(target_os = "linux")'.dependencies]
 chrovelleaf = { path = "../chrovelleaf-0.1.0", default-features = false, features = ["native-preferences"], optional = true }
 
+[dev-dependencies]
+i-slint-backend-testing = "=1.19.1"
+
 [build-dependencies]
 chrovelleaf = { path = "../chrovelleaf-0.1.0", default-features = false }
 slint-build = "=1.19.1"
