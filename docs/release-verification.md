@@ -420,9 +420,13 @@ compiler, runtime and winit artifacts. The build saves `source-audit.json`,
 The launcher checks both archive copies, the audit, lockfile, page log and
 executable. It writes `native.json` only after observing a window, software
 frames, all 20 pages and a successful exit. To repeat the desktop check,
-keep the build directory and choose a new log directory. The Windows record
-includes the process ID and start time so repeated runs remain distinct. Launch only
-programs you built locally. These hashes detect changes to a local build
+keep the build directory and choose a new log directory. On Windows, record the launched process ID, start time, owner of the visible
+window and SHA-256 of the running executable. Replaying the observation
+must reject a different owner or binary. On WSLg, match the client PID
+to its connection trace and check that the recorded connection succeeded.
+For XWayland the viewable window must also report the same PID. Keep the
+raw trace with the logs. Re-run the launcher for earlier Windows records
+that lack the owner and executable fields. Launch only programs you built locally. These hashes detect changes to a local build
 and cannot authenticate a downloaded program.
 
 ### Individual initialization check at 1bf899d
