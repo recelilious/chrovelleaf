@@ -31,7 +31,11 @@ function MotionPreferenceFixture() {
         {origin}<Tooltip id="motion-surface">Motion tooltip</Tooltip>
       </TooltipTrigger> : <DialogTrigger isOpen={open} onOpenChange={setOpen}>
         {origin}
-        {kind === 'dialog' ? <Dialog><Heading slot="title">Motion dialog</Heading><Content>{child}</Content></Dialog>
+        {variant === 'custom' ? <CustomDialog aria-label="Motion dialog">{child}</CustomDialog>
+          : variant === 'alert' ? <AlertDialog title="Motion dialog" primaryActionLabel="Continue" autoFocusButton="primary">Review</AlertDialog>
+          : variant === 'fullscreen' || variant === 'fullscreenTakeover'
+          ? <FullscreenDialog variant={variant}><Heading slot="title">Motion dialog</Heading><Content>{child}</Content></FullscreenDialog>
+          : kind === 'dialog' ? <Dialog><Heading slot="title">Motion dialog</Heading><Content>{child}</Content></Dialog>
           : <Popover id="motion-surface">{child}</Popover>}
       </DialogTrigger>}
     </div>
