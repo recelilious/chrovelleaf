@@ -139,7 +139,11 @@ export component OverlayLayer inherits Rectangle {
     private property <bool> outside-armed;
     private property <bool> has-presented;
     private property <bool> live-exiting: root.live-content-exit && root.has-presented && !root.open
-        && !root.instant-motion && root.progress > 0;
+        && !root.instant-motion && (root.progress > 0 || root.finishing-slide);
+    // An interrupted modal entry can outlast its shortened opacity transition.
+    // A hidden panel parked at its starting offset has no visible entry to finish.
+    private property <bool> finishing-slide: root.modal && root.animated-travel-y > 0px
+        && root.animated-travel-y < root.slide-y;
     private property <int> pending-focus;
     private property <image> retained-exit-paint;
     private property <image> empty-exit-paint;
@@ -157,9 +161,9 @@ export component OverlayLayer inherits Rectangle {
     private property <bool> motion-ready;
     private property <bool> motion-open: root.open || root.exit-clock-pending;
     private property <length> target-travel-x: root.motion-open ? 0px : root.slide-x;
-    // A modal closes in place. Keep its centered target through a live
-    // reversal, then reset the hidden panel for the next presentation.
-    private property <length> target-travel-y: root.motion-open || (root.modal && root.progress > 0)
+    // The entry always targets center, even when opacity reverses. Reset the
+    // hidden position only after both transitions have finished.
+    private property <length> target-travel-y: root.motion-open || (root.modal && (root.progress > 0 || root.live-exiting))
         ? 0px : root.slide-y;
 
     private property <float> backdrop-progress: root.instant-motion ? (root.open ? 1 : 0) : root.animated-backdrop;
@@ -172,9 +176,11 @@ export component OverlayLayer inherits Rectangle {
     private property <float> progress: root.instant-motion ? (root.open ? 1 : 0)
         : root.holding-exit ? root.held-progress : root.animated-progress;
     private property <float> animated-progress;
+    private property <float> modal-opacity-span: 1;
     animate animated-progress {
         enabled: root.motion-ready && !root.instant-motion;
-        duration: root.modal ? (root.open ? SpectrumOverlayTokens.modal-enter : SpectrumOverlayTokens.modal-exit)
+        duration: root.modal ? root.modal-opacity-span
+            * (root.open ? SpectrumOverlayTokens.modal-enter : SpectrumOverlayTokens.modal-exit)
             : SpectrumOverlayTokens.anchor-duration;
         delay: root.modal && root.open ? SpectrumOverlayTokens.modal-delay : 0ms;
         easing: root.modal ? SpectrumOverlayTokens.ease-modal
@@ -195,6 +201,11 @@ export component OverlayLayer inherits Rectangle {
     }
 
     function retarget-opacity() {
+        // For two opposite CSS endpoints, the reversing shortening factor
+        // equals the remaining distance to the new target. Sample before writing.
+        if (root.modal) {
+            root.modal-opacity-span = root.motion-open ? 1 - root.animated-progress : root.animated-progress;
+        }
         root.animated-progress = root.motion-open ? 1 : 0;
         root.animated-backdrop = root.motion-open ? 1 : 0;
     }
@@ -435,10 +446,10 @@ export component OverlayLayer inherits Rectangle {
         x: root.sampling-exit-paint ? root.sample-bounds.x - root.absolute-position.x
             : root.panel-x + root.travel-x;
         y: root.sampling-exit-paint ? root.sample-bounds.y - root.absolute-position.y
-            : root.panel-y + (root.modal && !root.open ? 0px : root.travel-y);
+            : root.panel-y + (root.modal && !root.open && !root.live-exiting ? 0px : root.travel-y);
         width: max(0px, root.panel-width);
         height: max(0px, root.panel-height);
-        visible: root.open || root.progress > 0;
+        visible: root.open || root.progress > 0 || root.live-exiting;
         opacity: root.sampling-exit-paint ? 1 : root.progress;
 
         // The capture plate covers the chrome. Skip its paint in both samples.
