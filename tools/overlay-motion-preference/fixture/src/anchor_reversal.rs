@@ -187,3 +187,101 @@ fn captured_entry_reverses_from_the_held_frame() {
     assert!(ui.get_child_focused());
     assert_eq!(ui.get_restored(), 2);
 }
+pub async fn verify(ui: &MotionFixture) {
+    let frame = ui.window().take_snapshot().expect("software frame");
+    let scale = ui.window().scale_factor();
+    if let Ok(requested) = std::env::var("SLINT_SCALE_FACTOR") {
+        assert_eq!(scale, requested.parse::<f32>().unwrap());
+    }
+    assert_eq!(frame.width(), (440.0 * scale).round() as u32);
+    assert_eq!(frame.height(), (320.0 * scale).round() as u32);
+    println!(
+        "{{\"scale\":{scale},\"width\":{},\"height\":{}}}",
+        frame.width(),
+        frame.height()
+    );
+    for (kind, live) in [(1, false), (1, true), (2, false)] {
+        ui.set_kind(kind);
+        ui.set_live_popover(live);
+        for side in 0..4 {
+            ui.set_side(side);
+            ui.invoke_focus_origin();
+            ui.set_local_reduced(true);
+            ui.set_opened(true);
+            wait(30).await;
+            assert_eq!(ui.get_opacity_sample(), 1.);
+            let placed = ui.get_bounds();
+            ui.set_opened(false);
+            wait(20).await;
+            assert_eq!(ui.get_opacity_sample(), 0.);
+            ui.set_local_reduced(false);
+            wait(20).await;
+            let restored = ui.get_restored();
+            ui.set_opened(true);
+            until("moving entry", || ui.get_opacity_sample() >= 0.3).await;
+            check_offset(ui, &placed, side);
+            assert_eq!(ui.get_child_focused(), kind == 1);
+            let start = Instant::now();
+            ui.set_opened(false);
+            until("falling", || {
+                ui.get_opacity_sample() < ui.get_opacity_at_change() && !ui.get_opened()
+            })
+            .await;
+            let close_from = ui.get_opacity_at_change();
+            let falling = ui.get_opacity_sample();
+            assert!(close_from > 0. && close_from < 0.85 && falling > 0.);
+            check_offset(ui, &placed, side);
+            assert_eq!(ui.get_child_focused(), live);
+            until("hidden", || {
+                ui.get_opacity_sample() == 0. && ui.get_origin_focused()
+            })
+            .await;
+            let close_ms = start.elapsed().as_millis();
+            assert_eq!(ui.get_restored(), restored + i32::from(kind == 1));
+
+            ui.set_opened(true);
+            until("full opacity", || ui.get_opacity_sample() == 1.).await;
+            ui.set_opened(false);
+            until("partial exit", || ui.get_opacity_sample() < 0.7).await;
+            check_offset(ui, &placed, side);
+            assert_eq!(ui.get_child_focused(), live);
+            let start = Instant::now();
+            ui.set_opened(true);
+            until("rising", || {
+                ui.get_opacity_sample() > ui.get_opacity_at_change()
+            })
+            .await;
+            let reopen_from = ui.get_opacity_at_change();
+            assert!(reopen_from > 0.2 && reopen_from < 0.75);
+            assert!(ui.get_opacity_sample() < 1.);
+            check_offset(ui, &placed, side);
+            until("reopened", || ui.get_opacity_sample() == 1.).await;
+            let reopen_ms = start.elapsed().as_millis();
+            assert_eq!(ui.get_child_focused(), kind == 1);
+            assert_eq!(
+                ui.get_restored(),
+                restored
+                    + if kind == 2 {
+                        0
+                    } else if live {
+                        1
+                    } else {
+                        2
+                    }
+            );
+            for (elapsed, fraction) in [(close_ms, close_from), (reopen_ms, 1. - reopen_from)] {
+                assert!(
+                    (elapsed as f32 - 200. * fraction).abs() < 55.,
+                    "elapsed {elapsed}, fraction {fraction}"
+                );
+            }
+            println!("{{\"kind\":{kind},\"live\":{live},\"side\":{side},\"closeFrom\":{close_from},\"closeMs\":{close_ms},\"reopenFrom\":{reopen_from},\"reopenMs\":{reopen_ms}}}");
+            ui.set_opened(false);
+            until("final dismissal", || {
+                ui.get_opacity_sample() == 0. && ui.get_origin_focused()
+            })
+            .await;
+        }
+    }
+    println!("fixture: anchor reversal checks completed");
+}

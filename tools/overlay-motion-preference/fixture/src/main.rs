@@ -12,7 +12,6 @@ use std::{
 
 slint::include_modules!();
 
-#[cfg(test)]
 mod anchor_reversal;
 #[cfg(test)]
 mod entry_clock;
@@ -443,9 +442,13 @@ fn main() -> Result<(), Box<dyn Error>> {
             return;
         }
         platform(false);
-        verify(&ui, strict).await;
+        if args.iter().any(|arg| arg == "--anchor-reversal") {
+            anchor_reversal::verify(&ui).await;
+        } else {
+            verify(&ui, strict).await;
+            println!("fixture: overlay motion preference checks completed");
+        }
         platform(platform_initial);
-        println!("fixture: overlay motion preference checks completed");
         slint::quit_event_loop().unwrap();
     })?;
     ui.run()?;
