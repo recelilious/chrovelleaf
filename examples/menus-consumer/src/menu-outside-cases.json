@@ -1,0 +1,26 @@
+{
+  "modes": [
+    "press",
+    "keyboard",
+    "context",
+    "long-press"
+  ],
+  "paths": [
+    "outside",
+    "secondary",
+    "enter-row",
+    "leave-row",
+    "exit-host",
+    "nested"
+  ],
+  "extra": {
+    "press": [
+      "trigger",
+      "disabled",
+      "callback",
+      "host-focused",
+      "enter-disabled",
+      "enter-padding"
+    ]
+  }
+}

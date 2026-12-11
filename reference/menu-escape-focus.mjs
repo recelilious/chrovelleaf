@@ -5,7 +5,7 @@ import {readFile} from 'node:fs/promises';
 const plan = JSON.parse(await readFile(new URL('../examples/menus-consumer/src/menu-escape-focus-cases.json', import.meta.url)));
 const until = (page, predicate) => page.waitForFunction(predicate, undefined, {timeout: 2700});
 
-function capture() {
+export function capture() {
   const start = performance.now();
   const read = () => {
     const menu = document.querySelector('[role="menu"][aria-label="Commands"]');
@@ -42,7 +42,7 @@ function capture() {
   window.escapeProbe = {read, keys, focus, frames};
 }
 
-async function open(page, mode, point) {
+export async function open(page, mode, point) {
   if (mode === 'keyboard') {
     await page.locator('#tab-trigger').focus();
     await page.keyboard.press('ArrowDown');
