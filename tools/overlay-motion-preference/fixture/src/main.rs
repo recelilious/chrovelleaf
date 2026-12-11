@@ -14,6 +14,7 @@ slint::include_modules!();
 
 #[cfg(test)]
 mod entry_clock;
+mod modal_delay;
 
 #[cfg(all(target_os = "linux", feature = "portal"))]
 mod portal;
