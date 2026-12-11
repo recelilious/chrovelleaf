@@ -157,7 +157,10 @@ export component OverlayLayer inherits Rectangle {
     private property <bool> motion-ready;
     private property <bool> motion-open: root.open || root.exit-clock-pending;
     private property <length> target-travel-x: root.motion-open ? 0px : root.slide-x;
-    private property <length> target-travel-y: root.motion-open ? 0px : root.slide-y;
+    // A modal closes in place. Keep its centered target through a live
+    // reversal, then reset the hidden panel for the next presentation.
+    private property <length> target-travel-y: root.motion-open || (root.modal && root.progress > 0)
+        ? 0px : root.slide-y;
 
     private property <float> backdrop-progress: root.instant-motion ? (root.open ? 1 : 0) : root.animated-backdrop;
     private property <float> animated-backdrop;
@@ -184,7 +187,7 @@ export component OverlayLayer inherits Rectangle {
     private property <length> animated-travel-x;
     private property <length> animated-travel-y;
     animate animated-travel-x, animated-travel-y {
-        enabled: root.motion-ready && !root.instant-motion;
+        enabled: root.motion-ready && !root.instant-motion && (!root.modal || root.motion-open);
         duration: root.modal ? SpectrumOverlayTokens.modal-enter : SpectrumOverlayTokens.anchor-duration;
         delay: root.modal && root.open ? SpectrumOverlayTokens.modal-delay : 0ms;
         easing: root.modal ? SpectrumOverlayTokens.ease-modal

@@ -97,6 +97,17 @@ export async function measureMotionPreference(browser, url, viewport) {
       assert.equal(exit.at(-1).opacity, null, `${kind} unmounts at exit completion`);
       await page.waitForFunction(() => document.activeElement?.id === 'motion-origin');
       profiles[preference] = {enter, beforeReversal, reversal, exit, restored: await page.evaluate(() => window.motionFrame())};
+      if (kind === 'dialog') {
+        // A live reversal keeps the old element. After unmount, the new modal
+        // must start a complete entry even when opened again immediately.
+        assert(reversal.every(f => f.translate === 'none' || f.translate === '0px'), 'reversal stays centered');
+        const remount = await record(page, true, 'shown');
+        assertOpening(remount, kind, preference === 'reduce');
+        assert(remount.every(f => f.surface !== enter.at(-1).surface), 'completed exit unmounts the old surface');
+        assert(remount.some(f => f.opacity === 0 && f.translate === '0px 20px'),
+          'a new dialog starts 20px below its resting position');
+        profiles[preference].remount = remount;
+      }
       await page.close();
     }
     const page = await start(browser, url, viewport, kind, 'no-preference');
