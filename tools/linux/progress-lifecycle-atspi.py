@@ -71,6 +71,15 @@ def inspect_forced(process, nodes, rules):
     print(json.dumps({"forcedNumeric": determinate, "forcedIndeterminate": [progress_value(node, (None, "")) for node in moving]}))
 
 
+def inspect_value_overflow(_process, nodes, _rules):
+    expected = ["123456789012345GB"] * 16 + ["7 of 20 GB"] * 16
+    indicators = [node for node in nodes if node.get_name() == "Job"]
+    if sorted(node.get_description() for node in indicators) != sorted(expected):
+        raise RuntimeError("Expected 16 full unbroken and 16 full spaced value descriptions")
+    readings = [progress_value(node, ([0, 35, 100], node.get_description())) for node in indicators]
+    print(json.dumps({"valueOverflow": readings}))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("protocol", choices=("wayland", "x11"))
@@ -78,13 +87,19 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--wrapped-labels", action="store_true")
     mode.add_argument("--forced-palette", action="store_true")
+    mode.add_argument("--value-overflow", action="store_true")
     args = parser.parse_args()
     args.client = [str(args.executable)]
     args.activate = None
     with tempfile.TemporaryDirectory(prefix="chrovelleaf-progress-atspi-") as directory:
         runtime = Path(directory)
         args.expected = runtime / "expected.json"
-        if args.wrapped_labels or args.forced_palette:
+        if args.value_overflow:
+            args.client.extend(("--value-overflow-semantics", "--coarse"))
+            rules = [{"name": "Job", "role": "progress-bar", "count": 32,
+                      "requiredStates": ["visible", "showing"], "absentStates": ["focusable", "indeterminate"]}]
+            callback = inspect_value_overflow
+        elif args.wrapped_labels or args.forced_palette:
             args.client.append("--forced-palette-semantics" if args.forced_palette else "--wrapped-label-semantics")
             rules = [{"name": name, "count": count} for name, count in WRAPPED_LABEL_COUNTS.items()]
             rules += [{**rule, "role": "progress-bar", "requiredStates": ["visible", "showing"]} for rule in rules]

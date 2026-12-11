@@ -294,8 +294,101 @@ function scanCircle(read, origin, example, trackColor, fillColor, backdrop) {
 
 const results = {};
 const states = [];
-for (const [profile, {cases, palette}] of Object.entries(reference.profiles)) {
+
+function compareValueOverflow(profile, cases) {
+  const browser = png(`reference-${profile}-0.png`);
+  const native = ppm(`native-${profile}-0.ppm`);
+  const white = [255, 255, 255];
+  const summary = {states: 0, browserOverflow: 0, wrappedValues: 0, maxTrackWidthDelta: 0,
+    maxTrackStartDelta: 0, maxTrackTopDelta: 0, maxValueFirstRowDelta: 0, maxValueInlineStartDelta: 0};
+  for (const [id, [example]] of Object.entries(cases)) {
+    const key = `${profile}/${id}`;
+    const position = origins.get(id);
+    assert(position, `${key} missing native origin`);
+    const [ox, oy] = position;
+    const [width] = example.size;
+    const [, layout, direction, form] = id.split('-');
+    const side = layout === 'side';
+    const rtl = direction === 'rtl';
+    const [label, value] = example.labels;
+    const [trackX, trackY, trackWidth, trackHeight] = example.track;
+    const physicalOverflow = ([x, , w]) => Math.max(-x, x + w - width, 0);
+    const browserValueOverflow = Math.max(...value.boxes.map(physicalOverflow));
+    const browserTrackOverflow = physicalOverflow(example.track);
+    const wantedTrack = side ? example : {...example, track: [0, trackY, width, trackHeight]};
+    const paint = scanBar(native, position, wantedTrack, rendered(example.trackColor, white),
+      rendered(example.fillColor, white), true);
+    assert(paint.track > 0 && paint.start >= 0 && paint.start + paint.track <= width, `${key} track containment`);
+    const dx = Math.abs(paint.start - (side ? trackX : 0));
+    const dw = Math.abs(paint.track - (side ? trackWidth : width));
+    const dy = Math.abs(paint.top - trackY);
+    assert(dx <= 3 && dw <= 3 && dy <= 5, `${key} native track: ${JSON.stringify(paint)} vs ${wantedTrack.track}`);
+
+    // Check the adjoining gutter as well as the logical viewport inside the sample.
+    for (let y = 0; y < 84; y++) {
+      for (let x = -6; x < 214; x++) {
+        if (x < 0 || x >= width) assert(near(native(ox + x, oy + y), white, 5), `${key} ink escaped at ${x},${y}`);
+      }
+    }
+    const labelWidth = Math.ceil(label.boxes[0][2]) + 2;
+    const labelX = rtl ? width - labelWidth : 0;
+    const valueStart = rtl ? 0 : side ? paint.start + paint.track + 10 : labelWidth + 10;
+    const valueEnd = rtl ? side ? paint.start - 10 : width - labelWidth - 10 : width;
+    const valueProbe = {...value, rect: [valueStart, 0, valueEnd - valueStart, value.rect[3]]};
+    const bottom = side ? 84 : paint.top - 2;
+    const nativeLabel = labelInk(native, position, {...label, rect: [labelX, 0, labelWidth, label.rect[3]]}, white, bottom);
+    const nativeValue = labelInk(native, position, valueProbe, white, bottom);
+    assert(nativeLabel.lines === 1 && nativeLabel.ink >= 3, `${key} the label must remain visible beside the value`);
+    assert(nativeValue.ink >= 3 && nativeValue.lines === value.lines,
+      `${key} native value lines ${nativeValue.lines}, Chromium ${value.lines}`);
+    const browserValue = labelInk(browser, example.origin, value, white,
+      Math.ceil(value.rect[1] + value.rect[3]));
+    const firstRowDelta = Math.abs(nativeValue.runs[0][1] - browserValue.runs[0]?.[1]);
+    let inlineStartDelta = null;
+    if (browserValueOverflow < 0.5) {
+      const edge = rtl ? 2 : 0;
+      // The browser can rasterize one glyph row as several disconnected runs.
+      // Group its ink with the line boxes read from the same DOM case.
+      const centers = [...new Set(value.boxes.map(([, y, , h]) => y + h / 2))].sort((a, b) => a - b);
+      const rows = centers.map(() => []);
+      for (const run of browserValue.runs) {
+        const center = (run[1] + run[3]) / 2;
+        const closest = centers.reduce((a, b, i) => Math.abs(center - b) < Math.abs(center - centers[a]) ? i : a, 0);
+        rows[closest].push(run[edge]);
+      }
+      const b = nativeValue.runs.filter(run => run[3] - run[1] >= 3);
+      assert(rows.every(row => row.length > 0) && b.length === value.lines,
+        `${key} value raster rows: ${JSON.stringify(browserValue.runs)} vs ${JSON.stringify(nativeValue.runs)}`);
+      const a = rows.map(row => rtl ? Math.max(...row) : Math.min(...row));
+      inlineStartDelta = Math.max(...a.map((start, i) => Math.abs(start - b[i][edge])));
+      assert(firstRowDelta <= 5 && inlineStartDelta <= 5, `${key} value alignment: ${firstRowDelta}/${inlineStartDelta}`);
+    }
+    if (form === 'long' && browserValueOverflow > 2) {
+      assert(nativeValue.bounds[2] - nativeValue.bounds[0] < value.boxes[0][2] - 2, `${key} clipped one-line value`);
+    }
+    states.push({profile, id, browserValueOverflow, browserTrackOverflow, browserValue: value,
+      nativeValue: nativeValue.runs, nativeLabel: nativeLabel.runs, nativeTrack: paint,
+      trackWidthDelta: dw, trackStartDelta: dx, trackTopDelta: dy, firstRowDelta, inlineStartDelta});
+    summary.states++;
+    summary.browserOverflow += Number(browserValueOverflow > 0.5 || browserTrackOverflow > 0.5);
+    summary.wrappedValues += Number(value.lines > 1);
+    summary.maxTrackWidthDelta = Math.max(summary.maxTrackWidthDelta, dw);
+    summary.maxTrackStartDelta = Math.max(summary.maxTrackStartDelta, dx);
+    summary.maxTrackTopDelta = Math.max(summary.maxTrackTopDelta, dy);
+    if (inlineStartDelta !== null) {
+      summary.maxValueFirstRowDelta = Math.max(summary.maxValueFirstRowDelta, firstRowDelta);
+      summary.maxValueInlineStartDelta = Math.max(summary.maxValueInlineStartDelta, inlineStartDelta);
+    }
+  }
+  return summary;
+}
+
+for (const [profile, {cases, palette, reflow}] of Object.entries(reference.profiles)) {
   if (profileFilter && profile !== profileFilter) continue;
+  if (reflow) {
+    results[profile] = compareValueOverflow(profile, cases);
+    continue;
+  }
   const summary = {linearSamples: 0, circleSamples: 0, labelsCompared: 0, maxLinearTrackWidthDelta: 0,
     maxLinearFillWidthDelta: 0, maxLinearStrokeDelta: 0, maxLinearVerticalOffset: 0,
     maxCircleAngularSampleDelta: 0};
