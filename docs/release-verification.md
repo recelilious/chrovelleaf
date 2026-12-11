@@ -2,6 +2,22 @@
 
 [Rebuild a source archive](distribution.md#reproduce-a-retained-release-archive) · [Test all public imports](#downstream-public-api-smoke) · [Run a retained stock build](#run-a-retained-stock-build) · [Test an extended build](extended-workspace-verification.md#render-all-public-imports-from-an-extended-bundle)
 
+## Development archive at 0761b9e
+
+[This revision](https://github.com/recelilious/chrovelleaf/tree/0761b9eef9e0a9dffa5675a97d6376cdd40f1a66) includes the menu boundary and constrained indicator fixes. For the published preview use the [preview 7 downloads and checksums](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.7).
+
+Windows 11 and Fedora 44 on WSL2 produced byte-identical archives with Cargo 1.96.0. Both extracted bundles contained the same 173-member crate and source audit. The Windows registry dry run reproduced the crate without uploading it.
+
+| Artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Source crate | 840,964 | `f186ccc41476d0b4615568790e5a85c3dcf0b43add33bf7010f014ea92cdc8cc` |
+| Extended bundle | 927,026 | `8cb0906591e25f69c76d3163f3ce4be9e3c481623f2288f8ae4adf5944c58b54` |
+| Extended bundle with Divider placement | 927,084 | `f9a4c1216f4dd7199fc9f9c93494bc3db47181df6dc0d467287551ebb5cd32db` |
+
+The [saved window checks](#replay-a-saved-window-check) used the launcher from [e0d97c4](https://github.com/recelilious/chrovelleaf/tree/e0d97c4bb0101bed3b392ef52078dab59db790eb). Each consumer initialized all 136 component instances and checked Collection data on 20 pages. Windows ran each of the three profiles twice in separate processes. The stock Wayland and X11 builds also ran on WSLg. All eight runs produced the same ordered page output. The verifier rejected 35 altered inputs, including an incorrect executable digest, an unrelated window owner and mismatched connection traces.
+
+These runs exercise the public import and rendering path. They do not measure physical presentation latency or verify every component interaction.
+
 ## Stock application at fc0cc1c
 
 The [integrated development revision](https://github.com/recelilious/chrovelleaf/tree/fc0cc1c70c720d958fc2092e0c124895debe7e4f) includes the constrained date picker and menu reopening fixes. Windows 11 and Fedora 44 built identical 826,603-byte crates and identical source audit reports. The crate SHA-256 is `974de5c948b8f293abdcce74ccc89d06b3bab3b6d6ff2efdce168c8322149389`. All 171 repository files matched the Git blobs, including the original manifest. Cargo supplied the normalized manifest and Git metadata. A fresh package and the [Cargo registry dry run](distribution.md#reproduce-a-retained-release-archive) on Windows reproduced the retained bytes. The dry run ended without an upload.
