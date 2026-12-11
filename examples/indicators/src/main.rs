@@ -64,6 +64,39 @@ fn meter(name: &str, variant: MeterVariant) -> Sample {
     }
 }
 
+const LONG_VALUE: &str = "123456789012345GB";
+const SPACED_VALUE: &str = "7 of 20 GB";
+
+fn value_overflow_samples() -> Vec<Sample> {
+    let mut cases = Vec::new();
+    for (control, kind) in [
+        ("progress", IndicatorKind::Bar),
+        ("meter", IndicatorKind::Meter),
+    ] {
+        for (layout, side) in [("top", false), ("side", true)] {
+            for (direction, rtl) in [("ltr", false), ("rtl", true)] {
+                for (form, text) in [("long", LONG_VALUE), ("units", SPACED_VALUE)] {
+                    for width in [132, 208] {
+                        cases.push(Sample {
+                            kind,
+                            label: "Job".into(),
+                            value_text: text.into(),
+                            side,
+                            rtl,
+                            width: width as f32,
+                            ..bar(
+                                &format!("{control}-{layout}-{direction}-{form}-{width}"),
+                                35.,
+                            )
+                        });
+                    }
+                }
+            }
+        }
+    }
+    cases
+}
+
 fn samples() -> Vec<Sample> {
     let mut samples = vec![
         Sample {
@@ -285,7 +318,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         window.set_frameless(true);
         set_palette(&window, SystemForcedColorMode::Active, synthetic_palette());
     }
-    let mut samples = samples();
+    let mut samples = if args.iter().any(|arg| arg == "--value-overflow-semantics") {
+        window.set_frameless(true);
+        value_overflow_samples()
+    } else {
+        samples()
+    };
     if args.iter().any(|arg| arg == "--smoke") {
         window.set_compact(true);
         samples.retain(|sample| {

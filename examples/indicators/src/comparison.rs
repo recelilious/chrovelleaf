@@ -112,18 +112,23 @@ pub fn capture_winit(
     full: bool,
     palette: Option<ChrovelleafSystemColors>,
 ) -> Result<()> {
+    let value_overflow = matches!(profile, "values" | "values-coarse");
     if matches!(profile, "forced" | "forced-coarse") {
         if !full || palette.is_none() {
             return Err("forced color comparisons require a full-size window and a palette".into());
         }
-    } else if !PROFILES.contains(&profile) || palette.is_some() {
+    } else if palette.is_some() || (!PROFILES.contains(&profile) && !(value_overflow && full)) {
         return Err(format!("Unknown indicator comparison profile: {profile}").into());
     }
     slint::BackendSelector::new()
         .backend_name("winit".into())
         .renderer_name("software".into())
         .select()?;
-    let all = samples();
+    let all = if value_overflow {
+        value_overflow_samples()
+    } else {
+        samples()
+    };
     write_origins(folder, &all, MATRIX_COLUMNS)?;
     let initial = if full { &all } else { &all[..ROW_SIZE] };
     println!(
@@ -144,7 +149,9 @@ pub fn capture_winit(
             slint::invoke_from_event_loop(move || {
                 let window = weak.unwrap();
                 print_font_metrics(&window);
-                let capture = if full {
+                let capture = if value_overflow {
+                    capture_value_overflow(&window, &folder, &profile, &all)
+                } else if full {
                     capture_full(&window, &folder, &profile, &all, palette)
                 } else {
                     capture_rows(&window, &folder, &profile)
@@ -165,6 +172,44 @@ pub fn capture_winit(
         .unwrap()
         .take()
         .ok_or("winit comparison did not finish")??;
+    Ok(())
+}
+
+fn capture_value_overflow(
+    window: &IndicatorWindow,
+    folder: &Path,
+    profile: &str,
+    cases: &[Sample],
+) -> Result<()> {
+    let content = window.window().size();
+    let scale = window.window().scale_factor();
+    println!(
+        "Winit content {}×{} at scale {scale}",
+        content.width, content.height
+    );
+    assert_eq!(
+        (content.width, content.height, scale),
+        (MATRIX_WIDTH, MATRIX_HEIGHT, 1.)
+    );
+    let original = snapshot(window);
+    write_ppm(&folder.join(format!("native-{profile}-0.ppm")), &original)?;
+    window.set_swap_value_widths(true);
+    let resized = snapshot(window);
+    window.set_swap_value_widths(false);
+    let restored = snapshot(window);
+    for (index, sample) in cases.iter().enumerate() {
+        assert!(
+            crop(&resized, index, MATRIX_COLUMNS) == crop(&original, index ^ 1, MATRIX_COLUMNS),
+            "{} did not reflow to its paired width",
+            sample.name
+        );
+        assert!(
+            crop(&restored, index, MATRIX_COLUMNS) == crop(&original, index, MATRIX_COLUMNS),
+            "{} did not restore its original width",
+            sample.name
+        );
+    }
+    println!("Verified native {profile} profile at {MATRIX_WIDTH}×{MATRIX_HEIGHT} with {} states and bidirectional reflow", cases.len());
     Ok(())
 }
 
@@ -349,7 +394,10 @@ fn create_window(
     let window = IndicatorWindow::new()?;
     let theme = window.global::<ChrovelleafTheme>();
     theme.set_dark(profile == "dark");
-    theme.set_coarse_input(matches!(profile, "coarse" | "forced-coarse"));
+    theme.set_coarse_input(matches!(
+        profile,
+        "coarse" | "forced-coarse" | "values-coarse"
+    ));
     window.invoke_set_system_reduced(profile == "reduced");
     theme.set_font_family(font.into());
     if let Some((family, size)) = ambient {
