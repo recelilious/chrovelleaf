@@ -40,17 +40,22 @@ def check_projection(data, protocol, executable_sha):
     window = data["evidence"]["window"]
     connection = data["evidence"]["connection"]
     socket = data["display"]["connected_socket"]
+    projected_socket = Path(data["display"]["projected_socket"])
+    require(projected_socket.is_relative_to("/mnt/wslg"), "socket is outside WSLg")
     require(f'sun_path="{socket}"' in connection and connection.endswith("= 0"), "missing socket connection")
     if protocol == "wayland":
         require(data["server"] == "WSLg" and data["display"]["variable"] == "WAYLAND_DISPLAY",
                 "expected projected Wayland")
-        require(socket.endswith("/wayland-0"), "unexpected Wayland socket")
+        require(Path(socket).name == projected_socket.name == Path(data["display"]["value"]).name,
+                "unexpected Wayland socket")
         require(all(term in window for term in ("configured xdg_toplevel", "wl_shm", "compositor frame callback")),
                 "missing projected Wayland frame callback")
     else:
         require(data["server"] == "WSLg XWayland" and data["display"]["variable"] == "DISPLAY",
                 "expected projected XWayland")
-        require(socket.endswith("/.X11-unix/X0"), "unexpected XWayland socket")
+        display = re.fullmatch(r":(\d+)(?:\.\d+)?", data["display"]["value"])
+        require(display and socket.endswith(f"/.X11-unix/X{display[1]}") and Path(socket).name == projected_socket.name,
+                "unexpected XWayland socket")
         require(f"_NET_WM_PID={data['client_pid']}" in window and "IsViewable" in window,
                 "missing projected viewable XWayland window")
 
@@ -115,20 +120,26 @@ def measure(rows, scale):
 
         require(frames[0][2] == RED, "first exit snapshot lost retained child")
         require(all(frame[2] == WHITE for frame in frames[-2:]), "settled final background missing")
-        first = next(frame for frame in frames if frame[2][1] > RED[1])
+        first_rgba = next(frame for frame in frames if frame[2] != RED)
+        first_green = next(frame for frame in frames if frame[2][1] > RED[1])
         threshold = next(frame for frame in frames if frame[2][1] > 10)
-        for endpoint in (first, threshold):
+        require(first_rgba[2][0] > first_rgba[2][1], "first changed pixel skipped intermediate marker paint")
+        for endpoint in (first_green, threshold):
             r, g, b, _ = endpoint[2]
             require(0 < g < r and abs(g - b) <= 1, "first changed pixel skipped intermediate marker paint")
+        sampler_total = sum(sample_cost.values())
         trial_results.append({
             "trial": trial,
             "escapeUs": returned - dispatched,
             "samplerBlackUs": sample_cost["black"],
             "samplerWhiteUs": sample_cost["white"],
-            "samplerTotalUs": sum(sample_cost.values()),
-            "firstChangeUs": first[1] - dispatched,
+            "samplerTotalUs": sampler_total,
+            "dispatchOutsideSamplerUs": returned - dispatched - sampler_total,
+            "firstRgbaChangeUs": first_rgba[1] - dispatched,
+            "firstGreenRiseUs": first_green[1] - dispatched,
             "greenAbove10Us": threshold[1] - dispatched,
-            "firstChangeRgba": first[2],
+            "firstRgbaChange": first_rgba[2],
+            "firstGreenRiseRgba": first_green[2],
             "greenAbove10Rgba": threshold[2],
             "snapshotUs": [end - start for start, end, _ in frames],
             "sampleSpacingUs": [b[1] - a[1] for a, b in zip(frames, frames[1:])],
@@ -144,7 +155,8 @@ def describe(values):
 
 def summarize(trials):
     trials = trials[WARM_UP:]
-    scalars = ("escapeUs", "samplerBlackUs", "samplerWhiteUs", "samplerTotalUs", "firstChangeUs", "greenAbove10Us")
+    scalars = ("escapeUs", "samplerBlackUs", "samplerWhiteUs", "samplerTotalUs", "dispatchOutsideSamplerUs",
+               "firstRgbaChangeUs", "firstGreenRiseUs", "greenAbove10Us")
     result = {key: describe([trial[key] for trial in trials]) for key in scalars}
     for key in ("snapshotUs", "sampleSpacingUs"):
         result[key] = describe([value for trial in trials for value in trial[key]])
@@ -182,6 +194,10 @@ def reject_bad_receipts(rows, data, protocol, scale, executable):
     output["failedExit"] = reject("exit unverified", lambda: check_projection(broken_exit, protocol, executable))
     no_software = {**data, "evidence": {**data["evidence"], "renderer": "Slint: Build config: debug; Backend: software"}}
     output["debugBuild"] = reject("release software renderer", lambda: check_projection(no_software, protocol, executable))
+    no_frame = {**data, "evidence": {**data["evidence"], "frame": ""}}
+    output["missingLiveFrame"] = reject("missing live frame", lambda: check_projection(no_frame, protocol, executable))
+    no_connection = {**data, "evidence": {**data["evidence"], "connection": ""}}
+    output["missingConnection"] = reject("missing socket", lambda: check_projection(no_connection, protocol, executable))
     return output
 
 
