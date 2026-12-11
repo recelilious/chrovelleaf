@@ -687,10 +687,10 @@
       "acceptance": "Open/close, disabled item skipping, nested keyboard navigation, popover layout, filtering, IME and focus restoration.",
       "issue": 33,
       "owner": "menus",
-      "branch": "codex/menu-tab-cycle",
+      "branch": "codex/menu-escape-focus",
       "status": "implemented-with-gaps",
-      "pr": 417,
-      "resume": "PR 417 verified 28 Tab and Shift+Tab paths and 122 menu regressions per client. Check immediate Escape focus, callback focus transfer, system shortcuts, physical touch and pen input. Keep standalone and editable focus traversal independent."
+      "pr": null,
+      "resume": "Compare immediate Escape during menu entry and exit, keep origin and callback focus behavior distinct, and verify delayed focus restoration on stock archived clients."
     },
     {
       "id": "navigation",
