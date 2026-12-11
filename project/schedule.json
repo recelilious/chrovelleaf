@@ -352,8 +352,8 @@
       "issue": 11,
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
-      "branch": "codex/stock-archive-metadata",
-      "pr": 416,
+      "branch": "codex/retained-window-proof",
+      "pr": 432,
       "needs": [
         "families",
         "linux",
@@ -395,7 +395,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "PR 416 checked dirty and absent Git revisions on both hosts. All three ebcbcd4 profiles ran on Windows, both WSLg clients and isolated Weston and Xvfb. Complete the signed plans and refresh distribution checks for later runtime changes. Physical Linux and macOS desktop validation remains open."
+      "resume": "PR #432 added offline verification of raw window, process and trace evidence. Windows and Fedora independently reproduced all three 0761b9ee archives. Recheck the remaining saved launches, signed plans and later runtime changes. Physical Linux and macOS desktop validation remains open."
     },
     {
       "id": "press",
