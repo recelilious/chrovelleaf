@@ -70,6 +70,67 @@ function assertOpening(rows, kind, reduced) {
   else assert(rows.at(-1).focusWithin, `${kind} focuses its open surface`);
 }
 
+async function interruptEntry(page, reopen) {
+  return page.evaluate(async reopen => {
+    const rows = [];
+    const start = performance.now();
+    let phase = 'enter';
+    window.motionSetOpen(true);
+    for (;;) {
+      await new Promise(requestAnimationFrame);
+      const frame = window.motionFrame();
+      const elapsed = Math.round(performance.now() - start);
+      rows.push({...frame, phase, elapsed});
+      if (elapsed > 2000) throw Error('Dialog interruption timed out in ' + phase);
+      if (phase === 'enter' && frame.opacity >= 0.35) {
+        document.querySelector('#motion-child').focus();
+        window.motionSetOpen(false);
+        phase = 'exit';
+        rows.push({...window.motionFrame(), phase, elapsed});
+      } else if (phase === 'exit' && frame.opacity === null) {
+        break;
+      } else if (phase === 'exit' && reopen && frame.opacity > 0 && frame.opacity < rows.find(f => f.phase === 'exit').opacity) {
+        window.motionSetOpen(true);
+        phase = 'reopen';
+        rows.push({...window.motionFrame(), phase, elapsed});
+      } else if (phase === 'reopen' && frame.opacity === 1 && frame.transitions.length === 0) {
+        break;
+      }
+    }
+    return rows;
+  }, reopen);
+}
+
+function checkInterruption(rows, reopen, reduced) {
+  const exit = rows.filter(f => f.phase === 'exit');
+  const reversal = rows.filter(f => f.phase === 'reopen');
+  const first = exit[0];
+  const offset = f => f.translate === 'none' || f.translate === '0px' ? 0 : Number.parseFloat(f.translate.split(' ')[1]);
+  const timing = (frame, property) => frame.transitions.find(t => t.property === property);
+  assert(rows.every(f => f.reduced === reduced));
+  assert(first.opacity >= 0.35 && first.opacity < 0.8 && first.surface !== null);
+  assert(Math.abs(offset(first) - 20 * (1 - first.opacity)) < 0.1);
+  assert.equal(timing(first, 'opacity').delay, 0);
+  assert(Math.abs(timing(first, 'opacity').duration - 130 * first.opacity) < 0.5);
+  assert.equal(timing(first, 'translate').duration, 250);
+  assert.equal(timing(first, 'translate').delay, 160);
+  const live = [...exit, ...reversal].filter(f => f.surface !== null);
+  assert(live.every(f => f.surface === first.surface && f.focus === 'motion-child'));
+  assert(live.every((f, i) => !i || offset(f) <= offset(live[i - 1]) + 0.01));
+  assert(exit.some(f => partial(f) && f.opacity < first.opacity && offset(f) > 0 && offset(f) < offset(first)));
+  if (reopen) {
+    const resumed = reversal[0];
+    assert.equal(timing(resumed, 'opacity').delay, 160);
+    assert(Math.abs(timing(resumed, 'opacity').duration - 250 * (1 - resumed.opacity)) < 0.5);
+    assert(reversal.some(f => f.opacity === resumed.opacity && offset(f) < offset(resumed)));
+    assert.equal(reversal.at(-1).opacity, 1);
+    assert.equal(offset(reversal.at(-1)), 0);
+  } else {
+    assert(exit.some(f => f.opacity === 0 && offset(f) > 0 && timing(f, 'translate')));
+    assert.equal(exit.at(-1).surface, null);
+  }
+}
+
 export async function measureMotionPreference(browser, url, viewport) {
   const result = {};
   for (const kind of controls) {
@@ -107,6 +168,14 @@ export async function measureMotionPreference(browser, url, viewport) {
         assert(remount.some(f => f.opacity === 0 && f.translate === '0px 20px'),
           'a new dialog starts 20px below its resting position');
         profiles[preference].remount = remount;
+        for (const reopen of [false, true]) {
+          const fresh = await start(browser, url, viewport, kind, preference);
+          const rows = await interruptEntry(fresh, reopen);
+          checkInterruption(rows, reopen, preference === 'reduce');
+          if (!reopen) await fresh.waitForFunction(() => document.activeElement?.id === 'motion-origin');
+          profiles[preference][reopen ? 'interruptedReversal' : 'interruptedExit'] = rows;
+          await fresh.close();
+        }
       }
       await page.close();
     }

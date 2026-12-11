@@ -658,11 +658,11 @@ The comparison asserts interior and backdrop samples. Typography, warning glyphs
 
 ### Overlay exit timing and reversal
 
-**Recorded evidence** On Win32 and both WSLg protocols, Dialog, Popover and Tooltip reached the requested endpoint in the first sampled frame after an application motion override. Clearing it kept the endpoint stable. The pinned browser continued animating under reduced motion. On each WSLg path, 14 private portal interventions reached the UI thread during motion. The default binding settled the overlay, while an explicit full-motion override continued animating. Unsubscribing and subscribing again also passed. On all three clients a fully open Dialog stayed centered when its exit reversed. Reopening immediately after a completed fade restored the full 20 px entry offset. Both WSLg portal runs passed without an extra wait.
+**Recorded evidence** A live Dialog entering at partial opacity continued sliding on dismissal and held child focus until the slide and shortened fade finished. Immediate reopens after removal started 20 px below center. Exit reversals after settled entry stayed centered. Debug and optimized winit/software clients passed at 1× and 2× on Windows and both WSLg protocols. Dialog, Popover and Tooltip settled on the first sampled frame after an app motion override. Chromium kept animating under reduced motion. Both WSLg paths passed 14 private portal interventions, including full-motion overrides and resubscription.
 
-A Slint platform preference alone suppresses new transitions but does not end an active one. Physical system changes, Fedora release latency, 2×, decorated Wayland and physical presentation remain open.
+A Slint platform preference alone suppresses new transitions but does not end an active one. Dismissal during the initial delay, other modal variants, physical settings changes, decorated Wayland and physical presentation need separate checks.
 
-**Reproduce** Replay the retained exit marker and reversal probes on both projected protocols at 2× with a release build. Record the style, client frame and display endpoints separately.
+**Reproduce** Compare dismissal before the first visible Dialog frame with pinned S2. Replay the retained exit marker at 2× on both projected release clients and distinguish style, captured frame and physical display timing.
 
 **Entries** `Dialog`, `DialogContainer`, `DialogTrigger`, `Popover`, `AlertDialog`, `CustomDialog`, `FullscreenDialog`.
 

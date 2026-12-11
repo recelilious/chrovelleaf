@@ -194,10 +194,30 @@ Run the reference in a dedicated headless page. Stage the native fixture against
 ```powershell
 node reference/overlays.mjs "$evidence/browser" --motion-preference-only
 node tools/overlay-motion-preference/stage.mjs $archive "$evidence/native"
+if ($LASTEXITCODE) { throw "Staging failed" }
 cargo update --workspace --offline --manifest-path "$evidence/native/app/Cargo.toml"
-cargo build --locked --offline --manifest-path "$evidence/native/app/Cargo.toml"
-& "$project/tools/with-desktop.ps1" -Program $motionFixture
+if ($LASTEXITCODE) { throw "Lock update failed" }
+$manifest = "$evidence/native/app/Cargo.toml"
+$target = "$evidence/native/target"
+$motionFixture = "$target/debug/overlay-motion-preference.exe"
+$previousScale = $env:SLINT_SCALE_FACTOR
+try {
+    $env:SLINT_SCALE_FACTOR = $null
+    cargo test --locked --offline --manifest-path $manifest --target-dir $target
+    if ($LASTEXITCODE) { throw "Clock check failed" }
+    cargo build --locked --offline --manifest-path $manifest --target-dir $target
+    if ($LASTEXITCODE) { throw "Fixture build failed" }
+    foreach ($scale in 1, 2) {
+        $env:SLINT_SCALE_FACTOR = "$scale"
+        & "$project/tools/with-desktop.ps1" -Program $motionFixture
+        if ($LASTEXITCODE) { throw "Motion check failed at scale $scale" }
+    }
+} finally {
+    $env:SLINT_SCALE_FACTOR = $previousScale
+}
 ```
+
+Leave `SLINT_SCALE_FACTOR` unset at build time so the same application can use both scales. For an optimized build, add `--release` to `cargo build` and select the `release` executable. The fixture compares the requested scale with the actual window and snapshot dimensions.
 
 For Fedora, build separately with `--no-default-features --features wayland` and `--no-default-features --features x11`. Run through the projected-client smoke checker with `--require-exit` and the project desktop mutex. Pass `--frameless` to the Wayland fixture. The native receipt samples Slint state and a software framebuffer. It tracks application behavior at each probe. Physical display presentation requires separate measurement.
 
@@ -265,7 +285,34 @@ The same downstream probe ran against the audited stock archives at `fc0cc1c` an
 
 With the fixed archive, the [Linux portal test](#linux-portal-delivery) also passed without the extra 300 ms wait. Each WSLg client completed all 14 interventions with 30 signals, 31 UI deliveries and 66 paint samples. The checker rejected four damaged traces per client. The separate motion probe again measured 0 px on reversal and 20 px on reopening on Windows and both WSLg paths.
 
-Run the [motion fixture](#overlay-motion-preferences) with the retained archive. Pass `--observe-baseline` only when measuring the earlier library. The normal run checks the offset within 0.1 px, requires reopening less than 250 ms after close began, and samples during the entry delay. It checks that a reversal keeps child focus, each completed close restores focus exactly once and a fresh presentation focuses its child. These are directed state changes and software snapshots. Physical presentation timing and interrupted entry from a partially opened panel remain outside this comparison.
+Run the [motion fixture](#overlay-motion-preferences) with the retained archive. Pass `--observe-baseline` only when measuring the earlier library. The normal run checks the offset within 0.1 px, requires reopening less than 250 ms after close began, and samples during the entry delay. It checks that a reversal keeps child focus, each completed close restores focus exactly once and a fresh presentation focuses its child. These are directed state changes and software snapshots. For interrupted entry, see [closing during entry](#closing-a-dialog-during-entry).
+
+## Closing a Dialog during entry
+
+Closing a partially visible Dialog used to jump straight to center. Now the original slide continues while opacity reverses. If you reopen during that fade, the child keeps focus and the slide keeps moving. A completed close returns focus once, after both transitions have finished. [Motion contract and pinned source](overlays-contract.md#motion-and-comparison)
+
+The browser probe closes on the first frame with at least 0.35 opacity. Two runs in Chromium 141.0.7390.37 at 640 × 440, DPR 1, covered both motion preferences. The browser reported a 60.22–60.32 ms fade from approximately 0.464 opacity. In a separate reversal the entry resumed after a 160 ms delay and took 154.42–154.91 ms. The original 250 ms translation continued even when the panel was transparent.
+
+The downstream test uses a controlled clock to close 255 ms after opening, then checks the shortened fade and the slide independently. It also reopens 16 ms into a fade, checks the shortened return, and switches on reduced motion during the transparent tail of another close. The old Windows archive at `aec7d33` failed the first close with an immediate jump from 12.70 px to zero. The controlled test passed on Windows and Fedora. The fixed archive at `493d32c431adc5074e0610fe970c18ee052af37e` contains 173 files and has SHA-256 `84cfba8809d56379b3f47b3782c24c1fb492452be061e0967ba8b1cc50cdd60d`.
+
+### Native samples
+
+These are directed winit/software runs on Windows 11 and Fedora 44 under WSLg on 2026-12-11. The 440 × 320 logical window produced 440 × 320 and 880 × 640 framebuffers. Each sample below is from a debug build. The starting offset varies with the first eligible event-loop tick.
+
+| Client | Scale | Offset before → immediately after close | Offset at first transparent sample | Child still focused |
+| --- | ---: | ---: | ---: | --- |
+| Windows | 1× | 12.86 → 12.86 px | 5.49 px | Yes |
+| Windows | 2× | 10.33 → 10.33 px | 1.55 px | Yes |
+| WSLg Wayland | 1× | 11.18 → 11.18 px | 2.83 px | Yes |
+| WSLg Wayland | 2× | 8.03 → 8.03 px | 0.71 px | Yes |
+| WSLg XWayland | 1× | 12.53 → 12.53 px | 5.01 px | Yes |
+| WSLg XWayland | 2× | 8.67 → 8.67 px | 0.55 px | Yes |
+
+All six optimized runs also preserved the exact offset on dismissal. The first transparent sample arrived 50–59 ms after the close request, with 3.43–4.77 px left to travel. The first post-close receipt with restored focus arrived at 156–163 ms. These elapsed times include event-loop polling and, for the final receipt, software capture. They do not measure display latency.
+
+The fixture records the host's reopen request, the UI change handler and a sample during the delay separately. In one XWayland 2× run opacity was 0.333 at the request, 0.316 at the handler and 0.316 during the delay. The fade can advance before the UI processes a write. The test checks continuity at the write and a stable delay from the applied value. The controlled clock checks both sides of the reversal on the same tick.
+
+Both [Linux portal runs](#linux-portal-delivery) also passed on this archive with 14 interventions per client. These observations cover visible entry and a child in a live Dialog. Dismissal before the first visible frame, other modal variants, physical display timing and macOS remain separate checks.
 
 ## Dialog live exit
 

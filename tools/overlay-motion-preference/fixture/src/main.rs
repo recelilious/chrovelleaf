@@ -12,6 +12,9 @@ use std::{
 
 slint::include_modules!();
 
+#[cfg(test)]
+mod entry_clock;
+
 #[cfg(all(target_os = "linux", feature = "portal"))]
 mod portal;
 
@@ -104,6 +107,73 @@ async fn settled(ui: &MotionFixture, open: bool) {
     .await;
 }
 
+async fn interrupt_entry(ui: &MotionFixture, open_y: f32, reopen: bool, strict: bool) {
+    let restored = ui.get_restored();
+    ui.set_opened(true);
+    until("visible modal entry", || ui.get_opacity_sample() >= 0.35).await;
+    let alpha = ui.get_opacity_sample();
+    let offset = || ui.get_bounds().y - open_y;
+    let start_y = offset();
+    assert!(
+        alpha < 0.8 && (start_y - 20.0 * (1.0 - alpha)).abs() < 0.1,
+        "entry channels out of sync: opacity {alpha}, offset {start_y}"
+    );
+    assert!(ui.get_child_focused());
+    let start = Instant::now();
+    ui.set_opened(false);
+    let close_y = offset();
+    until("partial return", || ui.get_opacity_sample() < alpha).await;
+    let fading = ui.get_opacity_sample();
+    let fading_y = offset();
+    assert!(fading > 0.0 && ui.get_child_focused());
+    println!(
+        "{{\"check\":\"entry-close\",\"reopen\":{reopen},\"alpha\":{alpha},\"startY\":{start_y},\"closeY\":{close_y},\"fadingY\":{fading_y},\"fading\":{fading}}}"
+    );
+    if strict {
+        assert!((close_y - start_y).abs() < 0.1, "jump on dismissal");
+        assert!(fading_y > 0.0 && fading_y < start_y);
+    }
+    if reopen {
+        ui.set_opened(true);
+        let resumed = Instant::now();
+        let resume_y = offset();
+        assert_eq!(ui.get_opacity_sample(), fading);
+        wait(36).await;
+        assert!(resumed.elapsed() < Duration::from_millis(160));
+        let applied = ui.get_opacity_at_change();
+        let delayed = ui.get_opacity_sample();
+        println!("{{\"check\":\"entry-delay\",\"requested\":{fading},\"applied\":{applied},\"delayed\":{delayed}}}");
+        assert!(applied > 0.0 && applied <= fading);
+        assert!((delayed - applied).abs() < 0.01);
+        assert!(ui.get_child_focused());
+        if strict {
+            assert!((resume_y - fading_y).abs() < 0.1);
+            assert!(offset() >= 0.0 && offset() < resume_y);
+        }
+        receipt(ui, "entry-reversal", resumed);
+        settled(ui, true).await;
+        assert_eq!(ui.get_restored(), restored);
+        assert_eq!(offset(), 0.0);
+        receipt(ui, "entry-resumed", resumed);
+        ui.set_opened(false);
+    } else {
+        until("interrupted fade", || ui.get_opacity_sample() == 0.0).await;
+        let transparent_y = offset();
+        let child = ui.get_child_focused();
+        let elapsed = start.elapsed().as_millis();
+        println!(
+            "{{\"check\":\"entry-transparent\",\"elapsedMs\":{elapsed},\"offset\":{transparent_y},\"childFocus\":{child}}}"
+        );
+        if strict {
+            assert!(transparent_y > 0.0 && transparent_y < fading_y);
+            assert!(child && ui.get_restored() == restored);
+        }
+    }
+    settled(ui, false).await;
+    assert_eq!(ui.get_restored(), restored + 1);
+    receipt(ui, "entry-closed", start);
+}
+
 async fn verify(ui: &MotionFixture, strict: bool) {
     for kind in 0..=2 {
         ui.set_kind(kind);
@@ -177,6 +247,25 @@ async fn verify(ui: &MotionFixture, strict: bool) {
             ui.set_opened(false);
             settled(ui, false).await;
             assert_eq!(ui.get_restored(), restored + 2);
+            let frame = ui.window().take_snapshot().expect("software framebuffer");
+            let scale = ui.window().scale_factor();
+            if let Ok(requested) = std::env::var("SLINT_SCALE_FACTOR") {
+                assert_eq!(
+                    scale,
+                    requested.parse::<f32>().expect("numeric scale factor")
+                );
+            }
+            assert_eq!(frame.width(), (440.0 * scale).round() as u32);
+            assert_eq!(frame.height(), (320.0 * scale).round() as u32);
+            println!(
+                "{{\"check\":\"entry-viewport\",\"scale\":{},\"width\":{},\"height\":{}}}",
+                ui.window().scale_factor(),
+                frame.width(),
+                frame.height()
+            );
+            for reopen in [false, true] {
+                interrupt_entry(ui, open_y, reopen, strict).await;
+            }
         }
 
         // A platform preference suppresses new Slint animations even while the widget binding is false.
