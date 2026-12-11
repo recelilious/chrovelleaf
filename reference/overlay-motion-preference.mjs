@@ -20,15 +20,15 @@ async function record(page, action, until) {
   }, {action, until});
 }
 
-async function start(browser, url, viewport, kind, reducedMotion) {
+async function start(browser, url, viewport, kind, reducedMotion, variant = '') {
   const page = await browser.newPage({viewport, reducedMotion});
-  await page.goto(url + '/?scenario=motion-preference&kind=' + kind);
+  await page.goto(url + '/?scenario=motion-preference&kind=' + kind + '&variant=' + variant);
   await page.locator('#motion-origin').focus();
   await page.evaluate(kind => {
     const identities = new WeakMap();
     let serial = 0;
     window.motionFrame = () => {
-      const panel = document.querySelector(kind === 'dialog' ? '[role=dialog]' : '#motion-surface');
+      const panel = document.querySelector(kind === 'dialog' ? '[role=dialog], [role=alertdialog]' : '#motion-surface');
       const node = panel?.closest('[data-placement]') ?? (panel?.parentElement?.hasAttribute('data-rac') ? panel.parentElement : panel);
       const backdrop = kind === 'dialog' && node?.parentElement?.parentElement;
       const style = node && getComputedStyle(node);
@@ -47,7 +47,7 @@ async function start(browser, url, viewport, kind, reducedMotion) {
         duration: style?.transitionDuration ?? null,
         delay: style?.transitionDelay ?? null,
         backdrop: background && {opacity: Number(background.opacity), duration: background.transitionDuration,
-          delay: background.transitionDelay},
+          delay: background.transitionDelay, transitions: backdrop.getAnimations().map(a => a.effect.getTiming())},
         transitions: node?.getAnimations().map(a => ({property: a.transitionProperty, ...a.effect.getTiming()})) ?? []
       };
     };
@@ -68,6 +68,145 @@ function assertOpening(rows, kind, reduced) {
   if (kind === 'dialog') assert(rows.some(f => f.backdrop?.duration === '0.25s' && f.backdrop.delay === '0s' && partial(f.backdrop)));
   if (kind === 'tooltip') assert(rows.every(f => f.focus === 'motion-origin'));
   else assert(rows.at(-1).focusWithin, `${kind} focuses its open surface`);
+}
+
+function checkModalDelay(rows, mode, reduced) {
+  const before = rows.find(f => f.phase === 'before-close');
+  const exit = rows.filter(f => f.phase === 'exit');
+  const first = exit[0];
+  const active = rows.slice(rows.indexOf(before)).filter(f => f.surface !== null);
+  const timing = (frame, property) => frame.transitions.find(t => t.property === property);
+  const offset = f => f.translate === 'none' || f.translate === '0px' ? 0 : Number.parseFloat(f.translate.split(' ')[1]);
+  assert(rows.every(f => f.reduced === reduced));
+  assert(before.focusWithin && before.open && first.exiting && !first.open);
+  assert(active.every(f => f.surface === before.surface && f.focusWithin && f.focus === before.focus));
+  assert.equal(first.opacity, before.opacity);
+  assert.equal(first.translate, before.translate);
+  const backdrop = first.backdrop.transitions[0];
+  assert.equal(backdrop.easing, 'cubic-bezier(0.45, 0, 0.4, 1)');
+  assert.equal(backdrop.delay, 0);
+  assert(Math.abs(backdrop.duration - 130 * first.backdrop.opacity) < 0.5);
+  if (mode === 'settled') {
+    assert.equal(first.opacity, 1);
+    assert.equal(timing(first, 'opacity').duration, 130);
+    assert(exit.some(partial));
+    assert(active.every(f => offset(f) === 0));
+  } else {
+    assert.equal(first.opacity, 0);
+    assert.equal(offset(first), 20);
+    assert.equal(timing(first, 'opacity'), undefined);
+    assert.equal(timing(first, 'translate').duration, 250);
+    assert.equal(timing(first, 'translate').delay, 160);
+    assert(active.some(f => f.opacity === 0 && offset(f) > 0 && offset(f) < 20));
+    assert(active.every((f, i) => !i || offset(f) <= offset(active[i - 1]) + 0.01));
+  }
+  if (mode === 'reopen') {
+    const resumed = rows.filter(f => f.phase === 'reopen');
+    assert.equal(resumed[0].opacity, 0);
+    assert.equal(timing(resumed[0], 'opacity').delay, 160);
+    assert.equal(timing(resumed[0], 'opacity').duration, 250);
+    assert(resumed.some(f => offset(f) === 0 && partial(f)));
+    assert.equal(resumed.at(-1).opacity, 1);
+  } else {
+    if (mode === 'dismiss') assert(active.every(f => f.opacity === 0));
+    assert.equal(exit.at(-1).surface, null);
+    assert.equal(exit.at(-1).focus, 'motion-origin');
+  }
+}
+
+export async function measureDelayKeys(browser, url, viewport) {
+  const cases = [];
+  for (const variant of ['dialog', 'custom', 'alert', 'fullscreen', 'fullscreenTakeover']) {
+    for (const key of variant === 'alert' ? ['Escape', 'Enter'] : ['Escape']) {
+      const page = await start(browser, url, viewport, 'dialog', 'no-preference', variant);
+      const before = await page.evaluate(async () => {
+        window.motionSetOpen(true);
+        const started = performance.now();
+        while (performance.now() - started < 1000) {
+          await new Promise(requestAnimationFrame);
+          const f = window.motionFrame();
+          if (f.opacity === 0 && f.backdrop?.opacity >= 0.12 && f.transitions.some(t => t.property === 'translate')) break;
+        }
+        document.querySelector('#motion-child, [data-testid="rsp-AlertDialog-confirmButton"]').focus();
+        return window.motionFrame();
+      });
+      const sample = () => page.evaluate(() => ({...window.motionFrame(), events: [...window.overlayTrace]}));
+      await page.keyboard.press(key);
+      const first = await sample();
+      await page.keyboard.press(key);
+      const second = await sample();
+      assert(before.open && before.surface && before.focusWithin && before.opacity === 0);
+      for (const sample of [first, second]) {
+        assert(!sample.open && sample.exiting && sample.opacity === 0);
+        assert.equal(sample.surface, before.surface);
+        assert.equal(sample.focus, before.focus);
+      }
+      const primary = key === 'Enter';
+      assert.deepEqual(first.events, primary ? ['close', 'primary'] : ['close']);
+      assert.deepEqual(second.events, primary ? ['close', 'primary', 'primary'] : ['close']);
+      await page.waitForFunction(() => !window.motionFrame().surface
+        && document.activeElement?.id === 'motion-origin', null, {timeout: 2000});
+      const after = await sample();
+      assert.deepEqual(after.events, second.events);
+      assert(!after.open && after.surface === null);
+      assert.equal(after.focus, 'motion-origin');
+      cases.push({variant, key, before, first, second, after});
+      await page.close();
+    }
+  }
+  return cases;
+}
+
+export async function measureModalDelay(browser, url, viewport) {
+  const results = [];
+  for (const variant of ['dialog', 'custom', 'alert', 'fullscreen', 'fullscreenTakeover']) {
+    for (const preference of ['no-preference', 'reduce']) {
+      for (const mode of ['dismiss', 'reopen', 'settled']) {
+        const page = await start(browser, url, viewport, 'dialog', preference, variant);
+        const rows = await page.evaluate(async mode => {
+          const rows = [];
+          const first = performance.now();
+          let phase = 'entry', closedAt;
+          const sample = () => {
+            const f = {...window.motionFrame(), phase, elapsed: Math.round(performance.now() - first)};
+            rows.push(f);
+            return f;
+          };
+          window.motionSetOpen(true);
+          for (;;) {
+            await new Promise(requestAnimationFrame);
+            const f = sample();
+            if (f.elapsed > 1800) throw Error('Delayed modal stuck in ' + phase);
+            const ready = mode === 'settled' ? f.opacity === 1 && f.transitions.length === 0
+              : f.opacity === 0 && f.backdrop?.opacity >= 0.03 && f.transitions.some(t => t.property === 'translate');
+            if (phase === 'entry' && ready) {
+              const child = document.querySelector('#motion-child, [data-testid="rsp-AlertDialog-confirmButton"]');
+              child.focus();
+              phase = 'before-close';
+              sample();
+              window.motionSetOpen(false);
+              phase = 'exit';
+              closedAt = f.elapsed;
+              sample();
+            } else if (phase === 'exit' && mode === 'reopen' && f.elapsed - closedAt >= 28) {
+              window.motionSetOpen(true);
+              phase = 'reopen';
+              sample();
+            } else if (phase === 'exit' && mode !== 'reopen' && f.opacity === null && f.focus === 'motion-origin') {
+              break;
+            } else if (phase === 'reopen' && f.opacity === 1 && f.transitions.length === 0) {
+              break;
+            }
+          }
+          return rows;
+        }, mode);
+        checkModalDelay(rows, mode, preference === 'reduce');
+        results.push({variant, preference, mode, rows});
+        await page.close();
+      }
+    }
+  }
+  return results;
 }
 
 async function interruptEntry(page, reopen) {
