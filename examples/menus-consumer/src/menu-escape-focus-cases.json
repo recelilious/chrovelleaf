@@ -1,0 +1,8 @@
+{
+  "modes": ["press", "context", "long-press", "keyboard"],
+  "paths": ["entering", "settled", "repeat", "host-callback", "host-exit"],
+  "extra": {
+    "press": ["empty", "nested-repeat", "reopen", "reopen-host", "reduced"],
+    "context": ["reopen"]
+  }
+}

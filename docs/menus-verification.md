@@ -499,7 +499,7 @@ The [Tab contract](menus-contract.md#tab-within-a-command-popup) follows the loc
 
 The browser Tab events reach the document listener without a prevented default. They do not reach either adjacent host control while the menu owns focus. The native popup consumes both directions to prevent its window focus traversal from taking over while it owns focus. The comparator checks the host transfer separately. The original Windows archive at `fc0cc1c` (SHA-256 `974de5c948b8f293abdcce74ccc89d06b3bab3b6d6ff2efdce168c8322149389`) closed each of the four fresh openings on Tab, focused After and dispatched the key to the host. In both interrupted modes Shift+Tab left the original recovery waiting and Down still did nothing.
 
-Both clients return to the trigger after Escape finishes. In the two Chromium runs the sample after two animation frames still showed the closing panel with focus on its previous panel or row. The native window returned focus to the trigger at logical close and the probe observed it after a 12 ms wait. The comparator checks the respective early focus and then requires the same settled focus. Action-driven exit still keeps native row focus until exit when the menu owns it.
+Both clients return to the trigger after Escape finishes. In the two Chromium runs the sample after two animation frames still showed the closing panel with focus on its previous panel or row. In the historical `faa0658` archive the native window returned focus to the trigger at logical close. The current comparator checks the retained focus described in the [Escape focus comparison](#command-popup-escape-focus-comparison). Use the comparator at `e220b75` to replay the historical archive.
 
 The external consumer used the audited archive built at `faa0658` (SHA-256 `2e6e963bb1eb4b176359fbe7932f51edfe7cdecc6175e002827f6025d73b2fc0`). Every native client passed the Tab and reopen comparisons against both respective Chromium captures.
 
@@ -521,6 +521,44 @@ node --test tools/compare-menu-tab-cycle.test.mjs
 ```
 
 The Linux smoke launcher uses the matching Cargo feature and `--require-exit` with `--tab-cycle` passed to the consumer. Add `--frameless` for Wayland. Tests reject a focus jump, an extra action, host dispatch while the popup holds focus, a missing browser repeat, a missing state and an unknown trigger mode. The comparator also rejected eight damaged copies of the actual native and browser reports. Input is directed to the displayed application window. Physical keyboard autorepeat, system shortcuts and physical touch remain untested for this comparison.
+
+## Command popup Escape focus comparison
+
+The [Escape contract](menus-contract.md#escape-and-root-focus-restoration) uses S2 1.8.2, React Aria 3.53.1 and React Aria Components 1.22.1. The 640 × 420, scale-1 fixture records 26 paths in Chromium 141.0.7390.37 and in the external native consumer. It opens commands by ordinary press, secondary release, pointer hold and Arrow Down from the focused trigger. An early keydown is captured only while the popup actually holds focus and has opacity between zero and one. The settled entry cases observe full opacity after entry. The fixture records logical open changes, actual focus, child presentation, applied opacity and repeated input. Browser samples include animation frames and focus events. Native samples inspect the real winit focus item and visible surface while the event loop advances.
+
+| Situation | Observed behavior |
+| --- | --- |
+| Escape during entry or from a settled menu | One close callback, no action. The native popup and Chromium retain the focused row or panel as long as the exit is visible. The trigger receives focus when the exit finishes. |
+| Held Escape | The repeat leaves the same dismissal pending. With a child open, the first press restores focus to Branch and the repeat leaves the root open. A new press closes the root. |
+| Focus change from the close callback | Chromium's focus scope retains Bravo when the callback requests After. On native the callback starts with Bravo focused and the native host successfully moves to After. After remains focused when the exit ends. |
+| Host focus during exit | Both clients keep After after a successful move during a partially visible exit. |
+| Ordinary or context reopen during exit | The reopen invalidates the old return. In the browser the document owns focus before recovery. Native assigns focus to the panel while gating navigation. Escape leaves the reopened presentation intact until Tab recovers Bravo. The next Escape runs its own close and returns focus after its own exit. |
+| Reduced motion | Chromium with `prefers-reduced-motion: reduce` still painted the exit in this S2 fixture. Native with `reduced-motion: true` restored focus at logical close and hid immediately. |
+
+The Windows baseline uses the menu runtime from `e13aa2b` (archive SHA-256 `a9b0ef5ea173fc2b2c0a5855a39c94d75066e55138b8a78d471177a1e7dbb2cb`). All four trigger modes focused the trigger immediately after Escape during entry and after entry, with the outgoing popup still visible. The native close callback began after that premature return. The audited candidate archive is from `8d7b79d6` (SHA-256 `1610d01867f99470dc01b5b5597064c34df4ea999bea4dc99e9c11d42370db1e`). The external fixture at `648ff60` supplies the same actual-focus condition for the baseline and candidate reduced-motion probes. The external fixture is a development tool.
+
+S2 `src/Popover.tsx` specifies 200 ms CSS transitions for opacity and translation. In the early-entry Chromium traces the close reverses the active transition from an opacity near 0.071, and the first trigger-focus sample comes about 13–19 ms after Escape. The native nonmodal overlay uses its existing 200 ms anchored transition. Its early keydowns span opacities from 0.013 to 0.206. The first trigger-focus sample came 201–210 ms after the early Escape except for one Wayland pointer sample at 286 ms. These elapsed times are software observations. The focus contract is relative to each client's visible exit.
+
+The preliminary browser runs could hit a warm-up frame and leave a transparent DOM panel in the capture. The final stable-entry probe checks the preceding animation as well as full opacity. The preliminary native reduced-motion probe also exposed the gap between immediate visibility and focus assignment. The final path observes actual popup focus before sending Escape.
+
+| Archived consumer | Escape paths | Tab paths | Reopen and host focus | Animated submenu routing | Reduced-motion trajectory |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Windows winit/software | 26 passed | 28 passed | 66 passed | 24 passed | 32 passed |
+| WSLg Wayland winit/software | 26 passed | 28 passed | 66 passed | 24 passed | 32 passed |
+| WSLg XWayland winit/software | 26 passed | 28 passed | 66 passed | 24 passed | 32 passed |
+
+Both Chromium Escape runs yield the same compared outcomes. The comparator rejected ten altered copies of the observed reports, including early restoration, transient and persistent focus changes after host transfer, an unexpected action, missing repeat evidence and a missing second dismissal. Wayland reports configured windows with shared-memory software commits. XWayland reports viewable software windows. All 14 WSLg runs exited successfully. The five-descendant and stock fixtures passed on all three clients. The Windows trigger-mode checks also passed.
+
+Stage the external `menus-consumer` fixture from the archived crate. Use the guarded desktop runners and software rendering at scale 1.
+
+```powershell
+node reference/menus.mjs "$project/reference" "$out/chromium-escape" --escape-focus
+& "$project/tools/with-desktop.ps1" -Program $client -ArgumentList @("$out/windows-escape", '--escape-focus')
+node tools/compare-menu-escape-focus.mjs "$out/chromium-escape" "$out/windows-baseline-escape" "$out/windows-escape" "$out/wayland-escape" "$out/x11-escape"
+node --test tools/compare-menu-escape-focus.test.mjs tools/compare-menu-tab-cycle.test.mjs
+```
+
+For the WSLg runs, pass `--escape-focus` to the client under `tools/linux/smoke.py --require-exit`. Use `--frameless` on Wayland. The comparator exercises actual focus throughout visible exit, the callback order, repeat flags and host ownership. The input path uses window-directed events. Physical autorepeat, platform shortcuts, screen reader announcements during exit and touchscreen dismissal remain unmeasured in this fixture.
 
 ## Known differences
 

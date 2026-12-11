@@ -687,10 +687,10 @@
       "acceptance": "Open/close, disabled item skipping, nested keyboard navigation, popover layout, filtering, IME and focus restoration.",
       "issue": 33,
       "owner": "menus",
-      "branch": "codex/menu-tab-cycle",
+      "branch": "codex/menu-escape-focus",
       "status": "implemented-with-gaps",
-      "pr": 417,
-      "resume": "PR 417 verified 28 Tab and Shift+Tab paths and 122 menu regressions per client. Check immediate Escape focus, callback focus transfer, system shortcuts, physical touch and pen input. Keep standalone and editable focus traversal independent."
+      "pr": 423,
+      "resume": "PR #423 retains command focus to the end of animated Escape dismissal on Windows and both WSLg protocols. Compare early anchored reversals with S2 under #33 and #31. Host transfers, interrupted reopen and reduced motion still differ. Keep physical touch and screen-reader checks open."
     },
     {
       "id": "navigation",

@@ -247,7 +247,16 @@ function TabCycleMenu() {
   return <>
     <Anchor x={48} y={48}><ActionButton id="before">Before</ActionButton></Anchor>
     <Anchor x={174} y={48}>
-      <MenuTrigger trigger={trigger} onOpenChange={open => { window.tabCycleOpen = open; }}>
+      <MenuTrigger trigger={trigger} onOpenChange={open => {
+        window.tabCycleOpen = open;
+        if (params.has('escape-focus')) {
+          trace.push(['open', open]);
+          if (!open && params.get('escape-focus') === 'host-callback') {
+            document.getElementById('after').focus();
+            window.escapeCallbackFocus = window.escapeProbe.read().focus;
+          }
+        }
+      }}>
         <ActionButton id="tab-trigger" UNSAFE_style={{width: 120}}>Commands</ActionButton>
         <Menu aria-label="Commands" onAction={action} UNSAFE_style={{width: 180}}>
           {shape !== 'empty' && <MenuItem id="alpha" isDisabled={shape === 'disabled'}>Alpha</MenuItem>}

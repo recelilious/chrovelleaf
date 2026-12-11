@@ -493,13 +493,13 @@ Run the example with `cargo run --locked --manifest-path examples/menus-consumer
 
 ### Menu layout, motion and physical touch
 
-**Recorded evidence** At M and scale 1, positioned and nested layouts matched Picker and ComboBox geometry. Each of Windows and both WSLg clients passed 24 animated and 32 reduced-motion submenu paths, 66 root reopening cases and 28 Tab paths. Both Tab directions keep focus in fresh command popups and recover the previous row after an interrupted pointer reopen. A successful focus transfer to the host survives exit.
+**Recorded evidence** At M and scale 1, positioned and nested layouts matched Picker and ComboBox geometry. Windows and both WSLg clients each passed 24 animated and 32 reduced-motion submenu paths, 66 root reopening cases, 28 Tab paths and 26 Escape paths. A closing command popup retains the focused row or panel while visible. A successful host focus transfer survives exit.
 
-During interrupted reopening, the native panel owns focus while Chromium focuses the document body. Root Escape restores native trigger focus at logical close, while Chromium retains menu focus during exit. Chromium can block focus changes in the action callback. System shortcuts, physical touch and pen, the touch tray and outside clicks need more coverage.
+After interrupted reopening the native panel owns focus while Chromium focuses the document body. Chromium can block a host focus change in a callback and continues animating with the reduced-motion media query. During early Escape, Chromium shortens the reversal while the native transition still takes about 200 ms. System shortcuts, physical touch and pen, the touch tray and outside clicks need more coverage.
 
-**Reproduce** Compare immediate and settled focus after Escape and actions. Check outside presses, system shortcuts, physical hold and cancellation, and deep pointer traversal across sizes, scales, rich slots and long labels.
+**Reproduce** Compare interrupted transition timing with the anchored Popover. Check outside presses, system shortcuts, physical hold and cancellation, and deep pointer traversal across sizes, scales, rich slots and long labels.
 
-**Areas** visual, input, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#command-popup-tab-comparison) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
+**Areas** visual, input, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#command-popup-escape-focus-comparison) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
 
 ### Editable menu loading and long result lists
 
