@@ -672,6 +672,12 @@ node --test tools/compare-menu-child-release.test.mjs
 
 On Fedora use the existing WSLg launcher and `tools/linux/smoke.py --require-live-frame --require-exit`. Pass `--frameless` to the Wayland fixture. Use the same archive for each build. The traced input is directed within the displayed window. Physical mouse capture across top-level windows, touch, pen, macOS and native Linux compositor sessions remain unmeasured in this comparison.
 
+The displayed input sequence opens one child level. A separate offscreen run of the extracted Windows package calls the installed native `MenuLogic` callback with three overlapping pane bounds and a retained fourth slot. All nine cases passed. They check that the deepest open pane receives an overlap, that closed slots drop out of the search, that shared right and bottom edges fall through to an underlying pane, that left and top edges are included, and that an empty depth produces no child hit. This probe verifies the pane lookup in isolation.
+
+```powershell
+& $client "$out/pane-hit-test" --child-release-hit-test
+```
+
 ## Known differences
 
 - Nested outside dismissal and programmatic host focus can produce different focus owners. A native touch tray still needs implementation.

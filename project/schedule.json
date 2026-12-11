@@ -689,8 +689,8 @@
       "owner": "menus",
       "branch": "codex/menu-child-release",
       "status": "implemented-with-gaps",
-      "pr": null,
-      "resume": "After #430 compare outside mouse releases into a visible child panel, parent and gaps under #33. Record submenu lifecycle, action keys, cancellation and actual focus on the archived consumer. Preserve #423 Escape and #430 boundary behavior."
+      "pr": 431,
+      "resume": "Review the one-child captured release fixture and the separate multi-level pane hit test. Confirm the archived gesture, policy, focus and boundary regressions before merging under #33."
     },
     {
       "id": "navigation",

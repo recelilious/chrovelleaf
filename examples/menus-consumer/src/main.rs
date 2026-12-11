@@ -52,6 +52,14 @@ fn main() -> Result<(), slint::PlatformError> {
     if flags.iter().any(|argument| argument == "--offscreen") {
         return verify::run_offscreen(directory.expect("artifact directory").into());
     }
+    if flags
+        .iter()
+        .any(|argument| argument == "--child-release-hit-test")
+    {
+        return menu_escape_focus::check_release_hits(
+            directory.expect("artifact directory").into(),
+        );
+    }
     slint::BackendSelector::new()
         .backend_name("winit".into())
         .renderer_name("software".into())

@@ -8,6 +8,82 @@ use i_slint_core::{
     window::WindowInner,
 };
 
+pub(crate) fn check_release_hits(directory: PathBuf) -> Result<(), PlatformError> {
+    use crate::{verify::Offscreen, MenuSubmenuSlot, OverlayAnchor};
+    use slint::{
+        platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType},
+        ModelRc, VecModel,
+    };
+
+    let surface = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+    slint::platform::set_platform(Box::new(Offscreen(surface)))
+        .expect("set the offscreen Slint backend");
+    let app = ReopenFocusWindow::new()?;
+    install_menu_logic(app.global::<MenuLogic>());
+    let logic = app.global::<MenuLogic>();
+    let rectangles = [
+        (10., 20., 120., 100.),
+        (40., 50., 100., 80.),
+        (80., 75., 45., 35.),
+        (410., 250., 60., 40.),
+    ];
+    let slots = ModelRc::new(VecModel::from(
+        rectangles
+            .iter()
+            .map(|&(x, y, width, height)| MenuSubmenuSlot {
+                bounds: OverlayAnchor {
+                    x,
+                    y,
+                    width,
+                    height,
+                },
+                ..Default::default()
+            })
+            .collect::<Vec<_>>(),
+    ));
+    let cases = [
+        ("deepest overlapping open pane", 3, 90., 90., 3),
+        ("ignore retained overlapping pane", 2, 90., 90., 2),
+        ("ignore point only inside a retained pane", 3, 435., 270., 0),
+        ("include left and top edges", 3, 80., 75., 3),
+        (
+            "exclude right edge and use underlying pane",
+            3,
+            125.,
+            90.,
+            2,
+        ),
+        (
+            "exclude bottom edge and use underlying pane",
+            3,
+            90.,
+            110.,
+            2,
+        ),
+        ("exclude outer right edge", 2, 140., 90., 0),
+        ("exclude outer bottom edge", 2, 90., 130., 0),
+        ("empty open depth", 0, 90., 90., 0),
+    ];
+    let results = cases.map(|(name, depth, x, y, expected)| {
+        let actual = logic.invoke_default_release_pane(slots.clone(), depth, x, y);
+        assert_eq!(actual, expected, "{name}");
+        json!({"name": name, "depth": depth, "point": [x,y], "expected": expected, "actual": actual})
+    });
+    fs::create_dir_all(&directory).unwrap();
+    fs::write(
+        directory.join("observed.json"),
+        serde_json::to_vec_pretty(&json!({
+            "backend": "minimal/software",
+            "rectangles": rectangles,
+            "cases": results
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    println!("{} installed MenuLogic hit cases passed", results.len());
+    Ok(())
+}
+
 fn record(p: &mut Probe<'_>, key: &str) {
     let mut state = p.sample();
     let inner = WindowInner::from_pub(p.view.window());

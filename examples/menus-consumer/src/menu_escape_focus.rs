@@ -15,6 +15,7 @@ use std::{cell::RefCell, fs, path::PathBuf, rc::Rc, time::Instant};
 
 #[path = "menu_child_release.rs"]
 mod child_release;
+pub(crate) use child_release::check_release_hits;
 #[path = "menu_outside.rs"]
 mod outside;
 
