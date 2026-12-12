@@ -2394,13 +2394,13 @@
       "title": "Expose host-composed segment selection through its native radio group",
       "owner": "actions",
       "branch": "codex/standalone-segment-selection",
-      "pr": null,
+      "pr": 478,
       "needs": [
         "segment-parent-selection"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare actual fresh and retained UIA and AT-SPI member queries with host-controlled selection, including clear, disabled selection and replacement. Preserve activation and grouped behavior.",
-      "resume": "Root reproduced an empty parent result for both A and B in a Windows downstream consumer using the standalone export. Record the contract and independent packaged checks."
+      "resume": "PR #478 verifies 14 selected and four empty stages per stock client and the independent 20-stage grouped regression on all three clients. Broader acceptance remains under #10."
     },
     {
       "id": "segment-parent-selection",
