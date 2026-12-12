@@ -74,10 +74,13 @@ fn plan() -> VecDeque<Step> {
                         layout,
                         width,
                     };
+                    // Let WSLg settle the first toplevel configure and surface
+                    // setup before starting the timed samples after mount.
+                    let mount_hold = if steps.is_empty() { 900 } else { 245 };
                     steps.push_back(Step {
                         phase: "mount",
                         action: Action::Mount(profile),
-                        hold: 245,
+                        hold: mount_hold,
                     });
                     if layout == "standalone" {
                         continue;
@@ -234,6 +237,7 @@ fn hit_bounds(
     let long = &hits[2];
     let target = long.first().zip(long.last()).map(|(a, b)| (a + b) / 2.);
     for (label, range) in LABELS.iter().zip(hits) {
+        assert!(range.windows(2).all(|points| points[1] - points[0] == 1.));
         let start = range.first().copied().unwrap_or(f32::NAN);
         println!(
             "hit\t{}\t{label}\t{start:.3}\t{}",
@@ -341,16 +345,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let previous_profile = current.as_ref().map(|(profile, _, _)| *profile);
         if let Some((profile, step, began)) = current.as_ref() {
             let elapsed = began.elapsed();
-            if elapsed < Duration::from_millis(step.hold) {
-                if profile.layout != "standalone" {
-                    trace(
-                        &ui,
-                        *profile,
-                        step.phase,
-                        elapsed.as_secs_f64() * 1000.,
-                        commits.borrow().len(),
-                    );
-                }
+            let waiting = elapsed < Duration::from_millis(step.hold);
+            if profile.layout != "standalone" && (waiting || step.hold >= 200) {
+                trace(
+                    &ui,
+                    *profile,
+                    step.phase,
+                    elapsed.as_secs_f64() * 1000.,
+                    commits.borrow().len(),
+                );
+            }
+            if waiting {
                 return;
             }
         }

@@ -2,6 +2,49 @@
   "schemaVersion": 1,
   "issue": 29,
   "checkedOn": "2026-12-02",
+  "segmentIndicatorGeometry": {
+    "issue": 460,
+    "checkedOn": "2026-12-12",
+    "controls": ["SegmentedControl", "SegmentedControlItem"],
+    "fixture": "examples/actions/examples/segment-indicator-geometry.rs",
+    "evidence": "docs/segment-indicator-geometry.md#results",
+    "browser": {
+      "fixture": "reference/segment-indicator-geometry.mjs",
+      "engine": "Chromium 141.0.7390.37",
+      "font": "Arial",
+      "deviceScaleFactor": 1,
+      "fineNaturalInitialMinimum": 32,
+      "fineNaturalFirstOffset": 37.34375,
+      "quirksFirstOffset": 44,
+      "profiles": 32
+    },
+    "baseline": {
+      "sourceRevision": "7dd41ef4540c016329b94f6835261683584fa43a",
+      "sha256": "f2f6a02d96cbe3722c3d00605269c07e1164e6a340daa4ca7f280c8834660339",
+      "members": 175
+    },
+    "candidate": {
+      "sourceRevision": "d62001fd399455f23853b8ac78503245e9838190",
+      "sha256": "bd4f8fa9a73a59a3b3bcf3cbbab42c5fce5364135452132397f63910f4095ba7",
+      "members": 175
+    },
+    "comparisons": {
+      "framePhases": 208,
+      "pointerSpans": 72,
+      "standaloneMeasurements": 24,
+      "animatedPaths": 16
+    },
+    "platforms": {
+      "windows-winit": {
+        "status": "passed",
+        "baselineExecutableSha256": "ad5374f5fbeea03a914ad06bdf70642a38aff111c3aef65122104dd5ed877556",
+        "candidateExecutableSha256": "40ec01c48c51696784925e268beabd5755121ca100471c413cce91c21bcf5549",
+        "ordinaryPaintSamples": 4,
+        "baselineOrdinaryExecutableSha256": "811dce04e4f6abef3708b42cbb9d4db3449e9ad952022b729d2f8f1fd44d883d",
+        "candidateOrdinaryExecutableSha256": "456b572b9f77806c8a149e15c952f10ad40381e1a43e549a52bf8549869fb79f"
+      }
+    }
+  },
   "segmentSelectionCommit": {
     "issue": 454,
     "checkedOn": "2026-12-12",
