@@ -215,9 +215,34 @@ Run `cargo run --locked --manifest-path examples/transfer/Cargo.toml --no-defaul
 
 For a repeatable local check, build the feature-enabled example and run `python3 -B tools/linux/check-wayland-file-drop.py <absolute-executable> <new-output-dir>`. The script requires Fedora's Weston X11 backend, Xvfb, Xauth, Xdotool, bubblewrap, Python Xlib, and GTK 3 with PyGObject and Cairo. It creates a private nested Weston/Pixman display, sends input only to its private Xvfb server and uses two distinct native Wayland client processes. Fixture files and input stay in the private session. The logs record the negotiated Wayland events and the native `DropZone` callbacks.
 
+### Incoming Wayland UTF-8 text
+
+Run the same example with `--wayland-drop-target` to receive text or paths. Drop UTF-8 text from a native Wayland application. The left zone accepts plain text and prefers `text/plain;charset=utf-8` when both text names are offered. The right zone chooses files when available and otherwise uses the same text rule. The example emits the text bytes as hex, including line endings and the valid empty string. `--disable-right` disables the second zone. [Wayland Unicode text contract](transfer-contract.md#incoming-utf-8-text-on-wayland)
+
+```sh
+cargo run --locked --manifest-path examples/transfer/Cargo.toml \
+  --no-default-features --features wayland,wayland-file-drop -- --wayland-drop-target
+```
+
+Attach `WaylandDropTarget` to the live `wl_display` and `wl_surface` of the consumer. Call `poll` on its UI thread while the toolkit continues dispatching its own queue. Use the `OfferedFormats` argument to choose one `DropFormat` and return a `TargetHit` only for an eligible location. The `TargetEvent::Drop` callback receives one owned `DropPayload`. Return `true` after the application accepts it and clears its hover. Return `false` to clear hover without sending `wl_data_offer.finish`. `WaylandFileDrop` remains the file-only adapter.
+
+Use the [archive staging recipe](#outgoing-x11-drag) twice with `--no-default-features --features wayland,wayland-file-drop`. Retain each `archive-audit.json`, `.crate`, and independently built `chrovelleaf-transfer` in its own ignored evidence directory. Use Fedora's ordinary project launcher for private Weston input and add `-Desktop` to the project launcher for the projected WSLg commands. Use fresh output directories.
+
+```sh
+python3 -B tools/linux/check-wayland-text-drop.py weston baseline "$baseline/chrovelleaf-transfer" "$baseline/weston-baseline"
+python3 -B tools/linux/check-wayland-text-drop.py weston candidate "$candidate/chrovelleaf-transfer" "$candidate/weston-candidate"
+python3 -B tools/linux/check-wayland-text-drop.py weston legacy "$candidate/chrovelleaf-transfer" "$candidate/weston-legacy"
+```
+
+Repeat on the guarded desktop with `wslg` as the endpoint and in the output names. Replay the binary and archive hashes, native source and destination identities, source terminal events and exact callback and payload logs with `python3 -B tools/linux/compare-wayland-text-drop.py "$baseline" "$candidate"`. Private Weston runs must be complete. The replay distinguishes an incomplete WSLg attempt from a completed projected transfer and retains the observed failure evidence. The projected fixture identifies its two RAIL windows by title, preserves their compositor-assigned positions and verifies the Win32 hit before sending input.
+
 Run `python3 -B tools/linux/check-transfer-chooser.py <wayland|x11> <output> <binary> --mode <cancel|file|directory>` using the foreground Linux desktop wrapper. The test starts a private D-Bus session, enables accessibility there and acts only on the named GTK picker. It checks one `restore-focus` callback before the native outcome, then waits up to three seconds for the parent to regain winit focus and for AT-SPI to report the trigger as focused.
 
 ## Local platform evidence
+
+For [#459](https://github.com/recelilious/chrovelleaf/issues/459), the stock file-only recipient built from `ddbe1f10` rejected `text/plain`, `text/plain;charset=utf-8`, and an empty text offer. It copied a two-path URI list. The `cecf76ec` candidate ran ten native GTK-to-Slint gestures on Fedora's private Weston 15.0.1 and X.Org Xvfb 21.1.26. Both MIME names preserved the exact Unicode bytes and CRLF, LF and CR line endings. The empty text drop emitted one typed item and one Copy finish. Mixed offers selected UTF-8 text on the left and URI list on the right. The source confirmed each of the five accepted gestures. Leaving, release outside, a disabled target, a Move-only offer and an explicit host rejection each produced source cancellation. The host rejection requested the bytes, received the Wayland drop, and destroyed the offer without `finish`. The candidate's legacy API repeated the stock four-case result. Physical Linux desktop input remains unverified.
+
+The WSLg 1.0.73 Weston endpoint at `/mnt/wslg/runtime-dir/wayland-0` showed configured Wayland surfaces and committed software buffers from the GTK source and Slint target in both archive runs. Its Windows projections added a `[WARN:COPY MODE]` caption prefix. After matching those exact fixture windows, Win32 hit testing at the source coordinates returned a different `Chrome_WidgetWin_1` window, including with the fixture in the foreground and raised without repositioning. The guard stopped before pressing the button. Projected text delivery and the projected URI-list regression remain unverified on this desktop.
 
 The outgoing Wayland example was built with Rust and Cargo 1.96.0 on Fedora Linux 44 x86-64 with Slint 1.19.1, winit 0.30.13 and the software renderer. The clean `b17a35c` Cargo archive has SHA-256 `303d3c96d791ebf37328e9eb666764431ce2ce84a776cb41ebcc3f166f6e330e`. The external consumer built from that archive has SHA-256 `a7b08e5e01f0d06d53ad1d776a85100efc78f02e53d5fea8dbf11c1fb32b0a4f`. Both of the consumer's Chrovelleaf dependencies come from the extracted crate. The license inventory recognized 339 compiled packages and retained notice files for `wayland-client` 0.31.15 and `rustix` 1.1.6. The ELF imports were the system dynamic loader, glibc, Fontconfig and libgcc. The Wayland library is loaded at runtime and the native check records its mapped filename. [Distribution and binary licensing](distribution.md)
 
@@ -287,7 +312,7 @@ Measured on the development host on 2026-12-02 using Chromium 141.0.7390.37 and 
 
 The stock winit 0.30.13 window event bridge uses the destination center when routing incoming files on Windows and X11. Windows hosts can opt into the OLE recipient for precise targeting of incoming file copies. The Slint pointer bridge supports in-window drags, including the live drag image and logical coordinates. Applications need additional integration for incoming system text and non-file URIs, desktop clipboard paste into the zone and drag announcements. The standalone trace uses a visible status for announcements.
 
-The incoming Wayland adapter covers one surface and the initial seat. It allows Copy from a local URI list. Delivery relies on the compositor routing drag events to the adapter's data device alongside Slint's clipboard device. The measured run used private Fedora Weston. Projected WSLg, KWin, other compositors and seat changes remain unverified for the incoming adapter. The Rust adapter preserves native path bytes. The Slint sample requires UTF-8 when building its string model.
+Both incoming Wayland APIs receive Copy offers on one surface and the initial seat. `WaylandFileDrop` accepts local file lists. `WaylandDropTarget` also lets the host choose a UTF-8 text representation. Delivery relies on the compositor routing drag events to the adapter's data device alongside Slint's clipboard device. Both APIs completed transfers on private Fedora Weston. The projected WSLg clients displayed their windows, but another Windows window covered the drag origin. Projected data delivery, KWin and seat changes remain unverified. The Rust adapter preserves native path bytes. The Slint sample requires UTF-8 when building its string model. [Native receipts and test conditions](#local-platform-evidence)
 
 The Windows outgoing adapter sends plain text and existing paths. Touch, pen, high-DPI drag previews, cross-integrity targets and desktop Move were unmeasured. The adapter exposes Move as an allowed effect, and the host decides what to do with a successful Move result. A receiving application's Shell integration determines whether it shows the supplied image. Outgoing system drag on other platforms remains outside this adapter.
 

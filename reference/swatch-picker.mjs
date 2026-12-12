@@ -5,12 +5,12 @@ import {basename, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const reference = fileURLToPath(new URL('.', import.meta.url));
-const [, , dependencyDir, output] = process.argv;
-assert(dependencyDir && output, 'Usage: node reference/swatch-picker.mjs <locked dependencies> <output>');
+const [, , dependencyDir, output, planPath = join(reference, 'swatch-picker-cases.json')] = process.argv;
+assert(dependencyDir && output, 'Usage: node reference/swatch-picker.mjs <locked dependencies> <output> [plan]');
 const dependencies = resolve(dependencyDir);
 const load = createRequire(join(dependencies, 'package.json'));
 const json = async path => JSON.parse(await readFile(path, 'utf8'));
-const plan = await json(join(reference, 'swatch-picker-cases.json'));
+const plan = await json(resolve(planPath));
 const pins = await json(join(reference, '../research/upstreams.json'));
 const lock = await json(join(reference, 'package-lock.json'));
 const versions = {};
@@ -25,12 +25,13 @@ for (const name of [pins.s2.name, 'react-aria-components', 'react-aria', 'react-
   }
 }
 const keys = Object.fromEntries(Object.entries(plan.colors).map(([key, channels]) =>
-  ['#' + channels.map(byte => byte.toString(16).padStart(2, '0')).join('') + 'ff', key]));
+  ['#' + [...channels.slice(0, 3), Math.round((channels[3] ?? 1) * 255)]
+    .map(byte => byte.toString(16).padStart(2, '0')).join(''), key]));
 const logicalKey = key => keys[key?.toLowerCase()] ?? key;
 const {outputFiles} = await load('esbuild').build({
   absWorkingDir: reference, entryPoints: ['swatch-picker-fixture.jsx'], outdir: resolve(output),
   bundle: true, write: false, format: 'esm', nodePaths: [join(dependencies, 'node_modules')],
-  define: {'process.env.NODE_ENV': '"production"'},
+  define: {'process.env.NODE_ENV': '"production"', SWATCH_PICKER_PLAN: JSON.stringify(plan)},
 });
 const files = new Map(outputFiles.map(file => ['/' + basename(file.path), file.contents]));
 const html = '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/swatch-picker-fixture.css">' +
@@ -39,7 +40,9 @@ const browser = await load('playwright').chromium.launch({headless: true, args: 
 await mkdir(output, {recursive: true});
 const profiles = {};
 try {
+  assert.equal(browser.version(), '141.0.7390.37');
   const page = await browser.newPage({viewport: {width: 420, height: 290}, deviceScaleFactor: 1, reducedMotion: 'reduce'});
+  const cdp = await page.context().newCDPSession(page);
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
     if (url.hostname !== 'swatches.test') return route.abort();
@@ -49,6 +52,7 @@ try {
       body: Buffer.from(files.get(url.pathname))});
   });
   for (const direction of ['ltr', 'rtl']) for (const spec of plan.cases) {
+    if (spec.direction && direction !== spec.direction) continue;
     const errors = [];
     const receiveError = error => errors.push(error.message);
     page.on('pageerror', receiveError);
@@ -69,6 +73,14 @@ try {
     for (const action of spec.actions) {
       const [kind, argument] = action.split(':');
       if (kind === 'Set') await page.evaluate(key => window.setSelection(key), argument);
+      else if (kind === 'Locale') await page.evaluate(locale => window.setLocale(locale), argument);
+      else if (kind === 'Wait') await page.waitForTimeout(Number(argument));
+      else if (kind === 'Type' || kind === 'Ctrl') {
+        const key = argument;
+        const modifiers = kind === 'Ctrl' ? 2 : 0;
+        await cdp.send('Input.dispatchKeyEvent', {type: 'keyDown', key, text: modifiers ? '' : key, modifiers});
+        await cdp.send('Input.dispatchKeyEvent', {type: 'keyUp', key, modifiers});
+      }
       else if (kind === 'Accept' || kind === 'Reject') await page.evaluate(accept => { window.accept = accept; }, kind === 'Accept');
       else if (kind === 'Down' || kind === 'Up') await page.keyboard[kind.toLowerCase()](argument);
       else {

@@ -2,6 +2,73 @@
   "schemaVersion": 1,
   "issue": 29,
   "checkedOn": "2026-12-02",
+  "segmentIndicatorGeometry": {
+    "issue": 460,
+    "checkedOn": "2026-12-12",
+    "controls": ["SegmentedControl", "SegmentedControlItem"],
+    "fixture": "examples/actions/examples/segment-indicator-geometry.rs",
+    "evidence": "docs/segment-indicator-geometry.md#results",
+    "browser": {
+      "fixture": "reference/segment-indicator-geometry.mjs",
+      "engine": "Chromium 141.0.7390.37",
+      "font": "Arial",
+      "deviceScaleFactor": 1,
+      "fineNaturalInitialMinimum": 32,
+      "fineNaturalFirstOffset": 37.34375,
+      "quirksFirstOffset": 44,
+      "profiles": 32
+    },
+    "baseline": {
+      "sourceRevision": "7dd41ef4540c016329b94f6835261683584fa43a",
+      "sha256": "f2f6a02d96cbe3722c3d00605269c07e1164e6a340daa4ca7f280c8834660339",
+      "members": 175
+    },
+    "candidate": {
+      "sourceRevision": "d62001fd399455f23853b8ac78503245e9838190",
+      "sha256": "bd4f8fa9a73a59a3b3bcf3cbbab42c5fce5364135452132397f63910f4095ba7",
+      "members": 175
+    },
+    "windowsIntegratedReplay": {
+      "sourceRevision": "5b06dbced3ba9e8e1fda4f4eab796460bbb3616b",
+      "sha256": "6c0896ba1926928a94aa6cc8201bf27d839095e78c1cf294b196f47b0468ae88",
+      "members": 176,
+      "executableSha256": "c6a316d5d068e508cd9f511fc813359f4dc0f93b9cca2369c975551d67ec6ae3",
+      "frameClockExecutableSha256": "7dfa0464850c073a1ba9f03e74339073428f7f68205ba9c957a7c6d57021de2c",
+      "sameActionRuntimeAsCandidate": true
+    },
+    "comparisons": {
+      "framePhases": 208,
+      "pointerSpans": 72,
+      "standaloneMeasurements": 24,
+      "animatedPaths": 16
+    },
+    "platforms": {
+      "windows-winit": {
+        "status": "passed",
+        "baselineExecutableSha256": "ad5374f5fbeea03a914ad06bdf70642a38aff111c3aef65122104dd5ed877556",
+        "candidateExecutableSha256": "40ec01c48c51696784925e268beabd5755121ca100471c413cce91c21bcf5549",
+        "ordinaryPaintSamples": 4,
+        "baselineOrdinaryExecutableSha256": "811dce04e4f6abef3708b42cbb9d4db3449e9ad952022b729d2f8f1fd44d883d",
+        "candidateOrdinaryExecutableSha256": "456b572b9f77806c8a149e15c952f10ad40381e1a43e549a52bf8549869fb79f"
+      },
+      "linux-wslg-wayland": {
+        "status": "passed",
+        "baselineExecutableSha256": "bfcd759f78c838aee053fc00d70cf89c43c22b0d5d69ad0f31ee6d1fc9392c39",
+        "candidateExecutableSha256": "30804ffc52e6284c32b743b9a66b2d6b272c03724d8b1cda1ba2021e0f04cbc6",
+        "firstCandidateExecutableSha256": "65b69898ca50a17f64811e5ad1ec5706f9d92ec00213dfe29ca4631bf11889d7",
+        "firstCandidateWallClockOffsetMilliseconds": 18,
+        "worstForwardFrameClockError": 1,
+        "worstReturnFrameClockError": 1.071,
+        "window": "Wayland, frameless configured xdg_toplevel committed a wl_shm buffer, winit software, exit 0"
+      },
+      "linux-wslg-xwayland": {
+        "status": "passed",
+        "baselineExecutableSha256": "1fbb3cfc3b7cee4323d5ad1fd1bdc256a63c2e326b2dc62640a007e78b79958c",
+        "candidateExecutableSha256": "0951277bef07e4e0cbf5eee548de85987380228d0de7d89e96c8f37671b363fc",
+        "window": "XWayland, PID-owned frameless window mapped IsViewable, winit software, exit 0"
+      }
+    }
+  },
   "segmentSelectionCommit": {
     "issue": 454,
     "checkedOn": "2026-12-12",

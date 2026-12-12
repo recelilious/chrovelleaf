@@ -322,8 +322,8 @@
           "visual",
           "input"
         ],
-        "remaining": "Live system contrast settings, narrow and coarse layouts, and host-provided context-menu interactions still need separate checks. The examples expose a limited set of keyed slots.",
-        "check": "Compare narrow and coarse action rows under live system contrast settings. Exercise an application-defined context menu separately from the primary route callback.",
+        "remaining": "Live system contrast settings, narrow and coarse layouts in the other action controls, and host-provided context-menu interactions still need separate checks. The examples expose a limited set of keyed slots.",
+        "check": "Compare narrow and coarse action rows beyond the segment fixture under live system contrast settings. Exercise an application-defined context menu separately from the primary route callback.",
         "observed": "Windows and both WSLg clients verified injected palette roles and fallback, disabled selection, pending states and paired links. Stock consumers on all three clients also verified Link and LinkButton primary activation, release-time modifiers, cancellation outside, disabled controls and the absence of middle and secondary route callbacks. A middle click on an enabled Chromium anchor opened a separate browsing target without calling the React Aria router. Native Link and LinkButton leave middle-click behavior to the host. The Windows system-queue fixture separately verified 80 fast and settled releases outside on Link and LinkButton without activation. ActionButtonGroup, ToggleButtonGroup and SegmentedControl matched directional Tab entry, reentry and the next child key on all three available clients. SegmentedControl also reports repeated enabled commits on all three clients. Windows UIA Select remains a state change, and both AT-SPI click paths commit repeated selected keys.",
         "source": "docs/link-pointer-route.md#results"
       },
@@ -334,8 +334,10 @@
           "accessibility",
           "motion"
         ],
-        "remaining": "ActionBar delegates an announcement and restoration policy to the host. Toggle groups share a named grouping role across modes, and the sampled segment motion does not settle interrupted cases.",
-        "check": "Bring up, update and dismiss the bar while the origin is removed, and switch single and multiple selections while sampling focus roles and native speech. Interrupt the segment transition before it settles.",
+        "source": "docs/segment-indicator-geometry.md#results",
+        "observed": "Packaged SegmentedControl verified standard and justified item bounds, motion on mount, reversal and retargeting, and the live host reduced-motion setting on Windows and both WSLg clients. The native standalone segment metrics use the browser's grouped item reference because the pinned standalone part requires a shared-element scope.",
+        "remaining": "ActionBar delegates an announcement and restoration policy to the host. Toggle groups share a named grouping role across modes. Physical presentation and system motion settings remain outside the segment replay.",
+        "check": "Bring up, update and dismiss the bar while the origin is removed, and switch single and multiple selections while sampling focus roles and native speech. Compare physical segment presentation and the system motion setting separately.",
         "entries": [
           "ActionBar",
           "SegmentedControl",
@@ -660,9 +662,9 @@
           "input",
           "accessibility"
         ],
-        "observed": "Stock Windows UI Automation and both WSLg AT-SPI clients each matched 6,912 swatch image, picker list and option names across 48 states, including every dictionary locale, regional fallback and live locale and host-label updates. The archived clients also repeated the 24 keyboard profiles for incomplete rows, disabled options, focus entry and controlled selection.",
-        "remaining": "Native keys distinguish equal colors and permit empty selection. S2 uses a shared color key, defaults to opaque black and exposes no disabled item prop. Locale typeahead, localized field parsing, arbitrary numbering-system extensions and assistive-technology output remain open.",
-        "check": "Compare locale typeahead, localized field parsing, accessible actions outside the swatch provider matrix and speech output with the pinned components and platform assistive technologies.",
+        "observed": "All three reviewed archive clients matched 147 typeahead transitions across 19 profiles and repeated the 24 navigation profiles. The typeahead comparison covered accented and compatibility forms and verified locale distinctions. Windows UI Automation and both WSLg AT-SPI clients each matched 6,912 swatch and picker names across 48 states.",
+        "remaining": "Native keys distinguish equal colors and permit empty selection. S2 uses a shared color key, defaults to opaque black and exposes no disabled item prop. General typeahead collation, IME composition, localized field parsing, arbitrary numbering-system extensions and assistive-technology output remain open.",
+        "check": "Compare broader collation and IME composition, localized field parsing, accessible actions outside the swatch provider matrix and speech output with the pinned components and platform assistive technologies.",
         "entries": [
           "ColorField",
           "ColorSwatch",
@@ -671,7 +673,7 @@
           "ColorSlider",
           "ColorWheel"
         ],
-        "source": "docs/swatch-names-verification.md"
+        "source": "docs/swatch-picker-typeahead.md"
       }
     ],
     "dates": [
@@ -761,15 +763,17 @@
           "input",
           "accessibility"
         ],
-        "remaining": "Incoming adapters have scoped Win32, X11 and Wayland tests. Incoming system text, non-file URIs, desktop drag announcements and projected Wayland drag breadth remain open. The outgoing X11 results and remaining checks are tracked below.",
-        "check": "Run two clients with Unicode text and URI payloads. Check enter, re-entry, accept/reject, Escape, completion count, payload identity and OS action negotiation. Capture stock and feature-enabled receipts separately.",
+        "observed": "Independent Windows OLE and private Weston clients delivered Unicode text, including an empty string, to an external Slint receiver. On private Weston the host chose between text and local files in a mixed offer. Five accepted gestures finished with Copy and five rejected gestures ended in source cancellation. The legacy file API still received both paths.",
+        "remaining": "Incoming X11 text, projected Wayland data delivery, non-file URIs and desktop drag announcements remain open. The projected Wayland source and destination committed buffers, but another Windows window covered the source when the driver checked the hit point.",
+        "check": "Send text and file offers from independent X11 clients and repeat the projected Wayland transfer with an unobscured source. Check enter, re-entry, accept/reject, Escape, completion count, payload identity and negotiated action. Retain stock and feature-enabled receipts separately.",
         "entries": [
           "DragPreview",
           "DropZone"
         ],
         "issues": [
           39
-        ]
+        ],
+        "source": "docs/transfer.md#local-platform-evidence"
       },
       {
         "id": "transfer-dpi",

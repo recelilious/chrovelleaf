@@ -1,7 +1,7 @@
-//! Incoming local-file copies on a host Wayland surface.
+//! Incoming text and local-file copies on a host Wayland surface.
 
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     error::Error,
     ffi::{c_void, OsString},
     io::{self, Read},
@@ -27,6 +27,8 @@ use wayland_client::{
 };
 
 const URI_LIST: &str = "text/uri-list";
+const UTF8_TEXT: &str = "text/plain;charset=utf-8";
+const PLAIN_TEXT: &str = "text/plain";
 const MAX_BYTES: usize = 256 * 1024;
 const READ_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -49,8 +51,149 @@ pub enum FileDropEvent {
     },
 }
 
+/// Supported representations advertised for the current drag.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct OfferedFormats {
+    pub files: bool,
+    pub utf8_text: bool,
+    pub plain_text: bool,
+}
+
+impl OfferedFormats {
+    fn contains(self, format: DropFormat) -> bool {
+        match format {
+            DropFormat::Files => self.files,
+            DropFormat::Utf8Text => self.utf8_text,
+            DropFormat::PlainText => self.plain_text,
+        }
+    }
+}
+
+/// The representation chosen by the host for one target.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum DropFormat {
+    Files,
+    Utf8Text,
+    PlainText,
+}
+
+impl DropFormat {
+    /// Exact Wayland MIME name requested from the source.
+    pub const fn mime_type(self) -> &'static str {
+        match self {
+            Self::Files => URI_LIST,
+            Self::Utf8Text => UTF8_TEXT,
+            Self::PlainText => PLAIN_TEXT,
+        }
+    }
+
+    fn decode(self, bytes: Vec<u8>) -> Option<DropPayload> {
+        match self {
+            Self::Files => {
+                let paths = uri_paths(&bytes);
+                (!paths.is_empty()).then_some(DropPayload::Paths(paths))
+            }
+            Self::Utf8Text | Self::PlainText => {
+                String::from_utf8(bytes).ok().map(DropPayload::Text)
+            }
+        }
+    }
+}
+
+/// The host's zone identity and selected representation at a point.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct TargetHit {
+    pub zone: u32,
+    pub format: DropFormat,
+}
+
+/// Data owned by the receiver. An advertised text stream can contain an empty string.
+#[derive(Debug, PartialEq)]
+pub enum DropPayload {
+    Paths(Vec<PathBuf>),
+    Text(String),
+}
+
+/// Hover and delivery events for a native Copy offer.
+#[derive(Debug, PartialEq)]
+pub enum TargetEvent {
+    Enter {
+        target: TargetHit,
+        position: Position,
+    },
+    Move {
+        target: TargetHit,
+        position: Position,
+    },
+    Leave {
+        target: TargetHit,
+    },
+    Drop {
+        target: TargetHit,
+        position: Position,
+        payload: DropPayload,
+    },
+}
+
 /// A recipient for one host surface on the initial Wayland seat.
 pub struct WaylandFileDrop {
+    target: WaylandDropTarget,
+}
+
+impl WaylandFileDrop {
+    /// Bind a file recipient on the toolkit's Wayland connection.
+    ///
+    /// # Safety
+    /// `display` is a live `wl_display *` and `surface` is a live `wl_surface *` on it.
+    /// The host must retain both until this adapter is dropped. Attach once per display and
+    /// poll on the host UI thread. The host continues reading from its display as usual.
+    pub unsafe fn attach(
+        display: NonNull<c_void>,
+        surface: NonNull<c_void>,
+    ) -> Result<Self, Box<dyn Error>> {
+        Ok(Self {
+            target: unsafe { WaylandDropTarget::attach(display, surface)? },
+        })
+    }
+
+    /// Drain this recipient's queue without dispatching the toolkit queue or waiting for file data.
+    /// `enabled_at` maps surface-local coordinates to an enabled Copy destination.
+    pub fn poll(
+        &mut self,
+        mut enabled_at: impl FnMut(Position) -> bool,
+    ) -> Result<Vec<FileDropEvent>, Box<dyn Error>> {
+        let mut result = Vec::new();
+        self.target.poll(
+            |position, formats| {
+                (formats.files && enabled_at(position)).then_some(TargetHit {
+                    zone: 0,
+                    format: DropFormat::Files,
+                })
+            },
+            |event| {
+                result.push(match event {
+                    TargetEvent::Enter { position, .. } => FileDropEvent::Enter(position),
+                    TargetEvent::Move { position, .. } => FileDropEvent::Move(position),
+                    TargetEvent::Leave { .. } => FileDropEvent::Leave,
+                    TargetEvent::Drop {
+                        position,
+                        payload: DropPayload::Paths(paths),
+                        ..
+                    } => FileDropEvent::Drop { position, paths },
+                    TargetEvent::Drop {
+                        payload: DropPayload::Text(_),
+                        ..
+                    } => return false,
+                });
+                true
+            },
+        )?;
+        Ok(result)
+    }
+}
+
+/// A recipient for one host surface that supports UTF-8 text and file paths.
+pub struct WaylandDropTarget {
     conn: Connection,
     queue: EventQueue<WireState>,
     state: WireState,
@@ -60,7 +203,7 @@ pub struct WaylandFileDrop {
     reading: Option<Reading>,
 }
 
-impl WaylandFileDrop {
+impl WaylandDropTarget {
     /// Bind an incoming version 3 data device on the toolkit's Wayland connection.
     ///
     /// # Safety
@@ -83,7 +226,7 @@ impl WaylandFileDrop {
         let device = manager.get_data_device(&seat, &handle, ());
         let mut state = WireState {
             surface,
-            uri_offers: HashSet::new(),
+            offers: HashMap::new(),
             events: Vec::new(),
         };
         queue.roundtrip(&mut state)?;
@@ -98,14 +241,16 @@ impl WaylandFileDrop {
         })
     }
 
-    /// Drain this recipient's queue without dispatching the toolkit queue or waiting for file data.
-    /// `enabled_at` maps surface-local coordinates to an enabled Copy destination.
+    /// Drain the recipient queue without blocking on payload data or dispatching the toolkit queue.
+    /// `hit_test` selects an advertised format at an enabled Copy destination. A `true` return
+    /// from the `Drop` callback acknowledges the offer and consumes its hover. A `false` return
+    /// clears it with `Leave` and no finish request. Other events ignore the callback's return.
     pub fn poll(
         &mut self,
-        mut enabled_at: impl FnMut(Position) -> bool,
-    ) -> Result<Vec<FileDropEvent>, Box<dyn Error>> {
+        mut hit_test: impl FnMut(Position, OfferedFormats) -> Option<TargetHit>,
+        mut emit: impl FnMut(TargetEvent) -> bool,
+    ) -> Result<(), Box<dyn Error>> {
         self.queue.dispatch_pending(&mut self.state)?;
-        let mut result = Vec::new();
         for event in std::mem::take(&mut self.state.events) {
             match event {
                 WireEvent::Enter {
@@ -113,13 +258,13 @@ impl WaylandFileDrop {
                     serial,
                     position,
                 } => {
-                    self.leave(&mut result);
-                    let uri = self.state.uri_offers.remove(&offer.id());
+                    self.leave(&mut emit);
+                    let formats = self.state.offers.remove(&offer.id()).unwrap_or_default();
                     self.hover = Some(Hover {
                         offer,
                         serial,
                         position,
-                        uri,
+                        formats,
                         requested: None,
                         copy: false,
                         shown: None,
@@ -137,122 +282,136 @@ impl WaylandFileDrop {
                         }
                     }
                 }
-                WireEvent::Leave => self.leave(&mut result),
+                WireEvent::Leave => self.leave(&mut emit),
                 WireEvent::Drop => {
-                    self.update(&mut enabled_at, &mut result);
-                    self.begin_read(&mut result);
+                    self.update(&mut hit_test, &mut emit);
+                    self.begin_read(&mut emit);
                 }
             }
-            self.update(&mut enabled_at, &mut result);
+            self.update(&mut hit_test, &mut emit);
         }
 
-        if let Some(reading) = &mut self.reading {
-            if let Poll::Ready(paths) = reading.read() {
-                let reading = self.reading.take().unwrap();
-                if let Some(paths) =
-                    paths.filter(|paths| !paths.is_empty() && enabled_at(reading.position))
-                {
-                    reading.offer.finish();
-                    result.push(FileDropEvent::Drop {
-                        position: reading.position,
-                        paths,
-                    });
-                } else {
-                    result.push(FileDropEvent::Leave);
-                }
-                reading.offer.destroy();
+        if let Some(Poll::Ready(bytes)) = self.reading.as_mut().map(|reading| reading.stream.read())
+        {
+            let reading = self.reading.take().unwrap();
+            let Reading {
+                target,
+                position,
+                formats,
+                ..
+            } = reading;
+            let accepted = bytes
+                .and_then(|data| target.format.decode(data))
+                .is_some_and(|payload| {
+                    hit_test(position, formats) == Some(target)
+                        && emit(TargetEvent::Drop {
+                            target,
+                            position,
+                            payload,
+                        })
+                });
+            if accepted {
+                reading.offer.finish();
+            } else {
+                emit(TargetEvent::Leave { target });
             }
         }
-        self.update(&mut enabled_at, &mut result);
+        self.update(&mut hit_test, &mut emit);
         match self.conn.flush() {
-            Ok(()) => Ok(result),
-            Err(WaylandError::Io(error)) if error.kind() == io::ErrorKind::WouldBlock => Ok(result),
+            Ok(()) => Ok(()),
+            Err(WaylandError::Io(error)) if error.kind() == io::ErrorKind::WouldBlock => Ok(()),
             Err(error) => Err(error.into()),
         }
     }
 
     fn update(
         &mut self,
-        enabled_at: &mut impl FnMut(Position) -> bool,
-        result: &mut Vec<FileDropEvent>,
+        hit_test: &mut impl FnMut(Position, OfferedFormats) -> Option<TargetHit>,
+        emit: &mut impl FnMut(TargetEvent) -> bool,
     ) {
         let Some(hover) = &mut self.hover else { return };
-        let accept = hover.uri && self.reading.is_none() && enabled_at(hover.position);
-        if hover.requested != Some(accept) {
-            let actions = if accept {
+        let candidate = if self.reading.is_none() && hover.formats != OfferedFormats::default() {
+            hit_test(hover.position, hover.formats)
+                .filter(|target| hover.formats.contains(target.format))
+        } else {
+            None
+        };
+        let format = candidate.map(|target| target.format);
+        if hover.requested != Some(format) {
+            let actions = if format.is_some() {
                 DndAction::Copy
             } else {
                 DndAction::empty()
             };
-            hover
-                .offer
-                .accept(hover.serial, accept.then(|| URI_LIST.to_owned()));
+            hover.offer.accept(
+                hover.serial,
+                format.map(|format| format.mime_type().to_owned()),
+            );
             hover.offer.set_actions(actions, actions);
-            hover.requested = Some(accept);
+            hover.requested = Some(format);
         }
-        let visible = (accept && hover.copy).then_some(hover.position);
-        match (hover.shown, visible) {
-            (None, Some(position)) => result.push(FileDropEvent::Enter(position)),
-            (Some(old), Some(position)) if old != position => {
-                result.push(FileDropEvent::Move(position))
+        let visible = candidate
+            .filter(|_| hover.copy)
+            .map(|target| (target, hover.position));
+        let old = std::mem::replace(&mut hover.shown, visible);
+        if let Some((target, _)) = old {
+            if visible.is_none_or(|(next, _)| next != target) {
+                emit(TargetEvent::Leave { target });
             }
-            (Some(_), None) => result.push(FileDropEvent::Leave),
-            _ => {}
         }
-        hover.shown = visible;
+        if let Some((target, position)) = visible {
+            if old.is_none_or(|(previous, _)| previous != target) {
+                emit(TargetEvent::Enter { target, position });
+            } else if old != visible {
+                emit(TargetEvent::Move { target, position });
+            }
+        }
     }
 
-    fn leave(&mut self, result: &mut Vec<FileDropEvent>) {
+    fn leave(&mut self, emit: &mut impl FnMut(TargetEvent) -> bool) {
         if let Some(hover) = self.hover.take() {
             hover.offer.destroy();
-            if hover.shown.is_some() {
-                result.push(FileDropEvent::Leave);
+            if let Some((target, _)) = hover.shown {
+                emit(TargetEvent::Leave { target });
             }
         }
     }
 
-    fn begin_read(&mut self, result: &mut Vec<FileDropEvent>) {
+    fn begin_read(&mut self, emit: &mut impl FnMut(TargetEvent) -> bool) {
         let Some(hover) = self.hover.take() else {
             return;
         };
-        let Some(position) = hover.shown else {
+        let Some((target, position)) = hover.shown else {
             hover.offer.destroy();
             return;
         };
-        let pair = (|| -> io::Result<_> {
-            let (reader, writer) = UnixStream::pair()?;
-            reader.set_nonblocking(true)?;
-            reader.shutdown(Shutdown::Write)?;
-            writer.shutdown(Shutdown::Read)?;
-            Ok((reader, writer))
-        })();
-        let (reader, writer) = match pair {
+        let (stream, writer) = match ReadStream::open() {
             Ok(pair) => pair,
             Err(_) => {
                 hover.offer.destroy();
-                result.push(FileDropEvent::Leave);
+                emit(TargetEvent::Leave { target });
                 return;
             }
         };
-        hover.offer.receive(URI_LIST.to_owned(), writer.as_fd());
+        hover
+            .offer
+            .receive(target.format.mime_type().to_owned(), writer.as_fd());
         self.reading = Some(Reading {
             offer: hover.offer,
-            reader,
-            bytes: Vec::new(),
+            stream,
+            target,
+            formats: hover.formats,
             position,
-            started: Instant::now(),
         });
     }
 }
 
-impl Drop for WaylandFileDrop {
+impl Drop for WaylandDropTarget {
     fn drop(&mut self) {
         if let Some(hover) = self.hover.take() {
             hover.offer.destroy();
         }
-        if let Some(reading) = self.reading.take() {
-            reading.offer.destroy();
-        }
+        drop(self.reading.take());
         self.device.release();
         if self.seat.version() >= 5 {
             self.seat.release();
@@ -265,29 +424,56 @@ struct Hover {
     offer: wl_data_offer::WlDataOffer,
     serial: u32,
     position: Position,
-    uri: bool,
-    requested: Option<bool>,
+    formats: OfferedFormats,
+    requested: Option<Option<DropFormat>>,
     copy: bool,
-    shown: Option<Position>,
+    shown: Option<(TargetHit, Position)>,
 }
 
 struct Reading {
     offer: wl_data_offer::WlDataOffer,
+    stream: ReadStream,
+    target: TargetHit,
+    formats: OfferedFormats,
+    position: Position,
+}
+
+impl Drop for Reading {
+    fn drop(&mut self) {
+        self.offer.destroy();
+    }
+}
+
+struct ReadStream {
     reader: UnixStream,
     bytes: Vec<u8>,
-    position: Position,
     started: Instant,
 }
 
-impl Reading {
-    fn read(&mut self) -> Poll<Option<Vec<PathBuf>>> {
+impl ReadStream {
+    fn open() -> io::Result<(Self, UnixStream)> {
+        let (reader, writer) = UnixStream::pair()?;
+        reader.set_nonblocking(true)?;
+        reader.shutdown(Shutdown::Write)?;
+        writer.shutdown(Shutdown::Read)?;
+        Ok((
+            Self {
+                reader,
+                bytes: Vec::new(),
+                started: Instant::now(),
+            },
+            writer,
+        ))
+    }
+
+    fn read(&mut self) -> Poll<Option<Vec<u8>>> {
         if self.started.elapsed() >= READ_TIMEOUT {
             return Poll::Ready(None);
         }
         let mut buffer = [0u8; 8192];
         loop {
             match self.reader.read(&mut buffer) {
-                Ok(0) => return Poll::Ready(Some(uri_paths(&self.bytes))),
+                Ok(0) => return Poll::Ready(Some(std::mem::take(&mut self.bytes))),
                 Ok(n) if self.bytes.len() + n <= MAX_BYTES => {
                     self.bytes.extend_from_slice(&buffer[..n])
                 }
@@ -316,7 +502,7 @@ enum WireEvent {
 
 struct WireState {
     surface: NonNull<c_void>,
-    uri_offers: HashSet<ObjectId>,
+    offers: HashMap<ObjectId, OfferedFormats>,
     events: Vec<WireEvent>,
 }
 
@@ -364,13 +550,13 @@ impl Dispatch<wl_data_device::WlDataDevice, ()> for WireState {
             }
             Event::Enter { id, .. } => {
                 if let Some(offer) = id {
-                    state.uri_offers.remove(&offer.id());
+                    state.offers.remove(&offer.id());
                     offer.destroy();
                 }
                 state.events.push(WireEvent::Leave);
             }
             Event::Selection { id: Some(offer) } => {
-                state.uri_offers.remove(&offer.id());
+                state.offers.remove(&offer.id());
                 offer.destroy();
             }
             Event::Motion { x, y, .. } => state.events.push(WireEvent::Move(Position { x, y })),
@@ -392,9 +578,12 @@ impl Dispatch<wl_data_offer::WlDataOffer, ()> for WireState {
     ) {
         use wl_data_offer::Event;
         match event {
-            Event::Offer { mime_type } if mime_type == URI_LIST => {
-                state.uri_offers.insert(offer.id());
-            }
+            Event::Offer { mime_type } => match mime_type.as_str() {
+                URI_LIST => state.offers.entry(offer.id()).or_default().files = true,
+                UTF8_TEXT => state.offers.entry(offer.id()).or_default().utf8_text = true,
+                PLAIN_TEXT => state.offers.entry(offer.id()).or_default().plain_text = true,
+                _ => {}
+            },
             Event::Action { dnd_action } => state.events.push(WireEvent::Action {
                 id: offer.id(),
                 copy: dnd_action == WEnum::Value(DndAction::Copy),
@@ -453,6 +642,57 @@ fn file_uri(line: &[u8]) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::Write;
+
+    #[test]
+    fn both_text_formats_preserve_exact_utf8_and_reject_invalid_bytes() {
+        let text = "文 🧪 e\u{301}\r\nnext\n\0";
+        for format in [DropFormat::PlainText, DropFormat::Utf8Text] {
+            assert_eq!(
+                format.decode(text.as_bytes().to_vec()),
+                Some(DropPayload::Text(text.into()))
+            );
+            assert_eq!(
+                format.decode(Vec::new()),
+                Some(DropPayload::Text(String::new()))
+            );
+            assert_eq!(format.decode(vec![32]), Some(DropPayload::Text(" ".into())));
+            assert_eq!(format.decode(vec![0xf0, 0x9f]), None);
+            assert_eq!(format.decode(vec![0xed, 0xa0, 0x80]), None);
+        }
+        assert_eq!(DropFormat::Files.decode(Vec::new()), None);
+    }
+
+    #[test]
+    fn empty_stream_needs_eof_and_an_open_writer_times_out() {
+        let (mut stream, writer) = ReadStream::open().unwrap();
+        assert_eq!(stream.read(), Poll::Pending);
+        drop(writer);
+        assert_eq!(stream.read(), Poll::Ready(Some(Vec::new())));
+
+        let (mut stream, _writer) = ReadStream::open().unwrap();
+        stream.started -= READ_TIMEOUT;
+        assert_eq!(stream.read(), Poll::Ready(None));
+    }
+
+    #[test]
+    fn reads_through_the_exact_limit_and_rejects_the_first_excess_byte() {
+        let chunk = [b'a'; 8192];
+        for overflow in [false, true] {
+            let (mut stream, mut writer) = ReadStream::open().unwrap();
+            for _ in 0..MAX_BYTES / chunk.len() {
+                writer.write_all(&chunk).unwrap();
+                assert_eq!(stream.read(), Poll::Pending);
+            }
+            if overflow {
+                writer.write_all(b"b").unwrap();
+                assert_eq!(stream.read(), Poll::Ready(None));
+            } else {
+                drop(writer);
+                assert_eq!(stream.read(), Poll::Ready(Some(vec![b'a'; MAX_BYTES])));
+            }
+        }
+    }
 
     #[test]
     fn preserves_local_uri_order_unique_paths_and_native_bytes() {

@@ -25,6 +25,7 @@ export struct ActionPalette {
     disabled: color,
     selected-text: color,
     segment-line: color,
+    segment-disabled-line: color,
     elevated: color,
 }
 
@@ -58,6 +59,7 @@ export global SpectrumActionStyles {
             disabled: #c6c6c6,
             selected-text: #ffffff,
             segment-line: #131313,
+            segment-disabled-line: #dadada,
             elevated: #ffffff,
         },
         { // dark
@@ -76,12 +78,14 @@ export global SpectrumActionStyles {
             disabled: #444444,
             selected-text: #111111,
             segment-line: #f2f2f2,
+            segment-disabled-line: #393939,
             elevated: #222222,
         },
     ];
     out property <duration> transition: 150ms;
     out property <duration> pending-delay: 1000ms;
     out property <duration> indicator-duration: 200ms;
+    out property <length> indicator-radius: 10px;
     out property <length> regular-small-gap: 4px;
     out property <length> regular-gap: 8px;
     out property <length> compact-gap: 2px;

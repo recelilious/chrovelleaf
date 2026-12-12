@@ -24,7 +24,7 @@ function archive(key) {
 
 const s2 = archive('s2');
 const tokens = archive('tokens');
-const tokenData = Object.assign({}, ...['color-palette', 'semantic-color-palette', 'color-aliases']
+const tokenData = Object.assign({}, ...['color-palette', 'semantic-color-palette', 'color-aliases', 'layout']
   .map(file => JSON.parse(tokens('src/' + file + '.json'))));
 
 function value(name, context) {
@@ -67,6 +67,9 @@ assert(link.includes("variant = 'primary'") && segment.includes("borderRadius: '
 const duration = Number(/transitionDuration: (\d+),\s*transitionTimingFunction: 'default'/.exec(theme)[1]);
 const delay = Number(/setIsProgressVisible\(true\);\s*\}, (\d+)\)/.exec(button)[1]);
 const slide = Number(/transitionDuration: (\d+)/.exec(segment)[1]);
+const segmentRadius = value('corner-radius-large-default', 'light');
+assert.match(segmentRadius, /^\d+px$/);
+assert(theme.includes("lg: pxToRem(getToken('corner-radius-large-default'))"));
 const coarseScale = Number(/--s2-scale:\s*(1\.\d+)/.exec(page)[1]);
 const compactGap = Number(/compact: (\d+)/.exec(group)[1]);
 const regularGaps = /XS: (\d+),\s*S: \d+,\s*M: (\d+)/.exec(group);
@@ -102,6 +105,7 @@ const roles = {
   'emphasized': ['accent-color-900', 'accent-color-700'], 'emphasized-active': ['accent-color-1000', 'accent-color-600'],
   'disabled': 'disabled-content-color', 'selected-text': 'gray-25',
   'segment-line': 'gray-900',
+  'segment-disabled-line': 'disabled-border-color',
   'elevated': 'background-elevated-color',
 };
 const palette = ['light', 'dark'].map((scheme, index) => {
@@ -135,6 +139,7 @@ ${palette.join('\n')}
     out property <duration> transition: ${duration}ms;
     out property <duration> pending-delay: ${delay}ms;
     out property <duration> indicator-duration: ${slide}ms;
+    out property <length> indicator-radius: ${segmentRadius};
     out property <length> regular-small-gap: ${regularGaps[1]}px;
     out property <length> regular-gap: ${regularGaps[2]}px;
     out property <length> compact-gap: ${compactGap}px;
