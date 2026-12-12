@@ -48,6 +48,7 @@ public static class TransferRailInput {
     [DllImport("user32.dll")] private static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);
+    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr relative, int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll")] private static extern bool AttachThreadInput(uint current, uint other, bool attach);
     [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
     [DllImport("user32.dll", SetLastError = true)] private static extern uint SendInput(uint count, Input[] inputs, int size);
@@ -121,12 +122,42 @@ public static class TransferRailInput {
 
     private static IntPtr Hit(Point point) { return GetAncestor(WindowFromPoint(point), 2); }
 
+    private static Point ClientPoint(IntPtr hwnd, int x, int y, int width, int height, out Rect area) {
+        if (x < 0 || y < 0 || x >= width || y >= height || !GetClientRect(hwnd, out area))
+            throw new InvalidOperationException("Could not measure projected client bounds");
+        var point = new Point { X = x * area.Right / width, Y = y * area.Bottom / height };
+        if (!ClientToScreen(hwnd, ref point)) throw new InvalidOperationException("Could not map projected client point");
+        return point;
+    }
+
+    public static object InspectPoint(long handle, int x, int y, int width, int height) {
+        var hwnd = Window(handle);
+        Rect area;
+        var point = ClientPoint(hwnd, x, y, width, height, out area);
+        var hit = Hit(point);
+        var kind = new StringBuilder(128);
+        GetClassName(hit, kind, kind.Capacity);
+        return new { hwnd = handle, foreground = GetForegroundWindow().ToInt64(), hit = hit.ToInt64(),
+            hitClass = kind.ToString(), screen = new[] { point.X, point.Y }, client = new[] { area.Right, area.Bottom } };
+    }
+
+    public static object Raise(long handle) {
+        var hwnd = Window(handle);
+        Rect before, after;
+        const uint preserveGeometryAndFocus = 0x0013;
+        if (!GetWindowRect(hwnd, out before) ||
+            !SetWindowPos(hwnd, new IntPtr(-1), 0, 0, 0, 0, preserveGeometryAndFocus) ||
+            !GetWindowRect(hwnd, out after) || before.Left != after.Left || before.Top != after.Top ||
+            before.Right != after.Right || before.Bottom != after.Bottom)
+            throw new InvalidOperationException("Could not raise the fixture without changing its placement");
+        return new { hwnd = handle, unchangedBounds = new[] { after.Left, after.Top, after.Right, after.Bottom } };
+    }
+
     public static object Move(long handle, int x, int y, int width, int height) {
         IntPtr hwnd = Window(handle);
         Rect area;
-        if (!GetClientRect(hwnd, out area)) throw new InvalidOperationException("Could not measure projected client bounds");
-        var point = new Point { X = x * area.Right / width, Y = y * area.Bottom / height };
-        if (!ClientToScreen(hwnd, ref point) || Hit(point) != hwnd)
+        var point = ClientPoint(hwnd, x, y, width, height, out area);
+        if (Hit(point) != hwnd)
             throw new InvalidOperationException("The projected client point is obscured");
         int left = GetSystemMetrics(76), top = GetSystemMetrics(77);
         int spanX = GetSystemMetrics(78), spanY = GetSystemMetrics(79);
@@ -183,6 +214,8 @@ try {
             switch ($message.op) {
                 'list' { $reply = ConvertTo-Json -InputObject @([TransferRailInput]::Windows()) -Compress }
                 'describe' { $reply = ConvertTo-Json -InputObject ([TransferRailInput]::Describe($message.hwnd)) -Compress }
+                'inspect' { $reply = ConvertTo-Json -InputObject ([TransferRailInput]::InspectPoint($message.hwnd, $message.x, $message.y, $message.width, $message.height)) -Compress }
+                'raise' { $reply = ConvertTo-Json -InputObject ([TransferRailInput]::Raise($message.hwnd)) -Compress }
                 'focus' { $reply = [TransferRailInput]::Focus($message.hwnd) }
                 'move' { $reply = ConvertTo-Json -InputObject ([TransferRailInput]::Move($message.hwnd, $message.x, $message.y, $message.width, $message.height)) -Compress }
                 'button' {

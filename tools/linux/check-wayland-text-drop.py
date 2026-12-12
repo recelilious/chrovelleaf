@@ -143,6 +143,9 @@ class NestedInput:
     def focus_source(self):
         pass
 
+    def source_origin(self, row):
+        return 44, row * 44 + 20
+
     def move(self, role, x, y):
         left, top = self.points[role]
         subprocess.run(["xdotool", "mousemove", str(left + x), str(top + y)], env=self.env, check=True, timeout=3)
@@ -184,14 +187,33 @@ class ProjectedInput:
 
         hwnd = wait(f"new RAIL window {TITLES[role]}", unique, seconds=20)
         self.windows[role] = hwnd
-        return {"hwnd": hwnd, "bounds": json.loads(self.rail.send("describe", hwnd=hwnd))["bounds"]}
+        raised = json.loads(self.rail.send("raise", hwnd=hwnd))
+        return {"hwnd": hwnd, "bounds": raised["unchangedBounds"]}
 
     def focus_source(self):
         self.rail.send("focus", hwnd=self.windows["source"])
 
+    def source_origin(self, row):
+        hwnd = self.windows["source"]
+        width, height = CLIENT["source"]
+        attempted = []
+        for x, row_y in ((44, 20), (44, 34), (96, 34), (146, 34), (196, 34)):
+            y = row * 44 + row_y
+            hits = [json.loads(self.rail.send("inspect", hwnd=hwnd, x=point, y=y, width=width, height=height))
+                    for point in (x, x + 28)]
+            if all(hit["hit"] == hwnd for hit in hits):
+                return x, y
+            attempted.extend(hits)
+        raise RuntimeError(f"No unobscured pair of positions on the projected source row: {attempted}")
+
     def move(self, role, x, y):
         width, height = CLIENT[role]
-        self.rail.send("move", hwnd=self.windows[role], x=x, y=y, width=width, height=height)
+        point = dict(hwnd=self.windows[role], x=x, y=y, width=width, height=height)
+        try:
+            self.rail.send("move", **point)
+        except RuntimeError as error:
+            hit = self.rail.send("inspect", **point)
+            raise RuntimeError(f"{error} | inspected projected client point: {hit}") from error
 
     def press(self, pressed):
         self.rail.send("button", down=pressed, source=self.windows["source"])
@@ -310,8 +332,8 @@ def drive_case(driver, case, stage, role, source_log, target_log):
     source_before, target_before = len(lines(source_log)), len(lines(target_log))
     target_events = lambda: lines(target_log)[target_before:]
     source_events = lambda: lines(source_log)[source_before:]
-    x, y = 44, row * 44 + 20
     driver.focus_source()
+    x, y = driver.source_origin(row)
     driver.move("source", x, y)
     time.sleep(.16)
     driver.press(True)
