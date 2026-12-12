@@ -19,6 +19,12 @@ public static class PacketInput
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
     [DllImport("user32.dll")] public static extern uint GetClipboardSequenceNumber();
 
+    public static uint Owner(IntPtr window)
+    {
+        uint pid;
+        return GetWindowThreadProcessId(window, out pid) == 0 ? 0 : pid;
+    }
+
     private static void Send(IntPtr window, uint owner, Input[] inputs)
     {
         uint pid;
@@ -32,6 +38,14 @@ public static class PacketInput
     public static void Key(IntPtr window, uint owner, ushort key)
     {
         Send(window, owner, new [] { new Input { Type = 1, Key = key }, new Input { Type = 1, Key = key, Flags = 2 } });
+    }
+
+    public static void ShiftKey(IntPtr window, uint owner, ushort key)
+    {
+        Send(window, owner, new [] {
+            new Input { Type = 1, Key = 0x10 }, new Input { Type = 1, Key = key },
+            new Input { Type = 1, Key = key, Flags = 2 }, new Input { Type = 1, Key = 0x10, Flags = 2 }
+        });
     }
 
     public static void Text(IntPtr window, uint owner, string text)

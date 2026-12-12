@@ -27,6 +27,8 @@ struct Probe {
     trace: Trace,
     handle: Rc<Cell<isize>>,
     window: Option<Window>,
+    previous: isize,
+    owner: u32,
 }
 
 impl ApplicationHandler for Probe {
@@ -63,6 +65,7 @@ impl ApplicationHandler for Probe {
                 if event.state == ElementState::Pressed
                     && event.logical_key == Key::Named(NamedKey::Escape)
                 {
+                    super::unicode_packets::restore_foreground(self.previous, self.owner);
                     loop_.exit();
                 }
             }
@@ -73,7 +76,10 @@ impl ApplicationHandler for Probe {
                 &self.trace,
                 json!({"kind":"ime", "event":format!("{event:?}")}),
             ),
-            WindowEvent::CloseRequested => loop_.exit(),
+            WindowEvent::CloseRequested => {
+                super::unicode_packets::restore_foreground(self.previous, self.owner);
+                loop_.exit();
+            }
             _ => {}
         }
     }
@@ -85,7 +91,7 @@ fn record(trace: &Trace, row: Value) {
     trace.flush().unwrap();
 }
 
-pub fn run(path: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
+pub fn run(path: PathBuf, previous: isize, owner: u32) -> Result<(), Box<dyn std::error::Error>> {
     let trace = Rc::new(RefCell::new(BufWriter::new(File::create(path)?)));
     let handle = Rc::new(Cell::new(0));
     let hook_trace = trace.clone();
@@ -115,6 +121,8 @@ pub fn run(path: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
         trace,
         handle,
         window: None,
+        previous,
+        owner,
     })?;
     Ok(())
 }

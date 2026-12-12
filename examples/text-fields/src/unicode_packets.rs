@@ -3,6 +3,9 @@ use serde_json::{json, Value};
 use slint::platform::{Key, WindowEvent};
 use slint::{winit_030::WinitWindowAccessor, ComponentHandle, Timer, TimerMode};
 use std::{cell::RefCell, fs, path::PathBuf, rc::Rc, time::Duration};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    GetForegroundWindow, GetWindowThreadProcessId, SetForegroundWindow,
+};
 
 fn snapshot(app: &UnicodePacketWindow, events: &[Value]) -> Value {
     let model = app.get_model();
@@ -21,7 +24,21 @@ fn select_backend() -> Result<(), slint::PlatformError> {
         .select()
 }
 
-pub fn run(directory: PathBuf) -> Result<(), slint::PlatformError> {
+pub(super) fn restore_foreground(previous: isize, owner: u32) {
+    // The active fixture can return foreground permission before destroying its two windows.
+    // Verify both owners in case either window changed during the guarded test.
+    unsafe {
+        let mut foreground_owner = 0;
+        let mut previous_owner = 0;
+        GetWindowThreadProcessId(GetForegroundWindow(), &mut foreground_owner);
+        GetWindowThreadProcessId(previous, &mut previous_owner);
+        if foreground_owner == std::process::id() && previous_owner == owner && owner != 0 {
+            SetForegroundWindow(previous);
+        }
+    }
+}
+
+pub fn run(directory: PathBuf, previous: isize, owner: u32) -> Result<(), slint::PlatformError> {
     select_backend()?;
     let first = UnicodePacketWindow::new()?;
     let second = UnicodePacketWindow::new()?;
@@ -79,7 +96,10 @@ pub fn run(directory: PathBuf) -> Result<(), slint::PlatformError> {
                     .with_winit_window(|window| window.focus_window());
             }
             "state" => {}
-            "quit" => slint::quit_event_loop().expect("terminate the fixture loop"),
+            "quit" => {
+                restore_foreground(previous, owner);
+                slint::quit_event_loop().expect("terminate the fixture loop");
+            }
             operation => panic!("unknown fixture operation {operation}"),
         }
         let temporary = directory.join(format!("{next}.tmp"));

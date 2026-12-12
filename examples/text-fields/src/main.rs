@@ -18,18 +18,18 @@ fn main() -> Result<(), slint::PlatformError> {
         let mut args = std::env::args_os().skip(1);
         if let Some(mode) = args.next() {
             #[cfg(feature = "unicode-packet-probe")]
-            if mode == "--unicode-packets" {
-                return unicode_packets::run(
-                    args.next()
-                        .expect("Unicode packet exchange directory")
-                        .into(),
-                );
-            }
-            #[cfg(feature = "unicode-packet-probe")]
-            if mode == "--winit-packet-events" {
-                winit_packets::run(args.next().expect("Unicode packet event trace").into())
-                    .expect("run the winit packet trace");
-                return Ok(());
+            if mode == "--unicode-packets" || mode == "--winit-packet-events" {
+                let exchange = args.next().expect("Unicode packet exchange directory");
+                let previous = args.next().expect("original window");
+                let owner = args.next().expect("original window process");
+                let previous = previous.to_str().unwrap().parse().unwrap();
+                let owner = owner.to_str().unwrap().parse().unwrap();
+                if mode == "--winit-packet-events" {
+                    winit_packets::run(exchange.into(), previous, owner)
+                        .expect("run the winit packet trace");
+                    return Ok(());
+                }
+                return unicode_packets::run(exchange.into(), previous, owner);
             }
             #[cfg(feature = "unicode-packet-probe")]
             if mode == "--unicode-packet-paste" {

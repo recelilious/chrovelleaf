@@ -17,6 +17,8 @@ if (Test-Path -LiteralPath $directory) { throw 'Use a new output directory.' }
 $fw = [Chrovelleaf.FixtureWindow]
 $uia = [Windows.Automation.AutomationElement]
 $before = $fw::GetForegroundWindow()
+$beforeOwner = [PacketInput]::Owner($before)
+if (!$beforeOwner) { throw 'An interactive foreground window is required.' }
 $clipboard = [PacketInput]::GetClipboardSequenceNumber()
 if ($clipboard -eq 0) { throw 'Could not read the interactive clipboard sequence.' }
 $packets = 'A漢١𝟏.𞥑𑁧😀😀Z'
@@ -34,6 +36,8 @@ if ($WinitOnly) {
     $start.ArgumentList.Add('--unicode-packets')
     $start.ArgumentList.Add($directory)
 }
+$start.ArgumentList.Add($before.ToInt64().ToString())
+$start.ArgumentList.Add($beforeOwner.ToString())
 $rows = [Collections.Generic.List[object]]::new()
 $script:ordinal = 0
 
@@ -138,8 +142,28 @@ function Check-Application {
         $text = if ($editor -eq 'readonly') { 'seed' } else { $deliveredText }
         Same $after[$editor] $text "$editor replacement"
         Same $after.events.Count $(if ($editor -eq 'readonly') { 0 } else { [Globalization.StringInfo]::new($text).LengthInTextElements }) "$editor edit count"
+        if ($editor -ne 'readonly') {
+            Same $after.events[-1][0] $editor "$editor callback owner"
+            Same $after.events[-1][1] $text "$editor callback text"
+        }
         $rows.Add([ordered]@{case=$editor; initial=$initial; final=$after})
     }
+
+    $null = State reset -Options @{seed='abZcd'}
+    $null = Confirm-Editor $handle 'single'
+    Send-Key $handle 0x24
+    Send-Key $handle 0x27
+    Send-Key $handle 0x27
+    [PacketInput]::ShiftKey($handle, $child.Id, 0x27)
+    Send-Text $handle '😀'
+    $replacement = After-Input
+    Same $replacement.single $(if ($matching) { 'ab😀cd' } else { 'abZcd' }) 'Partial selection replacement'
+    Same $replacement.events.Count $(if ($matching) { 1 } else { 0 }) 'Partial replacement callback count'
+    Send-Text $handle '+'
+    $caret = After-Input
+    Same $caret.single $(if ($matching) { 'ab😀+cd' } else { 'ab+cd' }) 'Caret after a supplementary scalar'
+    Same $caret.events.Count $(if ($matching) { 2 } else { 1 }) 'Caret follow-up callback count'
+    $rows.Add([ordered]@{case='selection-and-caret'; replacement=$replacement; final=$caret})
 
     $math = '𝟏𝟐𝟑𝟒.𝟓'
     $adlam = '𞥑𞥒𞥓𞥔,𞥕'
@@ -161,6 +185,10 @@ function Check-Application {
         Same $commit.editor 'number' "$locale Enter focus"
         Same $commit.model $(if ($valid) { 1234.5 } else { 12.5 }) "$locale committed model"
         Same $commit.events.Count $(if ($valid) { 1 } else { 0 }) "$locale changes"
+        if ($valid) {
+            Same $commit.events[0][0] 'number' "$locale callback owner"
+            Same $commit.events[0][1] 1234.5 "$locale callback value"
+        }
         if (!$valid) { Same $commit.draft $initial.draft "$locale invalid draft reset" }
         Send-Key $handle 9
         $final = After-Input
@@ -235,11 +263,21 @@ function Check-Application {
 }
 
 $child = [Diagnostics.Process]::Start($start)
+$failure = $null
 try {
     if ($WinitOnly) { Check-Winit } else { Check-Application }
+} catch {
+    $failure = $_
 } finally {
+    if (!$WinitOnly -and !$child.HasExited) {
+        try { $null = State quit; $null = $child.WaitForExit(2000) } catch { }
+    }
+    if ($WinitOnly -and !$child.HasExited -and $child.CloseMainWindow()) { $null = $child.WaitForExit(2000) }
     if (!$child.HasExited) { $child.Kill(); $child.WaitForExit() }
-    if ($before -ne [IntPtr]::Zero) { $null = $fw::SetForegroundWindow($before) }
+    $foreground = $fw::GetForegroundWindow()
+    if ($foreground -eq [IntPtr]::Zero -or [PacketInput]::Owner($foreground) -eq $child.Id) {
+        $null = $fw::SetForegroundWindow($before)
+    }
     $restored = $fw::GetForegroundWindow() -eq $before
     $unchanged = $clipboard -eq [PacketInput]::GetClipboardSequenceNumber()
     [ordered]@{
@@ -247,6 +285,8 @@ try {
         windowsBuild=[Environment]::OSVersion.Version.ToString(); foregroundRestored=$restored
         interactiveClipboardUnchanged=$unchanged; rows=$rows
     } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $directory 'receipt.json') -Encoding utf8
-    if (!$restored -or !$unchanged) { throw 'The fixture did not leave foreground and clipboard as found.' }
+    if (!$restored -or !$unchanged) { Write-Warning 'The fixture did not leave foreground and clipboard as found.' }
 }
+if ($failure) { throw $failure }
+if (!$restored -or !$unchanged) { exit 1 }
 Write-Output "Verified $($rows.Count) $Mode Unicode keyboard packet profiles."
