@@ -18,13 +18,16 @@ The root experiment used a 173-member crate at `8d7267eafd8adf255e6b75d918776745
 
 ## Run the integration check
 
-Use PowerShell 7 from a clean checkout in an interactive Windows session. Install the dependencies locked by the root and by the actions consumer before running offline. The launcher builds the stock package and the external fixture before asking for the desktop mutex.
+Use PowerShell 7, Git, Node.js, and Rust 1.95 or newer with the Windows MSVC toolchain, Visual Studio C++ build tools and Windows SDK. Run from a clean checkout in an interactive Windows session. On a fresh machine, fetch the locked dependencies for both the library and the actions consumer while online. The check then packages and builds with offline, locked Cargo.
 
 ```powershell
+$hostTarget = (rustc -vV | Select-String '^host: ').Line.Substring(6)
+cargo fetch --locked --target $hostTarget
+cargo fetch --locked --target $hostTarget --manifest-path examples/actions/Cargo.toml
 & ./tools/check-link-windows-pointer.ps1 -OutputDirectory 'C:/path/to/new receipt'
 ```
 
-Pass `-Archive` to use an existing audited crate, `-Repeats` to change the default 20 repetitions per release method and control, and `-ObserveCursorReposition` to record the separate `SetCursorPos` plus legacy release diagnostic. Quote paths containing spaces. Cargo can reuse an existing build cache through `CARGO_TARGET_DIR`. The chosen run directory still gets its own crate copy, audit, extracted consumer and executable. The public wrapper uses the existing distribution inventory and fixture staging tools. It needs no patched Slint build or browser.
+Pass `-Archive` to use an existing audited crate, `-Repeats` to change the default 20 repetitions per release method and control, and `-ObserveCursorReposition` to record the separate `SetCursorPos` plus legacy release diagnostic. Quote paths containing spaces. Cargo can reuse an existing build cache through `CARGO_TARGET_DIR`. The chosen run directory still gets its own crate copy, audit, extracted consumer and executable. The public wrapper uses the existing distribution inventory and fixture staging tools. An ordinary clone can run with its local Cargo cache and the desktop mutex. A project with quota state also needs an open quota gate before the build and after taking the desktop mutex. This remains required if the quota files disappear during the build or while waiting. The check uses stock Slint.
 
 The runner retains `archive-audit.json`, `build-receipt.json`, `winit.log`, `cases.jsonl` and `results.json`. In the winit log the release acknowledgement is posted through the event loop after the input has propagated. The case log stores its range in the winit log and the exact expected release destination. The result separates matrix, repeated, bracketing and optional diagnostic cases. It records desktop restoration even on a failed assertion. Only the checked driver receives injected input. The shipping controls and the ordinary directed-input example continue to use their existing entry points.
 

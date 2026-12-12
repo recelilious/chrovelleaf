@@ -9,13 +9,18 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $false
 if (!$IsWindows) { throw 'The queued pointer check requires an interactive Windows session.' }
 $checkout = Split-Path -Parent $PSScriptRoot
 $paths = & git -C $checkout rev-parse --path-format=absolute --git-common-dir
 if ($LASTEXITCODE) { throw 'Could not locate the main project checkout.' }
 $project = Split-Path -Parent $paths
-& node (Join-Path $PSScriptRoot 'quota/quota.mjs') gate $project
-if ($LASTEXITCODE) { exit $LASTEXITCODE }
+. (Join-Path $PSScriptRoot 'quota/desktop-gate.ps1')
+$requireQuotaGate = Test-ChrovelleafQuotaState $project
+if ($requireQuotaGate) {
+    & node (Join-Path $PSScriptRoot 'quota/quota.mjs') gate $project
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
+}
 
 $run = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
 if (Test-Path -LiteralPath $run) { throw 'Choose a new output directory.' }
@@ -73,7 +78,7 @@ try {
     $driver = Join-Path $PSScriptRoot 'link-windows-pointer/drive.ps1'
     $argsForDriver = @('-NoProfile', '-File', $driver, '-OutputDirectory', $run, '-Fixture', $fixture, '-Repeats', "$Repeats")
     if ($ObserveCursorReposition) { $argsForDriver += '-ObserveCursorReposition' }
-    & (Join-Path $PSScriptRoot 'with-desktop.ps1') -Program (Get-Command pwsh).Source -ArgumentList $argsForDriver
+    & (Join-Path $PSScriptRoot 'with-desktop.ps1') -Program (Get-Command pwsh).Source -ArgumentList $argsForDriver -RequireQuotaGate:$requireQuotaGate
     exit $LASTEXITCODE
 } finally {
     Pop-Location
