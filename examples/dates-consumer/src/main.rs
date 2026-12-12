@@ -25,7 +25,14 @@ fn main() -> Result<(), slint::PlatformError> {
                     .next()
                     .map(std::path::PathBuf::from)
                     .expect("output directory");
-                return fixture::picker_clock_viewport::run(output, mode.ends_with("isolated"));
+                let profile = args
+                    .next()
+                    .map(|value| value.into_string().expect("viewport profile"));
+                return fixture::picker_clock_viewport::run(
+                    output,
+                    mode.ends_with("isolated"),
+                    profile.as_deref(),
+                );
             }
             let verify: Option<fn(&DatesExample, Option<&std::path::Path>, bool)> = match mode {
                 "--fixture" | "--isolated" => Some(fixture::verify),

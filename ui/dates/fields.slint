@@ -61,13 +61,16 @@ export component DateFieldFrame inherits Rectangle {
         (1.15 + (1 - (min(32, root.font-size / 1px) - 10) / 22) * 0.15)) * 2px;
     private property <length> label-height: root.label == "" ? 0px : max(label-text.preferred-height, root.label-line);
     private property <length> block-gap: max(0px, (root.field-height - 16px * root.scale) / 2);
+    // S2 Field.helpTextStyles uses controlFont and the field gap.
+    private property <length> help-gap: root.expose-field-help
+        ? max(0px, (root.field-height - root.label-line) / 2) : root.edge-padding;
     private property <length> top-space: root.label == "" || root.side ? 0px : root.label-height + root.block-gap;
 
     accessible-role: groupbox;
     accessible-label: root.label;
     accessible-description: root.field-help;
     accessible-enabled: root.enabled;
-    min-height: root.top-space + root.field-height + (root.field-help == "" ? 0px : root.edge-padding + help.preferred-height);
+    min-height: root.top-space + root.field-height + (root.field-help == "" ? 0px : root.help-gap + help.preferred-height);
     preferred-height: root.min-height;
     preferred-width: max(root.intrinsic-width, contents.preferred-width + root.edge-padding + root.end-padding)
         + (root.side ? label-text.preferred-width + root.mark-space + TextFieldTokens.label-gap : 0px);
@@ -130,14 +133,26 @@ export component DateFieldFrame inherits Rectangle {
         }
     }
 
+    help-font-metrics := Text {
+        visible: false;
+        text: "M";
+        font-family: ChrovelleafTheme.font-family;
+        font-size: root.font-size;
+        // Measure a scaled line to retain subpixel metrics across preferred-height rounding.
+        line-height-factor: 64;
+        accessible-role: none;
+    }
+
     help := Text {
-        x: box.x; y: box.y + box.height + root.edge-padding; width: box.width;
+        x: box.x; y: box.y + box.height + root.help-gap; width: box.width;
         height: self.preferred-height;
         text: root.field-help;
         visible: self.text != "";
         color: root.showing-invalid && root.enabled ? root.negative : root.subdued;
         font-family: ChrovelleafTheme.font-family;
-        font-size: max(12px, root.font-size - 2px);
+        font-size: root.expose-field-help ? root.font-size : max(12px, root.font-size - 2px);
+        line-height-factor: root.expose-field-help
+            ? root.label-line / max(1px, help-font-metrics.preferred-height / help-font-metrics.line-height-factor) : 1;
         horizontal-alignment: root.locale.rtl ? right : left;
         wrap: word-wrap;
         accessible-role: none;

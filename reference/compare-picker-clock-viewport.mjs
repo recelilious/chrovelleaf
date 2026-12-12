@@ -145,10 +145,18 @@ export function comparePickerViewport(browser, native) {
 }
 
 if (isMain(import.meta)) {
-  const [browserDir, nativeDir, output] = process.argv.slice(2);
+  const [browserDir, nativeDir, output, ...additionalNativeDirs] = process.argv.slice(2);
   assert(browserDir && nativeDir, 'Pass Chromium and native viewport captures and an optional report path.');
   const read = async dir => JSON.parse(await readFile(join(dir, 'picker-clock-viewport.json'), 'utf8'));
   const [browser, native] = await Promise.all([read(browserDir), read(nativeDir)]);
+  for (const directory of additionalNativeDirs) {
+    const part = await read(directory);
+    assert.deepEqual([part.platform, part.backend, part.scale], [native.platform, native.backend, native.scale], directory);
+    for (const [name, trace] of Object.entries(part.traces)) {
+      assert.ok(!(name in native.traces), `Duplicate viewport profile ${name}`);
+      native.traces[name] = trace;
+    }
+  }
   const report = JSON.stringify(comparePickerViewport(browser, native), null, 2) + '\n';
   if (output) await writeFile(output, report);
   else process.stdout.write(report);

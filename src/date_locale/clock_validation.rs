@@ -287,3 +287,121 @@ fn lookup<'a, T>(rows: &'a [T], name: &str, key: impl Fn(&T) -> &str) -> Option<
         .ok()
         .map(|i| &rows[i])
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn bound(month: i32, zone: &str, offset: i32) -> ClockBound<'_> {
+        ClockBound {
+            wall: WallTime {
+                year: 2024,
+                month,
+                day: 28,
+                hour: 9,
+                minute: 30,
+                second: 20,
+            },
+            zone: Some((zone, offset)),
+        }
+    }
+
+    #[test]
+    fn picker_bounds_use_localized_zone_names_and_offset_fallbacks() {
+        let options = ClockValidationOptions {
+            precision: ClockPrecision::Second,
+            ..Default::default()
+        };
+        for (tag, bound, expected) in [
+            (
+                "en-US",
+                bound(2, "America/New_York", -300),
+                "Value must be 9:30:20 AM EST or later.",
+            ),
+            (
+                "en-US",
+                bound(7, "America/New_York", -240),
+                "Value must be 9:30:20 AM EDT or later.",
+            ),
+            (
+                "en-US",
+                bound(7, "America/Havana", -240),
+                "Value must be 9:30:20 AM GMT-4 or later.",
+            ),
+            (
+                "en-US",
+                bound(2, "Australia/Adelaide", 630),
+                "Value must be 9:30:20 AM GMT+10:30 or later.",
+            ),
+            (
+                "en-GB",
+                bound(7, "Europe/London", 60),
+                "Value must be 9:30:20 BST or later.",
+            ),
+            (
+                "fr-FR",
+                bound(2, "America/New_York", -300),
+                "La valeur doit être 9:30:20 UTC−5 ou ultérieure.",
+            ),
+            (
+                "ja-JP",
+                bound(2, "Asia/Tokyo", 540),
+                "値は 9:30:20 JST 以上にする必要があります。",
+            ),
+            (
+                "hi-IN",
+                bound(2, "Asia/Kolkata", 330),
+                "Value must be 9:30:20 am IST or later.",
+            ),
+            (
+                "ar-EG",
+                bound(7, "Africa/Cairo", 180),
+                "يجب أن تكون القيمة ٩:٣٠:٢٠ ص غرينتش+٣ أو بعد ذلك.",
+            ),
+            (
+                "th-TH",
+                bound(2, "Asia/Bangkok", 420),
+                "Value must be 9 นาฬิกา 30 นาที 20 วินาที GMT+7 or later.",
+            ),
+        ] {
+            let formatter = ClockValidationFormatter::for_tag(tag).unwrap();
+            assert_eq!(
+                formatter.format_bound(bound, options, true).unwrap(),
+                expected,
+                "{tag}"
+            );
+        }
+    }
+
+    #[test]
+    fn picker_bounds_convert_before_applying_precision_and_hidden_zone() {
+        let formatter = ClockValidationFormatter::for_tag("en-US-u-hc-h23").unwrap();
+        let options = ClockValidationOptions {
+            precision: ClockPrecision::Minute,
+            display_zone: Some("Europe/London"),
+            hide_time_zone: true,
+            ..Default::default()
+        };
+        let new_york = bound(2, "America/New_York", -300);
+        assert_eq!(
+            formatter.format_bound(new_york, options, false).unwrap(),
+            "Value must be 14:30 or earlier."
+        );
+        let options = ClockValidationOptions {
+            precision: ClockPrecision::Hour,
+            ..options
+        };
+        assert_eq!(
+            formatter.format_bound(new_york, options, false).unwrap(),
+            "Value must be 14 or earlier."
+        );
+        let options = ClockValidationOptions {
+            display_zone: Some("Invalid/City"),
+            ..options
+        };
+        assert_eq!(
+            formatter.format_bound(new_york, options, false),
+            Err(WallTimeError::UnknownZone)
+        );
+    }
+}

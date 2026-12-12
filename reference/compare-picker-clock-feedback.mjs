@@ -168,7 +168,75 @@ function verifyRejectedClockFeedback(browser, readNative, readExternal, platform
   }
 }
 
+function verifyClockTypography(browser, readNative) {
+  assert.equal(browser.browser, '141.0.7390.37');
+  assert.equal(browser.upstream.commit, '064154814f6de5cd96968947b982431f8e6ff605');
+  sameKeys(browser.traces, profiles, 'complete browser typography profiles');
+  const results = [];
+  const near = (observed, expected, tolerance, context) =>
+    assert.ok(Math.abs(observed - expected) <= tolerance, `${context}: measured ${observed}, expected ${expected}`);
+  const advances = bands => bands.slice(1).map(([top], i) => top - bands[i][0]);
+  for (const profile of profiles) {
+    for (const step of [3, 5, 7, 9]) {
+      const phase = phases[step - 1];
+      const label = `${profile}.${phase}`;
+      const reference = browser.traces[profile][phase].layout;
+      const native = readNative(profile, step).clocks;
+      assert.equal(reference.length, profile.includes('.range.') ? 2 : 1, label);
+      assert.equal(native.length, reference.length, label);
+      for (const [index, mounted] of reference.entries()) {
+        const context = `${label} clock ${index + 1}`;
+        const frame = native[index];
+        const invalidClock = step === 3 ? 0 : step === 7 ? reference.length - 1 : -1;
+        assert.equal(Boolean(mounted), index === invalidClock, context);
+        if (!mounted) {
+          assert.equal(frame.layout, null, context);
+          assert.equal(frame.errorPixels, 0, context);
+          continue;
+        }
+        assert.deepEqual([mounted.fontSize, mounted.fontWeight, mounted.lineHeight, mounted.padding], [14, 400, 18, 7], context);
+        const actual = frame.layout;
+        assert.ok(actual, context);
+        // The mounted explicit-ARIA example can collapse to a 32 px popup clock after an error.
+        // Check its computed type, then use the deferred capture for an equal-width layout comparison.
+        const css = profile.endsWith('.aria') && Math.abs(actual.width - mounted.text.width) > 0.5
+          ? browser.traces[profile.replace(/\.aria$/, '.native')][phase].layout[index] : mounted;
+        near(actual.width, css.text.width, 0.5, `${context} width`);
+        near(actual.height, css.text.height, 0.5, `${context} help block height`);
+        near(actual.fieldHeight, css.fieldHeight, 0.5, `${context} field height`);
+        near(actual.textOffset, css.textOffset, 0.5, `${context} text offset`);
+        assert.equal(css.ink.length, css.lines.length, `${context} Chromium line count`);
+        assert.equal(actual.ink.length, css.ink.length, `${context} rendered line count`);
+        for (const [line, [top, bottom, left, right]] of css.ink.entries()) {
+          const [aTop, aBottom, aLeft, aRight] = actual.ink[line];
+          near(aTop, top, 2, `${context} line ${line + 1} top`);
+          near(aBottom - aTop, bottom - top, 2, `${context} line ${line + 1} ink height`);
+          near(aLeft, left, 2, `${context} line ${line + 1} left edge`);
+          near(aRight, right, 5, `${context} line ${line + 1} right edge`);
+        }
+        const browserAdvances = advances(css.ink);
+        const nativeAdvances = advances(actual.ink);
+        browserAdvances.forEach((advance, i) => near(nativeAdvances[i], advance, 2, `${context} line advance ${i + 1}`));
+        results.push({profile, phase, clock: index + 1, measuredLineCount: css.ink.length,
+          mountedBrowserWidth: mounted.text.width, comparedBrowserWidth: css.text.width,
+          browserHeight: css.text.height, nativeHeight: actual.height, browserAdvances, nativeAdvances});
+      }
+    }
+  }
+  return {passed: profiles.length * 4, painted: results.length, results};
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (process.argv[2] === '--typography') {
+    const [browserPath, nativePath, reportPath, ...extra] = process.argv.slice(3);
+    assert.ok(browserPath && nativePath && reportPath && !extra.length,
+      'Usage: node reference/compare-picker-clock-feedback.mjs --typography BROWSER_JSON NATIVE_DIR REPORT');
+    const report = verifyClockTypography(readJSON(browserPath),
+      (profile, step) => readJSON(join(nativePath, profile, `phase-${step}.json`)));
+    writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n');
+    console.log(`${report.passed} error typography and repair phases passed (${report.painted} painted)`);
+    process.exit(0);
+  }
   if (process.argv[2] === '--format') {
     const [browserPath, nativePath, reportPath, ...extra] = process.argv.slice(3);
     assert.ok(browserPath && nativePath && reportPath && !extra.length,

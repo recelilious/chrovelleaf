@@ -414,8 +414,17 @@ async fn wait_for_window(app: &PickerViewportExample, logical: LogicalSize) {
     );
 }
 
-pub fn run(output: PathBuf, isolated: bool) -> Result<(), slint::PlatformError> {
+pub fn run(
+    output: PathBuf,
+    isolated: bool,
+    profile: Option<&str>,
+) -> Result<(), slint::PlatformError> {
     fs::create_dir_all(&output).unwrap();
+    let cases: Vec<_> = CASES
+        .into_iter()
+        .filter(|(name, ..)| profile.is_none_or(|profile| profile == *name))
+        .collect();
+    assert!(!cases.is_empty(), "unknown viewport profile");
     if isolated {
         slint::platform::set_platform(Box::new(i_slint_backend_testing::TestingBackend::new(
             i_slint_backend_testing::TestingBackendOptions {
@@ -429,7 +438,7 @@ pub fn run(output: PathBuf, isolated: bool) -> Result<(), slint::PlatformError> 
     if isolated {
         ISOLATED.set(true);
         let mut traces = Results::new();
-        for (name, range, height, anchor, flip) in CASES {
+        for (name, range, height, anchor, flip) in cases {
             let app = make_case(range, height, anchor, flip)?;
             app.window().dispatch_event(WindowEvent::Resized {
                 size: LogicalSize::new(720.0, height),
@@ -442,7 +451,7 @@ pub fn run(output: PathBuf, isolated: bool) -> Result<(), slint::PlatformError> 
     }
     slint::spawn_local(async move {
         let mut traces = Results::new();
-        for (name, range, height, anchor, flip) in CASES {
+        for (name, range, height, anchor, flip) in cases {
             let app = make_case(range, height, anchor, flip).unwrap();
             wait_for_window(&app, LogicalSize::new(720.0, height)).await;
             assert_eq!(app.window().scale_factor(), 1.0);

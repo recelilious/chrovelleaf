@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
+import {PNG} from 'pngjs';
 
 const dialog = '[role="dialog"]';
 const trigger = '#popup-time-picker button';
@@ -31,6 +33,66 @@ async function capture(page, session) {
   return state;
 }
 
+function inkBands(image, {x, y, width, height}) {
+  const bands = [];
+  const left = Math.ceil(x);
+  const top = Math.ceil(y);
+  for (let row = top; row < Math.min(image.height, Math.floor(y + height)); row++) {
+    let minX = Infinity;
+    let maxX = 0;
+    for (let col = left; col < Math.min(image.width, Math.floor(x + width)); col++) {
+      const pixel = (row * image.width + col) * 4;
+      if (image.data[pixel] > 128 && image.data[pixel + 1] < 120 && image.data[pixel + 2] < 140) {
+        minX = Math.min(col - left, minX);
+        maxX = Math.max(col - left + 1, maxX);
+      }
+    }
+    if (Number.isFinite(minX)) {
+      const last = bands.at(-1);
+      if (last && row - top - last[1] <= 2) {
+        last[1] = row - top + 1;
+        last[2] = Math.min(minX, last[2]);
+        last[3] = Math.max(maxX, last[3]);
+      } else bands.push([row - top, row - top + 1, minX, maxX]);
+    }
+  }
+  return bands;
+}
+
+async function captureClockLayout(page, state, output) {
+  const targets = state.clocks.map(group => group[0].describedBy.find(target => target.visible && target.slot === 'errorMessage'));
+  state.layout = await page.evaluate(ids => ids.map(id => {
+    if (!id) return null;
+    const message = document.getElementById(id);
+    const style = getComputedStyle(message);
+    const bounds = message.getBoundingClientRect();
+    const padding = parseFloat(style.paddingTop);
+    const text = {x: bounds.x, y: bounds.y + padding, width: bounds.width, height: bounds.height - padding};
+    const container = message.parentElement.getBoundingClientRect();
+    const lines = new Map();
+    const leaves = document.createTreeWalker(message, NodeFilter.SHOW_TEXT);
+    while (leaves.nextNode()) {
+      const range = document.createRange();
+      range.selectNodeContents(leaves.currentNode);
+      for (const rect of range.getClientRects()) {
+        if (rect.width > 0) lines.set(rect.top, Math.max(lines.get(rect.top) ?? 0, rect.right - text.x));
+      }
+    }
+    return {text, fieldHeight: container.height, textOffset: text.y - container.y, padding,
+      fontSize: parseFloat(style.fontSize), fontWeight: Number(style.fontWeight),
+      lineHeight: parseFloat(style.lineHeight), lines: [...lines].sort(([a], [b]) => a - b), ink: []};
+  }), targets.map(target => target?.id));
+  if (state.layout.some(Boolean) || output) {
+    const buffer = await page.screenshot();
+    if (output) await writeFile(output, buffer);
+    const image = PNG.sync.read(buffer);
+    for (const clock of state.layout) {
+      if (clock) clock.ink = inkBands(image, clock.text);
+    }
+  }
+  return state;
+}
+
 export async function capturePickerClockFeedback(open, output) {
   const result = {};
   for (const locale of ['en-GB', 'fr-FR']) {
@@ -56,26 +118,28 @@ export async function capturePickerClockFeedback(open, output) {
           await key('ArrowDown');
           const startEdited = await snap();
           await blur();
-          const startBlurred = await snap();
-          if (validation === 'native') await page.screenshot({path: join(output, `${locale}-${kind}-below.png`)});
+          const startBlurred = await captureClockLayout(page, await snap(),
+            validation === 'native' ? join(output, `${locale}-${kind}-below.png`) : undefined);
           await seconds(0).focus();
           await key('ArrowUp');
           const startRepaired = await snap();
           await blur();
-          const repairBlurred = await snap();
+          const repairBlurred = await captureClockLayout(page, await snap(),
+            validation === 'native' ? join(output, `${locale}-${kind}-below-repaired.png`) : undefined);
           if (kind === 'single') await page.evaluate(start => window.replaceBoundsFixture({start}), max);
           const upperSecond = seconds(kind === 'range' ? 1 : 0);
           await upperSecond.focus();
           await key('ArrowUp');
           const upperEdited = await snap();
           await blur();
-          const upperBlurred = await snap();
-          if (validation === 'native') await page.screenshot({path: join(output, `${locale}-${kind}-above.png`)});
+          const upperBlurred = await captureClockLayout(page, await snap(),
+            validation === 'native' ? join(output, `${locale}-${kind}-above.png`) : undefined);
           await upperSecond.focus();
           await key('ArrowDown');
           const upperRepaired = await snap();
           await blur();
-          const upperRepairBlurred = await snap();
+          const upperRepairBlurred = await captureClockLayout(page, await snap(),
+            validation === 'native' ? join(output, `${locale}-${kind}-above-repaired.png`) : undefined);
           if (kind === 'single') await page.evaluate(start => window.replaceBoundsFixture({start}), min);
           await seconds(0).focus();
           await key('ArrowDown');

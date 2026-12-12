@@ -68,13 +68,49 @@ fn clock_state(app: &PickerViewportExample) -> Vec<Value> {
         let message = ElementHandle::find_by_accessible_label(app, description.as_str())
             .find(|_| !description.is_empty());
         let focus_pixels = count_pixels(&segment, |pixel| pixel == [75, 117, 255]);
-        let error_pixels = message.as_ref().map_or(0, |item| {
-            count_pixels(item, |pixel| {
-                pixel[0] > 128 && pixel[1] < 120 && pixel[2] < 140
-            })
+        let mut error_pixels = 0;
+        let layout = message.as_ref().map(|item| {
+            let bounds = geometry(item);
+            let group =
+                ElementHandle::find_by_accessible_label(app, name.split_once(", ").unwrap().0)
+                    .next()
+                    .expect("clock group");
+            let group = geometry(&group);
+            let scale = app.window().scale_factor();
+            assert_eq!(scale, 1.0);
+            let left = bounds.x.ceil() as usize;
+            let top = bounds.y.ceil() as usize;
+            let right = (bounds.x + bounds.width).min(panel.x + panel.width).floor() as usize;
+            let bottom = (bounds.y + bounds.height)
+                .min(panel.y + panel.height)
+                .floor() as usize;
+            let mut ink: Vec<[usize; 4]> = Vec::new();
+            for y in top..bottom.min(image.height() as usize) {
+                let mut min_x = usize::MAX;
+                let mut max_x = 0;
+                for x in left..right.min(image.width() as usize) {
+                    let offset = (y * image.width() as usize + x) * 4;
+                    let p = &image.as_bytes()[offset..offset + 3];
+                    if p[0] > 128 && p[1] < 120 && p[2] < 140 {
+                        error_pixels += 1;
+                        min_x = min_x.min(x - left);
+                        max_x = max_x.max(x - left + 1);
+                    }
+                }
+                if min_x != usize::MAX {
+                    if let Some(last) = ink.last_mut().filter(|band| y - top - band[1] <= 2) {
+                        last[1] = y - top + 1;
+                        last[2] = last[2].min(min_x);
+                        last[3] = last[3].max(max_x);
+                    } else {
+                        ink.push([y - top, y - top + 1, min_x, max_x]);
+                    }
+                }
+            }
+            json!({"width": bounds.width, "height": bounds.height, "fieldHeight": group.height,
+                "textOffset": bounds.y - group.y, "ink": ink})
         });
-        states
-            .push(json!({"name": name, "focusPixels": focus_pixels, "errorPixels": error_pixels}));
+        states.push(json!({"name": name, "focusPixels": focus_pixels, "errorPixels": error_pixels, "layout": layout}));
     }
     states
 }
@@ -274,7 +310,7 @@ pub fn run(output: PathBuf, profile: &str) -> Result<(), slint::PlatformError> {
             let report = json!({"value": values, "open": app.get_open(), "events": *trace.lock().unwrap(),
                 "anchorDescription": anchor.accessible_description().unwrap_or_default().as_str(),
                 "clocks": clock_state(&app)});
-            if matches!(step, 3 | 7) {
+            if matches!(step, 3 | 5 | 7 | 9) {
                 capture(
                     app.window(),
                     &output,
