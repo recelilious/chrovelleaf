@@ -1458,7 +1458,7 @@
       "status": "in-progress",
       "acceptance": "Compare initial loading, viewport-driven continuation, host fetches, focus and selection in the pinned Picker and a packaged Slint consumer. Verify Windows, WSLg Wayland and XWayland behavior and provider observations.",
       "pr": 466,
-      "resume": "Draft PR #466 passed the pinned Chromium and Windows archive, UI Automation and existing native menu regressions at 44e52b32. Resume the queued Fedora package build and verify the Wayland and XWayland clients and providers."
+      "resume": "Draft PR #466 passed the locked Chromium comparison and archived 44e52b32 Windows, WSLg Wayland and XWayland clients. UI Automation and both AT-SPI runs passed. Resume at root review and merge."
     },
     {
       "id": "combined-overlay-semantics",

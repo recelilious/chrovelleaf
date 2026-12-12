@@ -183,6 +183,8 @@ Two pinned Chromium 141 runs use React Stately `useAsyncList` plus a separate ra
 
 On Windows, the winit/software client from archive `44e52b32` matched both Chromium reports for the supported interactions. The archive SHA-256 is `79d75bdea46d6c1363dfd51e61c988dd6351c7017da7ca80537b89d6a96f3245`. Its long-list viewport was 320 px and the first acceptance fell between 1,900 and 2,000 px, consistent with the smaller viewport. For M/fine, the closed 18 × 18 px indicator matched the browser bounds within 1 px. The centered append indicator differed by 1 px vertically from Chromium after the popup settled. Two native frames 115 ms apart changed 129 pixels in the normal-motion indicator and zero pixels in reduced motion. Windows UI Automation verified six stages with the named nonfocusable progress role, trigger description, and focus on the trigger or selected option. The same binary also ran the editable loading and command-menu Tab regressions. The initial replay reported an apparent duplicate after the fixture switched hosts with a stale generation. Resetting the fixture's initial generation removed that artifact and confirmed the existing pagination deduplication.
 
+The same archive was built with separate winit/software profiles on Fedora WSLg. Both clients matched the two Chromium reports. The frameless Wayland client configured a toplevel, committed a shared-memory buffer and received a frame callback. The XWayland client was viewable. Both clients exited zero and passed six AT-SPI states. All three native reports measured a 320 px long-list viewport and a first acceptance between 1,900 and 2,000 px. The two WSLg clients changed 136 pixels on Wayland and 131 on XWayland in the consecutive normal-motion indicator crops, and zero on both in reduced motion. These are software-frame changes over a 115 ms sample interval.
+
 Run the reference from the worktree with the main checkout's installed lock. To recreate the stock fixture, obtain a Cargo archive at `de4099ad`, extract it into the stock evidence directory and stage the current example against that extraction. Use a fresh evidence directory for each provider run.
 
 ```powershell
@@ -204,8 +206,8 @@ For WSLg, use the Fedora build guard and build the staged fixture with `--no-def
 
 ```sh
 if [ "$protocol" = wayland ]; then frame_args=(--frameless); else frame_args=(); fi
-python3 tools/linux/smoke.py --require-live-frame --require-exit \
-  "$protocol" "$client" "$out/behavior-$protocol" --picker-async-pagination "${frame_args[@]}"
+python3 tools/linux/smoke.py --require-live-frame --require-exit --timeout 40 \
+  --logs "$out/receipts-$protocol" "$protocol" "$client" "$out/behavior-$protocol" --picker-async-pagination "${frame_args[@]}"
 python3 tools/menu-async-loading/check-atspi.py "$protocol" "$client" "$out/ax-$protocol" --picker
 node tools/compare-picker-async-pagination.mjs "$out/chromium/observed.json" \
   "$out/behavior-$protocol/picker-pagination.json"
@@ -828,6 +830,6 @@ One initial Windows reversal missed its sampling window. The child was at opacit
 
 - Nested outside dismissal and programmatic host focus can produce different focus owners. A native touch tray still needs implementation.
 - The geometry fixture uses directed input. Separate UI Automation and AT-SPI fixtures cover native roles and actions. [Native menu accessibility](menus-accessibility.md)
-- The full filtered model is materialized even though editable result delegates are bounded by their viewport. Command-menu and Picker pagination and spinner pixel and phase parity remain open. The public localized matching comparison covers `en-US`, `tr-TR`, `sv-SE`, `de-DE`, `ar`, `cs`, `lt` and `th-TH`. Broader locale tailoring across ICU data versions remains unmeasured.
+- The full filtered model is materialized even though editable result delegates are bounded by their viewport. Command-menu pagination and spinner pixel and phase parity across sizes remain open. The public localized matching comparison covers `en-US`, `tr-TR`, `sv-SE`, `de-DE`, `ar`, `cs`, `lt` and `th-TH`. Broader locale tailoring across ICU data versions remains unmeasured.
 - Menu and option rows use a fixed height per size. Rich slots, long labels, quiet layouts and press-scale motion have limited coverage. The popup geometry comparison covers M controls at scale 1 with synthetic labels. Physical touch, pen input, interruptions outside the animated submenu fixture, other control sizes and additional scale factors were untested.
 - macOS and native Linux compositor sessions were untested. The WSLg desktop tests use the winit software backend without physical timing or latency measurement.
