@@ -60,6 +60,7 @@ export component SwatchPickerWindow inherits Window {
     in property <bool> frameless;
     no-frame: root.frameless;
     in property <bool> rtl;
+    in property <string> locale: root.rtl ? "ar" : "en-US";
     in property <int> columns: 3;
     in property <[ColorSwatchItem]> items;
     in-out property <string> selected;
@@ -70,6 +71,11 @@ export component SwatchPickerWindow inherits Window {
     callback requested(string);
     public function focus-before() { before.focus(); }
     public function focus-after() { after.focus(); }
+
+    provider := Provider {
+        locale: root.locale;
+        direction: root.rtl ? ContentDirection.rtl : ContentDirection.ltr;
+    }
 
     before := FocusScope {
         x: 24px; y: 16px; width: 100px; height: 24px;
@@ -87,6 +93,7 @@ export component SwatchPickerWindow inherits Window {
             return reject;
         }
         picker := ColorSwatchPicker {
+            settings: provider.settings;
             width: parent.width;
             rtl: root.rtl;
             items: root.items;
