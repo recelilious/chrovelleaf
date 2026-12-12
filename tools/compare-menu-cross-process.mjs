@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {readFileSync} from 'node:fs';
-import {join} from 'node:path';
+import {readdirSync, readFileSync} from 'node:fs';
+import {join, relative} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 const plan = JSON.parse(readFileSync(new URL('../examples/menus-consumer/src/menu-cross-process-cases.json', import.meta.url)));
@@ -12,6 +12,13 @@ const action = key => ['action', key];
 const read = file => JSON.parse(readFileSync(file, 'utf8'));
 const digest = file => createHash('sha256').update(readFileSync(file)).digest('hex');
 const releases = events => events.filter(event => event.type === 'native-up');
+
+function fixtureFiles(root) {
+  return readdirSync(root, {recursive:true, withFileTypes:true}).filter(file => file.isFile()).map(file => {
+    const path = join(file.parentPath, file.name);
+    return [relative(root, path), digest(path)];
+  }).sort(([a], [b]) => a.localeCompare(b));
+}
 
 function falseCapture(desktop) {
   assert.equal(desktop.menu.capture, 'none', 'menu queue no longer owns capture');
@@ -146,7 +153,10 @@ function verifyArchive(directory, installed) {
   assert.equal(digest(join(directory, 'chrovelleaf-0.1.0.crate')), evidence.archiveSha256);
   assert.equal(digest(join(directory, 'menus.exe')), evidence.executableSha256);
   assert.equal(digest(join(directory, 'fixture', 'Cargo.lock')), evidence.cargoLockSha256);
-  assert.equal(read(join(directory, 'archive-audit.json')).sourceRevision, evidence.sourceRevision);
+  const audit = read(join(directory, 'archive-audit.json'));
+  assert.equal(audit.sourceRevision, evidence.sourceRevision);
+  assert.equal(audit.sha256, evidence.archiveSha256);
+  assert.match(evidence.fixtureRevision, /^[a-f0-9]{40}$/);
 
   const identity = read(join(directory, 'identity.json'));
   for (const key of ['menuPid', 'peerPid', 'menuThread', 'peerThread']) {
@@ -187,7 +197,7 @@ function main() {
   const first = verifyArchive(stock, false);
   const second = verifyArchive(installed, true);
   assert.equal(first.archiveSha256, second.archiveSha256);
-  assert.equal(first.fixtureRevision, second.fixtureRevision);
+  assert.deepEqual(fixtureFiles(join(stock, 'fixture')), fixtureFiles(join(installed, 'fixture')));
   for (const [directory, policy] of [[stock, false], [installed, true]]) {
     const traces = readFileSync(join(directory, 'cases.jsonl'), 'utf8').trim().split(/\r?\n/).map(JSON.parse);
     verifyCases(traces, policy);
