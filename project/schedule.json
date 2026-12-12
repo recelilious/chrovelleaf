@@ -1632,9 +1632,9 @@
       "needs": [
         "numeric-control-locale"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Match pinned field, slider and range grouping modes and editing in an external Windows and WSLg consumer while preserving existing Slint and Rust callers.",
-      "resume": "Draft PR #502 is ready for root review. After merging main with #499, the independent ed5aeb3d archive matched all 1,072 checkpoints on each of Win32, WSLg Wayland and WSLg XWayland. The full Rust format literals and host callback overrides passed. See docs/numbers-verification.md."
+      "resume": "Accepted in #502. Three window routes matched 1,072 S2 checkpoints each. An independent Windows consumer matched 1,152 mounted S2 display cases and 35,532 direct Intl cases across 987 input tags. The verifier rejects incomplete paired traces. The separate Win32 packet discrepancy remains tracked in #501."
     },
     {
       "id": "numeric-control-locale",
