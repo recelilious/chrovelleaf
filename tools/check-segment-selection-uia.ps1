@@ -7,17 +7,16 @@ param(
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $env:SLINT_BACKEND = 'winit-software'
-$null = New-Item -ItemType Directory -Path $OutputDirectory
-$trace = Join-Path $OutputDirectory 'commits.tsv'
-$launch = @{
-    FilePath = (Resolve-Path -LiteralPath $Fixture).Path
-    WindowStyle = 'Hidden'
-    PassThru = $true
-    ArgumentList = @('--accessibility', '"' + $trace + '"')
-    RedirectStandardOutput = Join-Path $OutputDirectory 'client.log'
-    RedirectStandardError = Join-Path $OutputDirectory 'client-errors.log'
-}
-$process = Start-Process @launch
+$directory = (New-Item -ItemType Directory -Path $OutputDirectory).FullName
+$trace = Join-Path $directory 'commits.tsv'
+$launch = [Diagnostics.ProcessStartInfo]::new((Resolve-Path -LiteralPath $Fixture).Path)
+$launch.UseShellExecute = $false
+$launch.CreateNoWindow = $true
+$launch.RedirectStandardOutput = $true
+$launch.RedirectStandardError = $true
+$launch.ArgumentList.Add('--accessibility')
+$launch.ArgumentList.Add($trace)
+$process = [Diagnostics.Process]::Start($launch)
 $automation = [System.Windows.Automation.AutomationElement]
 $scope = [System.Windows.Automation.TreeScope]::Descendants
 $selection = [System.Windows.Automation.SelectionItemPattern]::Pattern
@@ -45,17 +44,23 @@ function Wait-CommitCount([int]$Expected) {
 }
 
 try {
+    $ready = $false
     $deadline = [datetime]::UtcNow.AddSeconds(12)
     do {
         $process.Refresh()
         if ($process.HasExited) { throw "The provider fixture exited $($process.ExitCode)." }
-        if ($process.MainWindowHandle) {
-            $window = $automation::FromHandle($process.MainWindowHandle)
-            if (Find-Radio $window 'a') { break }
+        $handle = $process.MainWindowHandle
+        if ($handle -ne [IntPtr]::Zero -and (Test-Path -LiteralPath $trace)) {
+            try {
+                $window = $automation::FromHandle($handle)
+                if (Find-Radio $window 'a') { $ready = $true; break }
+            } catch [System.Windows.Automation.ElementNotAvailableException], [ArgumentException] {
+                # The platform adapter can replace the initial window before its tree is visible.
+            }
         }
         Start-Sleep -Milliseconds 50
     } while ([datetime]::UtcNow -lt $deadline)
-    if (!$window) { throw 'The fixture window was unavailable to UIA.' }
+    if (!$ready) { throw 'The fixture window was unavailable to UIA.' }
 
     $events = @()
     $selected = 'a'
@@ -71,6 +76,8 @@ try {
         else { Start-Sleep -Milliseconds 150 }
         Wait-CommitCount $events.Count
         $selected = $key
+        $deadline = [datetime]::UtcNow.AddSeconds(3)
+        while (!$action.Current.IsSelected -and [datetime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 30 }
         if (!$action.Current.IsSelected) { throw "The provider did not expose $key as selected." }
         [ordered]@{ key = $key; selected = $true; commits = $events.Count }
     }
@@ -92,11 +99,13 @@ try {
         rows = $rows
         disabledAttempt = $attempt
         callbacks = @(Get-Content -LiteralPath $trace)
-    } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'uia.json') -Encoding utf8NoBOM
+    } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $directory 'uia.json') -Encoding utf8NoBOM
 } finally {
     if (!$process.HasExited) {
         [void]$process.CloseMainWindow()
         if (!$process.WaitForExit(3000)) { $process.Kill(); throw 'The UIA fixture did not close cleanly.' }
     }
+    $process.StandardOutput.ReadToEnd() | Set-Content -LiteralPath (Join-Path $directory 'client.log')
+    $process.StandardError.ReadToEnd() | Set-Content -LiteralPath (Join-Path $directory 'client-errors.log')
     $process.Dispose()
 }

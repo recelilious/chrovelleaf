@@ -25,3 +25,17 @@ Audit each stock crate with `node tools/check-consumer-package.mjs --audit --arc
 Compare each focused group and callback at every down and release with `node tools/compare-segment-selection-commit.mjs <browser.json> <native.log>`. Pass `--baseline` for the pre-fix archive. The comparator requires the selected value, proposed key and callback order, and rejects duplicate commits. It also exercises repeat keydown, cancellation outside, disabled pointer targets, silent programmatic writes, unchanged ActionButtonGroup and both ToggleButtonGroup selection modes.
 
 On Windows, run `tools/check-segment-selection-uia.ps1 -Fixture <binary> -OutputDirectory <new-directory>` through the desktop guard. On Fedora, use `/usr/bin/python3 -B tools/linux/segment-selection-atspi.py <wayland|x11> <binary>` under `tools/with-linux.ps1 -Desktop`. Pass `--baseline` for the stock AT-SPI comparison.
+
+## Results
+
+The locked Chromium 141.0.7390.37 runner exercised five initial or controlled selection policies with Space, Enter and primary pointer input, for 90 enabled commits. The released key sequence was a, a, b, b, a, a for each input and policy. The controlled read-only fixture omitted the host callback while its selected value remained authoritative.
+
+Win32, frameless WSLg Wayland and frameless WSLg XWayland produced the same 250 ordered native trace rows per archive. The pre-fix archive offered 33 callbacks and suppressed 57, including the internal read-only adapter proposals. The candidate offered all 90 and forwarded 72 through the policies with host callbacks. Down, repeat-down, disabled pointer input, cancelled pointer input and programmatic writes remained silent. The 16 unrelated group observations kept their existing callback order. The archived Win32 candidate also passed all 1,368 directional focus stages without its former repeated-selection exceptions.
+
+| Provider | Observed selection route |
+| --- | --- |
+| Windows 11 UIA | AccessKit exposed SelectionItem.Select. It forwarded the two state-changing selections and treated four requests for an already selected radio as no-ops. The disabled attempt raised ElementNotEnabledException. |
+| WSLg Wayland AT-SPI | The radio click action forwarded two selections in the baseline and all six in the candidate. The disabled radio call returned success at the provider interface without delivering a selection callback. |
+| WSLg XWayland AT-SPI | The radio click action forwarded two selections in the baseline and all six in the candidate. The disabled radio call returned success at the provider interface without delivering a selection callback. |
+
+The native comparison uses directed window input and the three provider calls above. Physical input, macOS and physical Linux desktops were outside this run. [Source, archive digests and executable receipts](../research/actions-platforms.json)

@@ -23,6 +23,20 @@ def wait_count(path, count):
     raise RuntimeError(f"Expected {count} segment commits and observed {actual!r}")
 
 
+def wait_checked(radios, expected):
+    deadline = time.monotonic() + 3
+    while time.monotonic() < deadline:
+        checked = []
+        for key, node in radios.items():
+            node.clear_cache()
+            if "checked" in atspi.describe(node)["states"]:
+                checked.append(key)
+        if checked == [expected]:
+            return
+        time.sleep(0.04)
+    raise RuntimeError(f"Expected only {expected} checked and observed {checked!r}")
+
+
 def inspect(process, nodes, path, baseline):
     radios = {node.get_name(): node for node in nodes if node.get_role().value_nick == "radio-button"}
     assert set(radios) == {"a", "b", "x"}, list(radios)
@@ -40,8 +54,7 @@ def inspect(process, nodes, path, baseline):
         else:
             time.sleep(0.15)
         assert wait_count(path, len(expected)) == expected
-        node.clear_cache()
-        assert "checked" in atspi.describe(node)["states"], key
+        wait_checked(radios, key)
         results.append({"key": key, "action": action, "commits": len(expected)})
         chosen = key
     disabled = radios["x"]
