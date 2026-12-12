@@ -321,7 +321,7 @@ Popup error layout differs. Native read-only guards block the Alt+Down edit allo
 
 ### Date picker error presentation and accessible feedback
 
-**Recorded evidence** Windows UI Automation and both WSLg AT-SPI routes each matched 96 stock and 96 extended provider phases. Each target matched 120 timing states and 39 bounds states. Windows and XWayland verified six windowed viewport profiles and 36 locale and zone holdouts. The Fedora Wayland fixture verified those viewport and locale cases in the isolated backend after the projected compositor disconnected.
+**Recorded evidence** Windows UI Automation and both WSLg AT-SPI routes each matched 96 stock and 96 extended provider phases. Both modes matched 32 typography and repair phases on each target. The stock clients matched 120 timing states, 39 bounds states, six windowed viewport profiles and 36 locale and zone holdouts per target.
 
 Stock Slint exposes the bound error as text and a segment description. Typed invalidity and the description relation are available through the optional provider. The browser also describes the selected time. Native segment names depend on the Slint translation catalog. Reader speech and multi-scale error layout remain untested.
 

@@ -2800,7 +2800,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare the localized error, invalid segment state, correction and reopen behavior in mounted S2 and an external native application. Check Windows UIA and each WSLg AT-SPI route and retain existing validation timing and public imports.",
-      "resume": "Draft PR 513 records 96 feedback phases per provider mode on Windows, WSLg Wayland and WSLg XWayland, with packaged locale and zone formatting. The verification guide records the separate runtime and integration archive revisions and the isolated Wayland viewport sweep. Ready for root review."
+      "resume": "Draft PR 513 records 96 provider feedback and 32 typography phases per mode on Windows, WSLg Wayland and WSLg XWayland. All three stock clients also passed the viewport, timing, bounds and locale holdouts. The verification guide records the separate package revisions. Ready for root review."
     }
   ],
   "reviews": [

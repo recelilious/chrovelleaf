@@ -758,7 +758,7 @@
         "issues": [
           10
         ],
-        "observed": "Windows UI Automation and both WSLg AT-SPI routes each matched 96 stock and 96 extended provider phases. Each target matched 120 timing states and 39 bounds states. Windows and XWayland verified six windowed viewport profiles and 36 locale and zone holdouts. The Fedora Wayland fixture verified those viewport and locale cases in the isolated backend after the projected compositor disconnected.",
+        "observed": "Windows UI Automation and both WSLg AT-SPI routes each matched 96 stock and 96 extended provider phases. Both modes matched 32 typography and repair phases on each target. The stock clients matched 120 timing states, 39 bounds states, six windowed viewport profiles and 36 locale and zone holdouts per target.",
         "source": "docs/picker-clock-validation-feedback-verification.md#observed-scope-and-differences"
       }
     ],
