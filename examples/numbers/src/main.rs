@@ -31,6 +31,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             || arg == "--reentrant-outside-focus-isolated"
             || arg == "--currency-isolated"
             || arg == "--locale-isolated"
+            || arg == "--locale-inventory"
             || arg == "--range-track-isolated"
     }) {
         let destination = args.next().map(Into::into);
@@ -45,6 +46,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .is_some_and(|arg| arg == "--range-track-isolated")
         {
             return range_track::run(destination, frameless, true);
+        }
+        if mode
+            .as_deref()
+            .is_some_and(|arg| arg == "--locale-inventory")
+        {
+            let cases: std::path::PathBuf = destination.expect("numeric locale inventory cases");
+            let output = args.next().expect("numeric locale inventory receipt");
+            return locale::inventory(&cases, std::path::Path::new(&output));
         }
         let destination = destination.expect("fixture output directory");
         if mode

@@ -2,6 +2,8 @@ import { NumericCurrencyData } from "../generated/numeric-currency.slint";
 
 import { NumericLocaleData, NumericLocalePattern, NumericLocaleVariant } from "../generated/numeric-locales.slint";
 
+import { NumberLocaleTag } from "number-locale-tag.slint";
+
 export enum NumericFormatStyle { decimal, percent, currency }
 export enum NumericLabelPosition { top, side }
 
@@ -189,13 +191,13 @@ export global NumberFormat {
             ? (percent-whole + (whole >= 100 ? 1 : 0)) + root.zero-fill(whole >= 100 ? 0 : whole, 2)
             : whole;
         let tag = locale.to-lowercase();
-        let id = NumericLocaleData.locale(tag);
-        let system = root.system(id, NumericLocaleData.explicit-system(tag));
+        let id = NumericLocaleData.locale(tag + "-");
+        let system = root.system(id, id < 0 ? -1 : NumberLocaleTag.explicit-system(tag));
         let variant = NumericLocaleData.variant(id, system);
         let pattern = root.pattern(variant, options);
         let body = options.use-grouping ? root.grouped(integer, pattern) : integer;
         let digits-text = body + (digits > 0 ? pattern.decimal + root.zero-fill(fraction / Math.pow(10, trimmed), digits) : "");
-        let number = NumericLocaleData.localized-digits(digits-text, system);
+        let number = NumericLocaleData.localized-digits(system, digits-text);
         let prefix = value < 0 ? pattern.negative-prefix : pattern.positive-prefix;
         let suffix = value < 0 ? pattern.negative-suffix : pattern.positive-suffix;
         return (prefix + number + suffix).replace-all("|currency|", root.currency-symbol(variant, options));
@@ -214,8 +216,8 @@ export global NumberFormat {
 
     public pure function range(start: string, end: string, values: NumericRange, options: NumericFormat, locale: string) -> string {
         let tag = locale.to-lowercase();
-        let id = NumericLocaleData.locale(tag);
-        let system = root.system(id, NumericLocaleData.explicit-system(tag));
+        let id = NumericLocaleData.locale(tag + "-");
+        let system = root.system(id, id < 0 ? -1 : NumberLocaleTag.explicit-system(tag));
         let variant = NumericLocaleData.variant(id, system);
         let pattern = root.pattern(variant, options);
         // Custom number text can contain arbitrary characters. Apply browser affix collapsing
@@ -244,14 +246,14 @@ export global NumberFormat {
 
     public pure function parse(text: string, options: NumericFormat, locale: string) -> NumericParse {
         let tag = locale.to-lowercase();
-        let id = NumericLocaleData.locale(tag);
-        let explicit = NumericLocaleData.explicit-system(tag);
+        let id = NumericLocaleData.locale(tag + "-");
+        let explicit = id < 0 ? -1 : NumberLocaleTag.explicit-system(tag);
         let default-system = root.system(id, explicit);
         let has-ascii = root.without-ascii-digits(text) != text;
-        let system = explicit >= 0 ? explicit : NumericLocaleData.written-system(text, has-ascii ? 0 : default-system);
+        let system = explicit >= 0 ? explicit : NumericLocaleData.written-system(text, has-ascii ? NumericLocaleData.latin-system : default-system);
         let variant = NumericLocaleData.variant(id, system);
         let pattern = root.pattern(variant, options);
-        let normalized-digits = NumericLocaleData.ascii-digits(text, system);
+        let normalized-digits = NumericLocaleData.ascii-digits(system, text);
         let cleaned = root.clean-affixes(normalized-digits).replace-all("−", "-");
         let currency = options.style == NumericFormatStyle.currency;
         let percent = options.style == NumericFormatStyle.percent;
@@ -261,13 +263,13 @@ export global NumberFormat {
         let had-affix = !symbol.is-empty && cleaned.character-count - plain.character-count == symbol.character-count &&
             (cleaned.ends-with(symbol) || cleaned.starts-with(symbol) || cleaned.starts-with("-" + symbol) || cleaned.starts-with("+" + symbol));
         let body = had-affix ? plain : cleaned;
-        let arabic = system == 1;
+        let arabic = NumericLocaleData.is-arabic(system);
         let keyboard-group = arabic ? body.replace-all(".", pattern.group)
             : pattern.group == "’" ? body.replace-all("'", pattern.group) : body;
         let grouped = options.use-grouping ? keyboard-group : body;
-        let without-group = grouped.replace-all(pattern.group, "");
+        let without-group = pattern.group.is-empty ? grouped : grouped.replace-all(pattern.group, "");
         let decimal = pattern.decimal;
-        if ((system != 0 && has-ascii) || (!options.use-grouping && grouped != without-group)
+        if ((!NumericLocaleData.is-latin(system) && has-ascii) || (!options.use-grouping && grouped != without-group)
             || (decimal != "." && without-group.replace-all(".", "") != without-group)) {
             return { valid-partial: false, has-value: false, value: 0 };
         }

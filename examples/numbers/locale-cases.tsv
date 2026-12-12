@@ -28,3 +28,26 @@ bn-BD	১২৩৪.৫	true	currency
 de-CH	1234.5	true	currency
 fa-IR	۱۲٫۵	true	percent
 sv-SE	125	true	percent
+it-IT	1234,5	true
+nl-NL	1234,5	true
+pl-PL	1234,5	true
+pt-BR	1234,5	true
+da-DK	1234,5	true
+ru-RU	1234,5	true
+tr-TR	1234,5	true
+fi-FI	1234,5	true
+es-MX	1234.5	true
+es-419	1234.5	true
+ar-EG-u-nu-latn-x-demo	1234.5	true
+en-US-u-nu-arab-x-demo	١٢٣٤٫٥	true
+it-Latn-IT-u-ca-gregory-nu-hanidec-x-demo	一二三四,五	true
+es-Latn-MX	1234.5	true
+ar-EG-x-u-nu-latn	١٢٣٤٫٥	true
+fr-FR-t-en-us-u-nu-beng-x-test	১২৩৪,৫	true
+en-US-u-nu-arab-extra	1234.5	true
+pt-PT	1234,5	true
+sr-Latn-RS	1234,5	true
+iw-IL	1234.5	true
+en-UK	1234.5	true
+th-TH-u-nu-thai	๑๒๓๔.๕	true
+uk-UA	1234,5	true

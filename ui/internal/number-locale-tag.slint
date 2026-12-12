@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: Apache-2.0
+import { NumericLocaleData } from "../generated/numeric-locales.slint";
+
+struct LocaleExtensionWalk { rest: string, in-unicode: bool, system: int }
+
+export global NumberLocaleTag {
+    public pure function explicit-system(tag: string) -> int {
+        // The ordinary path has no numbering-system key. Avoid scanning it.
+        let marked = tag + "-";
+        if marked.replace-all("-u-", "") == marked || marked.replace-all("-nu-", "") == marked {
+            return -1;
+        }
+        return root.advance-256({ rest: marked, in-unicode: false, system: -1 }).system;
+    }
+
+    pure function after(text: string, prefix: string) -> string {
+        return ("|" + text).replace-all("|" + prefix, "");
+    }
+
+    pure function drop-character(text: string) -> string {
+        // BCP 47 subtags only contain ASCII letters and digits.
+        if text.starts-with("a") { return root.after(text, "a"); }
+        if text.starts-with("b") { return root.after(text, "b"); }
+        if text.starts-with("c") { return root.after(text, "c"); }
+        if text.starts-with("d") { return root.after(text, "d"); }
+        if text.starts-with("e") { return root.after(text, "e"); }
+        if text.starts-with("f") { return root.after(text, "f"); }
+        if text.starts-with("g") { return root.after(text, "g"); }
+        if text.starts-with("h") { return root.after(text, "h"); }
+        if text.starts-with("i") { return root.after(text, "i"); }
+        if text.starts-with("j") { return root.after(text, "j"); }
+        if text.starts-with("k") { return root.after(text, "k"); }
+        if text.starts-with("l") { return root.after(text, "l"); }
+        if text.starts-with("m") { return root.after(text, "m"); }
+        if text.starts-with("n") { return root.after(text, "n"); }
+        if text.starts-with("o") { return root.after(text, "o"); }
+        if text.starts-with("p") { return root.after(text, "p"); }
+        if text.starts-with("q") { return root.after(text, "q"); }
+        if text.starts-with("r") { return root.after(text, "r"); }
+        if text.starts-with("s") { return root.after(text, "s"); }
+        if text.starts-with("t") { return root.after(text, "t"); }
+        if text.starts-with("u") { return root.after(text, "u"); }
+        if text.starts-with("v") { return root.after(text, "v"); }
+        if text.starts-with("w") { return root.after(text, "w"); }
+        if text.starts-with("x") { return root.after(text, "x"); }
+        if text.starts-with("y") { return root.after(text, "y"); }
+        if text.starts-with("z") { return root.after(text, "z"); }
+        if text.starts-with("0") { return root.after(text, "0"); }
+        if text.starts-with("1") { return root.after(text, "1"); }
+        if text.starts-with("2") { return root.after(text, "2"); }
+        if text.starts-with("3") { return root.after(text, "3"); }
+        if text.starts-with("4") { return root.after(text, "4"); }
+        if text.starts-with("5") { return root.after(text, "5"); }
+        if text.starts-with("6") { return root.after(text, "6"); }
+        if text.starts-with("7") { return root.after(text, "7"); }
+        if text.starts-with("8") { return root.after(text, "8"); }
+        if text.starts-with("9") { return root.after(text, "9"); }
+        return "";
+    }
+
+    pure function complete-type(text: string) -> bool {
+        if text == "-" { return true; }
+        let next = root.after(text, "-");
+        return root.drop-character(next).starts-with("-")
+            || root.drop-character(root.drop-character(next)).starts-with("-");
+    }
+
+    pure function advance(state: LocaleExtensionWalk) -> LocaleExtensionWalk {
+        if state.rest.is-empty || state.rest == "-" { return state; }
+        if !state.rest.starts-with("-") {
+            return { rest: root.drop-character(state.rest), in-unicode: state.in-unicode, system: -1 };
+        }
+        if state.rest.starts-with("-x-") { return { system: -1 }; }
+        if state.rest.starts-with("-u-") { return { rest: root.after(state.rest, "-u"), in-unicode: true, system: -1 }; }
+        if state.in-unicode && state.rest.starts-with("-nu-") {
+            let type = root.after(state.rest, "-nu-");
+            let number = NumericLocaleData.numbering-system(type);
+            if number < 0 { return { system: -1 }; }
+            let next = root.after(type, NumericLocaleData.system-name(number));
+            return { system: root.complete-type(next) ? number : -1 };
+        }
+        let next = root.drop-character(root.after(state.rest, "-"));
+        return { rest: next, in-unicode: state.in-unicode && !next.starts-with("-"), system: -1 };
+    }
+
+    pure function advance-2(state: LocaleExtensionWalk) -> LocaleExtensionWalk {
+        return root.advance(root.advance(state));
+    }
+
+    pure function advance-4(state: LocaleExtensionWalk) -> LocaleExtensionWalk {
+        return root.advance-2(root.advance-2(state));
+    }
+
+    pure function advance-8(state: LocaleExtensionWalk) -> LocaleExtensionWalk {
+        return root.advance-4(root.advance-4(state));
+    }
+
+    pure function advance-16(state: LocaleExtensionWalk) -> LocaleExtensionWalk {
+        return root.advance-8(root.advance-8(state));
+    }
+
+    pure function advance-32(state: LocaleExtensionWalk) -> LocaleExtensionWalk {
+        return root.advance-16(root.advance-16(state));
+    }
+
+    pure function advance-64(state: LocaleExtensionWalk) -> LocaleExtensionWalk {
+        return root.advance-32(root.advance-32(state));
+    }
+
+    pure function advance-128(state: LocaleExtensionWalk) -> LocaleExtensionWalk {
+        return root.advance-64(root.advance-64(state));
+    }
+
+    pure function advance-256(state: LocaleExtensionWalk) -> LocaleExtensionWalk {
+        return root.advance-128(root.advance-128(state));
+    }
+}

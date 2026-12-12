@@ -172,3 +172,70 @@ pub fn run(output: PathBuf, frameless: bool, isolated: bool) -> Result {
     slint::run_event_loop()?;
     Ok(())
 }
+
+/// Drive the archived public controls with an independent Intl oracle case list.
+pub fn inventory(cases: &Path, output: &Path) -> Result {
+    use crate::currency::{key, type_text, value};
+
+    let app = NumericLocaleProbe::new()?;
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let capture = events.clone();
+    let handle = app.as_weak();
+    app.on_number_event(move |next: NumericValue| {
+        assert_eq!(handle.unwrap().get_model(), next);
+        assert!(next.has_value);
+        capture.borrow_mut().push(next.value.to_string());
+    });
+    app.show()?;
+    let mut trace = String::new();
+    for line in fs::read_to_string(cases)?.lines() {
+        let [id, locale, style, currency, grouping, amount, start, end, input]: [&str; 9] = line
+            .split('\t')
+            .collect::<Vec<_>>()
+            .try_into()
+            .expect("oracle case");
+        let style = match style {
+            "decimal" => NumericFormatStyle::Decimal,
+            "percent" => NumericFormatStyle::Percent,
+            "currency" => NumericFormatStyle::Currency,
+            _ => panic!("unexpected style {style}"),
+        };
+        let amount = amount.parse()?;
+        app.invoke_focus_outside();
+        update_timers_and_animations();
+        app.set_locale(locale.into());
+        app.set_format(NumericFormat {
+            currency: currency.into(),
+            ..format(style, grouping.parse()?)
+        });
+        app.set_model(value(amount));
+        app.set_slider_value(amount);
+        app.set_range_value(NumericRange {
+            start: start.parse()?,
+            end: end.parse()?,
+        });
+        update_timers_and_animations();
+        let (field, slider, range) = (app.get_draft(), app.get_slider_text(), app.get_range_text());
+
+        let (committed, model, callbacks) = if input == "-" {
+            ("-".into(), "-".to_owned(), "-".to_owned())
+        } else {
+            events.borrow_mut().clear();
+            app.invoke_select_amount();
+            key(app.window(), Key::Backspace);
+            type_text(app.window(), input);
+            key(app.window(), Key::Return);
+            (
+                app.get_draft(),
+                app.get_model().value.to_string(),
+                events.borrow().join(","),
+            )
+        };
+        writeln!(
+            trace,
+            "{id}\t{field}\t{slider}\t{range}\t{committed}\t{model}\t{callbacks}"
+        )?;
+    }
+    fs::write(output, trace)?;
+    Ok(())
+}
