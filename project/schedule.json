@@ -2793,14 +2793,14 @@
       "title": "Match date-picker clock validation feedback and segment accessibility",
       "owner": "dates",
       "branch": "codex/picker-clock-validation-feedback",
-      "pr": null,
+      "pr": 513,
       "needs": [
         "picker-validation-timing",
         "picker-clock-viewport"
       ],
       "status": "in-progress",
       "acceptance": "Compare the localized error, invalid segment state, correction and reopen behavior in mounted S2 and an external native application. Check Windows UIA and each WSLg AT-SPI route and retain existing validation timing and public imports.",
-      "resume": "Start with the pinned S2 and React Aria sources, the bound-day fixture, and the existing viewport and deferred validation receipts. Record the segment feedback contract before changing controls."
+      "resume": "Draft PR 513 records 96 feedback phases per provider mode on Windows, WSLg Wayland and WSLg XWayland, with packaged locale and zone formatting. The verification guide records the separate runtime and integration archive revisions and the isolated Wayland viewport sweep. Ready for root review."
     }
   ],
   "reviews": [

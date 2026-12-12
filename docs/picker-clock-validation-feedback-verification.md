@@ -37,6 +37,12 @@ The 185-member package from `cfca2c596ab1a5fc25bb3dc194d9ecdeac11d4e0` measured 
 | External client | Stock feedback phases | Extended feedback phases | Stock timing / bounds / viewport | Locale and zone holdouts |
 | --- | ---: | ---: | ---: | ---: |
 | Windows winit / UI Automation | 96 | 96 | 120 / 39 / 6 | 36 |
+| Fedora WSLg Wayland / AT-SPI | 96 | 96 | 120 / 39 / 6 isolated | 36 isolated |
+| Fedora WSLg XWayland / AT-SPI | 96 | 96 | 120 / 39 / 6 | 36 |
+
+All six provider runs observed 40 focused clock phases. Wayland connected to the projected `wayland-0` socket and produced 720 × 650 shared-memory buffers. XWayland connected to the projected X11 socket and the server reported the XWAYLAND extension. The repeated-window Wayland viewport sweep lost the compositor connection after one or two windows. Its six profiles and 36 holdouts completed with the isolated software backend from the same archive. Its provider, timing and bounds results came from the projected Wayland client.
+
+The integration revision `231cb1dfb9eb59df95cd359bd956f72bc890379e` added the shared browser listener and composed native preparation options. Its separate package SHA-256 was `f90238ed5d2afc46bc80058550785ef09e4447e4d4640e4bb23a46c2a1520412`. The new listener's mounted capture matched all six provider reports from the runtime-tested package. Combined preparation accepted `--dates --divider-placement --windows-unicode-packets`.
 
 Chromium includes a selected-time status with the field error in its accessible description. Native providers expose the bound error description and the segment value separately. The same bound sentence can wrap at a different word inside a range field. The native host retains the default English Slint segment names across editor profiles. In the mixed profiles, the packaged formatter follows the separately configured validation language, as Chromium's message follows the browser language independently of the Provider locale. Short names paired in both seasons include New York's EST and EDT, London's GMT and BST, Tokyo's JST and Kolkata's IST. Havana and Adelaide use localized GMT offsets, including Adelaide's half hour. The native fallback without the Rust adapter uses the Slint translation and stored IANA identifier.
 
