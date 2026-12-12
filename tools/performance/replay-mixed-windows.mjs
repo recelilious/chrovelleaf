@@ -135,6 +135,8 @@ export function verifyRun(app, driver, build, refresh, repeat) {
   }
   assert.ok(app.active_model_reads > 0 && app.active_model_reads < scene.list_rows);
   assert.ok(app.final_state.scroll >= scroll.at(-1).offset && app.final_state.first_realized > 100);
+  // The pinned winit adapter turns one wheel line into 60 logical pixels.
+  assert.ok(Math.abs(app.final_state.scroll - posts.length * 60) <= 1, 'final scroll distance differs from the wheel sequence');
   assert.ok(Number.isInteger(app.idle_redraws) && app.idle_redraws >= 0);
 
   increasing(redraw, row => row.qpc, 'redraw order');
