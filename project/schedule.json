@@ -353,8 +353,8 @@
       "issue": 11,
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
-      "branch": "codex/first-window-keyboard",
-      "pr": 439,
+      "branch": "codex/first-window-rust-195",
+      "pr": null,
       "needs": [
         "families",
         "linux",
@@ -396,7 +396,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "PR #439 verified first-window Tab focus and Space activation from the pinned Git dependency and Preview 7 archive on Windows. Continue the resumed signed checks and independent #437 and #438 runtime work. Mixed-platform input and physical presentation remain open."
+      "resume": "Verify the documented Rust 1.95 first window with fresh dependency resolution from the public Git revision and Preview 7 archive. Exercise keyboard focus and activation on Windows, and record the exact scope of the compiler and Fedora CI evidence."
     },
     {
       "id": "press",
