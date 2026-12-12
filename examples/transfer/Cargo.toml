@@ -10,6 +10,8 @@ winit = ["slint/backend-winit"]
 wayland = ["slint/backend-winit-wayland"]
 x11 = ["slint/backend-winit-x11"]
 chooser = ["chrovelleaf/file-dialog"]
+clipboard-paste = ["chrovelleaf/clipboard-paste"]
+clipboard-fixture = ["clipboard-paste", "dep:i-slint-backend-testing", "dep:i-slint-core"]
 windows-drag-source = ["chrovelleaf/windows-drag-source"]
 windows-drop-target = ["chrovelleaf/windows-drop-target"]
 wayland-file-drop = ["chrovelleaf/wayland-file-drop"]
@@ -19,6 +21,8 @@ x11-drop-target = ["x11", "chrovelleaf/x11-drop-target"]
 
 [dependencies]
 chrovelleaf = { path = "../.." }
+i-slint-backend-testing = { version = "=1.19.1", optional = true, features = ["renderer-software"] }
+i-slint-core = { version = "=1.19.1", default-features = false, features = ["std"], optional = true }
 i-slint-backend-winit = { version = "=1.19.1", default-features = false }
 slint = { version = "=1.19.1", default-features = false, features = [
     "accessibility", "compat-1-2", "renderer-software", "software-renderer-systemfonts",

@@ -7,6 +7,17 @@ mod chooser;
 #[cfg(feature = "file-dialog")]
 pub use chooser::{choose_paths, FileDialogOptions};
 
+#[cfg(all(
+    feature = "clipboard-paste",
+    any(target_os = "windows", target_os = "macos", target_os = "linux")
+))]
+mod clipboard;
+#[cfg(all(
+    feature = "clipboard-paste",
+    any(target_os = "windows", target_os = "macos", target_os = "linux")
+))]
+pub use clipboard::read_clipboard_text;
+
 #[cfg(all(windows, feature = "windows-drag-source"))]
 pub mod windows_drag;
 

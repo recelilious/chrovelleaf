@@ -343,6 +343,10 @@
         "chrovelleaf"
       ]
     },
+    "src/transfer/clipboard.rs": {
+      "kind": "rust",
+      "origins": ["chrovelleaf"]
+    },
     "src/transfer/windows_drag.rs": {
       "kind": "rust",
       "origins": ["chrovelleaf"]
@@ -2032,6 +2036,9 @@
   },
   "defaultRuntimeFeatures": ["menu-locale"],
   "runtimeFeatures": {
+    "clipboard-paste": [
+      {"name": "i-slint-core", "version": "1.19.1", "target": "cfg(any(target_os = \"windows\", target_os = \"macos\", target_os = \"linux\"))", "license": "GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0"}
+    ],
     "windows-menu-capture": [
       {"name": "raw-window-handle", "version": "0.6.2", "target": null, "license": "MIT OR Apache-2.0 OR Zlib"},
       {"name": "slint", "version": "1.19.1", "target": "cfg(any(target_os = \"windows\", target_os = \"macos\", target_os = \"linux\"))", "license": "GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0", "dependencyFeatures": ["raw-window-handle-06"]}
