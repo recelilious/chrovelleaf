@@ -28,6 +28,26 @@ namespace Chrovelleaf
         public static IntPtr RootAt(LinkPointerInput.Point point) =>
             GetAncestor(WindowFromPoint(point), 2);
 
+        [StructLayout(LayoutKind.Sequential)]
+        public struct GuiThreadInfo
+        {
+            public uint Size;
+            public uint Flags;
+            public IntPtr Active, Focus, Capture, MenuOwner, MoveSize, Caret;
+            public Rect CaretBounds;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern bool GetGUIThreadInfo(uint thread, ref GuiThreadInfo info);
+
+        public static GuiThreadInfo ReadThread(uint thread)
+        {
+            GuiThreadInfo info = new GuiThreadInfo { Size = (uint)Marshal.SizeOf<GuiThreadInfo>() };
+            if (thread == 0 || !GetGUIThreadInfo(thread, ref info))
+                throw new InvalidOperationException("Could not inspect the fixture GUI thread.");
+            return info;
+        }
+
         public static bool PlaceNeighbors(IntPtr menu, IntPtr peer)
         {
             const uint WorkArea = 0x0030;

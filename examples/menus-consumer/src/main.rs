@@ -114,6 +114,15 @@ fn main() -> Result<(), slint::PlatformError> {
     #[cfg(all(target_os = "windows", feature = "windows-capture-observer"))]
     if flags
         .iter()
+        .any(|argument| argument == "--windows-capture-peer")
+    {
+        return menu_escape_focus::run_windows_capture_peer(
+            directory.expect("peer directory").into(),
+        );
+    }
+    #[cfg(all(target_os = "windows", feature = "windows-capture-observer"))]
+    if flags
+        .iter()
         .any(|argument| argument == "--windows-held-capture")
     {
         return menu_escape_focus::run_windows_capture(
@@ -121,6 +130,7 @@ fn main() -> Result<(), slint::PlatformError> {
             flags
                 .iter()
                 .any(|argument| argument == "--bridge-capture-loss"),
+            flags.iter().any(|argument| argument == "--cross-process"),
         );
     }
     let outside = flags.iter().any(|argument| argument == "--outside");
@@ -156,12 +166,19 @@ fn main() -> Result<(), slint::PlatformError> {
             flags.iter().any(|argument| argument == "--frameless"),
         );
     }
-    if flags.iter().any(|argument| argument == "--picker-async-pagination") {
+    if flags
+        .iter()
+        .any(|argument| argument == "--picker-async-pagination")
+    {
         return picker_paging::run(
             directory.expect("artifact directory").into(),
             flags.iter().any(|argument| argument == "--frameless"),
-            flags.iter().any(|argument| argument == "--picker-pagination-stock"),
-            flags.iter().any(|argument| argument == "--picker-pagination-provider"),
+            flags
+                .iter()
+                .any(|argument| argument == "--picker-pagination-stock"),
+            flags
+                .iter()
+                .any(|argument| argument == "--picker-pagination-provider"),
         );
     }
     if flags.iter().any(|argument| argument == "--async-loading") {

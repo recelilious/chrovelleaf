@@ -4,7 +4,8 @@ param(
     [Parameter(Mandatory)][string]$OutputDirectory,
     [Parameter(Mandatory)][string]$Fixture,
     [ValidateRange(1, 5)][int]$Repeats = 2,
-    [switch]$BridgeCaptureLoss
+    [switch]$BridgeCaptureLoss,
+    [switch]$CrossProcess
 )
 
 $ErrorActionPreference = 'Stop'
@@ -27,6 +28,11 @@ $priorCursor = [Chrovelleaf.FixtureWindow+Point]::new()
 $cleanup = [Collections.Generic.List[string]]::new()
 $app = $failure = $null
 
+$peerApp = $null
+$menuThread = $peerThread = 0
+$peerDirectory = Join-Path $OutputDirectory 'peer'
+$peerTrace = Join-Path $peerDirectory 'winit.jsonl'
+if ($CrossProcess) { . (Join-Path $PSScriptRoot 'cross-process.ps1') }
 function Read-Events {
     if (Test-Path -LiteralPath $trace) {
         foreach ($line in Get-Content -LiteralPath $trace) {
@@ -41,6 +47,7 @@ function Wait-For([string]$Label, [scriptblock]$Observe, [int]$Seconds = 4) {
     $until = [DateTime]::UtcNow.AddSeconds($Seconds)
     do {
         if ($app.HasExited) { throw "The fixture exited during $Label with code $($app.ExitCode)." }
+        if ($peerApp -and $peerApp.HasExited) { throw "The peer exited during $Label with code $($peerApp.ExitCode)." }
         $value = & $Observe
         if ($null -ne $value -and $value -ne $false) { return $value }
         Start-Sleep -Milliseconds 12
@@ -48,11 +55,11 @@ function Wait-For([string]$Label, [scriptblock]$Observe, [int]$Seconds = 4) {
     throw "Timed out waiting for $Label."
 }
 
-function Request([string]$Operation, [long]$Window = 0) {
+function Request([string]$Operation, [long]$Window = 0, [string]$Directory = $OutputDirectory) {
     $script:next++
-    $pending = Join-Path $OutputDirectory 'request.pending'
-    $request = Join-Path $OutputDirectory 'request.json'
-    $reply = Join-Path $OutputDirectory 'reply.json'
+    $pending = Join-Path $Directory 'request.pending'
+    $request = Join-Path $Directory 'request.json'
+    $reply = Join-Path $Directory 'reply.json'
     ConvertTo-Json -InputObject @{id=$next; operation=$Operation; window=$Window} -Compress | Set-Content -LiteralPath $pending -Encoding utf8NoBOM
     Move-Item -LiteralPath $pending -Destination $request
     $null = Wait-For "reply to $Operation" { Test-Path -LiteralPath $reply }
@@ -82,7 +89,11 @@ function Screen-Point([IntPtr]$Window, [object[]]$Point) {
 }
 
 function Move-To([Chrovelleaf.LinkPointerInput+Point]$Point, [IntPtr]$ExpectedWindow, [object[]]$Local = @()) {
-    Assert-Foreground
+    if ($CrossProcess) {
+        if ([Chrovelleaf.FixtureWindow]::GetForegroundWindow() -notin @($menu, $peer)) {
+            throw 'An unowned window gained foreground during the crossing.'
+        }
+    } else { Assert-Foreground }
     [Chrovelleaf.LinkPointerInput]::QueueMove($Point)
     $null = Wait-For 'cursor and window hit' {
         $cursor = [Chrovelleaf.FixtureWindow+Point]::new()
@@ -226,11 +237,21 @@ try {
     foreach ($key in $tracked) {
         if ([Chrovelleaf.LinkPointerInput]::GetAsyncKeyState($key) -lt 0) { throw 'Release held mouse buttons and keys before this test.' }
     }
+    if ($CrossProcess) {
+        $null = New-Item -ItemType Directory -Path $peerDirectory
+        $peerStart = [Diagnostics.ProcessStartInfo]::new($Fixture)
+        $peerStart.UseShellExecute = $false
+        $peerStart.CreateNoWindow = $true
+        $peerStart.ArgumentList.Add($peerDirectory)
+        $peerStart.ArgumentList.Add('--windows-capture-peer')
+        $peerApp = [Diagnostics.Process]::Start($peerStart)
+    }
     $start = [Diagnostics.ProcessStartInfo]::new($Fixture)
     $start.UseShellExecute = $false
     $start.CreateNoWindow = $true
     $start.ArgumentList.Add($OutputDirectory)
     $start.ArgumentList.Add('--windows-held-capture')
+    if ($CrossProcess) { $start.ArgumentList.Add('--cross-process') }
     if ($BridgeCaptureLoss) { $start.ArgumentList.Add('--bridge-capture-loss') }
     $app = [Diagnostics.Process]::Start($start)
     $startup = Join-Path $OutputDirectory 'ready.json'
@@ -240,12 +261,27 @@ try {
         }
     } 15
     $menu = [IntPtr]$handles.menu
-    $peer = [IntPtr]$handles.peer
-    foreach ($handle in @($menu, $peer)) {
-        [uint32]$owner = 0
-        if (![Chrovelleaf.LinkPointerInput]::GetWindowThreadProcessId($handle, [ref]$owner) -or $owner -ne $app.Id) {
-            throw 'Both HWNDs must belong to the fixture process.'
+    $peer = if ($CrossProcess) {
+        $other = Wait-For 'the separate peer creates its window' {
+            $path = Join-Path $peerDirectory 'ready.json'
+            if (Test-Path -LiteralPath $path) { try { Get-Content $path -Raw | ConvertFrom-Json } catch {} }
         }
+        if ($other.scale -ne 1 -or $other.pid -ne $peerApp.Id) { throw 'Invalid peer identity or scale.' }
+        [IntPtr]$other.peer
+    } else { [IntPtr]$handles.peer }
+    [uint32]$menuOwner = 0
+    [uint32]$peerOwner = 0
+    $menuThread = [Chrovelleaf.LinkPointerInput]::GetWindowThreadProcessId($menu, [ref]$menuOwner)
+    $peerThread = [Chrovelleaf.LinkPointerInput]::GetWindowThreadProcessId($peer, [ref]$peerOwner)
+    $expectedPeerId = if ($CrossProcess) { $peerApp.Id } else { $app.Id }
+    if (!$menuThread -or !$peerThread -or $menuOwner -ne $app.Id -or $peerOwner -ne $expectedPeerId) {
+        throw 'Window ownership does not match the launched fixture.'
+    }
+    if ($CrossProcess) {
+        if ($menuOwner -eq $peerOwner -or $menuThread -eq $peerThread) { throw 'The peer must have a separate process and GUI thread.' }
+        $null = Request 'register-peer' ($peer.ToInt64())
+        @{ menuPid=$menuOwner; menuThread=$menuThread; peerPid=$peerOwner; peerThread=$peerThread } |
+            ConvertTo-Json | Set-Content -LiteralPath (Join-Path $OutputDirectory 'identity.json') -Encoding utf8NoBOM
     }
     $rect = [Chrovelleaf.LinkPointerInput+Rect]::new()
     if ($menu -eq $peer -or $handles.scale -ne 1 -or $handles.captureLossBridge -ne $BridgeCaptureLoss.IsPresent -or
@@ -262,12 +298,17 @@ try {
             throw 'Expected duplicate rejection and successful installation after drop.'
         }
     }
-    for ($trial=1; $trial -le $Repeats; $trial++) {
-        foreach ($case in @($plan.browser) + @($plan.native)) {
-            Invoke-CaptureCase $case $trial
+    if ($CrossProcess) {
+        $crossPlan = Get-Content (Join-Path $PSScriptRoot '../../examples/menus-consumer/src/menu-cross-process-cases.json') -Raw | ConvertFrom-Json
+        for ($trial=1; $trial -le $Repeats; $trial++) {
+            foreach ($case in $crossPlan) { Invoke-CrossProcessCase $case $trial }
+        }
+    } else {
+        for ($trial=1; $trial -le $Repeats; $trial++) {
+            foreach ($case in @($plan.browser) + @($plan.native)) { Invoke-CaptureCase $case $trial }
         }
     }
-    if ($BridgeCaptureLoss) {
+    if ($BridgeCaptureLoss -and !$CrossProcess) {
         $lifecycle.destruction = (Request 'test-reentrant-destruction').lifecycle
         if (!$lifecycle.destruction.destroyedDuringDispatch) { throw 'The peer was not destroyed from the downstream subclass.' }
         $lifecycle | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $OutputDirectory 'lifecycle.json') -Encoding utf8NoBOM
@@ -277,6 +318,10 @@ try {
 } finally {
     if ($heldButton) { try { [Chrovelleaf.LinkPointerInput]::QueueButton($release) } catch { $cleanup.Add($_.Exception.Message) } }
     if ($heldKey) { try { [Chrovelleaf.LinkPointerInput]::QueueKey($heldKey, $true) } catch { $cleanup.Add($_.Exception.Message) } }
+    if ($peerApp -and !$peerApp.HasExited -and [Chrovelleaf.FixtureWindow]::GetForegroundWindow() -eq $peer) {
+        try { $null = Request 'restore-foreground' ($priorForeground.ToInt64()) $peerDirectory }
+        catch { $cleanup.Add($_.Exception.Message) }
+    }
     if ($app -and !$app.HasExited) {
         try {
             if ($menu -ne [IntPtr]::Zero -and $priorForeground -ne [IntPtr]::Zero -and
@@ -291,6 +336,14 @@ try {
             '{"id":0,"operation":"quit"}' | Set-Content -LiteralPath $pending -Encoding utf8NoBOM
             Move-Item -LiteralPath $pending -Destination (Join-Path $OutputDirectory 'request.json') -Force
             if (!$app.WaitForExit(2500)) { $app.Kill(); throw 'The observer required forced shutdown.' }
+        } catch { $cleanup.Add($_.Exception.Message) }
+    }
+    if ($peerApp -and !$peerApp.HasExited) {
+        try {
+            $pending = Join-Path $peerDirectory 'quit.pending'
+            '{"id":0,"operation":"quit"}' | Set-Content -LiteralPath $pending -Encoding utf8NoBOM
+            Move-Item -LiteralPath $pending -Destination (Join-Path $peerDirectory 'request.json') -Force
+            if (!$peerApp.WaitForExit(2500)) { $peerApp.Kill(); throw 'The independent peer required forced shutdown.' }
         } catch { $cleanup.Add($_.Exception.Message) }
     }
     $cursor = [Chrovelleaf.FixtureWindow+Point]::new()
@@ -311,10 +364,11 @@ try {
     $dpiRestored = $dpi -ne 0 -and [Chrovelleaf.LinkPointerInput]::SetThreadDpiAwarenessContext($dpi) -ne 0
     @{ cursorRestored=$cursorRestored; foregroundRestored=$desktopRestored; inputsReleased=$inputsReleased;
         dpiContextRestored=$dpiRestored; cleanupErrors=@($cleanup.ToArray()); fixtureExit=$(if($app -and $app.HasExited){$app.ExitCode});
+        peerExit=$(if($peerApp -and $peerApp.HasExited){$peerApp.ExitCode});
         failure=$(if($failure){$failure.Exception.Message}) } |
         ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $restoration -Encoding utf8NoBOM
 }
 if ($failure) { throw $failure }
-if (!$cursorRestored -or !$desktopRestored -or !$inputsReleased -or !$dpiRestored -or $cleanup.Count -or $app.ExitCode) {
+if (!$cursorRestored -or !$desktopRestored -or !$inputsReleased -or !$dpiRestored -or $cleanup.Count -or $app.ExitCode -or ($CrossProcess -and $peerApp.ExitCode)) {
     throw 'Desktop restoration or fixture shutdown failed. See restoration.json.'
 }

@@ -43,6 +43,8 @@ export component ReopenFocusWindow inherits Window {
 
     public function focus-before() { before.focus(); }
     public function focus-after() { after.focus(); }
+    out property <string> capture-selected-key: commands.selected-key;
+    out property <[string]> capture-selected-keys: commands.selected-keys;
     public function focus-trigger() { commands.focus-trigger(); }
     public function dismiss() { commands.dismiss(); }
 

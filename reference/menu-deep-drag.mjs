@@ -7,7 +7,7 @@ const plan = JSON.parse(await readFile(new URL('../examples/menus-consumer/src/m
 const capturePlan = JSON.parse(await readFile(new URL('../examples/menus-consumer/src/menu-windows-capture-cases.json', import.meta.url)));
 const outside = [317, 25];
 
-async function run(page, origin, layout, path, reduced) {
+async function run(page, origin, layout, path, reduced, cross = null) {
   await page.goto(`${origin}/?tab-cycle=press&shape=deep-drag&escape-focus=outside&trigger-x=${layout.x}${layout.rtl ? '&rtl' : ''}`);
   const trigger = page.locator('#tab-trigger');
   await trigger.waitFor();
@@ -25,9 +25,9 @@ async function run(page, origin, layout, path, reduced) {
         bounds: menus.map(menu => menu?.getBoundingClientRect().toJSON() ?? null)};
     };
     const events = [];
-    for (const type of ['pointerdown', 'pointermove', 'pointerup', 'click']) {
+    for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'click']) {
       document.addEventListener(type, event => events.push({type, button: event.button,
-        buttons: event.buttons, point: [event.clientX,event.clientY],
+        buttons: event.buttons, pointerId: event.pointerId, trusted: event.isTrusted, point: [event.clientX,event.clientY],
         receiver: event.target.closest('[data-testid=underlay]') ? 'underlay'
           : event.target.closest('[role=menu]')?.getAttribute('aria-label') ?? event.target.tagName,
         hit: event.target.closest('[role=menuitem]')?.textContent.trim() ?? '', ...state()}), true);
@@ -53,7 +53,7 @@ async function run(page, origin, layout, path, reduced) {
   const mark = async name => { marks[name] = await page.evaluate(() => window.deep.state()); };
   const forward = layout.rtl ? 'ArrowLeft' : 'ArrowRight';
   const growth = path.endsWith('-grow');
-  const fromTrigger = path === 'opener-grow';
+  const fromTrigger = cross?.origin === 'trigger' || path === 'opener-grow';
   await trigger.focus();
   if (!fromTrigger) {
     await page.keyboard.press('ArrowDown');
@@ -71,6 +71,57 @@ async function run(page, origin, layout, path, reduced) {
   }
   const box = await trigger.boundingBox();
   const opener = [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
+  if (cross) {
+    const origin = fromTrigger ? opener : await row('Grand last');
+    assert(origin, 'held gesture starts at its intended element');
+    const receiver = [317, 25];
+    await mark('prepared');
+    await page.mouse.move(...origin);
+    await page.mouse.down();
+    await mark('down');
+    if (fromTrigger) await page.waitForFunction(() => window.deep.state().paint[0] === 1);
+    await page.mouse.move(...receiver);
+    await mark('crossed');
+    if (cross.interruption === 'release-capture') {
+      await page.evaluate(([x,y]) => {
+        const press = window.deep.events.find(event => event.type === 'pointerdown');
+        document.elementFromPoint(x,y)?.dispatchEvent(new PointerEvent('pointercancel', {
+          bubbles:true, pointerId:press.pointerId, pointerType:'mouse', isPrimary:true,
+          clientX:x, clientY:y, button:0, buttons:0,
+        }));
+      }, origin);
+    }
+    let destination = receiver;
+    if (cross.destination === 'menu') {
+      destination = await row(fromTrigger ? 'Alpha' : 'Grand last');
+      assert(destination, 'enabled return destination');
+      await page.mouse.move(...destination);
+    }
+    await mark('before-up');
+    await page.mouse.up();
+    await mark('up');
+    await page.waitForTimeout(360);
+    await mark('settled');
+    const gestureInput = await page.evaluate(() => window.deep.events.slice());
+    const recovery = {};
+    if (!marks.settled.open) {
+      await page.mouse.click(...opener);
+      await page.waitForFunction(() => window.deep.state().paint[0] === 1);
+      recovery.opened = await page.evaluate(() => window.deep.state());
+    }
+    const label = marks.settled.levels[2] ? 'Grand last' : 'Alpha';
+    const choice = await row(label);
+    assert(choice, 'recovery has an enabled command');
+    await page.mouse.move(...choice);
+    await page.waitForFunction(({choice, label}) =>
+      document.elementFromPoint(...choice)?.closest('[role=menuitem]')?.textContent.trim() === label, {choice, label});
+    await page.mouse.down();
+    await page.mouse.up();
+    await page.waitForTimeout(360);
+    recovery.end = await page.evaluate(() => window.deep.state());
+    recovery.input = (await page.evaluate(() => window.deep.events)).slice(gestureInput.length);
+    return {marks, start:origin, end:destination, input:gestureInput, recovery};
+  }
   const reverse = path.startsWith('reverse');
   const fromRow = path === 'root-to-leaf';
   const original = fromRow ? new Map([
@@ -154,6 +205,26 @@ export async function menuDeepDrag(browser, origin, reduced, windowsCapture = fa
       }
     }
     return matrix;
+  } finally {
+    await page.context().close();
+  }
+}
+
+export async function menuCrossProcess(browser, origin) {
+  const cases = JSON.parse(await readFile(new URL('../examples/menus-consumer/src/menu-cross-process-cases.json', import.meta.url)));
+  const page = await browser.newPage({viewport:{width:640,height:420}, reducedMotion:'no-preference'});
+  page.setDefaultTimeout(4000);
+  try {
+    const traces = {};
+    for (const item of cases) {
+      if (item.interruption === 'foreground-peer') continue;
+      try {
+        traces[item.id] = await run(page, origin, plan.layouts[0], item.id, false, item);
+      } catch (error) {
+        throw new Error(item.id, {cause:error});
+      }
+    }
+    return traces;
   } finally {
     await page.context().close();
   }
