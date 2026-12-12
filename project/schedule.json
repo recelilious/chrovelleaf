@@ -2297,6 +2297,18 @@
       "resume": "PR #441 records 126 Chromium cases and 72 identical native traces per client. The broader action-layout acceptance remains under #10."
     },
     {
+      "id": "action-group-tab-entry",
+      "issue": 448,
+      "title": "Match first backward keyboard entry in action groups",
+      "owner": "actions",
+      "branch": "codex/action-group-tab-entry",
+      "pr": 451,
+      "needs": ["actions"],
+      "status": "done",
+      "acceptance": "Compare backward and forward entry, retained focus, unavailable items and first keyboard actions in pinned Chromium and archived Windows, WSLg Wayland and XWayland action groups.",
+      "resume": "PR #451 records the archived Win32, Wayland and XWayland matrices plus the Win32 system-queue subset. Broader action layout acceptance remains under #10."
+    },
+    {
       "id": "link-windows-pointer-input",
       "issue": 443,
       "title": "Verify Windows queued pointer input in packaged Link and LinkButton",

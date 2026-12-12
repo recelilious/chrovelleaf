@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ActionButtonGroup, ActionItem, ActionOrientation, ActionSelectionMode, SegmentedControl, ToggleButtonGroup } from "@chrovelleaf";
+
+export component ActionTabWindow inherits Window {
+    title: "Chrovelleaf action group tab entry";
+    preferred-width: 410px;
+    preferred-height: 320px;
+    no-frame: frameless;
+
+    in property <bool> frameless;
+    in property <bool> mounted;
+    in property <int> kind;
+    in property <bool> rtl;
+    in property <bool> vertical;
+    in property <bool> group-enabled: true;
+    in property <[ActionItem]> items;
+    in-out property <string> selection;
+    in property <[string]> multiple;
+    in property <bool> programmatic-entry;
+    callback record(string, string, bool);
+    out property <string> focused: before.has-focus ? "before" : after.has-focus ? "after" : active-key;
+    private property <string> active-key;
+
+    public function start-at-after(reverse: bool) {
+        active-key = "";
+        if reverse { after.focus(); } else { before.focus(); }
+    }
+
+    before := FocusScope {
+        x: 24px; y: 10px; width: 90px; height: 28px;
+        accessible-role: button;
+        accessible-label: "before";
+        Text { text: "before"; }
+    }
+    if root.mounted && root.kind == 0: ActionButtonGroup {
+        x: 24px; y: 50px; width: 216px;
+        justified: true;
+        private property <bool> requested-programmatic-focus: root.programmatic-entry;
+        changed requested-programmatic-focus => { if self.requested-programmatic-focus { self.focus(); } }
+        accessible-name: "action fixture";
+        orientation: root.vertical ? ActionOrientation.vertical : ActionOrientation.horizontal;
+        right-to-left: root.rtl;
+        enabled: root.group-enabled;
+        items: root.items;
+        changed focused-key => { root.active-key = self.focused-key; }
+        activated(key) => { root.record("press", key, true); }
+    }
+    if root.mounted && (root.kind == 1 || root.kind == 2): ToggleButtonGroup {
+        x: 24px; y: 50px; width: 216px;
+        justified: true;
+        private property <bool> requested-programmatic-focus: root.programmatic-entry;
+        changed requested-programmatic-focus => { if self.requested-programmatic-focus { self.focus(); } }
+        accessible-name: "toggle fixture";
+        selection-mode: root.kind == 1 ? ActionSelectionMode.single : ActionSelectionMode.multiple;
+        orientation: root.vertical ? ActionOrientation.vertical : ActionOrientation.horizontal;
+        right-to-left: root.rtl;
+        enabled: root.group-enabled;
+        items: root.items;
+        selected-key <=> root.selection;
+        selected-keys: root.multiple;
+        changed focused-key => { root.active-key = self.focused-key; }
+        selection-changed(key, on) => { root.record("selection", key, on); }
+        activated(key) => { root.record("press", key, true); }
+    }
+    if root.mounted && root.kind == 3: SegmentedControl {
+        x: 24px; y: 50px; width: 216px;
+        justified: true;
+        private property <bool> requested-programmatic-focus: root.programmatic-entry;
+        changed requested-programmatic-focus => { if self.requested-programmatic-focus { self.focus(); } }
+        accessible-name: "segment fixture";
+        right-to-left: root.rtl;
+        enabled: root.group-enabled;
+        items: root.items;
+        selected-key <=> root.selection;
+        changed focused-key => { root.active-key = self.focused-key; }
+        selection-changed(key) => { root.record("selection", key, true); }
+    }
+    after := FocusScope {
+        x: 24px; y: 270px; width: 90px; height: 28px;
+        accessible-role: button;
+        accessible-label: "after";
+        Text { text: "after"; }
+    }
+}
