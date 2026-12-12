@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: Apache-2.0
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {capture} from './menu-escape-focus.mjs';
+
+const plan = JSON.parse(await readFile(new URL('../examples/menus-consumer/src/menu-deep-drag-cases.json', import.meta.url)));
+const outside = [317, 25];
+
+async function run(page, origin, layout, path) {
+  await page.goto(`${origin}/?tab-cycle=press&shape=deep-drag&escape-focus=outside&trigger-x=${layout.x}${layout.rtl ? '&rtl' : ''}`);
+  const trigger = page.locator('#tab-trigger');
+  await trigger.waitFor();
+  await page.evaluate(capture);
+  await page.evaluate(() => {
+    const labels = ['Commands', 'Branch', 'Inner'];
+    const state = () => {
+      const menus = labels.map(label => document.querySelector(`[role=menu][aria-label="${label}"]`));
+      const panels = menus.map(menu => menu?.closest('[data-trigger]'));
+      return {...window.escapeProbe.read(),
+        levels: panels.map(panel => Boolean(panel && !panel.hasAttribute('data-exiting'))),
+        paint: panels.map(panel => panel ? Number(getComputedStyle(panel).opacity) : null),
+        bounds: menus.map(menu => menu?.getBoundingClientRect().toJSON() ?? null)};
+    };
+    const events = [];
+    for (const type of ['pointerdown', 'pointermove', 'pointerup', 'click']) {
+      document.addEventListener(type, event => events.push({type, button: event.button,
+        buttons: event.buttons, point: [event.clientX,event.clientY],
+        hit: event.target.closest('[role=menuitem]')?.textContent.trim() ?? '', ...state()}), true);
+    }
+    const host = [];
+    for (const id of ['before','after']) document.getElementById(id).addEventListener('click', () => host.push(id));
+    window.deep = {state, events, host};
+  });
+  const row = async label => {
+    const item = page.getByRole('menuitem', {name: label, exact: true, includeHidden: true});
+    if (!await item.count()) return null;
+    return item.evaluate(node => {
+      const rect = node.getBoundingClientRect();
+      const y = Math.round(rect.y + rect.height / 2);
+      for (const fraction of [0.5, 0.25, 0.75, 0.1, 0.9]) {
+        const x = Math.round(rect.x + fraction * rect.width);
+        if (node.contains(document.elementFromPoint(x, y))) return [x, y];
+      }
+      return rect.width && rect.height ? [Math.round(rect.x + rect.width / 2), y] : null;
+    });
+  };
+  const marks = {};
+  const mark = async name => { marks[name] = await page.evaluate(() => window.deep.state()); };
+  const move = async name => {
+    const at = await row(name);
+    if (at) await page.mouse.move(...at);
+    return at;
+  };
+  const forward = layout.rtl ? 'ArrowLeft' : 'ArrowRight';
+  const growth = path.endsWith('-grow');
+  const fromTrigger = path === 'opener-grow';
+  await trigger.focus();
+  if (!fromTrigger) {
+    await page.keyboard.press('ArrowDown');
+    if (!growth) {
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press(forward);
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press(forward);
+    }
+    await page.waitForFunction(growth => {
+      const s = window.deep.state();
+      return growth ? s.paint[0] === 1 : s.levels.every(Boolean) && s.paint.every(p => p === 1)
+        && s.focus === 'Grand first';
+    }, growth);
+  }
+  const box = await trigger.boundingBox();
+  const opener = [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
+  const reverse = path.startsWith('reverse');
+  const fromRow = path === 'root-to-leaf';
+  const start = fromTrigger ? opener : reverse ? await row('Grand last') : fromRow ? await row('Alpha') : outside;
+  assert.ok(start, 'visible drag origin');
+  await page.mouse.move(...start);
+  await mark('ready');
+  await page.mouse.down();
+  await mark('down');
+  if (growth) await page.waitForTimeout(275);
+  if (reverse) {
+    await move('Inner');
+    await mark('child');
+    await move('Branch');
+    await mark('root');
+  } else {
+    await move('Branch');
+    if (growth) await page.waitForTimeout(330);
+    await mark('root');
+    await move('Inner');
+    if (growth) await page.waitForTimeout(330);
+    await mark('child');
+  }
+  const target = {disabled:'Grand disabled',branch:'Inner',ancestor:'Alpha','reverse-ancestor':'Alpha',
+    outside:null,'reverse-outside':null}[path];
+  const targetLabel = target === undefined ? 'Grand last' : target;
+  const end = targetLabel ? await row(targetLabel) : outside;
+  assert.ok(end || growth, 'visible release destination');
+  if (end) await page.mouse.move(...end);
+  await mark('before-up');
+  await page.mouse.up();
+  await mark('up');
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
+  await mark('frame');
+  await page.waitForTimeout(360);
+  await mark('settled');
+  const evidence = await page.evaluate(() => ({input:window.deep.events,host:window.deep.host,
+    focus:window.escapeProbe.focus}));
+  return {marks, start, end, targetLabel, ...evidence};
+}
+
+export async function menuDeepDrag(browser, origin) {
+  const page = await browser.newPage({viewport:{width:640,height:420}});
+  page.setDefaultTimeout(4000);
+  try {
+    const matrix = {};
+    for (const layout of plan.layouts) {
+      matrix[layout.id] = {};
+      for (const path of plan.paths) {
+        const trace = await run(page, origin, layout, path).catch(error => {
+          throw new Error(`${layout.id}/${path}`, {cause:error});
+        });
+        matrix[layout.id][path] = trace;
+        console.log(layout.id, path, Object.values(trace.marks).map(s =>
+          [s.levels.map(Number).join(''),s.focus,s.events.map(e=>e[1]).join(',')].join('/')).join(' '));
+      }
+    }
+    return matrix;
+  } finally {
+    await page.context().close();
+  }
+}

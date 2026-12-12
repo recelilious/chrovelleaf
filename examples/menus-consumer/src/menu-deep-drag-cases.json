@@ -1,0 +1,8 @@
+{
+  "layouts": [
+    {"id":"right","x":24,"rtl":false},
+    {"id":"left","x":492,"rtl":true},
+    {"id":"edge","x":454,"rtl":false}
+  ],
+  "paths":["leaf","disabled","branch","ancestor","outside","reverse-ancestor","reverse-outside","root-to-leaf","shield-grow","opener-grow"]
+}

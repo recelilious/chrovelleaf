@@ -16,6 +16,8 @@ use std::{cell::RefCell, fs, path::PathBuf, rc::Rc, time::Instant};
 #[path = "menu_child_release.rs"]
 mod child_release;
 pub(crate) use child_release::check_release_hits;
+#[path = "menu_deep_drag.rs"]
+mod deep_drag;
 #[path = "menu_outside.rs"]
 mod outside;
 
@@ -257,6 +259,7 @@ pub(crate) fn run(
     startup: bool,
     outside: bool,
     releases: bool,
+    deep: bool,
 ) -> Result<(), PlatformError> {
     let app = ReopenFocusWindow::new()?;
     app.set_frameless(frameless);
@@ -323,6 +326,11 @@ pub(crate) fn run(
             frames: Vec::new(),
             keys: Vec::new(),
         };
+        if deep {
+            deep_drag::run(fresh_probe, &directory, &mut report).await;
+            slint::quit_event_loop().unwrap();
+            return;
+        }
         if startup {
             report["frameless"] = json!(frameless);
             report["startupPress"] =
