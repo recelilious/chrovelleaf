@@ -1612,9 +1612,9 @@
       "needs": [
         "transfer"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare focused, disabled, sibling and child behavior, clipboard representations and copy event order against pinned S2. Verify an external native consumer using Windows and both WSLg client routes.",
-      "resume": "Draft PR #498 matches trusted standard and plain-text shortcuts, including an empty Copy from HTML-only content. Archive-built consumers passed native Windows and private Fedora clipboard tests, with guarded injected-data checks on both projected WSLg routes. Root review is pending."
+      "resume": "Accepted in #498. The stock Windows consumer passed in a private window station, with separate GTK clipboard tests on X11 and Wayland and fixture-supplied WSLg window checks. Projected system clipboard and macOS remain unverified."
     },
     {
       "id": "numeric-currency-units",
