@@ -186,7 +186,11 @@ pub fn run(output: Option<PathBuf>, frameless: bool, isolated: bool) -> Result {
     slint::Timer::single_shot(Duration::from_millis(1200), move || {
         slint::invoke_from_event_loop(move || {
             verify(&handle.unwrap(), output.as_deref()).unwrap();
-            slint::quit_event_loop().unwrap();
+            // Let the backend present the changed state and report its frame
+            // before the short-lived consumer exits.
+            slint::Timer::single_shot(Duration::from_millis(1200), || {
+                slint::quit_event_loop().unwrap()
+            });
         })
         .unwrap();
     });
