@@ -133,14 +133,15 @@ try {
         Start-Sleep -Milliseconds 50
     } while ([datetime]::UtcNow -lt $deadline)
     if (!$window -or $window.Current.ProcessId -ne $process.Id) { throw 'UIA could not resolve the fixture window.' }
+    $beforeName = if ($Segment) { 'Before segment' } else { 'Before' }
+    $before = Resolve-One $window $beforeName
+    $before.SetFocus()
+    $focusDeadline = [datetime]::UtcNow.AddSeconds(4)
+    while (!$before.Current.HasKeyboardFocus -and [datetime]::UtcNow -lt $focusDeadline) {
+        Start-Sleep -Milliseconds 30
+    }
+    if (!$before.Current.HasKeyboardFocus) { throw 'UIA could not focus the fixture window.' }
     if ($Segment) {
-        $before = Resolve-One $window 'Before segment'
-        $before.SetFocus()
-        $focusDeadline = [datetime]::UtcNow.AddSeconds(4)
-        while (!$before.Current.HasKeyboardFocus -and [datetime]::UtcNow -lt $focusDeadline) {
-            Start-Sleep -Milliseconds 30
-        }
-        if (!$before.Current.HasKeyboardFocus) { throw 'UIA could not focus the segment fixture window.' }
         $heldParent = Resolve-One $window $subject
         $heldSelection = $heldParent.GetCurrentPattern($groupPattern)
         $heldB = Resolve-One $heldParent 'B'
