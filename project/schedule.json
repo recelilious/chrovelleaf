@@ -353,8 +353,8 @@
       "issue": 11,
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
-      "branch": "codex/adobe-source-links",
-      "pr": 436,
+      "branch": "codex/first-window-keyboard",
+      "pr": null,
       "needs": [
         "families",
         "linux",
@@ -396,7 +396,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "PR #436 protects official Adobe source and license links. Windows and Fedora reproduced all three 2f588d91 archives and validated stock Windows, WSLg, Weston and Xvfb runs. Both macOS targets are compile-only. Finish the resumed signed plans and retain the physical Linux and macOS runtime gaps."
+      "resume": "Check keyboard entry and activation in the Windows first-window guide. Build the exact documented sources in an external application, observe initial focus, and verify Tab and Space against the same enabled button. Continue both signed plans."
     },
     {
       "id": "press",
