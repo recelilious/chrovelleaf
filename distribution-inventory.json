@@ -1237,7 +1237,7 @@
         "unicode-cldr-swatch-percent"
       ],
       "references": ["swatch-name-dictionaries", "swatch-percent-patterns", "swatch-search-collation"],
-      "textSha256": "db82aea016256ddeb71e061e1033c764e0005c57f0dca1750775832344adbe83"
+      "textSha256": "5b63dcddcbd2b9ab2738918e233da597aa95f5b3dff3e15e1064cf3ef7058ca6"
     },
     "ui/generated/colors-swatch-search.slint": {
       "kind": "slint",

@@ -2390,10 +2390,11 @@
       "title": "Match localized typeahead in the native ColorSwatchPicker",
       "owner": "colors",
       "branch": "codex/swatch-picker-typeahead",
+      "pr": 458,
       "needs": ["swatch-accessible-names", "swatch-picker-final-row"],
       "status": "in-progress",
       "acceptance": "Compare actual typeahead focus, timeout, labels, locale updates and selection against pinned Chromium. Replay stock archive clients on Windows and both WSLg transports.",
-      "resume": "Capture the pinned browser and unchanged integrated archive before changing the lookup."
+      "resume": "Draft PR 458 records the first archive results and independent collation review. Replay the expanded compatibility, locale and UTF-16 span cases on the reviewed archive."
     }
   ],
   "reviews": [

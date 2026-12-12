@@ -64,6 +64,34 @@
     {
       "name": "disabled-selected-list-start", "direction": "ltr", "items": "adec", "disabled": "d", "selected": "d", "columns": 3,
       "actions": ["Tab", "Type:g", "Enter", "Wait:1110", "Type:b"]
+    },
+    {
+      "name": "fullwidth-w", "direction": "ltr", "items": "abc", "selected": "a", "columns": 3,
+      "actions": ["Tab", "Type:ｗ", "Down:Enter", "Up:Enter"]
+    },
+    {
+      "name": "circumflex-w", "direction": "ltr", "items": "abc", "selected": "a", "columns": 3,
+      "actions": ["Tab", "Type:ŵ", "Down:Enter", "Up:Enter"]
+    },
+    {
+      "name": "acute-w", "direction": "ltr", "items": "abc", "selected": "a", "columns": 3,
+      "actions": ["Tab", "Type:ẃ", "Down:Enter", "Up:Enter"]
+    },
+    {
+      "name": "circled-w", "direction": "ltr", "items": "abc", "selected": "a", "columns": 3,
+      "actions": ["Tab", "Type:ⓦ", "Down:Enter", "Up:Enter"]
+    },
+    {
+      "name": "french-width", "direction": "ltr", "locale": "fr-FR", "items": "abc", "selected": "a", "columns": 3,
+      "actions": ["Tab", "Type:ｂ", "Type:l", "Enter"]
+    },
+    {
+      "name": "swedish-distinct-letter", "direction": "ltr", "locale": "sv-SE", "items": "abc", "selected": "b", "columns": 3,
+      "actions": ["Tab", "Type:s", "Type:v", "End", "Type:å", "Type:s", "Enter"]
+    },
+    {
+      "name": "supplementary-prefix-span", "direction": "ltr", "items": "abc", "selected": "a", "columns": 3,
+      "actions": ["Tab", "Type:𝔴", "Type:w", "Enter"]
     }
   ]
 }

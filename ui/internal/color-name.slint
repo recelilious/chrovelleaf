@@ -42,6 +42,10 @@ export global ColorName {
         return SwatchNameData.search-fold(locale, text);
     }
 
+    public pure function fold-query(keys: [string], locale: string) -> string {
+        return SwatchNameData.search-query(locale, keys);
+    }
+
     pure function join(left: string, right: string) -> string {
         if left == "" { return right; }
         if right == "" { return left; }

@@ -77,12 +77,12 @@ export component ColorSwatchPicker inherits Rectangle {
     private property <bool> entered;
     private property <bool> reverse-entry;
     private property <string> focus-key;
-    private property <string> search-prefix;
+    private property <[string]> search-keys: [];
 
     search-expiry := Timer {
         interval: 1000ms;
-        running: root.search-prefix != "";
-        triggered => { root.search-prefix = ""; }
+        running: root.search-keys.length > 0;
+        triggered => { root.search-keys = []; }
     }
 
     preferred-width: max(root.item-size, root.items.length * (root.item-size + root.gap) - root.gap);
@@ -137,9 +137,9 @@ export component ColorSwatchPicker inherits Rectangle {
     }
 
     function type-select(text: string, current: int) -> EventResult {
-        root.search-prefix += text;
+        root.search-keys.push(text);
         let locale = root.settings.locale;
-        let prefix = ColorName.fold-search(root.search-prefix, locale);
+        let prefix = ColorName.fold-query(root.search-keys, locale);
         let start = max(0, current);
         let next = ColorSwatchSearch.prefix(root.items, start, root.items.length - start, prefix, locale);
         let index = next >= 0 || start == 0 ? next
@@ -148,7 +148,7 @@ export component ColorSwatchPicker inherits Rectangle {
             root.keyboard-focus = true;
             root.move-focus(index);
         } else if text != Key.Space {
-            root.search-prefix = "";
+            root.search-keys = [];
             return reject;
         }
         search-expiry.restart();
@@ -157,7 +157,7 @@ export component ColorSwatchPicker inherits Rectangle {
 
     function handle-key(event: KeyEvent) -> EventResult {
         let key = event.text;
-        if key == Key.Space && root.search-prefix != "" {
+        if key == Key.Space && root.search-keys.length > 0 {
             return root.type-select(key, root.lookup(root.focused-key, false));
         }
         if event.modifiers.alt || event.modifiers.control || event.modifiers.meta { return reject; }
@@ -174,7 +174,7 @@ export component ColorSwatchPicker inherits Rectangle {
         if !horizontal && !vertical && !first && !last {
             // Slint encodes its named navigation and function keys in this private-use block.
             if key.character-count == 1 && key > " " && key != Key.Delete
-                && (key < Key.UpArrow || key > Key.Menu) {
+                && (key < Key.UpArrow || key > Key.Back) {
                 return root.type-select(key, current);
             }
             return reject;

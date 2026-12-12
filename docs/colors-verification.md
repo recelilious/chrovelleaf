@@ -63,6 +63,8 @@ On 2026-12-12, the extracted external consumer matched all 190 comparable swatch
 
 Stock UI Automation matched all 6,912 names of swatch images, picker lists and selected options, including live locale and host-label updates. [Packaged names comparison](swatch-names-verification.md#reviewed-archive)
 
+The first extracted consumer matched 116 typeahead transitions and repeated the existing 24 keyboard profiles. [Initial packaged typeahead comparison](swatch-picker-typeahead.md#first-implementation-and-review)
+
 ## WSLg verification
 
 Fedora 44, WSL2 kernel 6.6.114.1-microsoft-standard-WSL2, Rust 1.96.0, winit/software on 2026-12-02. **Wayland** connected to the WSLg Wayland socket, acknowledged the toplevel configuration and committed a shared-memory frame with the frameless window. **XWayland** connected to the WSLg X11 socket and reached `IsViewable` on the server advertising the XWAYLAND extension. Both passed all four targeted-input captures and the Chromium comparisons using the Windows reference. Native Linux outside WSLg and macOS remain untested.
@@ -71,9 +73,11 @@ On 2026-12-12, the extracted swatch picker consumer produced the same 24-profile
 
 Stock AT-SPI matched the 6,912 swatch and picker names on both WSLg protocols. The name and keyboard replays used the reviewed archive that also passed on Windows. [Packaged names comparison](swatch-names-verification.md#reviewed-archive)
 
+The first frameless Wayland and XWayland clients produced the same typeahead report as Windows. [Initial packaged typeahead comparison](swatch-picker-typeahead.md#first-implementation-and-review)
+
 ## Known differences
 
-- The picker uses host keys and permits a deliberate empty selection. React Aria keys by hexa and defaults to opaque black. Incomplete-row navigation and controlled selection are covered in both directions. Disabled items use the direct React Aria item API in the reference. Locale typeahead remains open. [ColorSwatchPicker keyboard verification](swatch-picker-keyboard.md)
+- The picker uses host keys and permits a deliberate empty selection. React Aria keys by hexa and defaults to opaque black. Incomplete-row navigation and controlled selection are covered in both directions. Disabled items use the direct React Aria item API in the reference. The packaged typeahead comparison covers the derived color names, timeout, disabled options, prefix matching and host selection. General ICU collation and IME composition need separate checks. [ColorSwatchPicker keyboard verification](swatch-picker-keyboard.md) · [Typeahead comparison](swatch-picker-typeahead.md)
 - ColorField and channel stepping use the numeric family primitives. The collections family exports a host-driven vertical ListView; the picker handles its wrapping grid and selection internally with the same key-based model rules. Recheck both dependency heads when integrating the pull request.
 - ColorArea uses continuous HSL and HSB brushes and device-aligned RGB rows. The inset gradient comparison covers all ordered pairs at two sizes and scales. Rounded corners, outlines and forced colors need separate measurements. [ColorArea gradient verification](colorarea-gradient-verification.md)
 - The ColorWheel ring uses a native conic brush. The ramp, wrap seam and ring rims have separate coverage for three diameters at 1× and 2×. [ColorWheel ramp verification](colorwheel-ramp-verification.md)

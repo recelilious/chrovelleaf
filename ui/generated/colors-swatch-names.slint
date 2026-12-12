@@ -9,6 +9,7 @@ export struct SwatchNameWords {
     reversed: bool, commas: bool, alpha-prefix: string, alpha-suffix: string,
 }
 struct SwatchPercentPattern { prefix: string, suffix: string, digits: [string], hundred: string }
+struct SwatchSearchAlias { characters: string, representative: string }
 
 export global SwatchNameData {
     private property <[SwatchNameWords]> names: [
@@ -466,115 +467,910 @@ export global SwatchNameData {
         { prefix: "", suffix: "٪؜", digits: ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"], hundred: "١٠٠٪؜" },
         { prefix: "", suffix: "%", digits: ["۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"], hundred: "۱۰۰%" },
     ];
+    private property <[SwatchSearchAlias]> search-aliases: [
+        { representative: "؜", characters: "̀́̂̃̄̅̆̇̈̉̊̋̌̍̎̏̐̑̒̓̔̕̖̗̘̙̚̛̜̝̞̟̠̡̢̣̤̥̦̧̨̩̪̫̬̭̮̯̰̱̲̳̴̵̶̷̸̹̺̻̼̽̾̿̀́͂̓̈́ͅ͆͇͈͉͊͋͌͍͎͏͐͑͒͓͔͕͖͗͘͙͚͛͜͝͞͟͠͡͢҃҄҅҆҇҈҉֑֒֓֔֕֖֗֘֙֚֛֜֝֞֟֠֡֢֣֤֥֦֧֨֩֪֫֬֭֮֯ְֱֲֳִֵֶַָֹֺֻּֽֿׁׂׄׅׇؐؑؒؓؔؕؖؗؘؙؚـًٌٍَُِّْٓٔٕٖٗ٘ٙٚٛٜٝٞٟٰۖۗۘۙۚۛۜ۟۠ۡۢۣۤۧۨ۪۫۬ۭܑܰܱܲܳܴܵܶܷܸܹܺܻܼܽܾܿ݀݁݂݃݄݅݆݇݈݉݊߫߬߭߮߯߰߱߲߳ߺ߽࠘࠙ࠜࠝࠞࠟࠠࠡࠢࠣࠤࠥࠦࠧࠨࠩࠪࠫࠬ࠭࡙࡚࡛࢘࢙࢚࢛࢜࢝࢞࢟࣊࣋࣌࣍࣎࣏࣐࣑࣒࣓ࣔࣕࣖࣗࣘࣙࣚࣛࣜࣝࣞࣟ࣠࣡ࣣࣤࣥࣦࣧࣨࣩ࣪࣫࣬࣭࣮࣯ࣰࣱࣲࣳࣴࣵࣶࣷࣸࣹࣺࣻࣼࣽࣾࣿऀँंः़॑॒॓॔ঁংঃ়৾ਁਂਃ਼ੰੱઁંઃ઼ૺૻૼ૽૾૿ଁଂଃ଼୕ஂఀఁంఃఄ఼ಁಂಃ಼ೳഀഁംഃඁංඃฺ็่้๊๋์ํ๎່້໊໋໌ໍ໎༘༙༵༷༹༾༿ཾཿྂྃ྆྇࿆ံ့း፝፞፟឴឵ំះៈ៉៊់៌៍៎៏័៑៓៝᠊᠋᠌᠍᠏᤹᤺᤻ᩴ᩵᩶᩷᩸᩹᩺᩻᩼᩿᪰᪱᪲᪳᪴᪵᪶᪷᪸᪹᪺᪻᪼᪽᪾᫁᫂᫃᫄᫅᫆᫇᫈᫉᫊᫋ᬀᬁᬂᬃᬄ᬴᭫᭬᭭᭮᭯᭰᭱᭲᭳ᮀᮁᮂ᯦᰷᳐᳑᳒᳓᳔᳕᳖᳗᳘᳙᳚᳛᳜᳝᳞᳟᳠᳡᳢᳣᳤᳥᳦᳧᳨᳭ᳲᳳ᳴᳷᳸᳹᷀᷁᷂᷃᷄᷅᷆᷇᷈᷉᷋᷌᷍᷎᷏᷐᷑᷵᷶᷷᷸᷹᷺᷻᷼᷽᷾᷿⃐⃑⃒⃓⃔⃕⃖⃗⃘⃙⃚⃛⃜⃝⃞⃟⃠⃡⃢⃣⃤⃥⃦⃧⃨⃩⃪⃫⃬⃭⃮⃯⃰⳯⳰⳱⵿〪〫〬〭〮〯゙゚꙯꙰꙱꙲꙼꙽꛰꛱ꠋꢀꢁꣅ꣠꣡꣢꣣꣤꣥꣦꣧꣨꣩꣪꣫꣬꣭꣮꣯꣰꣱꤫꤬꤭ꦀꦁꦂꦃ꦳꪿꫁꯬ﬞﱞﱟﱠﱡﱢﱣﳲﳳﳴ︀︁︂︃︄︅︆︇︈︉︊︋︌︍︎️︠︡︢︣︤︥︦︧︨︩︪︫︬︭︮︯ﹰﹱﹲﹳﹴﹶﹷﹸﹹﹺﹻﹼﹽﹾﹿﾞﾟ" },
+        { representative: " ", characters: "               　" },
+        { representative: ",", characters: "︐﹐，" },
+        { representative: "%", characters: "﹪％" },
+        { representative: "0", characters: "٠۰߀०০੦૦୦௦౦౸೦൦෦๐໐༠༳၀႐០៰᠐᥆᧐᪀᪐᭐᮰᱀᱐⁰₀⓪⓿〇꘠꣐꤀꧐꧰꩐꯰０" },
+        { representative: "1", characters: "¹١۱߁१১੧૧୧௧౧౹౼೧൧෧๑໑༡༪၁႑፩១៱᠑᥇᧑᧚᪁᪑᭑᮱᱁᱑₁①⓵❶➀➊〡꘡꣑꤁꧑꧱꩑꯱１" },
+        { representative: "2", characters: "²٢۲߂२২੨૨୨௨౨౺౽೨൨෨๒໒༢༫၂႒፪២៲᠒᥈᧒᪂᪒᭒᮲᱂᱒₂②⓶❷➁➋〢꘢꣒꤂꧒꧲꩒꯲２" },
+        { representative: "3", characters: "³٣۳߃३৩੩૩୩௩౩౻౾೩൩෩๓໓༣༬၃႓፫៣៳᠓᥉᧓᪃᪓᭓᮳᱃᱓₃③⓷❸➂➌〣꘣꣓꤃꧓꧳꩓꯳３" },
+        { representative: "4", characters: "٤۴߄४৪੪૪୪௪౪೪൪෪๔໔༤༭၄႔፬៤៴᠔᥊᧔᪄᪔᭔᮴᱄᱔⁴₄④⓸❹➃➍〤꘤꣔꤄꧔꧴꩔꯴４" },
+        { representative: "5", characters: "٥۵߅५৫੫૫୫௫౫೫൫෫๕໕༥༮၅႕፭៥៵᠕᥋᧕᪅᪕᭕᮵᱅᱕⁵₅⑤⓹❺➄➎〥꘥꣕꤅꧕꧵꩕꯵５" },
+        { representative: "6", characters: "٦۶߆६৬੬૬୬௬౬೬൬෬๖໖༦༯၆႖፮៦៶᠖᥌᧖᪆᪖᭖᮶᱆᱖⁶₆ↅ⑥⓺❻➅➏〦꘦꣖꤆꧖꧶꩖꯶６" },
+        { representative: "7", characters: "٧۷߇७৭੭૭୭௭౭೭൭෭๗໗༧༰၇႗፯៧៷᠗᥍᧗᪇᪗᭗᮷᱇᱗⁷₇⑦⓻❼➆➐〧꘧꣗꤇꧗꧷꩗꯷７" },
+        { representative: "8", characters: "٨۸߈८৮੮૮୮௮౮೮൮෮๘໘༨༱၈႘፰៨៸᠘᥎᧘᪈᪘᭘᮸᱈᱘⁸₈⑧⓼❽➇➑〨꘨꣘꤈꧘꧸꩘꯸８" },
+        { representative: "9", characters: "٩۹߉९৯੯૯୯௯౯೯൯෯๙໙༩༲၉႙፱៩៹᠙᥏᧙᪉᪙᭙᮹᱉᱙⁹₉⑨⓽❾➈➒〩꘩꣙꤉꧙꧹꩙꯹９" },
+        { representative: "أ", characters: "آإاࡰࡱࡲࡳࡴࡵࡶࡷࡸࡹࡺࡻࡼࡽࡾࡿࢀࢁࢂࢭﴼﴽﺁﺂﺃﺄﺇﺈﺍﺎ" },
+        { representative: "ب", characters: "ﺏﺐﺑﺒ" },
+        { representative: "ت", characters: "ﺕﺖﺗﺘ" },
+        { representative: "ج", characters: "ﺝﺞﺟﺠ" },
+        { representative: "ح", characters: "ﺡﺢﺣﺤ" },
+        { representative: "خ", characters: "ﺥﺦﺧﺨ" },
+        { representative: "د", characters: "ﺩﺪ" },
+        { representative: "ر", characters: "ﱜﺭﺮ" },
+        { representative: "ز", characters: "ﺯﺰ" },
+        { representative: "س", characters: "ﺱﺲﺳﺴ" },
+        { representative: "ش", characters: "ﺵﺶﺷﺸ" },
+        { representative: "ص", characters: "ﺹﺺﺻﺼ" },
+        { representative: "ض", characters: "ﺽﺾﺿﻀ" },
+        { representative: "ط", characters: "ﻁﻂﻃﻄ" },
+        { representative: "ع", characters: "ﻉﻊﻋﻌ" },
+        { representative: "ف", characters: "ﻑﻒﻓﻔ" },
+        { representative: "ق", characters: "ﻕﻖﻗﻘ" },
+        { representative: "ك", characters: "ﻙﻚﻛﻜ" },
+        { representative: "ل", characters: "ﻝﻞﻟﻠ" },
+        { representative: "م", characters: "۾ﻡﻢﻣﻤ" },
+        { representative: "ن", characters: "ﻥﻦﻧﻨ" },
+        { representative: "ه", characters: "ةﳙﺓﺔﻩﻪﻫﻬ" },
+        { representative: "و", characters: "ؤۥࢄﺅﺆﻭﻮ" },
+        { representative: "ئ", characters: "ىيۦࢅࢆﯨﯩﺉﺊﺋﺌﻯﻰﻱﻲﻳﻴ" },
+        { representative: "а", characters: "АӐӑӒӓⷶ" },
+        { representative: "б", characters: "Бⷠ" },
+        { representative: "в", characters: "Вᲀⷡ" },
+        { representative: "г", characters: "ЃГѓҐґⷢ" },
+        { representative: "д", characters: "Дᲁⷣ" },
+        { representative: "е", characters: "ЀЁЕѐёӖӗⷷ" },
+        { representative: "ж", characters: "ЖӁӂӜӝⷤ" },
+        { representative: "з", characters: "ЗӞӟⷥ" },
+        { representative: "и", characters: "ЍИѝӢӣӤӥꙵ" },
+        { representative: "к", characters: "ЌКќⷦ" },
+        { representative: "л", characters: "Лⷧ" },
+        { representative: "м", characters: "Мⷨ" },
+        { representative: "н", characters: "Нᵸⷩ" },
+        { representative: "о", characters: "ОӦӧᲂⷪꙨꙩꙪꙫꙬꙭꙮꚘꚙꚚꚛ" },
+        { representative: "п", characters: "Пⷫ" },
+        { representative: "р", characters: "Рⷬ" },
+        { representative: "с", characters: "Сᲃⷭ" },
+        { representative: "т", characters: "Тᲄᲅⷮ" },
+        { representative: "ф", characters: "Фꚞ" },
+        { representative: "ц", characters: "Цⷰ" },
+        { representative: "ч", characters: "ЧӴӵⷱ" },
+        { representative: "ъ", characters: "Ъᲆꙸꚜ" },
+        { representative: "ь", characters: "Ьꙺꚝ" },
+        { representative: "я", characters: "Я" },
+        { representative: "a", characters: "AªÀÁÂÃÄÅàáâãäåĀāĂăĄąǍǎǞǟǠǡǺǻȀȁȂȃȦȧͣᴬᵃᷓᷲḀḁẠạẢảẤấẦầẨẩẪẫẬậẮắẰằẲẳẴẵẶặₐÅⒶⓐꞚꞛꟀꟁＡａ" },
+        { representative: "b", characters: "BᴮᵇᷨḂḃḄḅḆḇℬⒷⓑＢｂ" },
+        { representative: "č", characters: "CcÇçĆćĈĉĊċČͨᶜᷗḈḉℂℭⅭⅽⒸⓒꟲＣｃ" },
+        { representative: "d", characters: "DÐðĎďĐđͩᴰᵈᶞᷘᷙḊḋḌḍḎḏḐḑḒḓⅅⅆⅮⅾⒹⓓꝹꝺＤｄ" },
+        { representative: "e", characters: "EÈÉÊËèéêëĒēĔĕĖėĘęĚěȄȅȆȇȨȩͤᴱᵉḔḕḖḗḘḙḚḛḜḝẸẹẺẻẼẽẾếỀềỂểỄễỆệₑℯℰⅇⒺⓔＥｅ" },
+        { representative: "f", characters: "FᶠᷫḞḟℱⒻⓕꝻꝼꟳＦｆ" },
+        { representative: "h", characters: "HĤĥĦħȞȟʰͪᴴḢḣḤḥḦḧḨḩḪḫẖₕℋℌℍℎℏⒽⓗꟸＨｈ" },
+        { representative: "i", characters: "IÌÍÎÏìíîïĨĩĪīĬĭĮįİǏǐȈȉȊȋͥᴵᵢḬḭḮḯỈỉỊịⁱℐℑℹⅈⅠⅰⒾⓘＩｉ" },
+        { representative: "k", characters: "KĶķǨǩᴷᵏᷜḰḱḲḳḴḵₖKⓀⓚꞢꞣＫｋ" },
+        { representative: "l", characters: "LĹĺĻļĽľĿŀŁłˡᴸᷝḶḷḸḹḺḻḼḽₗℒℓⅬⅼⓁⓛＬｌ" },
+        { representative: "m", characters: "MͫᴹᵐḾḿṀṁṂṃₘℳⅯⅿⓂⓜＭｍ" },
+        { representative: "n", characters: "NÑñŃńŅņŇňǸǹᴺᷠṄṅṆṇṈṉṊṋⁿₙℕⓃⓝꞤꞥＮｎ" },
+        { representative: "o", characters: "OºÒÓÔÕÖØòóôõöøŌōŎŏŐőƠơǑǒǪǫǬǭǾǿȌȍȎȏȪȫȬȭȮȯȰȱͦᴼᵒᷭᷳṌṍṎṏṐṑṒṓỌọỎỏỐốỒồỔổỖỗỘộỚớỜờỞởỠỡỢợₒℴⓄⓞꞜꞝＯｏ" },
+        { representative: "p", characters: "PᴾᵖᷮṔṕṖṗₚℙⓅⓟＰｐ" },
+        { representative: "r", characters: "RŔŕŖŗŘřȐȑȒȓʳͬᫍᴿᵣ᷊ᷣṘṙṚṛṜṝṞṟℛℜℝⓇⓡꝚꝛꞂꞃꞦꞧＲｒ" },
+        { representative: "s", characters: "SŚśŜŝŞşŠšſȘșˢᷤᷥṠṡṢṣṤṥṦṧṨṩẛₛⓈⓢꞄꞅꞨꞩꟘꟙＳｓ" },
+        { representative: "t", characters: "TŢţŤťȚțͭᫎᵀᵗṪṫṬṭṮṯṰṱẗₜⓉⓣꞆꞇＴｔ" },
+        { representative: "u", characters: "UÙÚÛÜùúûüŨũŪūŬŭŮůŰűŲųƯưǓǔǕǖǗǘǙǚǛǜȔȕȖȗͧᵁᵘᵤᷰᷴṲṳṴṵṶṷṸṹṺṻỤụỦủỨứỪừỬửỮữỰựⓊⓤꞞꞟＵｕ" },
+        { representative: "v", characters: "VͮᵛᵥṼṽṾṿⅤⅴⓋⓥⱽＶｖ" },
+        { representative: "y", characters: "YÝýÿŶŷŸȲȳʸẎẏẙỲỳỴỵỶỷỸỹⓎⓨＹｙ" },
+        { representative: "z", characters: "ZŹźŻżŽžᶻᷦẐẑẒẓẔẕℤℨⓏⓩＺｚ" },
+        { representative: "a", characters: "AªÀÁÂÃàáâãĀāĂăĄąǍǎǠǡȀȁȂȃȦȧͣᴬᵃᷓᷲḀḁẠạẢảẤấẦầẨẩẪẫẬậẮắẰằẲẳẴẵẶặₐⒶⓐꞚꞛꟀꟁＡａ" },
+        { representative: "c", characters: "CÇçĆćĈĉĊċČčͨᶜᷗḈḉℂℭⅭⅽⒸⓒꟲＣｃ" },
+        { representative: "g", characters: "GĜĝĞğĠġĢģǦǧǴǵᫌᴳᵍᵹᷚḠḡℊⒼⓖꝽꞠꞡＧｇ" },
+        { representative: "o", characters: "OºÒÓÔÕòóôõŌōŎŏƠơǑǒǪǫǬǭȌȍȎȏȬȭȮȯȰȱͦᴼᵒᷭᷳṌṍṎṏṐṑṒṓỌọỎỏỐốỒồỔổỖỗỘộỚớỜờỞởỠỡỢợₒℴⓄⓞꞜꞝＯｏ" },
+        { representative: "u", characters: "UÙÚÛùúûŨũŪūŬŭŮůŲųƯưǓǔȔȕȖȗͧᵁᵘᵤᷰᷴṲṳṴṵṶṷṸṹṺṻỤụỦủỨứỪừỬửỮữỰựⓊⓤꞞꞟＵｕ" },
+        { representative: "y", characters: "YÜÝüýÿŰűŶŷŸǕǖǗǘǙǚǛǜȲȳʸẎẏẙỲỳỴỵỶỷỸỹⓎⓨＹｙ" },
+        { representative: "ø", characters: "ÖØöŐőǾǿȪȫ" },
+        { representative: "å", characters: "ÅǺǻÅ" },
+        { representative: "a", characters: "AªÀÁÂÃÅàáâãåĀāĂăĄąǍǎǠǡǺǻȀȁȂȃȦȧͣᴬᵃᷓᷲḀḁẠạẢảẤấẦầẨẩẪẫẬậẮắẰằẲẳẴẵẶặₐÅⒶⓐꞚꞛꟀꟁＡａ" },
+        { representative: "ä", characters: "ÄÆæǞǟǢǣǼǽᴭᷔ" },
+        { representative: "o", characters: "OºÒÓÔÕØòóôõøŌōŎŏŐőƠơǑǒǪǫǬǭǾǿȌȍȎȏȬȭȮȯȰȱͦᴼᵒᷭᷳṌṍṎṏṐṑṒṓỌọỎỏỐốỒồỔổỖỗỘộỚớỜờỞởỠỡỢợₒℴⓄⓞꞜꞝＯｏ" },
+        { representative: "ß", characters: "ẞ" },
+        { representative: "u", characters: "UÙÚÛùúûŨũŪūŬŭŮůŰűŲųƯưǓǔȔȕȖȗͧᵁᵘᵤᷰᷴṲṳṴṵṶṷṸṹṺṻỤụỦủỨứỪừỬửỮữỰựⓊⓤꞞꞟＵｕ" },
+        { representative: "ü", characters: "ÜǕǖǗǘǙǚǛǜ" },
+        { representative: "w", characters: "WŴŵʷᪿᵂᷱẀẁẂẃẄẅẆẇẈẉẘⓌⓦꟂꟃＷｗ" },
+        { representative: "ά", characters: "ΆΑαἀἁἂἃἄἅἆἇἈἉἊἋἌἍἎἏὰάᾀᾁᾂᾃᾄᾅᾆᾇᾈᾉᾊᾋᾌᾍᾎᾏᾰᾱᾲᾳᾴᾶᾷᾸᾹᾺΆᾼ" },
+        { representative: "β", characters: "Βϐᵝᵦ" },
+        { representative: "γ", characters: "Γᵞᵧℽℾ" },
+        { representative: "δ", characters: "Δᵟ" },
+        { representative: "έ", characters: "ΈΕεϵἐἑἒἓἔἕἘἙἚἛἜἝὲέῈΈ" },
+        { representative: "ζ", characters: "Ζ" },
+        { representative: "ί", characters: "ͺΊΐΙΪιϊἰἱἲἳἴἵἶἷἸἹἺἻἼἽἾἿὶίιῐῑῒΐῖῗῘῙῚΊ" },
+        { representative: "κ", characters: "Κϰ" },
+        { representative: "λ", characters: "Λ" },
+        { representative: "μ", characters: "µΜ" },
+        { representative: "ν", characters: "Ν" },
+        { representative: "ο", characters: "ΌΟόὀὁὂὃὄὅὈὉὊὋὌὍὸόῸΌ" },
+        { representative: "π", characters: "Πϖℼℿ" },
+        { representative: "ρ", characters: "ΡϱᵨῤῥῬ" },
+        { representative: "ς", characters: "ΣσϲϹ" },
+        { representative: "τ", characters: "Τ" },
+        { representative: "υ", characters: "ΎΥΫΰϋύϒϓϔὐὑὒὓὔὕὖὗὙὛὝὟὺύῠῡῢΰῦῧῨῩῪΎ" },
+        { representative: "φ", characters: "Φϕᵠᵩ" },
+        { representative: "χ", characters: "Χᵡᵪ" },
+        { representative: "ω", characters: "ΏΩώὠὡὢὣὤὥὦὧὨὩὪὫὬὭὮὯὼώᾠᾡᾢᾣᾤᾥᾦᾧᾨᾩᾪᾫᾬᾭᾮᾯῲῳῴῶῷῺΏῼΩ" },
+        { representative: "j", characters: "JĴĵǰʲᴶⅉⒿⓙⱼＪｊ" },
+        { representative: "n", characters: "NŃńŅņŇňǸǹᴺᷠṄṅṆṇṈṉṊṋⁿₙℕⓃⓝꞤꞥＮｎ" },
+        { representative: "ž", characters: "ZzŹźŻżŽᶻᷦẐẑẒẓẔẕℤℨⓏⓩＺｚ" },
+        { representative: "g", characters: "GĜĝĞğĠġĢģǤǥǦǧǴǵᫌᴳᵍᵹᷚḠḡℊⒼⓖꝽꞠꞡＧｇ" },
+        { representative: "n", characters: "NÑñŃńŅņŇňŊŋǸǹᴺᷠṄṅṆṇṈṉṊṋⁿₙℕⓃⓝꞤꞥＮｎ" },
+        { representative: "o", characters: "OºÒÓÔÕòóôõŌōŎŏŐőƠơǑǒǪǫǬǭȌȍȎȏȬȭȮȯȰȱͦᴼᵒᷭᷳṌṍṎṏṐṑṒṓỌọỎỏỐốỒồỔổỖỗỘộỚớỜờỞởỠỡỢợₒℴⓄⓞꞜꞝＯｏ" },
+        { representative: "t", characters: "TŢţŤťŦŧȚțͭᫎᵀᵗṪṫṬṭṮṯṰṱẗₜⓉⓣꞆꞇＴｔ" },
+        { representative: "y", characters: "YÜÝüýÿŶŷŸǕǖǗǘǙǚǛǜȲȳʸẎẏẙỲỳỴỵỶỷỸỹⓎⓨＹｙ" },
+        { representative: "ä", characters: "ÄÆæǞǟǢǣǼǽ" },
+        { representative: "'", characters: "׳‘’‚‛＇" },
+        { representative: "א", characters: "ℵﬡאַאָאּ" },
+        { representative: "ב", characters: "ℶבּבֿ" },
+        { representative: "ג", characters: "ℷגּ" },
+        { representative: "ד", characters: "ℸﬢדּ" },
+        { representative: "ה", characters: "ﬣהּ" },
+        { representative: "ו", characters: "וּוֹ" },
+        { representative: "ז", characters: "זּ" },
+        { representative: "ט", characters: "טּ" },
+        { representative: "י", characters: "יִיּ" },
+        { representative: "כ", characters: "ךﬤךּכּכֿ" },
+        { representative: "ל", characters: "ﬥלּ" },
+        { representative: "ם", characters: "מﬦמּ" },
+        { representative: "ן", characters: "ננּ" },
+        { representative: "ס", characters: "סּ" },
+        { representative: "ף", characters: "פףּפּפֿ" },
+        { representative: "צ", characters: "ץצּ" },
+        { representative: "ק", characters: "קּ" },
+        { representative: "ר", characters: "ﬧרּ" },
+        { representative: "ש", characters: "שׁשׂשּׁשּׂשּ" },
+        { representative: "ת", characters: "ﬨתּ" },
+        { representative: "c", characters: "CÇçĈĉĊċͨᶜᷗℂℭⅭⅽⒸⓒꟲＣｃ" },
+        { representative: "č", characters: "Č" },
+        { representative: "d", characters: "DÐðĎďͩᴰᵈᶞᷘᷙḊḋḌḍḎḏḐḑḒḓⅅⅆⅮⅾⒹⓓꝹꝺＤｄ" },
+        { representative: "đ", characters: "Đ" },
+        { representative: "s", characters: "SŚśŜŝŞşſȘșˢᷤᷥṠṡṢṣṤṥṨṩẛₛⓈⓢꞄꞅꞨꞩꟘꟙＳｓ" },
+        { representative: "z", characters: "ZŹźŻżᶻᷦẐẑẒẓẔẕℤℨⓏⓩＺｚ" },
+        { representative: "ž", characters: "Ž" },
+        { representative: "ü", characters: "UuÙÚÛÜùúûŨũŪūŬŭŮůŰűŲųƯưǓǔǕǖǗǘǙǚǛǜȔȕȖȗͧᵁᵘᵤᷰᷴṲṳṴṵṶṷṸṹṺṻỤụỦủỨứỪừỬửỮữỰựⓊⓤꞞꞟＵｕ" },
+        { representative: "ー", characters: "ｰ" },
+        { representative: "ア", characters: "ぁあァ㋐ｧｱ" },
+        { representative: "い", characters: "ぃィイ㋑ｨｲ" },
+        { representative: "ウ", characters: "ぅうゔゥヴ㋒ｩｳ" },
+        { representative: "エ", characters: "ぇえェ㋓ｪｴ" },
+        { representative: "オ", characters: "ぉおォ㋔ｫｵ" },
+        { representative: "か", characters: "がゕカガヵ㋕ｶ" },
+        { representative: "ク", characters: "くぐグㇰ㋗ｸ" },
+        { representative: "シ", characters: "しじジㇱ㋛ｼ" },
+        { representative: "ゼ", characters: "せぜセ㋝ｾ" },
+        { representative: "タ", characters: "ただダ㋟ﾀ" },
+        { representative: "ッ", characters: "っつづツヅ㋡ｯﾂ" },
+        { representative: "ト", characters: "とどドㇳ㋣ﾄ" },
+        { representative: "パ", characters: "はばぱハバㇵ㋩ﾊ" },
+        { representative: "ピ", characters: "ひびぴヒビㇶ㋪ﾋ" },
+        { representative: "ブ", characters: "ふぶぷフプㇷ㋫ﾌ" },
+        { representative: "ベ", characters: "へべぺヘペㇸ㋬ﾍ" },
+        { representative: "ホ", characters: "ほぼぽボポㇹ㋭ﾎ" },
+        { representative: "マ", characters: "ま㋮ﾏ" },
+        { representative: "も", characters: "モ㋲ﾓ" },
+        { representative: "や", characters: "ゃャヤ㋳ｬﾔ" },
+        { representative: "ュ", characters: "ゅゆユ㋴ｭﾕ" },
+        { representative: "ラ", characters: "らㇻ㋶ﾗ" },
+        { representative: "リ", characters: "りㇼ㋷ﾘ" },
+        { representative: "ル", characters: "るㇽ㋸ﾙ" },
+        { representative: "レ", characters: "れㇾ㋹ﾚ" },
+        { representative: "ロ", characters: "ろㇿ㋺ﾛ" },
+        { representative: "ワ", characters: "ゎわヮヷ㋻ﾜ" },
+        { representative: "ン", characters: "んﾝ" },
+        { representative: "赤", characters: "⾚" },
+        { representative: "青", characters: "⻘" },
+        { representative: "다", characters: "㉰" },
+        { representative: "라", characters: "㉱" },
+        { representative: "마", characters: "㉲" },
+        { representative: "우", characters: "㉾" },
+        { representative: "자", characters: "㉶" },
+        { representative: "타", characters: "㉹" },
+        { representative: "파", characters: "㉺" },
+        { representative: "e", characters: "EÈÉÊËèéêëĒēĔĕĖėĚěȄȅȆȇȨȩͤᴱᵉḔḕḖḗḘḙḚḛḜḝẸẹẺẻẼẽẾếỀềỂểỄễỆệₑℯℰⅇⒺⓔＥｅ" },
+        { representative: "æ", characters: "ÄÆäĘęǞǟǢǣǼǽ" },
+        { representative: "ø", characters: "ÖØöŐőŒœǾǿȪȫ" },
+        { representative: "-", characters: "﹣－" },
+        { representative: "x", characters: "XˣͯẊẋẌẍₓⅩⅹⓍⓧＸｘ" },
+        { representative: "й", characters: "Й" },
+        { representative: "у", characters: "ЎУўӮӯӰӱӲӳꙷ" },
+        { representative: "ы", characters: "ЫӸӹꙹ" },
+        { representative: "a", characters: "AªÀÂÃÅàâãåĀāĂăĄąǍǎǠǡǺǻȀȁȂȃȦȧͣᴬᵃᷓᷲḀḁẠạẢảẤấẦầẨẩẪẫẬậẮắẰằẲẳẴẵẶặₐÅⒶⓐꞚꞛꟀꟁＡａ" },
+        { representative: "á", characters: "Á" },
+        { representative: "c", characters: "CÇçĆćĈĉĊċͨᶜᷗḈḉℂℭⅭⅽⒸⓒꟲＣｃ" },
+        { representative: "d", characters: "DÐðĐđͩᴰᵈᶞᷘᷙḊḋḌḍḎḏḐḑḒḓⅅⅆⅮⅾⒹⓓꝹꝺＤｄ" },
+        { representative: "e", characters: "EÈÊËèêëĒēĔĕĖėĘęȄȅȆȇȨȩͤᴱᵉḔḕḖḗḘḙḚḛḜḝẸẹẺẻẼẽẾếỀềỂểỄễỆệₑℯℰⅇⒺⓔＥｅ" },
+        { representative: "i", characters: "IÌÎÏìîïĨĩĪīĬĭĮįİǏǐȈȉȊȋͥᴵᵢḬḭḮḯỈỉỊịⁱℐℑℹⅈⅠⅰⒾⓘＩｉ" },
+        { representative: "l", characters: "LĻļĿŀŁłˡᴸᷝḶḷḸḹḺḻḼḽₗℒℓⅬⅼⓁⓛＬｌ" },
+        { representative: "ľ", characters: "Ľ" },
+        { representative: "n", characters: "NÑñŃńŅņǸǹᴺᷠṄṅṆṇṈṉṊṋⁿₙℕⓃⓝꞤꞥＮｎ" },
+        { representative: "o", characters: "OºÒÕÖØòõöøŌōŎŏŐőƠơǑǒǪǫǬǭǾǿȌȍȎȏȪȫȬȭȮȯȰȱͦᴼᵒᷭᷳṌṍṎṏṐṑṒṓỌọỎỏỜờỞởỠỡỢợₒℴⓄⓞꞜꞝＯｏ" },
+        { representative: "r", characters: "RŖŗȐȑȒȓʳͬᫍᴿᵣ᷊ᷣṘṙṚṛṜṝṞṟℛℜℝⓇⓡꝚꝛꞂꞃꞦꞧＲｒ" },
+        { representative: "t", characters: "TŢţȚțͭᫎᵀᵗṪṫṬṭṮṯṰṱẗₜⓉⓣꞆꞇＴｔ" },
+        { representative: "u", characters: "UÙÛÜùûüŨũŪūŬŭŰűŲųƯưǓǔǕǖǗǘǙǚǛǜȔȕȖȗͧᵁᵘᵤᷰᷴṲṳṴṵṶṷṸṹṺṻỤụỦủỪừỬửỮữỰựⓊⓤꞞꞟＵｕ" },
+        { representative: "ú", characters: "ÚỨứ" },
+        { representative: "o", characters: "OºÒÓÕòóõŌōŎŏƠơǑǒǪǫǬǭȌȍȎȏȬȭȮȯȰȱͦᴼᵒᷭᷳṌṍṎṏṐṑṒṓỌọỎỏỚớỜờỞởỠỡỢợₒℴⓄⓞꞜꞝＯｏ" },
+        { representative: "ö", characters: "ÔÖØôøŐőŒœǾǿȪȫỐốỒồỔổỖỗỘộ" },
+        { representative: "c", characters: "CĆćĈĉĊċČčͨᶜᷗℂℭⅭⅽⒸⓒꟲＣｃ" },
+        { representative: "ç", characters: "ÇḈḉ" },
+        { representative: "g", characters: "GĜĝĠġĢģǦǧǴǵᫌᴳᵍᵹᷚḠḡℊⒼⓖꝽꞠꞡＧｇ" },
+        { representative: "ğ", characters: "Ğ" },
+        { representative: "ı", characters: "IÌÍÎÏĨĪĬĮǏȈȊḬḮỈỊ" },
+        { representative: "i", characters: "ìíîïĩīĭįİǐȉȋͥᴵᵢḭḯỉịⁱℐℑℹⅈⅠⅰⒾⓘＩｉ" },
+        { representative: "ö", characters: "ÖȪȫ" },
+        { representative: "s", characters: "SŚśŜŝŠšſȘșˢᷤᷥṠṡṢṣṤṥṦṧṨṩẛₛⓈⓢꞄꞅꞨꞩꟘꟙＳｓ" },
+        { representative: "ş", characters: "Ş" },
+        { representative: "і", characters: "ІЇїꙶ" },
+        { representative: "/", characters: "／" },
+        { representative: "生", characters: "⽣" },
+        { representative: "白", characters: "⽩" },
+        { representative: "色", characters: "⾊" },
+        { representative: "黄", characters: "⻩" },
+        { representative: "黑", characters: "⿊" },
+        { representative: "綠", characters: "綠" },
+        { representative: "藍", characters: "藍" },
+        { representative: "黃", characters: "⿈" },
+    ];
+    private property <[[int]]> search-profiles: [
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37],
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61],
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82],
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 83, 63, 84, 65, 66, 85, 68, 69, 70, 71, 72, 73, 86, 75, 76, 77, 78, 87, 80, 88, 89, 90],
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 91, 92, 63, 84, 65, 66, 67, 85, 68, 69, 70, 71, 72, 73, 93, 75, 76, 77, 94, 78, 95, 96, 97, 81, 82],
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117],
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 62, 63, 84, 65, 66, 85, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 97, 81],
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 62, 63, 84, 65, 66, 85, 69, 118, 71, 72, 119, 74, 75, 76, 77, 78, 79, 80, 81, 82],
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 62, 63, 66, 85, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 120],
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 83, 66, 121, 68, 69, 70, 71, 72, 122, 123, 75, 76, 77, 124, 95, 80, 125, 126],
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 62, 63, 84, 66, 67, 85, 69, 118, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81],
+        [0, 1, 2, 127, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147],
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 62, 63, 148, 149, 150, 151, 66, 85, 69, 118, 70, 71, 72, 73, 74, 75, 76, 152, 78, 79, 80, 153, 154],
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 62, 63, 84, 65, 66, 67, 85, 68, 69, 70, 71, 73, 74, 75, 76, 77, 78, 155, 80, 81, 82],
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 62, 63, 84, 65, 66, 85, 68, 69, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 82],
+        [0, 1, 2, 3, 156, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186],
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 187, 188, 189, 190, 191, 192, 193],
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 62, 63, 65, 66, 85, 69, 118, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 120],
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 62, 63, 84, 65, 66, 67, 85, 69, 118, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 82],
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 83, 63, 84, 65, 194, 85, 68, 69, 118, 70, 71, 72, 73, 86, 76, 77, 78, 87, 80, 88, 195, 196, 90],
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 62, 63, 84, 65, 66, 85, 68, 69, 118, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 97, 81, 82],
+        [0, 1, 197, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 62, 63, 84, 65, 66, 67, 69, 118, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 97, 81, 82],
+        [0, 1, 197, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 62, 63, 84, 65, 66, 85, 68, 69, 118, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 198, 82],
+        [0, 1, 197, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 62, 63, 84, 65, 66, 85, 68, 69, 118, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 82],
+        [0, 1, 197, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 62, 63, 84, 65, 66, 67, 85, 68, 69, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 82],
+        [0, 1, 197, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 38, 39, 40, 41, 42, 43, 44, 45, 46, 199, 47, 48, 49, 50, 51, 52, 53, 54, 55, 200, 56, 57, 58, 201, 60, 61],
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 202, 203, 63, 204, 149, 205, 206, 67, 85, 68, 207, 70, 208, 209, 72, 210, 211, 75, 212, 152, 213, 214, 215, 80, 153, 154],
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 62, 63, 84, 65, 66, 68, 69, 118, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 82],
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 62, 63, 84, 65, 66, 85, 69, 118, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 82],
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 83, 63, 84, 65, 194, 67, 85, 69, 118, 70, 71, 72, 73, 216, 76, 77, 78, 87, 80, 88, 90, 217],
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 62, 63, 218, 219, 65, 66, 67, 220, 221, 68, 222, 223, 70, 71, 72, 73, 93, 224, 75, 76, 225, 226, 78, 95, 80, 81, 82],
+        [0, 1, 197, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 38, 39, 40, 42, 43, 44, 45, 46, 227, 199, 47, 48, 49, 50, 51, 52, 53, 54, 55, 200, 56, 58, 60, 61],
+        [0, 1, 2, 228, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 229, 230, 231, 186, 232, 233],
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 230, 234, 231, 235, 186, 236, 233],
+    ];
 
     public pure function words(locale: string) -> SwatchNameWords {
         return root.names[root.language-index(locale)];
     }
 
-    public pure function search-fold(locale: string, text: string) -> string {
+    pure function search-profile(locale: string) -> int {
         let lower = locale.to-lowercase();
-        let turkic = lower == "tr" || lower.starts-with("tr-") || lower == "az" || lower.starts-with("az-");
-        let source = (turkic ? text.replace-all("I", "ı") : text).replace-all("İ", "i").to-lowercase();
-        if lower == "da" || lower.starts-with("da-") { return root.search-fold-1(source); }
-        if lower == "de" || lower.starts-with("de-") { return root.search-fold-2(source); }
-        if lower == "es" || lower.starts-with("es-") { return root.search-fold-3(source); }
-        if lower == "fi" || lower.starts-with("fi-") { return root.search-fold-1(source); }
-        if lower == "hr" || lower.starts-with("hr-") { return root.search-fold-4(source); }
-        if lower == "nb" || lower.starts-with("nb-") { return root.search-fold-1(source); }
-        if lower == "sk" || lower.starts-with("sk-") { return root.search-fold-5(source); }
-        if lower == "sv" || lower.starts-with("sv-") { return root.search-fold-6(source); }
-        if lower == "tr" || lower.starts-with("tr-") { return root.search-fold-7(source); }
-        return root.search-fold-0(source);
+        if lower == "pt-pt" { return 23; }
+        if lower == "zh-tw" { return 33; }
+        if lower == "ar" || lower.starts-with("ar-") { return 0; }
+        if lower == "bg" || lower.starts-with("bg-") { return 1; }
+        if lower == "cs" || lower.starts-with("cs-") { return 2; }
+        if lower == "da" || lower.starts-with("da-") { return 3; }
+        if lower == "de" || lower.starts-with("de-") { return 4; }
+        if lower == "el" || lower.starts-with("el-") { return 5; }
+        if lower == "es" || lower.starts-with("es-") { return 7; }
+        if lower == "et" || lower.starts-with("et-") { return 8; }
+        if lower == "fi" || lower.starts-with("fi-") { return 9; }
+        if lower == "fr" || lower.starts-with("fr-") { return 10; }
+        if lower == "he" || lower.starts-with("he-") { return 11; }
+        if lower == "hr" || lower.starts-with("hr-") { return 12; }
+        if lower == "hu" || lower.starts-with("hu-") { return 13; }
+        if lower == "it" || lower.starts-with("it-") { return 14; }
+        if lower == "ja" || lower.starts-with("ja-") { return 15; }
+        if lower == "ko" || lower.starts-with("ko-") { return 16; }
+        if lower == "lt" || lower.starts-with("lt-") { return 17; }
+        if lower == "lv" || lower.starts-with("lv-") { return 18; }
+        if lower == "nb" || lower.starts-with("nb-") { return 19; }
+        if lower == "nl" || lower.starts-with("nl-") { return 20; }
+        if lower == "pl" || lower.starts-with("pl-") { return 21; }
+        if lower == "pt" || lower.starts-with("pt-") { return 22; }
+        if lower == "ro" || lower.starts-with("ro-") { return 24; }
+        if lower == "ru" || lower.starts-with("ru-") { return 25; }
+        if lower == "sk" || lower.starts-with("sk-") { return 26; }
+        if lower == "sl" || lower.starts-with("sl-") { return 27; }
+        if lower == "sr" || lower.starts-with("sr-") { return 28; }
+        if lower == "sv" || lower.starts-with("sv-") { return 29; }
+        if lower == "tr" || lower.starts-with("tr-") { return 30; }
+        if lower == "uk" || lower.starts-with("uk-") { return 31; }
+        if lower == "zh" || lower.starts-with("zh-") { return 32; }
+        return 6;
+    }
+
+    public pure function search-fold(locale: string, text: string) -> string {
+        let profile = root.search-profile(locale);
+        if profile == 0 { return root.search-fold-0(text); }
+        if profile == 1 { return root.search-fold-1(text); }
+        if profile == 2 { return root.search-fold-2(text); }
+        if profile == 3 { return root.search-fold-3(text); }
+        if profile == 4 { return root.search-fold-4(text); }
+        if profile == 5 { return root.search-fold-5(text); }
+        if profile == 7 { return root.search-fold-7(text); }
+        if profile == 8 { return root.search-fold-8(text); }
+        if profile == 9 { return root.search-fold-9(text); }
+        if profile == 10 { return root.search-fold-10(text); }
+        if profile == 11 { return root.search-fold-11(text); }
+        if profile == 12 { return root.search-fold-12(text); }
+        if profile == 13 { return root.search-fold-13(text); }
+        if profile == 14 { return root.search-fold-14(text); }
+        if profile == 15 { return root.search-fold-15(text); }
+        if profile == 16 { return root.search-fold-16(text); }
+        if profile == 17 { return root.search-fold-17(text); }
+        if profile == 18 { return root.search-fold-18(text); }
+        if profile == 19 { return root.search-fold-19(text); }
+        if profile == 20 { return root.search-fold-20(text); }
+        if profile == 21 { return root.search-fold-21(text); }
+        if profile == 22 { return root.search-fold-22(text); }
+        if profile == 23 { return root.search-fold-23(text); }
+        if profile == 24 { return root.search-fold-24(text); }
+        if profile == 25 { return root.search-fold-25(text); }
+        if profile == 26 { return root.search-fold-26(text); }
+        if profile == 27 { return root.search-fold-27(text); }
+        if profile == 28 { return root.search-fold-28(text); }
+        if profile == 29 { return root.search-fold-29(text); }
+        if profile == 30 { return root.search-fold-30(text); }
+        if profile == 31 { return root.search-fold-31(text); }
+        if profile == 32 { return root.search-fold-32(text); }
+        if profile == 33 { return root.search-fold-33(text); }
+        return root.search-fold-6(text);
+    }
+
+    public pure function search-query(locale: string, keys: [string]) -> string {
+        return root.fold-keys-31(root.search-profiles[root.search-profile(locale)], keys, 0, keys.length);
+    }
+
+    pure function match-aliases(groups: [int], start: int, key: string) -> int {
+        let characters = root.search-aliases[groups[start]].characters;
+        return characters.replace-all(key, "") != characters ? start : -1;
+    }
+
+    pure function fold-key(groups: [int], text: string) -> string {
+        let index = root.find-alias-6(groups, 0, groups.length, "" + text + "");
+        return index >= 0 ? root.search-aliases[groups[index]].representative : text;
+    }
+
+    pure function find-alias-1(groups: [int], start: int, length: int, key: string) -> int {
+        if length < 1 { return -1; }
+        if length == 1 { return root.match-aliases(groups, start, key); }
+        let first = root.match-aliases(groups, start, key);
+        return first >= 0 ? first : root.match-aliases(groups, start + 1, key);
+    }
+    pure function find-alias-2(groups: [int], start: int, length: int, key: string) -> int {
+        if length < 1 { return -1; }
+        if length == 1 { return root.match-aliases(groups, start, key); }
+        let half: int = length / 2;
+        let first = root.find-alias-1(groups, start, half, key);
+        return first >= 0 ? first : root.find-alias-1(groups, start + half, length - half, key);
+    }
+    pure function find-alias-3(groups: [int], start: int, length: int, key: string) -> int {
+        if length < 1 { return -1; }
+        if length == 1 { return root.match-aliases(groups, start, key); }
+        let half: int = length / 2;
+        let first = root.find-alias-2(groups, start, half, key);
+        return first >= 0 ? first : root.find-alias-2(groups, start + half, length - half, key);
+    }
+    pure function find-alias-4(groups: [int], start: int, length: int, key: string) -> int {
+        if length < 1 { return -1; }
+        if length == 1 { return root.match-aliases(groups, start, key); }
+        let half: int = length / 2;
+        let first = root.find-alias-3(groups, start, half, key);
+        return first >= 0 ? first : root.find-alias-3(groups, start + half, length - half, key);
+    }
+    pure function find-alias-5(groups: [int], start: int, length: int, key: string) -> int {
+        if length < 1 { return -1; }
+        if length == 1 { return root.match-aliases(groups, start, key); }
+        let half: int = length / 2;
+        let first = root.find-alias-4(groups, start, half, key);
+        return first >= 0 ? first : root.find-alias-4(groups, start + half, length - half, key);
+    }
+    pure function find-alias-6(groups: [int], start: int, length: int, key: string) -> int {
+        if length < 1 { return -1; }
+        if length == 1 { return root.match-aliases(groups, start, key); }
+        let half: int = length / 2;
+        let first = root.find-alias-5(groups, start, half, key);
+        return first >= 0 ? first : root.find-alias-5(groups, start + half, length - half, key);
+    }
+    pure function fold-keys-1(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        return root.fold-key(groups, keys[start]) + root.fold-key(groups, keys[start + 1]);
+    }
+    pure function fold-keys-2(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-1(groups, keys, start, half) + root.fold-keys-1(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-3(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-2(groups, keys, start, half) + root.fold-keys-2(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-4(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-3(groups, keys, start, half) + root.fold-keys-3(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-5(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-4(groups, keys, start, half) + root.fold-keys-4(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-6(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-5(groups, keys, start, half) + root.fold-keys-5(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-7(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-6(groups, keys, start, half) + root.fold-keys-6(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-8(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-7(groups, keys, start, half) + root.fold-keys-7(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-9(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-8(groups, keys, start, half) + root.fold-keys-8(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-10(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-9(groups, keys, start, half) + root.fold-keys-9(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-11(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-10(groups, keys, start, half) + root.fold-keys-10(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-12(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-11(groups, keys, start, half) + root.fold-keys-11(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-13(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-12(groups, keys, start, half) + root.fold-keys-12(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-14(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-13(groups, keys, start, half) + root.fold-keys-13(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-15(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-14(groups, keys, start, half) + root.fold-keys-14(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-16(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-15(groups, keys, start, half) + root.fold-keys-15(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-17(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-16(groups, keys, start, half) + root.fold-keys-16(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-18(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-17(groups, keys, start, half) + root.fold-keys-17(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-19(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-18(groups, keys, start, half) + root.fold-keys-18(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-20(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-19(groups, keys, start, half) + root.fold-keys-19(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-21(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-20(groups, keys, start, half) + root.fold-keys-20(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-22(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-21(groups, keys, start, half) + root.fold-keys-21(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-23(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-22(groups, keys, start, half) + root.fold-keys-22(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-24(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-23(groups, keys, start, half) + root.fold-keys-23(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-25(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-24(groups, keys, start, half) + root.fold-keys-24(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-26(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-25(groups, keys, start, half) + root.fold-keys-25(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-27(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-26(groups, keys, start, half) + root.fold-keys-26(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-28(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-27(groups, keys, start, half) + root.fold-keys-27(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-29(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-28(groups, keys, start, half) + root.fold-keys-28(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-30(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-29(groups, keys, start, half) + root.fold-keys-29(groups, keys, start + half, length - half);
+    }
+    pure function fold-keys-31(groups: [int], keys: [string], start: int, length: int) -> string {
+        if length < 1 { return ""; }
+        if length == 1 { return root.fold-key(groups, keys[start]); }
+        let half: int = length / 2;
+        return root.fold-keys-30(groups, keys, start, half) + root.fold-keys-30(groups, keys, start + half, length - half);
     }
 
     pure function search-fold-0(text: string) -> string {
-        let part-0 = text.replace-all("à", "a").replace-all("á", "a").replace-all("â", "a").replace-all("ã", "a").replace-all("ä", "a").replace-all("å", "a").replace-all("ç", "c").replace-all("è", "e");
-        let part-8 = part-0.replace-all("é", "e").replace-all("ê", "e").replace-all("ë", "e").replace-all("ì", "i").replace-all("í", "i").replace-all("î", "i").replace-all("ï", "i").replace-all("ñ", "n");
-        let part-16 = part-8.replace-all("ò", "o").replace-all("ó", "o").replace-all("ô", "o").replace-all("õ", "o").replace-all("ö", "o").replace-all("ù", "u").replace-all("ú", "u").replace-all("û", "u");
-        let part-24 = part-16.replace-all("ü", "u").replace-all("ý", "y").replace-all("ÿ", "y").replace-all("ā", "a").replace-all("ă", "a").replace-all("ą", "a").replace-all("č", "c").replace-all("ē", "e");
-        let part-32 = part-24.replace-all("ė", "e").replace-all("ě", "e").replace-all("ğ", "g").replace-all("ī", "i").replace-all("ļ", "l").replace-all("ľ", "l").replace-all("ń", "n").replace-all("ř", "r");
-        let part-40 = part-32.replace-all("ş", "s").replace-all("š", "s").replace-all("ū", "u").replace-all("ů", "u").replace-all("ż", "z").replace-all("ž", "z").replace-all("ș", "s").replace-all("ț", "t");
-        let part-48 = part-40.replace-all("ά", "α").replace-all("έ", "ε").replace-all("ί", "ι").replace-all("ό", "ο").replace-all("ύ", "υ").replace-all("أ", "ا").replace-all("ئ", "ي").replace-all("グ", "ク");
-        let part-56 = part-48.replace-all("ジ", "シ").replace-all("ゼ", "セ").replace-all("ダ", "タ").replace-all("ド", "ト").replace-all("パ", "ハ").replace-all("ピ", "ヒ").replace-all("ブ", "フ").replace-all("プ", "フ");
-        let part-64 = part-56.replace-all("ベ", "ヘ").replace-all("ペ", "ヘ");
-        return part-64;
+        let part-0 = text.replace-all("ً", "؜").replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1");
+        let part-8 = part-0.replace-all("१", "1").replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3");
+        let part-16 = part-8.replace-all("३", "3").replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5");
+        let part-24 = part-16.replace-all("५", "5").replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7");
+        let part-32 = part-24.replace-all("७", "7").replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9");
+        let part-40 = part-32.replace-all("९", "9").replace-all("৯", "9").replace-all("ا", "أ").replace-all("ي", "ئ");
+        return part-40;
     }
     pure function search-fold-1(text: string) -> string {
-        let part-0 = text.replace-all("à", "a").replace-all("á", "a").replace-all("â", "a").replace-all("ã", "a").replace-all("ç", "c").replace-all("è", "e").replace-all("é", "e").replace-all("ê", "e");
-        let part-8 = part-0.replace-all("ë", "e").replace-all("ì", "i").replace-all("í", "i").replace-all("î", "i").replace-all("ï", "i").replace-all("ñ", "n").replace-all("ò", "o").replace-all("ó", "o");
-        let part-16 = part-8.replace-all("ô", "o").replace-all("õ", "o").replace-all("ù", "u").replace-all("ú", "u").replace-all("û", "u").replace-all("ý", "y").replace-all("ÿ", "y").replace-all("ā", "a");
-        let part-24 = part-16.replace-all("ă", "a").replace-all("ą", "a").replace-all("č", "c").replace-all("ē", "e").replace-all("ė", "e").replace-all("ě", "e").replace-all("ğ", "g").replace-all("ī", "i");
-        let part-32 = part-24.replace-all("ļ", "l").replace-all("ľ", "l").replace-all("ń", "n").replace-all("ř", "r").replace-all("ş", "s").replace-all("š", "s").replace-all("ū", "u").replace-all("ů", "u");
-        let part-40 = part-32.replace-all("ż", "z").replace-all("ž", "z").replace-all("ș", "s").replace-all("ț", "t").replace-all("ά", "α").replace-all("έ", "ε").replace-all("ί", "ι").replace-all("ό", "ο");
-        let part-48 = part-40.replace-all("ύ", "υ").replace-all("أ", "ا").replace-all("ئ", "ي").replace-all("グ", "ク").replace-all("ジ", "シ").replace-all("ゼ", "セ").replace-all("ダ", "タ").replace-all("ド", "ト");
-        let part-56 = part-48.replace-all("パ", "ハ").replace-all("ピ", "ヒ").replace-all("ブ", "フ").replace-all("プ", "フ").replace-all("ベ", "ヘ").replace-all("ペ", "ヘ");
-        return part-56;
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9");
+        return part-40;
     }
     pure function search-fold-2(text: string) -> string {
-        let part-0 = text.replace-all("à", "a").replace-all("á", "a").replace-all("â", "a").replace-all("ã", "a").replace-all("å", "a").replace-all("ç", "c").replace-all("è", "e").replace-all("é", "e");
-        let part-8 = part-0.replace-all("ê", "e").replace-all("ë", "e").replace-all("ì", "i").replace-all("í", "i").replace-all("î", "i").replace-all("ï", "i").replace-all("ñ", "n").replace-all("ò", "o");
-        let part-16 = part-8.replace-all("ó", "o").replace-all("ô", "o").replace-all("õ", "o").replace-all("ù", "u").replace-all("ú", "u").replace-all("û", "u").replace-all("ý", "y").replace-all("ÿ", "y");
-        let part-24 = part-16.replace-all("ā", "a").replace-all("ă", "a").replace-all("ą", "a").replace-all("č", "c").replace-all("ē", "e").replace-all("ė", "e").replace-all("ě", "e").replace-all("ğ", "g");
-        let part-32 = part-24.replace-all("ī", "i").replace-all("ļ", "l").replace-all("ľ", "l").replace-all("ń", "n").replace-all("ř", "r").replace-all("ş", "s").replace-all("š", "s").replace-all("ū", "u");
-        let part-40 = part-32.replace-all("ů", "u").replace-all("ż", "z").replace-all("ž", "z").replace-all("ș", "s").replace-all("ț", "t").replace-all("ά", "α").replace-all("έ", "ε").replace-all("ί", "ι");
-        let part-48 = part-40.replace-all("ό", "ο").replace-all("ύ", "υ").replace-all("أ", "ا").replace-all("ئ", "ي").replace-all("グ", "ク").replace-all("ジ", "シ").replace-all("ゼ", "セ").replace-all("ダ", "タ");
-        let part-56 = part-48.replace-all("ド", "ト").replace-all("パ", "ハ").replace-all("ピ", "ヒ").replace-all("ブ", "フ").replace-all("プ", "フ").replace-all("ベ", "ヘ").replace-all("ペ", "ヘ");
-        return part-56;
-    }
-    pure function search-fold-3(text: string) -> string {
-        let part-0 = text.replace-all("à", "a").replace-all("á", "a").replace-all("â", "a").replace-all("ã", "a").replace-all("ä", "a").replace-all("å", "a").replace-all("ç", "c").replace-all("è", "e");
-        let part-8 = part-0.replace-all("é", "e").replace-all("ê", "e").replace-all("ë", "e").replace-all("ì", "i").replace-all("í", "i").replace-all("î", "i").replace-all("ï", "i").replace-all("ò", "o");
-        let part-16 = part-8.replace-all("ó", "o").replace-all("ô", "o").replace-all("õ", "o").replace-all("ö", "o").replace-all("ù", "u").replace-all("ú", "u").replace-all("û", "u").replace-all("ü", "u");
-        let part-24 = part-16.replace-all("ý", "y").replace-all("ÿ", "y").replace-all("ā", "a").replace-all("ă", "a").replace-all("ą", "a").replace-all("č", "c").replace-all("ē", "e").replace-all("ė", "e");
-        let part-32 = part-24.replace-all("ě", "e").replace-all("ğ", "g").replace-all("ī", "i").replace-all("ļ", "l").replace-all("ľ", "l").replace-all("ń", "n").replace-all("ř", "r").replace-all("ş", "s");
-        let part-40 = part-32.replace-all("š", "s").replace-all("ū", "u").replace-all("ů", "u").replace-all("ż", "z").replace-all("ž", "z").replace-all("ș", "s").replace-all("ț", "t").replace-all("ά", "α");
-        let part-48 = part-40.replace-all("έ", "ε").replace-all("ί", "ι").replace-all("ό", "ο").replace-all("ύ", "υ").replace-all("أ", "ا").replace-all("ئ", "ي").replace-all("グ", "ク").replace-all("ジ", "シ");
-        let part-56 = part-48.replace-all("ゼ", "セ").replace-all("ダ", "タ").replace-all("ド", "ト").replace-all("パ", "ハ").replace-all("ピ", "ヒ").replace-all("ブ", "フ").replace-all("プ", "フ").replace-all("ベ", "ヘ");
-        let part-64 = part-56.replace-all("ペ", "ヘ");
-        return part-64;
-    }
-    pure function search-fold-4(text: string) -> string {
-        let part-0 = text.replace-all("à", "a").replace-all("á", "a").replace-all("â", "a").replace-all("ã", "a").replace-all("ä", "a").replace-all("å", "a").replace-all("ç", "c").replace-all("è", "e");
-        let part-8 = part-0.replace-all("é", "e").replace-all("ê", "e").replace-all("ë", "e").replace-all("ì", "i").replace-all("í", "i").replace-all("î", "i").replace-all("ï", "i").replace-all("ñ", "n");
-        let part-16 = part-8.replace-all("ò", "o").replace-all("ó", "o").replace-all("ô", "o").replace-all("õ", "o").replace-all("ö", "o").replace-all("ù", "u").replace-all("ú", "u").replace-all("û", "u");
-        let part-24 = part-16.replace-all("ü", "u").replace-all("ý", "y").replace-all("ÿ", "y").replace-all("ā", "a").replace-all("ă", "a").replace-all("ą", "a").replace-all("ē", "e").replace-all("ė", "e");
-        let part-32 = part-24.replace-all("ě", "e").replace-all("ğ", "g").replace-all("ī", "i").replace-all("ļ", "l").replace-all("ľ", "l").replace-all("ń", "n").replace-all("ř", "r").replace-all("ş", "s");
-        let part-40 = part-32.replace-all("ū", "u").replace-all("ů", "u").replace-all("ż", "z").replace-all("ș", "s").replace-all("ț", "t").replace-all("ά", "α").replace-all("έ", "ε").replace-all("ί", "ι");
-        let part-48 = part-40.replace-all("ό", "ο").replace-all("ύ", "υ").replace-all("أ", "ا").replace-all("ئ", "ي").replace-all("グ", "ク").replace-all("ジ", "シ").replace-all("ゼ", "セ").replace-all("ダ", "タ");
-        let part-56 = part-48.replace-all("ド", "ト").replace-all("パ", "ハ").replace-all("ピ", "ヒ").replace-all("ブ", "フ").replace-all("プ", "フ").replace-all("ベ", "ヘ").replace-all("ペ", "ヘ");
-        return part-56;
-    }
-    pure function search-fold-5(text: string) -> string {
-        let part-0 = text.replace-all("à", "a").replace-all("â", "a").replace-all("ã", "a").replace-all("å", "a").replace-all("ç", "c").replace-all("è", "e").replace-all("ê", "e").replace-all("ë", "e");
-        let part-8 = part-0.replace-all("ì", "i").replace-all("î", "i").replace-all("ï", "i").replace-all("ñ", "n").replace-all("ò", "o").replace-all("õ", "o").replace-all("ö", "o").replace-all("ù", "u");
-        let part-16 = part-8.replace-all("û", "u").replace-all("ü", "u").replace-all("ÿ", "y").replace-all("ā", "a").replace-all("ă", "a").replace-all("ą", "a").replace-all("ē", "e").replace-all("ė", "e");
-        let part-24 = part-16.replace-all("ğ", "g").replace-all("ī", "i").replace-all("ļ", "l").replace-all("ń", "n").replace-all("ş", "s").replace-all("ū", "u").replace-all("ż", "z").replace-all("ș", "s");
-        let part-32 = part-24.replace-all("ț", "t").replace-all("ά", "α").replace-all("έ", "ε").replace-all("ί", "ι").replace-all("ό", "ο").replace-all("ύ", "υ").replace-all("أ", "ا").replace-all("ئ", "ي");
-        let part-40 = part-32.replace-all("グ", "ク").replace-all("ジ", "シ").replace-all("ゼ", "セ").replace-all("ダ", "タ").replace-all("ド", "ト").replace-all("パ", "ハ").replace-all("ピ", "ヒ").replace-all("ブ", "フ");
-        let part-48 = part-40.replace-all("プ", "フ").replace-all("ベ", "ヘ").replace-all("ペ", "ヘ");
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9").replace-all("á", "a").replace-all("é", "e").replace-all("ě", "e").replace-all("í", "i").replace-all("ř", "r").replace-all("š", "s").replace-all("ů", "u");
+        let part-48 = part-40.replace-all("ž", "z");
         return part-48;
     }
+    pure function search-fold-3(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9");
+        return part-40;
+    }
+    pure function search-fold-4(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9").replace-all("G", "g").replace-all("S", "s").replace-all("W", "w");
+        return part-40;
+    }
+    pure function search-fold-5(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9").replace-all("α", "ά").replace-all("ε", "έ").replace-all("ι", "ί").replace-all("ό", "ο").replace-all("σ", "ς").replace-all("ύ", "υ");
+        return part-40;
+    }
     pure function search-fold-6(text: string) -> string {
-        let part-0 = text.replace-all("à", "a").replace-all("á", "a").replace-all("â", "a").replace-all("ã", "a").replace-all("ç", "c").replace-all("è", "e").replace-all("é", "e").replace-all("ê", "e");
-        let part-8 = part-0.replace-all("ë", "e").replace-all("ì", "i").replace-all("í", "i").replace-all("î", "i").replace-all("ï", "i").replace-all("ñ", "n").replace-all("ò", "o").replace-all("ó", "o");
-        let part-16 = part-8.replace-all("õ", "o").replace-all("ù", "u").replace-all("ú", "u").replace-all("û", "u").replace-all("ý", "y").replace-all("ÿ", "y").replace-all("ā", "a").replace-all("ă", "a");
-        let part-24 = part-16.replace-all("ą", "a").replace-all("č", "c").replace-all("ē", "e").replace-all("ė", "e").replace-all("ě", "e").replace-all("ğ", "g").replace-all("ī", "i").replace-all("ļ", "l");
-        let part-32 = part-24.replace-all("ľ", "l").replace-all("ń", "n").replace-all("ř", "r").replace-all("ş", "s").replace-all("š", "s").replace-all("ū", "u").replace-all("ů", "u").replace-all("ż", "z");
-        let part-40 = part-32.replace-all("ž", "z").replace-all("ș", "s").replace-all("ț", "t").replace-all("ά", "α").replace-all("έ", "ε").replace-all("ί", "ι").replace-all("ό", "ο").replace-all("ύ", "υ");
-        let part-48 = part-40.replace-all("أ", "ا").replace-all("ئ", "ي").replace-all("グ", "ク").replace-all("ジ", "シ").replace-all("ゼ", "セ").replace-all("ダ", "タ").replace-all("ド", "ト").replace-all("パ", "ハ");
-        let part-56 = part-48.replace-all("ピ", "ヒ").replace-all("ブ", "フ").replace-all("プ", "フ").replace-all("ベ", "ヘ").replace-all("ペ", "ヘ");
-        return part-56;
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9");
+        return part-40;
     }
     pure function search-fold-7(text: string) -> string {
-        let part-0 = text.replace-all("à", "a").replace-all("á", "a").replace-all("â", "a").replace-all("ã", "a").replace-all("ä", "a").replace-all("å", "a").replace-all("è", "e").replace-all("é", "e");
-        let part-8 = part-0.replace-all("ê", "e").replace-all("ë", "e").replace-all("ì", "i").replace-all("í", "i").replace-all("î", "i").replace-all("ï", "i").replace-all("ñ", "n").replace-all("ò", "o");
-        let part-16 = part-8.replace-all("ó", "o").replace-all("ô", "o").replace-all("õ", "o").replace-all("ù", "u").replace-all("ú", "u").replace-all("û", "u").replace-all("ý", "y").replace-all("ÿ", "y");
-        let part-24 = part-16.replace-all("ā", "a").replace-all("ă", "a").replace-all("ą", "a").replace-all("č", "c").replace-all("ē", "e").replace-all("ė", "e").replace-all("ě", "e").replace-all("ī", "i");
-        let part-32 = part-24.replace-all("ļ", "l").replace-all("ľ", "l").replace-all("ń", "n").replace-all("ř", "r").replace-all("š", "s").replace-all("ū", "u").replace-all("ů", "u").replace-all("ż", "z");
-        let part-40 = part-32.replace-all("ž", "z").replace-all("ș", "s").replace-all("ț", "t").replace-all("ά", "α").replace-all("έ", "ε").replace-all("ί", "ι").replace-all("ό", "ο").replace-all("ύ", "υ");
-        let part-48 = part-40.replace-all("أ", "ا").replace-all("ئ", "ي").replace-all("グ", "ク").replace-all("ジ", "シ").replace-all("ゼ", "セ").replace-all("ダ", "タ").replace-all("ド", "ト").replace-all("パ", "ハ");
-        let part-56 = part-48.replace-all("ピ", "ヒ").replace-all("ブ", "フ").replace-all("プ", "フ").replace-all("ベ", "ヘ").replace-all("ペ", "ヘ");
-        return part-56;
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9").replace-all("á", "a").replace-all("ó", "o").replace-all("ú", "u");
+        return part-40;
+    }
+    pure function search-fold-8(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9").replace-all("ä", "a").replace-all("ü", "u");
+        return part-40;
+    }
+    pure function search-fold-9(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9");
+        return part-40;
+    }
+    pure function search-fold-10(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9").replace-all("â", "a").replace-all("B", "b").replace-all("C", "c").replace-all("è", "e").replace-all("é", "e").replace-all("G", "g").replace-all("N", "n");
+        let part-48 = part-40.replace-all("P", "p").replace-all("S", "s").replace-all("T", "t").replace-all("V", "v");
+        return part-48;
+    }
+    pure function search-fold-11(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9").replace-all("מ", "ם").replace-all("נ", "ן").replace-all("פ", "ף");
+        return part-40;
+    }
+    pure function search-fold-12(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9");
+        return part-40;
+    }
+    pure function search-fold-13(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9").replace-all("á", "a").replace-all("é", "e").replace-all("í", "i").replace-all("ó", "o").replace-all("ö", "o");
+        return part-40;
+    }
+    pure function search-fold-14(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9");
+        return part-40;
+    }
+    pure function search-fold-15(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9").replace-all("イ", "い").replace-all("グ", "ク").replace-all("ジ", "シ").replace-all("ダ", "タ").replace-all("ド", "ト").replace-all("プ", "ブ").replace-all("ペ", "ベ");
+        return part-40;
+    }
+    pure function search-fold-16(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9");
+        return part-40;
+    }
+    pure function search-fold-17(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9").replace-all("ė", "e").replace-all("š", "s");
+        return part-40;
+    }
+    pure function search-fold-18(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9").replace-all("ā", "a").replace-all("ē", "e").replace-all("ī", "i").replace-all("ļ", "l").replace-all("š", "s").replace-all("ū", "u").replace-all("ž", "z");
+        return part-40;
+    }
+    pure function search-fold-19(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9");
+        return part-40;
+    }
+    pure function search-fold-20(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9");
+        return part-40;
+    }
+    pure function search-fold-21(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9").replace-all("ą", "a").replace-all("ł", "l").replace-all("ń", "n").replace-all("ó", "o").replace-all("ś", "s").replace-all("ż", "z");
+        return part-40;
+    }
+    pure function search-fold-22(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9").replace-all("á", "a");
+        return part-40;
+    }
+    pure function search-fold-23(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9").replace-all("á", "a").replace-all("ú", "u");
+        return part-40;
+    }
+    pure function search-fold-24(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9").replace-all("ă", "a").replace-all("î", "i").replace-all("ș", "s").replace-all("ț", "t");
+        return part-40;
+    }
+    pure function search-fold-25(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9");
+        return part-40;
+    }
+    pure function search-fold-26(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9");
+        return part-40;
+    }
+    pure function search-fold-27(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9").replace-all("č", "c").replace-all("š", "s").replace-all("ž", "z");
+        return part-40;
+    }
+    pure function search-fold-28(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9").replace-all("č", "c").replace-all("đ", "d").replace-all("ž", "z");
+        return part-40;
+    }
+    pure function search-fold-29(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9");
+        return part-40;
+    }
+    pure function search-fold-30(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9");
+        return part-40;
+    }
+    pure function search-fold-31(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9");
+        return part-40;
+    }
+    pure function search-fold-32(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9");
+        return part-40;
+    }
+    pure function search-fold-33(text: string) -> string {
+        let part-0 = text.replace-all("‎", "؜").replace-all("٠", "0").replace-all("۰", "0").replace-all("०", "0").replace-all("০", "0").replace-all("١", "1").replace-all("۱", "1").replace-all("१", "1");
+        let part-8 = part-0.replace-all("১", "1").replace-all("٢", "2").replace-all("۲", "2").replace-all("२", "2").replace-all("২", "2").replace-all("٣", "3").replace-all("۳", "3").replace-all("३", "3");
+        let part-16 = part-8.replace-all("৩", "3").replace-all("٤", "4").replace-all("۴", "4").replace-all("४", "4").replace-all("৪", "4").replace-all("٥", "5").replace-all("۵", "5").replace-all("५", "5");
+        let part-24 = part-16.replace-all("৫", "5").replace-all("٦", "6").replace-all("۶", "6").replace-all("६", "6").replace-all("৬", "6").replace-all("٧", "7").replace-all("۷", "7").replace-all("७", "7");
+        let part-32 = part-24.replace-all("৭", "7").replace-all("٨", "8").replace-all("۸", "8").replace-all("८", "8").replace-all("৮", "8").replace-all("٩", "9").replace-all("۹", "9").replace-all("९", "9");
+        let part-40 = part-32.replace-all("৯", "9");
+        return part-40;
     }
 
     public pure function percent(locale: string, amount: int) -> string {
