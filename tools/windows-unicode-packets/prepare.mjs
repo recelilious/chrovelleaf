@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync} from 'node:fs';
+import {closeSync, existsSync, lstatSync, mkdtempSync, openSync, readFileSync, readdirSync, renameSync, rmSync} from 'node:fs';
 import {homedir} from 'node:os';
-import {join, resolve} from 'node:path';
+import {dirname, join, resolve} from 'node:path';
 import {applyWindowsUnicodePackets, verifyRegistryArchive, windowsPacketWinit} from '../native-semantics/sources.mjs';
 
 const {version, stem, commit: revision, sha256: checksum} = windowsPacketWinit;
@@ -21,13 +21,21 @@ assert(archive, `Fetch the workspace's locked ${stem} package first`);
 verifyRegistryArchive({...windowsPacketWinit, archive});
 
 const destination = resolve(output);
-mkdirSync(destination);
-const fd = openSync(archive, 'r');
+const outputAvailable = () => !lstatSync(destination, {throwIfNoEntry: false});
+assert(outputAvailable(), 'Use a new destination for the prepared winit source');
+const staging = mkdtempSync(join(dirname(destination), '.winit-packets-'));
 try {
-  execFileSync('tar', ['-xzf', '-'], {cwd: destination, stdio: [fd, 'inherit', 'inherit']});
+  const fd = openSync(archive, 'r');
+  try {
+    execFileSync('tar', ['-xzf', '-'], {cwd: staging, stdio: [fd, 'inherit', 'inherit']});
+  } finally {
+    closeSync(fd);
+  }
+  const patchSha256 = applyWindowsUnicodePackets(join(staging, stem));
+  // A concurrent publisher leaves a nonempty directory that rename cannot replace.
+  assert(outputAvailable(), 'Use a new destination for the prepared winit source');
+  renameSync(staging, destination);
+  console.log(JSON.stringify({source: join(destination, stem), revision, archiveSha256: checksum, patchSha256}));
 } finally {
-  closeSync(fd);
+  rmSync(staging, {recursive: true, force: true});
 }
-const source = join(destination, stem);
-const patchSha256 = applyWindowsUnicodePackets(source);
-console.log(JSON.stringify({source, revision, archiveSha256: checksum, patchSha256}));
