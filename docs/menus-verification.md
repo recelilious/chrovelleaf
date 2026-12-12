@@ -208,7 +208,7 @@ For WSLg, use the Fedora build guard and build the staged fixture with `--no-def
 if [ "$protocol" = wayland ]; then frame_args=(--frameless); else frame_args=(); fi
 python3 tools/linux/smoke.py --require-live-frame --require-exit --timeout 40 \
   --logs "$out/receipts-$protocol" "$protocol" "$client" "$out/behavior-$protocol" --picker-async-pagination "${frame_args[@]}"
-python3 tools/menu-async-loading/check-atspi.py "$protocol" "$client" "$out/ax-$protocol" --picker
+python3 tools/menu-async-loading/check-picker-atspi.py "$protocol" "$client" "$out/ax-$protocol"
 node tools/compare-picker-async-pagination.mjs "$out/chromium/observed.json" \
   "$out/behavior-$protocol/picker-pagination.json"
 ```
