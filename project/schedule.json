@@ -2280,9 +2280,9 @@
       "branch": "codex/link-pointer-route",
       "pr": 441,
       "needs": ["link-presentation-parity"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare S2 and native ordinary and standalone links with and without href, then verify primary, modifier, middle, secondary and release-outside behavior using a local route logger and an audited stock package on Windows and WSLg.",
-      "resume": "The draft records 126 Chromium cases and 72 identical native traces per client. Keep the host-specific menu and live contrast checks in the family acceptance row."
+      "resume": "PR #441 records 126 Chromium cases and 72 identical native traces per client. The broader action-layout acceptance remains under #10."
     },
     {
       "id": "action-system-palette",

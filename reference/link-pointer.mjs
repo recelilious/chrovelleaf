@@ -145,6 +145,9 @@ try {
   }, null, 2) + '\n');
   assert.deepEqual(unexpected, [], 'fixture attempted a request outside the local origin');
   if (!mode) {
+    assert.equal(results.length, 126, 'expected 126 browser pointer cases');
+    assert.equal(new Set(results.map(({router, id, gesture}) => [router, id, gesture].join('/'))).size,
+      results.length, 'browser pointer cases must be unique');
     for (const result of results) verify(result);
   }
   console.log(`${results.length} Chromium pointer cases ${mode ? 'recorded' : 'passed'}`);
@@ -177,8 +180,12 @@ function verify(result) {
   assert.ok(down >= 0 && down < up, label);
   assert.equal(trace[up].id, gesture === 'release-outside' ? null : id, label);
   if (presses.length) assert.ok(up < trace.indexOf(presses[0]), label);
-  if (gesture === 'middle') assert.ok(trace.some(event => event.type === 'auxclick' && event.button === 1), label);
-  if (gesture === 'secondary') assert.ok(trace.some(event => event.type === 'contextmenu' && event.button === 2), label);
+  if (gesture === 'middle' || gesture === 'secondary') {
+    const [type, button] = gesture === 'middle' ? ['auxclick', 1] : ['contextmenu', 2];
+    const events = trace.filter(event => event.type === type);
+    assert.deepEqual(events, [{type, id, button, modifiers: '', trusted: true}], label);
+  }
+  if (gesture === 'alt') assert.deepEqual(result.downloads, [], label);
   assert.deepEqual(presses, enabled && primary ? [{type: 'press', id, pointerType: 'mouse', modifiers}] : [], label);
   assert.deepEqual(routes.map(event => event.href), route ? ['/route/' + id] : [], label);
   if (route) assert.ok(trace.indexOf(presses[0]) < trace.indexOf(routes[0]), label);

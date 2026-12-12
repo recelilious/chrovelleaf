@@ -95,13 +95,13 @@ Run the example with `cargo run --locked --manifest-path examples/actions/Cargo.
 
 ### Action-family layouts and input profiles
 
-**Recorded evidence** Windows and both WSLg clients verified injected palette roles and fallback, disabled selection, pending states and paired links. Stock consumers on all three clients also verified Link and LinkButton primary activation, release-time modifiers, cancellation outside, disabled controls and the absence of middle and secondary route callbacks. Chromium's default anchor navigation was recorded separately.
+**Recorded evidence** Windows and both WSLg clients verified injected palette roles and fallback, disabled selection, pending states and paired links. Stock consumers on all three clients also verified Link and LinkButton primary activation, release-time modifiers, cancellation outside, disabled controls and the absence of middle and secondary route callbacks. A middle click on an enabled Chromium anchor opened a separate browsing target without calling the React Aria router. Native Link and LinkButton leave middle-click behavior to the host.
 
 Live system contrast settings, narrow and coarse layouts, and host-provided context-menu interactions still need separate checks. The examples expose a limited set of keyed slots.
 
 **Reproduce** Compare narrow and coarse action rows under live system contrast settings. Exercise an application-defined context menu separately from the primary route callback.
 
-**Areas** visual, input. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](link-pointer-route.md#results) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#438](https://github.com/recelilious/chrovelleaf/issues/438)
+**Areas** visual, input. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](link-pointer-route.md#results) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ### ActionBar focus and toggle group semantics
 
@@ -883,7 +883,6 @@ Some projected trials missed the initial press or timed out before transfer. Oth
 - NumberField focus and input modality [#221](https://github.com/recelilious/chrovelleaf/issues/221)
 - Match Breadcrumbs inline and overflow items across resize [#299](https://github.com/recelilious/chrovelleaf/issues/299)
 - Windows Switch redraw latency [#340](https://github.com/recelilious/chrovelleaf/issues/340)
-- Link and LinkButton pointer routing and host disposition [#438](https://github.com/recelilious/chrovelleaf/issues/438)
 
 Issue links reflect the 2026-12-12 acceptance review. Run `node tools/release-acceptance.mjs --check --github` with an authenticated GitHub CLI to check for changes to scheduled issues.
 

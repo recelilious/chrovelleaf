@@ -176,6 +176,7 @@ Run `tools/check-action-bar-uia.ps1 -Fixture <executable> -OutputDirectory <dire
 
 ## Known differences
 
+- In pinned Chromium on Windows, a middle click on an enabled anchor opens a separate browsing target without a Spectrum press or React Aria route callback. Native Link and LinkButton emit neither `navigate()` nor `activated()` on a middle click. The application supplies any middle-button behavior. [Pointer routing evidence](https://github.com/recelilious/chrovelleaf/blob/main/docs/link-pointer-route.md#results)
 - Locally matched states use Arial where available. Glyph antialiasing, fractional label positions, ActionBar's layered web shadow, forced colors, coarse input and interrupted segment motion have no parity claim from these probes.
 - ActionBar embedding owns viewport placement and focus references. The browser-only live announcement and automatic DOM focus history have no matching portable implementation. The host can explicitly skip the slide and select a focus fallback when a trigger has been removed.
 - Single and multiple ToggleButtonGroup containers share Slint's Groupbox grouping. The runnable example uses keyed item models and image slots. Arbitrary rich React children, nested toolbars and independent avatar and badge slots have no native equivalent here.
