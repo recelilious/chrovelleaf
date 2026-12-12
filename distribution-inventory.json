@@ -1188,7 +1188,7 @@
       "origins": [
         "chrovelleaf"
       ],
-      "textSha256": "cabc678a8ffb1c90ee59554ce21e1a2d9a7685eb13349d1d40925204a649b9f8"
+      "textSha256": "aa3241c7af5d66f6cca664deb25737ed7151334244057155bc2f579de19dca7e"
     },
     "ui/generated/colors-tokens.slint": {
       "kind": "derived-design-data",
