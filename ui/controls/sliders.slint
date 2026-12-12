@@ -1,5 +1,5 @@
 import { NumberTokens } from "../generated/number-tokens.slint";
-import { NumberFormat, NumericFormat, NumericLabelPosition, NumericRange } from "../internal/number-format.slint";
+import { NumberFormat, NumericFormat, NumericGroupingMode, NumericLabelPosition, NumericRange } from "../internal/number-format.slint";
 import { ChrovelleafTheme } from "../theme.slint";
 import { ControlSize } from "../types.slint";
 
@@ -76,6 +76,7 @@ component SliderBase inherits Rectangle {
     in property <NumericLabelPosition> label-position: NumericLabelPosition.top;
     in property <string> locale: "en-US";
     in property <NumericFormat> format-options: NumberFormat.defaults;
+    in property <NumericGroupingMode> grouping-mode: NumericGroupingMode.legacy;
     out property <string> display-text: root.interval ? root.format-range({ start: root.model-start, end: root.model-end })
         : root.format-number(root.model-start);
     in property <float> minimum;
@@ -94,9 +95,10 @@ component SliderBase inherits Rectangle {
     callback end(NumericRange);
     pure callback format-number(float) -> string;
     pure callback format-range(NumericRange) -> string;
-    format-number(amount) => { NumberFormat.format(amount, root.format-options, root.locale) }
+    format-number(amount) => { NumberFormat.format-with-grouping(amount, root.format-options, root.locale, root.grouping-mode) }
     format-range(values) => {
-        NumberFormat.range(root.format-number(values.start), root.format-number(values.end), root.format-options, root.locale)
+        NumberFormat.range(root.format-number(values.start), root.format-number(values.end), values,
+            root.format-options, root.locale, root.grouping-mode)
     }
 
     forward-focus: first;

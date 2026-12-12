@@ -1,7 +1,12 @@
-import { NumericCurrencyAffix, NumericCurrencyData } from "../generated/numeric-currency.slint";
+import { NumericCurrencyData } from "../generated/numeric-currency.slint";
+
+import { NumericLocaleData, NumericLocalePattern, NumericLocaleVariant } from "../generated/numeric-locales.slint";
+
+import { NumberLocaleTag } from "number-locale-tag.slint";
 
 export enum NumericFormatStyle { decimal, percent, currency }
 export enum NumericLabelPosition { top, side }
+export enum NumericGroupingMode { legacy, auto, always, min2, never }
 
 export struct NumericFormat {
     style: NumericFormatStyle,
@@ -67,33 +72,24 @@ export global NumberFormat {
         return abs(first - second) <= min(step / 4, max(abs(first), abs(second)) * 0.00000024);
     }
 
-    pure function arabic(locale: string) -> bool {
-        return locale == "ar" || locale.starts-with("ar-");
-    }
-
-    pure function german(locale: string) -> bool {
-        return locale == "de" || locale.starts-with("de-");
-    }
-
-    pure function french(locale: string) -> bool {
-        return locale == "fr" || locale.starts-with("fr-");
-    }
-
-    pure function decimal(locale: string) -> string {
-        return root.arabic(locale) ? "٫" : root.german(locale) || root.french(locale) ? "," : ".";
-    }
-
-    pure function group(locale: string) -> string {
-        return root.arabic(locale) ? "٬" : root.german(locale) ? "." : root.french(locale) ? " " : ",";
-    }
-
     pure function currency-code(options: NumericFormat) -> string {
         return options.currency.is-empty ? "USD" : options.currency.to-uppercase();
     }
 
-    pure function currency-affix(options: NumericFormat, locale: string) -> NumericCurrencyAffix {
-        let variant = root.german(locale) ? 1 : root.french(locale) ? 2 : root.arabic(locale) ? 3 : 0;
-        return NumericCurrencyData.affix(root.currency-code(options), variant);
+    pure function system(locale: int, explicit: int) -> int {
+        return explicit >= 0 ? explicit : NumericLocaleData.default-system(locale);
+    }
+
+    pure function pattern(variant: NumericLocaleVariant, options: NumericFormat) -> NumericLocalePattern {
+        let index = options.style == NumericFormatStyle.currency
+            ? NumericLocaleData.currency-pattern(variant.currency, root.currency-code(options))
+            : options.style == NumericFormatStyle.percent ? variant.percent : variant.decimal;
+        return NumericLocaleData.pattern(index);
+    }
+
+    pure function currency-symbol(variant: NumericLocaleVariant, options: NumericFormat) -> string {
+        return options.style == NumericFormatStyle.currency
+            ? NumericLocaleData.currency-symbol(variant.symbols, root.currency-code(options)) : "";
     }
 
     pure function fraction-maximum(options: NumericFormat, default-maximum: int) -> int {
@@ -119,50 +115,48 @@ export global NumberFormat {
             : marked.ends-with("9|") ? "9" : "";
     }
 
-    pure function take-group(digits: DecimalGroups, separator: string) -> DecimalGroups {
+    pure function take-group(digits: DecimalGroups, separator: string, width: int) -> DecimalGroups {
         // Slint strings have no slicing operation. The marker makes the replacement
         // unique to the last digit and leaves the other occurrences untouched.
-        if digits.marked.character-count <= 4 { return digits; }
+        if digits.marked.character-count <= width + 1 { return digits; }
         let last = root.last-digit(digits.marked);
-        if last.is-empty { return digits; }
         let after-last = digits.marked.replace-all(last + "|", "|");
         let middle = root.last-digit(after-last);
         let after-middle = after-last.replace-all(middle + "|", "|");
+        if width == 2 {
+            return { marked: after-middle, suffix: separator + middle + last + digits.suffix };
+        }
         let first = root.last-digit(after-middle);
         return { marked: after-middle.replace-all(first + "|", "|"),
             suffix: separator + first + middle + last + digits.suffix };
     }
 
-    pure function take-two-groups(digits: DecimalGroups, separator: string) -> DecimalGroups {
-        return root.take-group(root.take-group(digits, separator), separator);
+    pure function take-two-groups(digits: DecimalGroups, separator: string, width: int) -> DecimalGroups {
+        return root.take-group(root.take-group(digits, separator, width), separator, width);
     }
 
-    pure function take-four-groups(digits: DecimalGroups, separator: string) -> DecimalGroups {
-        return root.take-two-groups(root.take-two-groups(digits, separator), separator);
+    pure function take-four-groups(digits: DecimalGroups, separator: string, width: int) -> DecimalGroups {
+        return root.take-two-groups(root.take-two-groups(digits, separator, width), separator, width);
     }
 
-    pure function grouped(integer: string, separator: string) -> string {
-        if integer.character-count <= 3 { return integer; }
-        // A finite binary32 needs at most 39 whole digits, plus two for percent.
-        // Thirteen trailing groups leave at most three leading digits.
-        let digits = { marked: integer + "|", suffix: "" };
-        let four = root.take-four-groups(digits, separator);
-        let eight = root.take-four-groups(four, separator);
-        let twelve = root.take-four-groups(eight, separator);
-        let grouped = root.take-group(twelve, separator);
-        return grouped.marked.replace-all("|", "") + grouped.suffix;
+    pure function grouping-enabled(options: NumericFormat, mode: NumericGroupingMode) -> bool {
+        return mode == NumericGroupingMode.legacy ? options.use-grouping : mode != NumericGroupingMode.never;
     }
 
-    pure function arabic-digits(text: string) -> string {
-        return text.replace-all("0", "٠").replace-all("1", "١").replace-all("2", "٢")
-            .replace-all("3", "٣").replace-all("4", "٤").replace-all("5", "٥").replace-all("6", "٦")
-            .replace-all("7", "٧").replace-all("8", "٨").replace-all("9", "٩");
-    }
-
-    pure function ascii-digits(text: string) -> string {
-        return text.replace-all("٠", "0").replace-all("١", "1").replace-all("٢", "2")
-            .replace-all("٣", "3").replace-all("٤", "4").replace-all("٥", "5").replace-all("٦", "6")
-            .replace-all("٧", "7").replace-all("٨", "8").replace-all("٩", "9");
+    pure function grouped(integer: string, pattern: NumericLocalePattern, mode: NumericGroupingMode) -> string {
+        let threshold = mode == NumericGroupingMode.always ? pattern.primary + 1
+            : mode == NumericGroupingMode.min2 ? max(pattern.threshold, pattern.primary + 2) : pattern.threshold;
+        if integer.character-count < threshold { return integer; }
+        // A finite binary32 has up to 41 whole digits after scaling for percent.
+        // After the primary group, twelve groups of three or nineteen of two suffice.
+        let primary = root.take-group({ marked: integer + "|", suffix: "" }, pattern.group, pattern.primary);
+        let five = root.take-four-groups(primary, pattern.group, pattern.secondary);
+        let nine = root.take-four-groups(five, pattern.group, pattern.secondary);
+        let thirteen = root.take-four-groups(nine, pattern.group, pattern.secondary);
+        let grouped = pattern.secondary == 2 ? root.take-two-groups(
+            root.take-four-groups(thirteen, pattern.group, pattern.secondary), pattern.group, pattern.secondary) : thirteen;
+        let complete = pattern.secondary == 2 ? root.take-group(grouped, pattern.group, pattern.secondary) : grouped;
+        return complete.marked.replace-all("|", "") + complete.suffix;
     }
 
     pure function without-ascii-digits(text: string) -> string {
@@ -172,6 +166,11 @@ export global NumberFormat {
     }
 
     public pure function format(value: float, options: NumericFormat, locale: string) -> string {
+        return root.format-with-grouping(value, options, locale, NumericGroupingMode.legacy);
+    }
+
+    public pure function format-with-grouping(value: float, options: NumericFormat, locale: string,
+            mode: NumericGroupingMode) -> string {
         let percent = options.style == NumericFormatStyle.percent;
         let currency = options.style == NumericFormatStyle.currency;
         let currency-digits = currency ? NumericCurrencyData.digits(root.currency-code(options)) : 0;
@@ -203,58 +202,55 @@ export global NumberFormat {
         let integer: string = percent-whole > 0
             ? (percent-whole + (whole >= 100 ? 1 : 0)) + root.zero-fill(whole >= 100 ? 0 : whole, 2)
             : whole;
-        let body = options.use-grouping ? root.grouped(integer, root.group(locale)) : integer;
-        let digits-text = body + (digits > 0 ? root.decimal(locale) + root.zero-fill(fraction / Math.pow(10, trimmed), digits) : "");
-        let number = root.arabic(locale) ? root.arabic-digits(digits-text) : digits-text;
-        let sign = value < 0 ? (root.arabic(locale) ? "؜-" : "-") : "";
-        if percent {
-            return sign + number + (root.arabic(locale) ? "٪؜" : root.german(locale) || root.french(locale) ? " %" : "%");
-        }
-        if currency {
-            let affix = root.currency-affix(options, locale).text;
-            let localized = root.arabic(locale) ? "‏" + number : number;
-            return sign + (root.german(locale) || root.french(locale) || root.arabic(locale)
-                ? localized + affix : affix + localized);
-        }
-        return sign + number;
+        let profile = NumberLocaleTag.select(locale);
+        let id = profile.locale;
+        let system = root.system(id, profile.system);
+        let variant = NumericLocaleData.variant(id, system);
+        let pattern = root.pattern(variant, options);
+        let body = root.grouping-enabled(options, mode) ? root.grouped(integer, pattern, mode) : integer;
+        let digits-text = body + (digits > 0 ? pattern.decimal + root.zero-fill(fraction / Math.pow(10, trimmed), digits) : "");
+        let number = NumericLocaleData.localized-digits(system, digits-text);
+        let prefix = value < 0 ? pattern.negative-prefix : pattern.positive-prefix;
+        let suffix = value < 0 ? pattern.negative-suffix : pattern.positive-suffix;
+        return (prefix + number + suffix).replace-all("|currency|", root.currency-symbol(variant, options));
     }
 
-    public pure function range(start: string, end: string, options: NumericFormat, locale: string) -> string {
-        if start == end {
-            return (root.german(locale) ? "≈" : root.french(locale) ? "≃" : "~") + start;
-        }
-        if options.style == NumericFormatStyle.decimal { return start + "–" + end; }
-        if options.style == NumericFormatStyle.currency { return root.currency-range(start, end, options, locale); }
-
-        let arabic = root.arabic(locale);
-        if root.german(locale) || root.french(locale) || arabic {
-            let suffix = arabic ? "٪؜" : " %";
-            if start.ends-with(suffix) && end.ends-with(suffix) {
-                return start.replace-all(suffix, "") + "–" + end;
-            }
-        }
-        return start + " – " + end;
+    pure function range-body(text: string, template-prefix: string, template-suffix: string, symbol: string) -> string {
+        let prefix = template-prefix.replace-all("|currency|", symbol);
+        let suffix = template-suffix.replace-all("|currency|", symbol);
+        // Anchor each replacement to its own end. A directional mark may occur in both affixes.
+        let left = "|start|";
+        let right = "|end|";
+        let marked = left + text + right;
+        return marked.replace-all(left + prefix, left).replace-all(suffix + right, right)
+            .replace-all(left, "").replace-all(right, "");
     }
 
-    pure function currency-range(start: string, end: string, options: NumericFormat, locale: string) -> string {
-        let arabic = root.arabic(locale);
-        let sign = arabic ? "؜-" : "-";
-        let negative = start.starts-with(sign);
-        let affix = root.currency-affix(options, locale);
-        if negative != end.starts-with(sign) || (!negative && !affix.shared) {
-            return start + " – " + end;
+    public pure function range(start: string, end: string, values: NumericRange, options: NumericFormat, locale: string,
+            mode: NumericGroupingMode) -> string {
+        let profile = NumberLocaleTag.select(locale);
+        let id = profile.locale;
+        let system = root.system(id, profile.system);
+        let variant = NumericLocaleData.variant(id, system);
+        let pattern = root.pattern(variant, options);
+        // Custom number text can contain arbitrary characters. Apply browser affix collapsing
+        // only when both callbacks produced the built-in formatting.
+        if start != root.format-with-grouping(values.start, options, locale, mode)
+            || end != root.format-with-grouping(values.end, options, locale, mode) {
+            if start == end { return pattern.approximate.replace-all("|start|", start); }
+            return start + (options.style == NumericFormatStyle.decimal ? "–" : " – ") + end;
         }
-        let sign-prefix = negative ? sign : "";
-        if root.german(locale) || root.french(locale) || arabic {
-            if start.ends-with(affix.text) && end.ends-with(affix.text) {
-                let left = start.replace-all(affix.text, "");
-                let right = end.replace-all(affix.text, "").replace-all(sign, "").replace-all("‏", "");
-                return left + "–" + right + affix.text;
-            }
-        } else if start.starts-with(sign-prefix + affix.text) && end.starts-with(sign-prefix + affix.text) {
-            return start + "–" + end.replace-all(sign-prefix + affix.text, "");
-        }
-        return start + " – " + end;
+        let symbol = root.currency-symbol(variant, options);
+        let left-negative = values.start < 0;
+        let right-negative = values.end < 0;
+        let left = root.range-body(start, left-negative ? pattern.negative-prefix : pattern.positive-prefix,
+            left-negative ? pattern.negative-suffix : pattern.positive-suffix, symbol);
+        let right = root.range-body(end, right-negative ? pattern.negative-prefix : pattern.positive-prefix,
+            right-negative ? pattern.negative-suffix : pattern.positive-suffix, symbol);
+        let template = start == end ? (left-negative ? pattern.approximate-negative : pattern.approximate)
+            : left-negative != right-negative ? pattern.mixed-range
+            : left-negative ? pattern.negative-range : pattern.positive-range;
+        return template.replace-all("|currency|", symbol).replace-all("|start|", left).replace-all("|end|", right);
     }
 
     pure function clean-affixes(text: string) -> string {
@@ -263,28 +259,41 @@ export global NumberFormat {
     }
 
     public pure function parse(text: string, options: NumericFormat, locale: string) -> NumericParse {
-        let normalized-digits = root.ascii-digits(text);
-        let has-arabic-digits = normalized-digits != text;
-        let has-ascii-digits = root.without-ascii-digits(text) != text;
-        let arabic-input = has-arabic-digits || (root.arabic(locale) && !has-ascii-digits);
-        let numeral-locale = arabic-input ? "ar" : root.arabic(locale) ? "en-US" : locale;
+        return root.parse-with-grouping(text, options, locale, NumericGroupingMode.legacy);
+    }
+
+    public pure function parse-with-grouping(text: string, options: NumericFormat, locale: string,
+            mode: NumericGroupingMode) -> NumericParse {
+        let profile = NumberLocaleTag.select(locale);
+        let id = profile.locale;
+        let explicit = profile.system;
+        let default-system = root.system(id, explicit);
+        let has-ascii = root.without-ascii-digits(text) != text;
+        let system = explicit >= 0 ? explicit : NumericLocaleData.written-system(text, has-ascii ? NumericLocaleData.latin-system : default-system);
+        let variant = NumericLocaleData.variant(id, system);
+        let pattern = root.pattern(variant, options);
+        let normalized-digits = NumericLocaleData.ascii-digits(system, text);
         let cleaned = root.clean-affixes(normalized-digits).replace-all("−", "-");
         let currency = options.style == NumericFormatStyle.currency;
         let percent = options.style == NumericFormatStyle.percent;
-        let symbol = currency ? root.clean-affixes(root.currency-affix(options, locale).text)
-            : percent ? (arabic-input ? "٪" : "%") : "";
+        let symbol = currency ? root.clean-affixes(root.currency-symbol(variant, options))
+            : percent ? pattern.percent : "";
         let plain = symbol.is-empty ? cleaned : cleaned.replace-all(symbol, "");
         let had-affix = !symbol.is-empty && cleaned.character-count - plain.character-count == symbol.character-count &&
             (cleaned.ends-with(symbol) || cleaned.starts-with(symbol) || cleaned.starts-with("-" + symbol) || cleaned.starts-with("+" + symbol));
         let body = had-affix ? plain : cleaned;
-        let grouped = arabic-input && options.use-grouping ? body.replace-all(".", "٬") : body;
-        let without-group = grouped.replace-all(root.group(numeral-locale), "");
-        let decimal = root.decimal(numeral-locale);
-        if (has-arabic-digits && has-ascii-digits) || (!options.use-grouping && grouped != without-group)
-            || (decimal != "." && without-group.replace-all(".", "") != without-group) {
+        let arabic = NumericLocaleData.is-arabic(system);
+        let keyboard-group = arabic ? body.replace-all(".", pattern.group)
+            : pattern.group == "’" ? body.replace-all("'", pattern.group) : body;
+        let allows-groups = root.grouping-enabled(options, mode);
+        let grouped = allows-groups ? keyboard-group : body;
+        let without-group = pattern.group.is-empty ? grouped : grouped.replace-all(pattern.group, "");
+        let decimal = pattern.decimal;
+        if ((!NumericLocaleData.is-latin(system) && has-ascii) || (!allows-groups && grouped != without-group)
+            || (decimal != "." && without-group.replace-all(".", "") != without-group)) {
             return { valid-partial: false, has-value: false, value: 0 };
         }
-        let keyboard-decimal = arabic-input ? without-group.replace-all(",", "٫").replace-all("،", "٫") : without-group;
+        let keyboard-decimal = arabic ? without-group.replace-all(",", decimal).replace-all("،", decimal) : without-group;
         let value = keyboard-decimal.replace-all(decimal, ".");
         let rest = root.without-ascii-digits(value);
         let default-maximum = currency ? NumericCurrencyData.digits(root.currency-code(options)) : percent ? 0 : 3;
@@ -295,6 +304,11 @@ export global NumberFormat {
         let valid = !partial && (rest == "" || rest == "." || rest == "+" || rest == "-" || rest == "+." || rest == "-.") && scaled.is-float();
         let numeric = valid ? scaled.to-float() : 0;
         let finite = valid && abs(numeric) <= root.finite-bound;
-        return { valid-partial: allowed-decimal && (partial || finite), has-value: finite, value: finite ? numeric : 0 };
+        // The pinned NumberParser validates these drafts but its non-Unicode numeral
+        // regex cannot parse supplementary-plane digits into a committed value.
+        let supplementary = normalized-digits != text && NumericLocaleData.uses-supplementary-digits(system);
+        let committable = finite && !supplementary;
+        return { valid-partial: allowed-decimal && (partial || finite), has-value: committable,
+            value: committable ? numeric : 0 };
     }
 }

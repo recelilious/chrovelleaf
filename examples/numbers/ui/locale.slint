@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: Apache-2.0
+import { NumberField, NumericFormat, NumericFormatStyle, NumericGroupingMode, NumericValue, NumericRange, RangeSlider, Slider } from "@chrovelleaf";
+
+export component NumericLocaleProbe inherits Window {
+    title: "Chrovelleaf numeric locale fixture";
+    width: 480px;
+    height: 320px;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    in property <string> locale;
+    in property <NumericFormat> format;
+    in property <NumericGroupingMode> grouping-mode;
+    in-out property <NumericValue> model;
+    in property <float> slider-step: 0.125;
+    in property <float> slider-value;
+    in property <NumericRange> range-value;
+    out property <string> draft: amount.draft-text;
+    out property <bool> focused: amount.has-focus;
+    out property <string> slider-text: slider.display-text;
+    out property <string> range-text: range.display-text;
+    callback number-event(NumericValue);
+
+    public function select-amount() { amount.focus-editor(); amount.select-all(); }
+    public function focus-outside() { outside.focus(); }
+
+    VerticalLayout {
+        padding: 16px;
+        spacing: 8px;
+        alignment: start;
+        amount := NumberField {
+            label: "Amount"; hide-stepper: true;
+            locale: root.locale; format-options: root.format;
+            grouping-mode: root.grouping-mode;
+            value <=> root.model;
+            changed(next) => { root.number-event(next); }
+        }
+        outside := FocusScope {
+            height: 24px;
+            Text { text: "Outside"; }
+        }
+        slider := Slider {
+            label: "Locale slider"; locale: root.locale; format-options: root.format;
+            grouping-mode: root.grouping-mode;
+            minimum: -2000000; maximum: 2000000; step: root.slider-step;
+            value: root.slider-value;
+        }
+        range := RangeSlider {
+            label: "Locale range"; locale: root.locale; format-options: root.format;
+            grouping-mode: root.grouping-mode;
+            minimum: -2000000; maximum: 2000000; step: root.slider-step;
+            value: root.range-value;
+        }
+    }
+}
+
+export component NumericGroupingOverrides inherits Window {
+    title: "Chrovelleaf numeric callback fixture";
+    width: 480px;
+    height: 320px;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    in property <NumericGroupingMode> grouping-mode: NumericGroupingMode.never;
+    in-out property <NumericValue> model: { has-value: true, value: 7 };
+    out property <string> draft: field.draft-text;
+    out property <string> scalar: slider.display-text;
+    out property <string> interval: interval-slider.display-text;
+    out property <string> endpoint-range: endpoints.display-text;
+    callback number-event(NumericValue);
+    public function select-amount() { field.focus-editor(); field.select-all(); }
+
+    VerticalLayout {
+        padding: 16px;
+        spacing: 8px;
+        field := NumberField {
+            label: "Custom field"; grouping-mode: root.grouping-mode;
+            value <=> root.model;
+            changed(next) => { root.number-event(next); }
+            format-number(amount) => { "#" + amount }
+            parse-number(text) => {
+                let digits = text.replace-all("#", "").replace-all(",", ".");
+                return { valid-partial: digits.is-empty || digits.ends-with(".") || digits.is-float(),
+                    has-value: digits.is-float(), value: digits.is-float() ? digits.to-float() : 0 };
+            }
+        }
+        slider := Slider {
+            label: "Custom slider"; grouping-mode: root.grouping-mode;
+            maximum: 2000; value: 1000;
+            format-number(amount) => { "Custom " + amount }
+        }
+        interval-slider := RangeSlider {
+            label: "Custom range"; grouping-mode: root.grouping-mode;
+            maximum: 2000; value: { start: 1000, end: 2000 };
+            format-range(values) => { "Custom " + values.start + " to " + values.end }
+        }
+        endpoints := RangeSlider {
+            label: "Custom endpoints"; grouping-mode: root.grouping-mode;
+            locale: "es-ES"; maximum: 2000; value: { start: 1000, end: 2000 };
+            format-options: { style: NumericFormatStyle.currency, currency: "EUR", use-grouping: false,
+                minimum-fraction-digits: -1, maximum-fraction-digits: -1 };
+            format-number(amount) => { amount == 1000 ? "1.000,00 €" : "2.000,00 €" }
+        }
+    }
+}

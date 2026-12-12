@@ -188,6 +188,12 @@
       "parent": "root",
       "model": "gpt-6.2-sol",
       "effort": "high"
+    },
+    {
+      "alias": "numeric-grouping",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
     }
   ],
   "tasks": [
@@ -1624,11 +1630,41 @@
       "branch": "codex/windows-unicode-packets",
       "pr": null,
       "needs": [
-        "text-fields"
+        "text-fields",
+        "numeric-control-locale"
       ],
       "status": "in-progress",
       "acceptance": "Trace identical real Windows Unicode packets in S2 and the stock native input stack. Preserve supplementary text, selection and commit behavior and verify a packaged consumer.",
       "resume": "Root reproduced three missing supplementary digit drafts in NumberField and a plain Slint TextInput. Seven other cases passed. Use the paired foreground Chromium and native fixture before choosing an input-layer fix."
+    },
+    {
+      "id": "numeric-grouping-modes",
+      "issue": 500,
+      "title": "Expose numeric grouping modes across all three controls",
+      "owner": "numeric-grouping",
+      "branch": "codex/numeric-grouping-modes",
+      "pr": 502,
+      "needs": [
+        "numeric-control-locale"
+      ],
+      "status": "done",
+      "acceptance": "Match pinned field, slider and range grouping modes and editing in an external Windows and WSLg consumer while preserving existing Slint and Rust callers.",
+      "resume": "Accepted in #502. Three window routes matched 1,072 S2 checkpoints each. An independent Windows consumer matched 1,152 mounted S2 display cases and 35,532 direct Intl cases across 987 input tags. The verifier rejects incomplete paired traces. The separate Win32 packet discrepancy remains tracked in #501."
+    },
+    {
+      "id": "numeric-control-locale",
+      "issue": 495,
+      "title": "Honor the numeric control locale in formatting, parsing and commit",
+      "owner": "numbers",
+      "branch": "codex/numeric-control-locale",
+      "pr": 499,
+      "needs": [
+        "numeric-wide-integers",
+        "numeric-currency-units"
+      ],
+      "status": "done",
+      "acceptance": "Verify pinned locale resolution, localized decimal/percent/currency and range output, native edit/commit/callback outcomes and source distribution with Windows and both WSLg consumers.",
+      "resume": "Accepted in #499 on Windows and both WSLg protocols. Each route matched 768 S2 checkpoints in both window and isolated runs and 1,851 independent numeric cases. Explicit grouping modes continue in #500 and the separate stock Windows Unicode packet path in #501. Native Linux desktops and macOS remain unverified."
     },
     {
       "id": "numeric-currency-units",

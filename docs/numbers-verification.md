@@ -359,6 +359,37 @@ node reference/compare-range-track.mjs <browser-range-track.json> <native-range-
 
 The comparison requires all 49 horizontal checkpoints in order and checks the additional 11 vertical checkpoints against the native extension contract. The three real windows and the three isolated runs each passed all 60 checkpoints with the audited library archive from `66307162a7ab42107231c3dce437cd16c8f3e9a3` and the separately archived fixture from `ae3d02b28d8a9691096e66ef0708309a09b35838`. The fixture revision leaves the window visible long enough to record the software frame. Win32 used an owned window, Wayland recorded a compositor frame callback, and XWayland recorded a mapped window on the projected server. Each used Slint 1.19.1 and software rendering. The native fixtures direct pointer events to their own windows. System pointer delivery, physical input, touch, native Linux outside WSLg and macOS remain outside this check.
 
+## Numeric grouping modes
+
+The #500 fixture mounted the three S2 1.8.2 controls under the S2 Provider in Chromium 141.0.7390.37, with the application locale set per case and en-US as the browser locale. It compared omitted grouping, explicit `auto`, `always`, `min2`, `true` and `false`, plus the native legacy boolean-off route. The range and scalar thumbs shared a step of 1/256 so their displayed percent magnitudes agreed after snapping. The 814 cases use both signs at displayed magnitudes 999, 1000, 9999 and 10000. They include Indian secondary groups, currency rounding and affix collapse, a POSIX profile, French spaces, Swiss apostrophes and Arabic numerals. NumberField traces include sequential input, Enter, blur and live host changes with both identical and changed committed text. Each checkpoint reads the editor text, stored value, callback sequence, focus, scalar label and range label separately.
+
+After incorporating main at `04676402` with #499, the external fixture and an independently audited 183-member archive used revision `ed5aeb3d24f9424b126c8af6f7877ed4c50b5883`. The archive SHA-256 is `265d30dba142b060e81cedf448d69eecf545a799799d87091acace668ab34036`. All 1,072 checkpoints matched on each route. The native callback controls also passed for custom NumberField format and parse, Slider format, RangeSlider format, and default range composition with custom endpoints that match the effective built-in formatter. The consumer compiles an existing five-field Rust `NumericFormat` literal. It imports controls and the new enum through `@chrovelleaf`.
+
+| Route | Display and input evidence |
+| --- | --- |
+| Windows 11 build 26200 | Win32 winit/software window at scale 1. The archived numeric regression suite also passed, including 60 RangeSlider track and thumb checkpoints. |
+| Fedora 44 WSLg Wayland | Frameless winit/software window at scale 1 on `wayland-0`. The compositor acknowledged a configured toplevel's shared-memory frame. |
+| Fedora 44 WSLg XWayland | Decorated winit/software window at scale 1 on the projected X display. The server advertised XWAYLAND and the window was viewable. |
+
+All native routes use Slint 1.19.1 and Rust 1.96.0. The native keyboard sequence targets the fixture's Slint window. Pixel parity, physical keys, system IME, accessibility-provider delivery, native Linux outside WSLg and macOS remain untested for this change. The existing nonzero percent approximation difference described under [numeric locale profiles](#numeric-locale-profiles) still applies.
+
+Set `NUMBERS_REFERENCE_DIR` to the reference installation when reusing dependencies from the main checkout. The following commands capture the browser and exercise an external Windows fixture. Use a fresh directory under the main checkout's ignored `.project-local` for each run.
+
+```powershell
+$output = "$env:CHROVELLEAF_PROJECT/.project-local/numeric-grouping"
+$env:NUMBERS_REFERENCE_OUTPUT = $output
+$env:SLINT_SCALE_FACTOR = '1'
+node reference/numbers.mjs --grouping-only
+node tools/check-consumer-package.mjs --audit --save-archive "$output/archive"
+$archive = "$output/archive/chrovelleaf-0.1.0.crate"
+& ./tools/with-desktop.ps1 -Program node -ArgumentList @('tools/check-consumer-package.mjs',
+    '--fixture', 'numbers', '--features', 'fixture', '--archive', $archive, '--run', '--',
+    '--grouping-capture', "$output/grouping-cases.tsv", "$output/native")
+node reference/compare-number-grouping.mjs "$output/browser-grouping.json" "$output/native/native-grouping-win32.tsv"
+```
+
+For WSLg, launch through `tools/with-linux.ps1 -Desktop` with Linux paths. The package checker accepts `--wslg --require-exit --wslg-logs <new-directory>` in place of `--run`, with the same arguments after `--` and `--frameless` for WSLg decorations. When building the archive consumer separately, run each executable with `tools/linux/smoke.py --require-exit --require-live-frame` and pass `--frameless` only on Wayland. Compare `native-grouping-wayland.tsv` and `native-grouping-x11.tsv` with the same browser JSON. The comparison requires the complete case and phase sequence and all typed fields on each side. `node --test reference/compare-number-grouping.test.mjs` exercises malformed traces and a complete synthetic pair. The recipe and test sources stay outside the Cargo package.
+
 ## NumberField accessibility value writes
 
 For an editable NumberField, setting the accessible value focuses the editor and follows the same partial-text validation as editing. The draft retains the accepted text, including an incomplete minus. A rejected replacement leaves the previous draft intact. The application value and change callback wait for Enter or blur. Committing a retained formatted draft can change the model when the displayed precision rounded the initial value.
@@ -373,6 +404,53 @@ On Windows the disabled and read-only editor both expose ValuePattern.IsReadOnly
 
 The stock crate at `24779e91` combines the provider fix with #491. All 22 Windows external provider writes matched the pinned browser from initial focus through blur, including the four wide values. Eleven additional external cases matched the reference for clearing, rewriting, disabled and read-only fields. The old archive failed the disabled read-only assertion. All 80 large-number cases, the ordinary isolated numeric suite and the expanded provider suite passed. The provider trace contains 53 rows and separately asserts three absent-value commits. [Packaged verification](https://github.com/recelilious/chrovelleaf/pull/497)
 
-Local CI runs the packaged numeric example with `--numeric-regressions numeric-evidence`. The isolated runner writes RangeSlider track checkpoints under `range-track/` and the NumberField provider, currency and callback traces under `number-field/`. Pass an absolute output directory when running the example directly to retain the traces.
+Local CI runs the packaged numeric example with `--numeric-regressions numeric-evidence`. The isolated runner writes RangeSlider track checkpoints under `range-track/`, the NumberField provider, currency and callback traces under `number-field/`, and the locale trace under `numeric-locales/`. Pass an absolute output directory when running the example directly to retain the traces.
 
 A separate Fedora AT-SPI process used EditableText.SetTextContents on each named field in the same stock archive. From both sibling and editor focus, all 22 draft and blur transitions matched the pinned reference on each WSLg protocol, including values beyond the signed 32-bit range. Each consumer was built with one winit protocol and software rendering. XWayland completed both paths. On projected Wayland, some launches lost the compositor connection while the accessibility client was discovering the application. Both paths completed in successful launches. The additional eleven empty, disabled, read-only and unchanged provider comparisons were measured on Windows only. macOS remains untested.
+
+## Numeric locale profiles
+
+Issue 495 compares NumberField, Slider and RangeSlider with S2 1.8.2 in Chromium 141.0.7390.37. The implementation uses the locked ICU locale resource tree and alias data. Chromium identifies the tags that its NumberFormat supports and supplies 418 distinct resolved locale IDs and 69 decimal numbering systems. Alias and regional resolution, grouping and currency data share the packaged resolver. The original expected values and the generated data are independent of the native fixture. [Data and license](distribution.md)
+
+The browser fixture mounts all three S2 controls and records 768 checkpoints across 64 cases. It includes the original 16 locale tags, the ten incorrect-value holdouts, the extended numbering-system tags, a private-use suffix before or after a Unicode extension, and regional and language aliases. It checks host values, locale text, Enter, blur and callback order. The packaged numeric regression entry point also asserts the localized commits and emits a reusable trace under `numeric-locales/`.
+
+A separate 1,851-case oracle uses direct browser Intl calls and the pinned Internationalized Number parser for the 428 canonical tags supported from the pinned resource inventory. It exercises all 69 supported `nu` values across eight locale and style combinations, and checks POSIX and unrelated Unicode keys. The external native application reads NumberField text, Slider text, RangeSlider text and edited model values and callbacks. It obtains every observed value through the public control API. In decimal, percent and currency, mathbold, Adlam and Brahmi input remains visible in a partial draft and reverts on commit with no model change or callback. The en-US ambient browser context pins the Uzbek USD and Punjabi AUD symbol choices.
+
+```powershell
+node tools/generate-numeric-locales.mjs --check reference
+node reference/numbers.mjs --locale-only
+node reference/numeric-locale-inventory.mjs capture <oracle-directory>
+node tools/check-consumer-package.mjs --audit --save-archive <archive-directory>
+node tools/check-consumer-package.mjs --fixture numbers --archive <archive> --features fixture --run -- --locale-isolated <native-output>
+node reference/compare-number-locales.mjs <browser-locales.json> <native-output>/native-locales.tsv
+node tools/check-consumer-package.mjs --fixture numbers --archive <archive> --features fixture --run -- --locale-inventory <oracle-directory>/cases.tsv <native.tsv>
+node reference/numeric-locale-inventory.mjs compare <oracle-directory> <native.tsv>
+```
+
+Build the standalone numbers example against the audited archive and run `--locale-capture <native-output> --frameless` for a real software window. Use the desktop guard. Select one WSLg client using `--no-default-features --features wayland,fixture` or `--no-default-features --features x11,fixture`. The fixture directs Slint key events to its own window. Physical keys, platform IME, external accessibility writes for the expanded locales, native Linux outside WSLg and macOS remain untested.
+
+Chromium 141 Intl applies percent scaling twice to some nonzero equal ranges. For example, it displays `~-3,800%` for `-0.375…-0.375` in en-US. Native keeps single-value scaling and displays `~-38%`. The browser comparison covers equal zero and unequal nonzero percent endpoints. Retaining an inferred alternate numeral system in the editor's display without an explicit `nu` override remains under issue 495. [Issue 495](https://github.com/recelilious/chrovelleaf/issues/495)
+
+### External archive acceptance
+
+All clients imported the public controls from crate revision `fd59920684fe3b307605c44733476e060a42e018` and used the separately archived example at the same revision. The audited crate is 963,355 bytes and contains 616,071 bytes of generated locale source. The generator check reproduced that source in the pinned en-US Chromium context. The receipts bind the executable recorded at each window endpoint to the input archive and fixture.
+
+| Environment | Real software window | Isolated S2 comparison | Direct oracle |
+| --- | --- | --- | --- |
+| Win32 | 768 matched, owned HWND and clean exit | 768 matched | 1,851 matched |
+| Fedora 44 WSLg Wayland | 768 matched, projected socket and compositor frame callback | 768 matched | 1,851 matched |
+| Fedora 44 WSLg XWayland | 768 matched, mapped window on the projected X server | 768 matched | 1,851 matched |
+
+On every real window, the original 64 displays, 12 editing tuples and the 12 failures reported in the first review matched the reference. Across all routes the nine supplementary-plane draft/commit cases and the Punjabi AUD sequential re-entry passed. The Win32 archive also passed the 187 currency comparisons, 80 wide-integer cases, 60 RangeSlider track checkpoints, 53 isolated provider checkpoints and the existing input/action fixture.
+
+### Win32 foreground Unicode injection
+
+An independent test sent the same Win32 `SendInput` sequence with `KEYEVENTF_UNICODE` to headed Chromium and a separate archived winit application at `fd599206`. UI Automation confirmed that the foreground control had the Edit role before injection. Seven basic multilingual plane cases matched. For mathbold, Adlam and Brahmi digits, Chromium kept the localized draft and the native editor kept only its decimal separator. Both restored the original `-1234.5` value and localized display with no change callback on commit.
+
+A plain Slint 1.19.1 TextInput reproduced the same three missing-digit drafts under the same Win32 packet sequence. The headed Chromium run matched the Playwright capture in all ten cases. The table above covers events directed to the fixture’s Slint window. The Windows input-layer investigation and any remedy are tracked in #501. [Windows Unicode packet follow-up](https://github.com/recelilious/chrovelleaf/issues/501)
+
+### Measured build and application costs
+
+The initial expanded candidate `8ae73c1c` contained 616,210 bytes of generated locale source and its audited archive was 962,743 bytes. The previous 14-profile draft contained 90,374 bytes of locale source and its archive was 922,163 bytes. A two-job Win32 development build from each archive, using the same example tar and a warm dependency cache, took 20.2 s and 23.4 s respectively. These whole-build comparisons include the intervening base merges. A fresh generation check for the expanded candidate took 177 s locally.
+
+An independent Windows release measurement compared main `e627e7c1` with `8ae73c1c`. The same external 48-field example grew from 12,045,312 to 15,933,440 executable bytes. It rendered into a synchronous 940 × 480 software snapshot. Three paired runs used eight warmups and 32 samples per scene per run. In the fixed en-US USD scene, P50 and P95 changed from 5.164 and 5.891 ms to 5.354 and 5.963 ms. The decimal scene changed from 4.643 and 5.219 ms to 4.690 and 6.413 ms. The USD scene cycling four locales changed from 5.310 and 6.323 ms to 5.546 and 6.225 ms. Local CI shared the host. These measurements cover model updates and snapshot creation. Compositor presentation and physical input latency require separate measurements. [Independent review](https://github.com/recelilious/chrovelleaf/pull/499)
