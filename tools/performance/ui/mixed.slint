@@ -1,0 +1,76 @@
+import { Collection, ListView, NumberField, Switch } from "@chrovelleaf";
+
+export component MixedProbeWindow inherits Window {
+    width: 1000px;
+    height: 680px;
+    title: "Chrovelleaf packaged mixed-control benchmark";
+    background: #f2f2f2;
+
+    in property <Collection> collection;
+    in property <color> scroll-marker;
+    in property <[color]> number-markers;
+    in property <color> switch-off;
+    in property <color> switch-on;
+    out property <length> offset: list.scroll-offset;
+    out property <int> first-realized: list.first-realized;
+    out property <int> realized-count: list.realized-count;
+    out property <float> number-value: editor.value.value;
+    out property <string> number-draft: editor.draft-text;
+    out property <bool> number-focused: editor.has-focus;
+    out property <bool> switch-value: toggle.checked;
+    out property <bool> switch-focused: toggle.focused;
+    callback scrolled;
+    callback number-committed(float);
+    callback switch-committed(bool);
+
+    changed offset => { root.scrolled(); }
+    public function prepare-number() { editor.focus-editor(); editor.select-all(); }
+    public function prepare-switch() { toggle.focus(); }
+
+    Rectangle { x: 22px; y: 12px; width: 16px; height: 16px; background: root.scroll-marker; }
+    Rectangle {
+        x: 46px; y: 12px; width: 16px; height: 16px;
+        background: root.number-markers[round(editor.value.value)];
+    }
+    Rectangle {
+        x: 70px; y: 12px; width: 16px; height: 16px;
+        background: toggle.checked ? root.switch-on : root.switch-off;
+    }
+
+    editor := NumberField {
+        x: 20px; y: 48px; width: 190px;
+        label: "Editable quantity";
+        value: { has-value: true, value: 0 };
+        minimum: 0;
+        maximum: 9;
+        step: 1;
+        changed(value) => { if value.has-value { root.number-committed(value.value); } }
+    }
+    toggle := Switch {
+        x: 20px; y: 246px;
+        label: "Include archived";
+        reduced-motion: false;
+        toggled(value) => { root.switch-committed(value); }
+    }
+    for field[index] in 7: NumberField {
+        x: 20px + mod(index + 1, 4) * 230px;
+        y: 48px + floor((index + 1) / 4) * 100px;
+        width: 190px;
+        label: "Quantity " + (index + 2);
+        value: { has-value: true, value: index + 1 };
+        minimum: 0;
+        maximum: 99;
+        step: 1;
+    }
+    for swatch[index] in 7: Switch {
+        x: 170px + index * 116px; y: 246px;
+        label: "Option " + (index + 1);
+        checked: mod(index, 2) == 0;
+        reduced-motion: false;
+    }
+    list := ListView {
+        x: 20px; y: 298px; width: 960px; height: 362px;
+        collection: root.collection;
+        accessible-name: "Benchmark files";
+    }
+}

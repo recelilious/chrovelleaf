@@ -23,6 +23,8 @@ mod linux_process;
 mod listview;
 mod metrics;
 #[cfg(windows)]
+mod mixed;
+#[cfg(windows)]
 mod popover;
 mod table_tree;
 #[cfg(windows)]
@@ -335,6 +337,13 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
         #[cfg(not(windows))]
         return Err("the Popover presentation probe requires Windows".into());
+    } else if mode.as_deref() == Some("mixed") {
+        #[cfg(windows)]
+        {
+            mixed::run(std::env::args().skip(2))?
+        }
+        #[cfg(not(windows))]
+        return Err("the mixed-window probe requires Windows".into());
     } else if mode.as_deref() == Some("listview") {
         listview::run(std::env::args().skip(2))?
     } else if mode.as_deref() == Some("input") {
