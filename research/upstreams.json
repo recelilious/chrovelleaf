@@ -20,6 +20,13 @@
     "repository": "https://github.com/unicode-org/cldr-json",
     "commit": "bb334e8d6250c9363e957e131bf7e6d08ec72f91"
   },
+  "numericCurrency": {
+    "chromiumVersion": "141.0.7390.37",
+    "repository": "https://chromium.googlesource.com/chromium/deps/icu",
+    "version": "74.2",
+    "commit": "1b2e3e8a421efae36141a7b932b41e315b089af8",
+    "licenseTextSha256": "e81216455bf760eb9f12d9346a8c46aed1cee50b688232a6c0a7b1e0204ef6d1"
+  },
   "menuCollation": {
     "datagenVersion": "2.4.0",
     "cldr": {

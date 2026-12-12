@@ -62,6 +62,13 @@ test('audit rejects broken packaged links and altered generated content in real 
     await assert.rejects(audit(rebuilt), /Missing packaged link from docs\/transfer\.md: \.\.\/examples\/transfer/);
     await writeFile(transferGuide, guideText);
 
+    const notice = join(packageDir, 'ui/generated/licenses/numeric-currency.LICENSE');
+    const unicodeNotice = await readFile(notice);
+    await writeFile(notice, await readFile(join(packageDir, 'LICENSE')));
+    await repack();
+    await assert.rejects(audit(rebuilt), /Reviewed content digest mismatch: ui\/generated\/licenses\/numeric-currency\.LICENSE/);
+    await writeFile(notice, unicodeNotice);
+
     const artworkFile = join(packageDir, artwork);
     const svgText = await readFile(artworkFile, 'utf8');
     const lf = svgText.replaceAll('\r\n', '\n');
