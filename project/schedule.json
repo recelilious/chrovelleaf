@@ -1538,11 +1538,11 @@
       "title": "Measure and reduce large CardView reflow work after sparse height updates",
       "owner": "cards",
       "branch": "codex/cardview-sparse-reflow",
-      "pr": null,
+      "pr": 476,
       "needs": ["cardview-measured-reflow"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify large measured grid/waterfall updates, resize, scrolling, focus and realized frames in archived Windows and WSLg clients against independent geometry and pinned S2. Quantify sparse update work and timing endpoints.",
-      "resume": "Root measured a full 100,000 measurement callbacks on a single height change in the release-mode downstream baseline. Separate layout cost and first correct native frame before optimizing."
+      "resume": "PR #476 compares sparse CardView updates with full reflow. Root checked 2,880 layout states and 1,440 correlated action frames on Windows and both WSLg clients. Physical scanout remains outside these measurements."
     },
     {
       "id": "cardview-measured-reflow",
