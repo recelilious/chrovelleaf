@@ -5,6 +5,42 @@ import {
 
 export { ColorModel, ColorSpace, ColorValue }
 
+export component SwatchPickerWindow inherits Window {
+    title: "ColorSwatchPicker keyboard fixture";
+    width: 260px;
+    height: 210px;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    in property <bool> rtl;
+    in property <int> columns: 3;
+    in property <[ColorSwatchItem]> items;
+    in-out property <string> selected;
+    out property <string> focus-owner: before.has-focus ? "before" : after.has-focus ? "after"
+        : picker.focused-key == "" ? "list" : picker.focused-key;
+    callback requested(string);
+    public function focus-before() { before.focus(); }
+
+    before := FocusScope {
+        x: 24px; y: 16px; width: 100px; height: 24px;
+        accessible-role: button;
+        accessible-label: "Before";
+    }
+    picker := ColorSwatchPicker {
+        x: 24px; y: 54px;
+        width: root.columns * 36px - 4px;
+        rtl: root.rtl;
+        items: root.items;
+        name: "Swatches";
+        selected-key <=> root.selected;
+        selection-changed(key) => { root.requested(key); }
+    }
+    after := FocusScope {
+        x: 24px; y: 168px; width: 100px; height: 24px;
+        accessible-role: button;
+        accessible-label: "After";
+    }
+}
+
 export struct AreaGradientCase {
     x-channel: ColorChannel,
     y-channel: ColorChannel,

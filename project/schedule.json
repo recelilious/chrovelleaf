@@ -2311,6 +2311,17 @@
       "status": "done",
       "acceptance": "Compare equal anchor positions and constrained heights with pinned Chromium. Verify visible and reachable range clocks through focus, pointer input, scrolling and error transitions on the packaged Windows and WSLg clients.",
       "resume": "PR 415 matched six anchor and viewport profiles, 120 validation states and 39 bounds states per Windows and WSLg client. The native fitting error height differs by one pixel. Track assistive feedback and further scales under #10."
+    },
+    {
+      "id": "swatch-picker-final-row",
+      "issue": 437,
+      "title": "Verify and match ColorSwatchPicker keyboard navigation on incomplete rows",
+      "owner": "colors",
+      "branch": "codex/swatch-picker-final-row",
+      "needs": ["colors"],
+      "status": "in-progress",
+      "acceptance": "Compare keyboard focus, controlled selection and event timing on incomplete rows in LTR and RTL. Record duplicate and disabled item boundaries. Verify the external archive on Windows and both WSLg transports.",
+      "resume": "Record independent pinned Chromium and unchanged native archive traces before changing the navigation contract."
     }
   ],
   "reviews": [

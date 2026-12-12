@@ -3,6 +3,7 @@ use std::{env, path::PathBuf, time::Duration};
 
 mod area_gradients;
 mod fixture;
+mod swatch_picker;
 mod wheel_ramp;
 
 slint::include_modules!();
@@ -15,6 +16,12 @@ fn main() -> Result<(), slint::PlatformError> {
     }
     if env::var_os("SLINT_BACKEND").is_none() {
         env::set_var("SLINT_BACKEND", "winit-software");
+    }
+    if arguments.peek().is_some_and(|arg| arg == "--swatch-picker") {
+        arguments.next();
+        let plan = PathBuf::from(arguments.next().expect("swatch keyboard case plan"));
+        let output = PathBuf::from(arguments.next().expect("swatch keyboard output"));
+        return swatch_picker::run(&plan, &output, frameless);
     }
     if arguments
         .peek()

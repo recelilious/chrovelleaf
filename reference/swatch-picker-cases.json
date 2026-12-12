@@ -1,0 +1,35 @@
+{
+  "colors": {
+    "a": [40, 100, 220], "b": [40, 210, 100], "c": [227, 137, 57],
+    "d": [105, 31, 140], "e": [41, 166, 170], "f": [199, 39, 65], "g": [82, 122, 48],
+    "h": [179, 66, 145], "i": [55, 71, 90]
+  },
+  "cases": [
+    {
+      "name": "short-row", "columns": 3, "items": "abcde", "selected": "c",
+      "actions": ["Tab", "ArrowDown", "Forward", "ArrowUp", "ArrowDown", "End", "Forward", "Back",
+        "Home", "Back", "PageDown", "PageUp", "Tab", "ReverseTab"]
+    },
+    {
+      "name": "single-cell-row", "columns": 4, "items": "abcdefghi", "selected": "g",
+      "actions": ["Tab", "ArrowDown", "ArrowUp", "Home", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowUp",
+        "End", "Back", "Forward", "Tab", "ReverseTab"]
+    },
+    {
+      "name": "controlled", "columns": 3, "items": "abcde", "selected": "b",
+      "actions": ["Tab", "Forward", "Reject", "Down:Enter", "Up:Enter", "Down:Space", "Up:Space",
+        "Set:e", "ArrowDown", "Accept", "Down:Space", "Up:Space", "Down:Enter", "Up:Enter",
+        "Tab", "ReverseTab", "Home", "ReverseTab", "Tab"]
+    },
+    {
+      "name": "unavailable", "columns": 3, "items": "abcdefgh", "selected": "h", "disabled": "dg",
+      "actions": ["Tab", "Home", "ArrowDown", "Forward", "ArrowDown", "ArrowDown", "End",
+        "Back", "ArrowDown", "Forward", "Down:Enter", "Up:Enter", "Home", "Down:Space", "Up:Space",
+        "Set:d", "ArrowDown", "Tab", "ReverseTab"]
+    },
+    {
+      "name": "duplicate", "columns": 3, "items": "abcde", "selected": "a", "duplicate": "e",
+      "actions": ["Tab", "End", "Down:Enter", "Up:Enter", "Home", "Down:Space", "Up:Space", "Tab", "ReverseTab"]
+    }
+  ]
+}
