@@ -325,7 +325,7 @@ The source revision for the audited package and separately archived fixture is `
 
 The provider probe sent real Win32 UI Automation `ValuePattern.SetValue("7.125")` to all 11 currency editors from the original en-US baseline. It repeated the requests with each editor already focused and with its sibling focused. The native application used the audited crate and recorded Slint focus, text, model and callbacks separately from the provider properties. The headed Chromium reference recorded DOM focus and input text. All 22 native requests acquired or retained editor focus and kept the model at 1.125 with no callback before blur. For JPY, KRW, CLP and VND, the editor retained its original whole-unit text and committed 1 on blur. For the accepting currencies, the draft was `7.125` until blur formatted it and delivered one change. [Win32 reference observations](https://github.com/recelilious/chrovelleaf/issues/482)
 
-The isolated fixture also checks both initial focus paths for the four rejecting currencies and for BHD, plus the existing immediate commit for a valid decimal accessibility write. Its 21 checkpoints are recorded in `native-currency-accessibility.tsv` alongside the clipboard trace. WSLg runs that check through Slint's test accessibility action. The external AT-SPI value-write path remains untested.
+The isolated fixture also checks both initial focus paths for the four rejecting currencies and for BHD. The decimal and percent cases below exercise the same two focus paths. Their checkpoints are recorded in `native-currency-accessibility.tsv` alongside the clipboard trace. WSLg runs that check through Slint's test accessibility action. The external AT-SPI value-write path remains untested.
 
 ## RangeSlider track and thumb selection
 

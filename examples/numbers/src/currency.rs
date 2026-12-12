@@ -112,9 +112,68 @@ fn verify_accessible_writes(
             observe(code, blur_phase, false, formatted, committed, callback);
         }
     }
-    reset("", NumericFormatStyle::Decimal);
-    editor.set_accessible_value("7.125");
-    observe("decimal", "unchanged", false, "7.125", 7.125, "7.125");
+    for (style, name, input, pending, formatted, committed) in [
+        (
+            NumericFormatStyle::Decimal,
+            "decimal",
+            "7.125",
+            "7.125",
+            "7.125",
+            7.125,
+        ),
+        (
+            NumericFormatStyle::Decimal,
+            "decimal-invalid",
+            "word",
+            "1.125",
+            "1.125",
+            1.125,
+        ),
+        (
+            NumericFormatStyle::Decimal,
+            "decimal-partial",
+            "-",
+            "-",
+            "1.125",
+            1.125,
+        ),
+        (NumericFormatStyle::Percent, "percent", "7", "7", "7%", 0.07),
+        (
+            NumericFormatStyle::Percent,
+            "percent-fraction",
+            "7.125",
+            "113%",
+            "113%",
+            1.13,
+        ),
+        (
+            NumericFormatStyle::Percent,
+            "percent-invalid",
+            "word",
+            "113%",
+            "113%",
+            1.13,
+        ),
+    ] {
+        for (already_focused, set_phase, blur_phase) in [
+            (false, "set-from-sibling", "blur-after-sibling"),
+            (true, "set-from-editor", "blur-after-editor"),
+        ] {
+            reset("", style);
+            if already_focused {
+                app.invoke_select_amount();
+            }
+            editor.set_accessible_value(input);
+            observe(name, set_phase, true, pending, 1.125, "");
+            app.invoke_focus_outside();
+            let callbacks = if committed == 1.125 {
+                String::new()
+            } else {
+                f64::from(committed).to_string()
+            };
+            observe(name, blur_phase, false, formatted, committed, &callbacks);
+        }
+    }
     fs::write(output.join("native-currency-accessibility.tsv"), trace)?;
     Ok(())
 }
