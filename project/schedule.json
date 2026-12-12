@@ -2254,6 +2254,20 @@
       "resume": "PR #428 verified 192 constrained values and 96 accessible nodes across Windows and both WSLg clients. All 32 ordinary Windows frames match the prior baseline. See the indicator verification guide for remaining text and Meter differences."
     },
     {
+      "id": "extended-unicode-paths",
+      "issue": 483,
+      "title": "Prepare extended sources in non-ASCII application directories",
+      "owner": "root",
+      "branch": "codex/extended-unicode-paths",
+      "pr": null,
+      "needs": [
+        "linked-workspace-cli"
+      ],
+      "status": "in-progress",
+      "acceptance": "Prepare and verify extended sources from non-ASCII paths on Windows and Fedora, including default and Divider-placement bundles, input integrity and downstream Cargo graph selection.",
+      "resume": "Windows inbox tar fails when the archive or extraction directory uses unrepresentable command-line characters. Reproduce through the real bundle and preserve the pinned output tree."
+    },
+    {
       "id": "linked-workspace-cli",
       "issue": 348,
       "title": "Run preparation and verification commands through linked directories",
