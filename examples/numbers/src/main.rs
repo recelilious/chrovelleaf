@@ -5,6 +5,8 @@ mod currency;
 #[cfg(feature = "fixture")]
 mod fixture;
 #[cfg(feature = "fixture")]
+mod grouping;
+#[cfg(feature = "fixture")]
 mod locale;
 #[cfg(feature = "winit-repeat-probe")]
 mod mixed_winit;
@@ -86,6 +88,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .backend_name("winit".into())
         .renderer_name("software".into())
         .select()?;
+    #[cfg(feature = "fixture")]
+    if mode
+        .as_deref()
+        .is_some_and(|arg| arg == "--grouping-capture")
+    {
+        let cases = args.next().expect("numeric grouping cases");
+        let destination = args.next().expect("numeric grouping output directory");
+        return grouping::run(cases.into(), destination.into(), frameless);
+    }
     #[cfg(feature = "fixture")]
     if mode.as_deref().is_some_and(|arg| arg == "--locale-capture") {
         let destination = args.next().expect("numeric locale output directory");

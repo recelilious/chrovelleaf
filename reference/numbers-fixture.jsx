@@ -2,6 +2,7 @@ import React, {useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {I18nProvider} from 'react-aria/I18nProvider';
 import {NumberField} from '@react-spectrum/s2/NumberField';
+import {Provider} from '@react-spectrum/s2/Provider';
 import {RangeSlider} from '@react-spectrum/s2/RangeSlider';
 import {Slider} from '@react-spectrum/s2/Slider';
 import '@react-spectrum/s2/page.css';
@@ -143,23 +144,26 @@ function RangeTrack() {
 
 function LocaleControls({test}) {
   const [value, setValue] = useState(test.value);
-  const formatOptions = {style: test.style, currency: test.currency ?? 'USD', ...(test.grouping ? {} : {useGrouping: false})};
-  const slider = {minValue: -2000000, maxValue: 2000000, step: 0.125, formatOptions};
+  const useGrouping = Object.hasOwn(test, 'useGrouping') ? test.useGrouping : test.grouping ? undefined : false;
+  const formatOptions = {style: test.style, currency: test.currency ?? 'USD',
+    ...(useGrouping === undefined ? {} : {useGrouping})};
+  const slider = {minValue: -2000000, maxValue: 2000000, step: test.sliderStep ?? 0.125, formatOptions};
   window.localeValue = () => value;
-  return <I18nProvider locale={test.locale}>
+  const LocaleProvider = test.spectrumProvider ? Provider : I18nProvider;
+  return <LocaleProvider locale={test.locale}>
     <NumberField label="Amount" hideStepper formatOptions={formatOptions} value={value}
       onChange={next => {setValue(next); report('locale', next);}}/>
     <button>Outside</button>
     <div id="locale-slider"><Slider label="Locale slider" defaultValue={test.sliderValue ?? test.value} {...slider}/></div>
     <div id="locale-range"><RangeSlider label="Locale range"
       defaultValue={{start: test.start, end: test.end}} {...slider}/></div>
-  </I18nProvider>;
+  </LocaleProvider>;
 }
 
 function Locale() {
   const [test, setTest] = useState({key: 'ready', locale: 'en-US', style: 'decimal', grouping: true, value: 0, start: 1, end: 2});
   window.setLocaleCase = setTest;
-  return <section id="behavior" data-case={test.key}>
+  return <section id="behavior" data-case={test.key} data-revision={test.revision}>
     <LocaleControls key={test.key} test={test}/>
   </section>;
 }
