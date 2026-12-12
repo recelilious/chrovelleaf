@@ -1622,13 +1622,13 @@
       "title": "Select the proper RangeSlider thumb from an off-thumb track press",
       "owner": "numbers",
       "branch": "codex/range-slider-track",
-      "pr": null,
+      "pr": 493,
       "needs": [
         "numbers"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Match pinned S2 range values, thumb focus and change/end callbacks for coincident and distinct thumbs, including both endpoints, RTL, vertical and direct drag on packaged Windows and WSLg clients.",
-      "resume": "Root measured two mismatches in seven track clicks. Off-thumb hits below 50…50 and 100…100 fail to move the lower thumb in the stock archive. See #490."
+      "resume": "PR #493 verified all seven root track presses, 49 horizontal S2 checkpoints and 11 native vertical checks on Windows and both WSLg clients."
     },
     {
       "id": "numberfield-focus-modality",
