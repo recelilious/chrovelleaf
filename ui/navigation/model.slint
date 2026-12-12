@@ -25,6 +25,7 @@ export struct TagLayout {
 /// Install the native callbacks once per Slint Window. See the external navigation consumer.
 export global NavigationModel {
     in-out property <bool> installed;
+    private property <string> side-search-locale: "en-US";
     pure callback search-character(string) -> bool;
     pure callback next-breadcrumb([BreadcrumbData], int, int, int) -> int;
     pure callback side-layout([SideNavData], [string], string, bool, bool, int, bool) -> [SideNavPlacement];
@@ -32,10 +33,22 @@ export global NavigationModel {
     pure callback next-side([SideNavPlacement], int, int) -> int;
     pure callback find-side([SideNavPlacement], string, bool) -> int;
     pure callback search-side([SideNavPlacement], int, string) -> int;
+    pure callback default-search-side([SideNavPlacement], int, string, string) -> int;
     pure callback toggle-key([string], string) -> [string];
     pure callback tag-layout([TagData], [TagMeasure], [string], length, length, length, length, length, length, int, bool, bool) -> TagLayout;
     pure callback find-tag([TagPlacement], string) -> int;
     pure callback next-tag([TagPlacement], int, int, bool) -> int;
     pure callback search-tag([TagPlacement], int, string) -> int;
     pure callback select-tag([string], string, TagSelectionMode) -> [string];
+
+    search-side(rows, from, query) => { root.default-search-side(rows, from, query, root.side-search-locale) }
+
+    // Scope the fallback's locale without replacing the host's legacy search handler.
+    public function search-side-in-locale(rows: [SideNavPlacement], from: int, query: string, locale: string) -> int {
+        let previous-locale = root.side-search-locale;
+        root.side-search-locale = locale;
+        let found = root.search-side(rows, from, query);
+        root.side-search-locale = previous-locale;
+        return found;
+    }
 }

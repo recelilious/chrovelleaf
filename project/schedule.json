@@ -1944,6 +1944,20 @@
       "pr": 304
     },
     {
+      "id": "navigation-printable-keys",
+      "issue": 481,
+      "title": "Align printable-key focus for linked SideNav items and TagGroup",
+      "owner": "navigation",
+      "branch": "codex/navigation-printable-keys",
+      "pr": 484,
+      "needs": [
+        "navigation"
+      ],
+      "status": "done",
+      "acceptance": "Reproduce focus, selection and activation against pinned S2 with all entries visible, preserve public helper APIs and verify affected default control paths.",
+      "resume": "PR #484 verified focused-link and tag key routing, localized row search and host callback compatibility. Root replayed 37 shared cases on Windows and checked both WSLg protocols against pinned Chromium. The feature-disabled fallback is recorded."
+    },
+    {
       "id": "breadcrumb-intrinsic-overflow",
       "title": "Match Breadcrumbs inline and overflow items across resize",
       "issue": 299,
