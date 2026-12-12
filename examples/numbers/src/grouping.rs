@@ -33,7 +33,7 @@ fn record(app: &NumericLocaleProbe, cases: &str) -> Result<String> {
     app.on_number_event(move |next| {
         assert_eq!(handle.unwrap().get_model(), next);
         assert!(next.has_value);
-        capture.borrow_mut().push(next.value.to_string());
+        capture.borrow_mut().push(f64::from(next.value).to_string());
     });
     let window = app.window();
     let mut trace = String::new();
@@ -75,7 +75,7 @@ fn record(app: &NumericLocaleProbe, cases: &str) -> Result<String> {
                 trace,
                 "{id}\t{phase}\t{}\t{}\t{}\t{}\t{}\t{}",
                 app.get_draft(),
-                model.value,
+                f64::from(model.value),
                 events.borrow().join(","),
                 app.get_focused(),
                 app.get_slider_text(),
@@ -157,7 +157,7 @@ pub fn run(cases: PathBuf, output: PathBuf, frameless: bool) -> Result {
     let app = NumericLocaleProbe::new()?;
     let overrides = NumericGroupingOverrides::new()?;
     app.set_frameless(frameless);
-    app.set_slider_step(0.001);
+    app.set_slider_step(1. / 256.);
     overrides.set_frameless(frameless);
     app.show()?;
 

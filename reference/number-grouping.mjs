@@ -3,12 +3,15 @@ const modes = new Map([
   ['legacy', undefined], ['auto', 'auto'], ['always', 'always'], ['min2', 'min2'],
   ['true', true], ['never', false], ['legacy-off', false],
 ]);
+// Both slider implementations can snap these binary-exact values on the same grid.
+const step = 1 / 256;
+const percentAmount = magnitude => Math.round(magnitude / 100 / step) * step;
 
 function* cases() {
   for (const locale of ['en-US', 'es-ES', 'pl-PL', 'en-IN']) {
     for (const style of ['decimal', 'currency', 'percent']) {
       for (const magnitude of [999, 1000, 9999, 10000, -999, -1000, -9999, -10000]) {
-        const value = style === 'percent' ? magnitude / 100 : magnitude;
+        const value = style === 'percent' ? percentAmount(magnitude) : magnitude;
         for (const mode of modes.keys()) {
           yield {locale, style, mode, value, start: Math.min(0, value), end: Math.max(0, value)};
         }
@@ -24,8 +27,8 @@ function* cases() {
       ['es-ES', 'currency', 1000, -1000, 1000],
       ['fr-FR', 'currency', 1000, 1000, 2000],
       ['de-CH', 'currency', 1000, 1000, 2000],
-      ['es-ES', 'currency', 999.996, 999.996, 1000],
-      ['en-US', 'percent', 10, 9.99, 10],
+      ['es-ES', 'currency', 1000 - step, 1000 - step, 1000],
+      ['en-US', 'percent', 10, percentAmount(999), 10],
       ['ar-EG', 'percent', 12345, 10, 12345],
       ['en-US-u-va-posix', 'decimal', 1000, 1000, 10000],
     ]) yield {locale, style, mode, value, start, end};
@@ -57,7 +60,7 @@ export async function captureGrouping(makePage) {
       const load = async (grouping, revision) => {
         await page.evaluate(spec => window.setLocaleCase(spec), {...test, currency: 'EUR',
           key: String(id), revision, grouping: true, useGrouping: modes.get(grouping),
-          spectrumProvider: true, sliderStep: 0.001});
+          spectrumProvider: true, sliderStep: step});
         await page.locator(`#behavior[data-case="${id}"][data-revision="${revision}"]`).waitFor({state: 'attached'});
       };
       const sample = async phase => {
