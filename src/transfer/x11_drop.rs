@@ -522,7 +522,7 @@ impl X11DropTarget {
     ) -> Result<()> {
         let transfer = self.receive.as_mut().unwrap();
         let target = transfer.hit.format.atom(&self.atoms);
-        let property = match self
+        let property = self
             .conn
             .get_property(
                 true,
@@ -532,8 +532,8 @@ impl X11DropTarget {
                 0,
                 (MAX_BYTES / 4) as u32,
             )?
-            .reply()
-        {
+            .reply();
+        let property = match property {
             Ok(property) => property,
             Err(ReplyError::X11Error(_)) => return self.complete(false, emit),
             Err(error) => return Err(error.into()),
