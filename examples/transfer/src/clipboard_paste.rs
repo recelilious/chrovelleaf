@@ -86,6 +86,35 @@ fn is_sample(items: &[TransferItem]) -> bool {
         && item.mime_type == "text/plain" && item.data == SAMPLE)
 }
 
+fn verify_shortcuts(
+    window: &Window,
+    requests: &Cell<usize>,
+    deliveries: &RefCell<Vec<Delivery>>,
+    marker: &str,
+) {
+    for (name, modifier, symbol, repeats, presses, expected) in [
+        ("Control+V", Key::Control, "V".into(), 0, 1, 1),
+        ("Shift+Insert", Key::Shift, Key::Insert.into(), 0, 1, 1),
+        ("Control+V-repeat", Key::Control, "v".into(), 1, 1, 2),
+        ("Control+V-separate", Key::Control, "v".into(), 0, 2, 2),
+        ("Shift+V", Key::Shift, "V".into(), 0, 1, 0),
+    ] {
+        let symbol: SharedString = symbol;
+        let before = requests.get();
+        let delivered = deliveries.borrow().len();
+        for _ in 0..presses {
+            key_chord(window, modifier, symbol.clone(), repeats);
+        }
+        assert_eq!(requests.get() - before, expected, "{name} provider calls");
+        assert_eq!(
+            deliveries.borrow().len() - delivered,
+            expected,
+            "{name} deliveries"
+        );
+        println!("{marker}:{name}:{expected}");
+    }
+}
+
 #[derive(Clone, Copy)]
 enum Provider {
     Rich,
@@ -156,27 +185,7 @@ fn probe(app: &ClipboardPasteWindow, test_native: bool) {
     window.dispatch_event(WindowEvent::WindowActiveChanged(true));
     app.invoke_focus_zone();
     assert!(app.get_zone_focused());
-    for (name, modifier, symbol, repeats, presses, expected) in [
-        ("Control+V", Key::Control, "V".into(), 0, 1, 1),
-        ("Shift+Insert", Key::Shift, Key::Insert.into(), 0, 1, 1),
-        ("Control+V-repeat", Key::Control, "v".into(), 1, 1, 2),
-        ("Control+V-separate", Key::Control, "v".into(), 0, 2, 2),
-        ("Shift+V", Key::Shift, "V".into(), 0, 1, 0),
-    ] {
-        let symbol: SharedString = symbol;
-        let before = requests.get();
-        let delivered = deliveries.borrow().len();
-        for _ in 0..presses {
-            key_chord(window, modifier, symbol.clone(), repeats);
-        }
-        assert_eq!(requests.get() - before, expected, "{name} provider calls");
-        assert_eq!(
-            deliveries.borrow().len() - delivered,
-            expected,
-            "{name} deliveries"
-        );
-        println!("clipboard-shortcut:{name}:{expected}");
-    }
+    verify_shortcuts(window, &requests, &deliveries, "clipboard-shortcut");
     assert!(lifecycle.borrow().is_empty());
     for delivery in deliveries.borrow().iter() {
         assert_eq!(delivery.operation, DropOperation::Copy);
@@ -272,13 +281,14 @@ fn probe(app: &ClipboardPasteWindow, test_native: bool) {
     if test_native {
         provider.set(Provider::Native);
         app.set_route_editor_keys(false);
-        paste_key(window, "v", 1);
-        key_chord(window, Key::Shift, Key::Insert, 0);
-        assert_eq!(deliveries.borrow().len(), before_native + 3);
+        verify_shortcuts(window, &requests, &deliveries, "clipboard-native-shortcut");
+        assert_eq!(deliveries.borrow().len(), before_native + initial);
         assert!(
             deliveries.borrow()[before_native..]
                 .iter()
-                .all(|delivery| is_sample(&delivery.items)),
+                .all(|delivery| delivery.operation == DropOperation::Copy
+                    && delivery.position == (0., 0.)
+                    && is_sample(&delivery.items)),
             "clipboard differs from the seeded fixture"
         );
         app.invoke_focus_sibling();
@@ -293,7 +303,7 @@ fn probe(app: &ClipboardPasteWindow, test_native: bool) {
             app.get_child_text() == SAMPLE,
             "child did not paste the isolated sample"
         );
-        assert_eq!(deliveries.borrow().len(), before_native + 3);
+        assert_eq!(deliveries.borrow().len(), before_native + initial);
     }
     println!("clipboard-probe:focus,rich,empty,shortcuts,repeat,drag:passed");
     if test_native {

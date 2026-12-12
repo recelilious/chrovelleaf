@@ -30,6 +30,7 @@ def check(args, runtime):
                 "DBUS_SESSION_BUS_ADDRESS", "WAYLAND_DEBUG"):
         env.pop(key, None)
     endpoint, command = server_command("x11", env, runtime)
+    os.environ["XAUTHORITY"] = env["XAUTHORITY"]
     with ExitStack() as resources:
         def start(argv, name, environment):
             logfile = args.output / f"{name}.log"
@@ -67,6 +68,7 @@ def check(args, runtime):
         def input_to_private_x(*arguments):
             subprocess.run(["xdotool", *map(str, arguments)], env=env, check=True, timeout=3)
 
+        target_xid = None
         if args.backend == "x11":
             for process, origin in ((source, (20, 20)), (target, (480, 20))):
                 window = fixture.wait(
@@ -77,6 +79,8 @@ def check(args, runtime):
                 )
                 assert len(window) == 1, window
                 input_to_private_x("windowmove", window[0], *origin)
+                if process is target:
+                    target_xid = window[0]
 
         connection = display.Display(env["DISPLAY"])
         resources.callback(connection.close)
@@ -87,6 +91,9 @@ def check(args, runtime):
 
         click("clipboard")
         fixture.wait(lambda: fixture.running(source, source_log, "gtk-clipboard-ready"), "GTK clipboard ownership")
+        if target_xid:
+            # Xvfb has no window manager to raise and focus a clicked toplevel.
+            input_to_private_x("windowfocus", "--sync", target_xid)
         click("target")
         for count, shortcut in enumerate(("ctrl+v", "shift+Insert"), 1):
             input_to_private_x("key", shortcut)

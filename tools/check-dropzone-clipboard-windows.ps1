@@ -22,17 +22,32 @@ if (!('ClipboardSequenceForFixture' -as [type])) {
 $before = [ClipboardSequenceForFixture]::GetClipboardSequenceNumber()
 if ($before -eq 0) { throw 'The interactive clipboard sequence is unavailable.' }
 $log = Join-Path $outputPath 'clipboard.log'
-& $station $executablePath *> $log
-$status = $LASTEXITCODE
+try {
+    $ErrorActionPreference = 'Continue'
+    & $station $executablePath $log
+    $status = $LASTEXITCODE
+} finally {
+    $ErrorActionPreference = 'Stop'
+}
 $unchanged = $before -eq [ClipboardSequenceForFixture]::GetClipboardSequenceNumber()
-Get-Content -LiteralPath $log
+if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log }
 Write-Output "windows-clipboard:interactive-sequence-unchanged=$unchanged"
 if ($status -ne 0 -or !$unchanged) { exit 1 }
 
 $lines = [IO.File]::ReadAllLines($log)
 foreach ($marker in @(
-    'windows-clipboard:fresh-noninteractive-station',
+    'windows-clipboard:empty-noninteractive-selection',
     'clipboard-probe:backend:win32',
+    'clipboard-shortcut:Control+V:1',
+    'clipboard-shortcut:Shift+Insert:1',
+    'clipboard-shortcut:Control+V-repeat:2',
+    'clipboard-shortcut:Control+V-separate:2',
+    'clipboard-shortcut:Shift+V:0',
+    'clipboard-native-shortcut:Control+V:1',
+    'clipboard-native-shortcut:Shift+Insert:1',
+    'clipboard-native-shortcut:Control+V-repeat:2',
+    'clipboard-native-shortcut:Control+V-separate:2',
+    'clipboard-native-shortcut:Shift+V:0',
     'clipboard-probe:focus,rich,empty,shortcuts,repeat,drag:passed',
     'clipboard-probe:known-text,child,sibling:passed'
 )) {
