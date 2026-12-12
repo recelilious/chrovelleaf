@@ -16,7 +16,6 @@ Acquire the project desktop guard for the whole foreground sequence, after packa
 
 The root experiment used a 173-member crate at `8d7267eafd8adf255e6b75d9187767458ef08bcf` with SHA-256 `19d11abc6632f833abfa81ca4adec13fce34845793efa51ba0ddd885eabda6a1`. The Windows 11 software client at scale 1 passed all 56 settled gesture cases. Twenty immediate `SendInput` arrays and twenty settled queued moves reached the outside point before release, with zero activations. In forty immediate `SetCursorPos` plus legacy `mouse_event` trials, winit still had the original inside point at release and committed. A 100 ms gap made all forty settled cursor-reposition trials release outside. This measures two Windows input sequences on that host. The check uses injected input and supplies no physical-mouse evidence. [Issue #443](https://github.com/recelilious/chrovelleaf/issues/443)
 
-
 ## Run the integration check
 
 Use PowerShell 7 from a clean checkout in an interactive Windows session. Install the dependencies locked by the root and by the actions consumer before running offline. The launcher builds the stock package and the external fixture before asking for the desktop mutex.
@@ -28,3 +27,18 @@ Use PowerShell 7 from a clean checkout in an interactive Windows session. Instal
 Pass `-Archive` to use an existing audited crate, `-Repeats` to change the default 20 repetitions per release method and control, and `-ObserveCursorReposition` to record the separate `SetCursorPos` plus legacy release diagnostic. Quote paths containing spaces. Cargo can reuse an existing build cache through `CARGO_TARGET_DIR`. The chosen run directory still gets its own crate copy, audit, extracted consumer and executable. The public wrapper uses the existing distribution inventory and fixture staging tools. It needs no patched Slint build or browser.
 
 The runner retains `archive-audit.json`, `build-receipt.json`, `winit.log`, `cases.jsonl` and `results.json`. In the winit log the release acknowledgement is posted through the event loop after the input has propagated. The case log stores its range in the winit log and the exact expected release destination. The result separates matrix, repeated, bracketing and optional diagnostic cases. It records desktop restoration even on a failed assertion. Only the checked driver receives injected input. The shipping controls and the ordinary directed-input example continue to use their existing entry points.
+
+## Results
+
+The standalone consumer built from the stock archive at `6f644de98a9ec2de4f4fb0009a6c73f1cd2e8236` ran on Windows 11 build 26200 with stock Slint 1.19.1, winit and software rendering at scale 1. The audited archive contains 173 members. Its SHA-256 is `5cfcdba9068a039c8a96b04496da7a6cb9d5217f97be00b9f276719bbe272da1`. The fixture executable SHA-256 is `075fd542c022369406a5efc482a1a0895583b591390209209de4fdd1744c9396`. The output path contained spaces.
+
+| Input sequence | Inline Link | LinkButton |
+| --- | --- | --- |
+| Queued move and release in one SendInput array | 20 outside releases, zero activations | 20 outside releases, zero activations |
+| Queued move confirmed outside before release | 20 outside releases, zero activations | 20 outside releases, zero activations |
+| Optional SetCursorPos immediately followed by legacy mouse_event release | 20 releases with the original winit point, 20 activations | 20 releases with the original winit point, 20 activations |
+| Bracketing primary click | 2 inside releases, 2 routes followed by activation | 2 inside releases, 2 routes followed by activation |
+
+All 56 standard cases passed. The validator rejected both wrong release coordinates and a fabricated route for each control. The harness verified restoration of the cursor, foreground window, DPI awareness context and released input state. There were 180 unique logged gestures, including the 40 diagnostic trials. The diagnostic result is timing-sensitive. It is evidence about the input sequences observed by Windows and winit, without a physical mouse run.
+
+The earlier directed-input evidence covers Win32 and WSLg. This system-queue check is Win32-specific. macOS, Linux system queues, physical mouse timing and other DPI settings remain unmeasured. [Directed input results](link-pointer-route.md#results)

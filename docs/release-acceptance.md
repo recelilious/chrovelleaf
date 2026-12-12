@@ -95,7 +95,7 @@ Run the example with `cargo run --locked --manifest-path examples/actions/Cargo.
 
 ### Action-family layouts and input profiles
 
-**Recorded evidence** Windows and both WSLg clients verified injected palette roles and fallback, disabled selection, pending states and paired links. Stock consumers on all three clients also verified Link and LinkButton primary activation, release-time modifiers, cancellation outside, disabled controls and the absence of middle and secondary route callbacks. A middle click on an enabled Chromium anchor opened a separate browsing target without calling the React Aria router. Native Link and LinkButton leave middle-click behavior to the host.
+**Recorded evidence** Windows and both WSLg clients verified injected palette roles and fallback, disabled selection, pending states and paired links. Stock consumers on all three clients also verified Link and LinkButton primary activation, release-time modifiers, cancellation outside, disabled controls and the absence of middle and secondary route callbacks. A middle click on an enabled Chromium anchor opened a separate browsing target without calling the React Aria router. Native Link and LinkButton leave middle-click behavior to the host. The Windows system-queue fixture separately verified 80 fast and settled releases outside on Link and LinkButton without activation.
 
 Live system contrast settings, narrow and coarse layouts, and host-provided context-menu interactions still need separate checks. The examples expose a limited set of keyed slots.
 
