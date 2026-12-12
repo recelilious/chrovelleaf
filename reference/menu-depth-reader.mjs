@@ -17,6 +17,8 @@ async function sample(page) {
       expanded: active?.getAttribute('aria-expanded') ?? null,
       popup: active?.getAttribute('aria-haspopup') ?? null,
       levels: panels.length,
+      expandedBranches: panels.flatMap(menu => [...menu.querySelectorAll('[role=menuitem][aria-expanded=true]')]
+        .map(item => item.dataset.readerKey)),
       disabled: panels.map(menu => [...menu.querySelectorAll('[role=menuitem][aria-disabled=true]')]
         .map(item => [item.dataset.readerKey, item.textContent.trim()])),
       events: window.menuTrace,

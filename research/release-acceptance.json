@@ -568,8 +568,8 @@
           "input",
           "accessibility"
         ],
-        "remaining": "Six native provider traces cover editable menu recycling in stock and extended modes. The corrected extended Windows provider opened and invoked the named submenu child. An initial Collapse probe timeout remains recorded. Deep screen-reader traversal and native Linux desktop IME candidate rendering remain open.",
-        "check": "Use the native tree probes with spoken interaction in deeply nested menus. Recheck candidate-window placement, composition cancellation and committed selection in the editable fixtures with a desktop IME.",
+        "remaining": "Six native provider traces cover editable menu recycling in stock and extended modes. The corrected extended Windows provider opened and invoked the named submenu child. An initial Collapse probe timeout remains recorded. Native Linux desktop IME candidate rendering remains open.",
+        "check": "Recheck candidate-window placement, composition cancellation and committed selection in the editable fixtures with a desktop IME.",
         "entries": [
           "Menu",
           "MenuItem",
@@ -581,6 +581,25 @@
           33
         ],
         "source": "docs/native-ime-verification.md#fedora-wslg-x11-protocol"
+      },
+      {
+        "id": "menu-depth-windows-reader",
+        "title": "Five-submenu Windows NVDA traversal",
+        "targets": ["windows-winit"],
+        "areas": [
+          "input",
+          "accessibility"
+        ],
+        "remaining": "Windows NVDA passed the 27-step route in Chromium and the archived stock and extended clients. Native reuses a provider row ID across sibling branches, and speech submissions differ in popup context and during close. Audible speech, braille and other reader configurations remain open.",
+        "check": "Replay the isolated Windows NVDA traversal and compare focus, expanded ancestors, disabled rows, same-label action identities and speech submissions.",
+        "entries": [
+          "Menu",
+          "MenuItem",
+          "MenuTrigger",
+          "SubmenuTrigger"
+        ],
+        "issues": [33],
+        "source": "docs/menus-verification.md#windows-nvda-traversal-through-five-submenus"
       }
     ],
     "navigation": [

@@ -51,7 +51,12 @@ function Read-DepthProvider([IntPtr]$Window, [int]$Owner) {
                 runtimeId = $_.GetRuntimeId()
             }
         })
-        @{ focused = $focused; offRows = $disabled }
+        $expandedProperty = [Windows.Automation.ExpandCollapsePattern]::ExpandCollapseStateProperty
+        $openBranches = [Windows.Automation.PropertyCondition]::new($expandedProperty, [Windows.Automation.ExpandCollapseState]::Expanded)
+        $expanded = @($root.FindAll([Windows.Automation.TreeScope]::Descendants, $openBranches) | ForEach-Object {
+            if ($_.Current.Name -cmatch '^[A-F]$') { $_.Current.Name }
+        })
+        @{ focused = $focused; offRows = $disabled; expandedBranches = $expanded }
     } catch {
         @{ error = $_.Exception.GetType().Name }
     }
