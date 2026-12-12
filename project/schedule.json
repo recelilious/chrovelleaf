@@ -308,10 +308,10 @@
       "needs": [
         "reference"
       ],
-      "status": "in-progress",
+      "status": "done",
       "pr": 512,
       "acceptance": "Bind Chromium-facing loopback fixtures to available high ports, handle collisions and test real reference startup on Windows and Fedora. Keep the browser restrictions and packaged sources intact.",
-      "resume": "The shared listener and concurrent ListView row-height, overlay and Button styles captures passed on Windows and Fedora. Chromium still rejected port 1720 on both. The Windows native archive audit passed. Ready for root review."
+      "resume": "PR #512 passed the real row-height, overlay and Button styles reference captures on Windows and Fedora. Root checked 12 contending Chromium origins and compared the fresh ListView capture to retained native measurements."
     },
     {
       "id": "divider",
