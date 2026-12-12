@@ -2072,10 +2072,24 @@
       "needs": [
         "transfer"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify the archived library in an independent Slint receiver and a separate Windows OLE source. Check exact Unicode text, mixed offer selection, cancellation, disabled and rejected regions, and the unchanged file-only entry point.",
       "resume": "PR 457 exercises empty and nonempty Unicode text from an independent WinForms OLE source at Slint render scales 1 and 2 on Windows 96 DPI. Both archived consumers passed the file-only regression. The baseline rejected the text offers and the candidate delivered one typed item per accepted drop.",
       "pr": 457
+    },
+    {
+      "issue": 459,
+      "id": "wayland-incoming-text",
+      "title": "Receive external UTF-8 text drops on Wayland",
+      "owner": "transfer",
+      "branch": "codex/wayland-incoming-text",
+      "needs": [
+        "transfer",
+        "windows-incoming-text"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare the audited baseline and candidate from an independent native Wayland source. Verify both plain-text MIME alternatives, empty Unicode text, mixed representation selection, nonblocking Copy lifecycle, and the legacy file-only API on private Weston and projected WSLg where supported.",
+      "resume": "Review the merged Wayland receiver and pin additive API, stream limits and finish semantics before implementation."
     },
     {
       "id": "reader-docs",
