@@ -1,0 +1,69 @@
+{
+  "colors": {
+    "a": [0, 0, 0],
+    "b": [255, 255, 255],
+    "c": [255, 0, 0],
+    "d": [128, 128, 128],
+    "e": [130, 130, 130],
+    "f": [32, 32, 32],
+    "h": [255, 255, 255, 0],
+    "p": [146, 82, 199, 0.6]
+  },
+  "cases": [
+    {
+      "name": "authored-prefix-keydown", "direction": "ltr", "items": "abc", "selected": "a", "columns": 3,
+      "actions": ["Tab", "Type:c", "Type:w", "Type:h", "Type:i", "Type:t", "Type:e",
+        "Down:Space", "Up:Space", "Down:Enter", "Up:Enter", "Down:Enter", "Up:Enter"]
+    },
+    {
+      "name": "miss-resets-and-space-keeps-buffer", "direction": "ltr", "items": "abc", "selected": "a", "columns": 3,
+      "actions": ["Tab", "Type:w", "Type:z", "Type:v", "Space", "Type:w", "Type:w", "Wait:1110", "Down:Space", "Up:Space"]
+    },
+    {
+      "name": "repeat-does-not-cycle-and-wrap-is-inclusive", "direction": "ltr", "items": "adec", "selected": "a", "columns": 3,
+      "actions": ["Tab", "Type:g", "Type:g", "Type:g", "Wait:1080", "Forward", "Type:g", "Type:r",
+        "Enter", "Wait:1080", "End", "Type:g", "Enter"]
+    },
+    {
+      "name": "timer-restarts-per-match", "direction": "ltr", "items": "abc", "selected": "a", "columns": 3,
+      "actions": ["Tab", "Type:W", "Wait:600", "End", "Type:h", "Wait:600", "End", "Type:i",
+        "Wait:1110", "Type:v", "Enter"]
+    },
+    {
+      "name": "blur-and-named-keys-keep-buffer", "direction": "ltr", "items": "abc", "selected": "a", "columns": 3,
+      "actions": ["Tab", "Type:w", "Tab", "ReverseTab", "End", "F2", "Escape", "Backspace", "Ctrl:z",
+        "Type:h", "Enter", "Wait:1110", "End", "Type:v"]
+    },
+    {
+      "name": "live-locale", "direction": "ltr", "locale": "en-US", "items": "abc", "selected": "a", "columns": 3,
+      "actions": ["Tab", "Type:b", "Locale:fr-FR", "Type:l", "Enter", "Wait:1110", "Type:n", "Enter"]
+    },
+    {
+      "name": "localized-accent", "direction": "ltr", "locale": "fr-FR", "items": "afc", "selected": "a", "columns": 3,
+      "actions": ["Tab", "Type:T", "Type:r", "End", "Type:e", "Enter", "Wait:1110", "Type:n"]
+    },
+    {
+      "name": "rtl-committed-prefix", "direction": "rtl", "locale": "ar", "items": "abc", "selected": "a", "columns": 3,
+      "actions": ["Tab", "Type:أ", "Type:ب", "Down:Enter", "Up:Enter"]
+    },
+    {
+      "name": "transparent-derived-search", "direction": "ltr", "items": "ahbc", "selected": "a", "columns": 3,
+      "unlabeled": "h",
+      "actions": ["Tab", "Type:t", "Type:w", "Type:h", "Down:Enter", "Up:Enter",
+        "Wait:1110", "Forward", "Type:w", "Enter"]
+    },
+    {
+      "name": "space-in-partial-name", "direction": "ltr", "items": "apbc", "selected": "a", "columns": 3,
+      "actions": ["Tab", "Type:v", "Type:i", "Type:b", "Type:r", "Type:a", "Type:n", "Type:t",
+        "Down:Space", "Up:Space", "Type:p", "Enter"]
+    },
+    {
+      "name": "disabled-color-search", "direction": "ltr", "items": "adec", "disabled": "d", "selected": "a", "columns": 3,
+      "actions": ["Tab", "Type:g", "Type:r", "Enter", "Wait:1110", "End", "Type:g"]
+    },
+    {
+      "name": "disabled-selected-list-start", "direction": "ltr", "items": "adec", "disabled": "d", "selected": "d", "columns": 3,
+      "actions": ["Tab", "Type:g", "Enter", "Wait:1110", "Type:b"]
+    }
+  ]
+}

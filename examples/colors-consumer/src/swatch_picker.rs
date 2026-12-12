@@ -41,10 +41,19 @@ fn measure(frameless: bool, plan: &Value) -> Map<String, Value> {
     for direction in ["ltr", "rtl"] {
         let rtl = direction == "rtl";
         for case in plan["cases"].as_array().unwrap() {
+            if case["direction"]
+                .as_str()
+                .is_some_and(|value| value != direction)
+            {
+                continue;
+            }
             let profile = format!("{}-{direction}", case["name"].as_str().unwrap());
             let window = SwatchPickerWindow::new().expect("create fresh picker profile");
             window.set_frameless(frameless);
             window.set_rtl(rtl);
+            if let Some(locale) = case["locale"].as_str() {
+                window.set_locale(locale.into());
+            }
             let selected: SharedString = case["selected"].as_str().unwrap().into();
             let control = Rc::new(RefCell::new(Controller {
                 accepted: selected.clone(),
@@ -87,6 +96,25 @@ fn measure(frameless: bool, plan: &Value) -> Map<String, Value> {
                     }
                     Some(("Down", key)) => key_event(native, key_code(key, rtl), true),
                     Some(("Up", key)) => key_event(native, key_code(key, rtl), false),
+                    Some(("Locale", locale)) => window.set_locale(locale.into()),
+                    Some(("Wait", millis)) => {
+                        std::thread::sleep(Duration::from_millis(
+                            millis.parse().expect("picker wait in ms"),
+                        ));
+                        slint::platform::update_timers_and_animations();
+                    }
+                    Some(("Type" | "Ctrl", text)) => {
+                        let control = action.starts_with("Ctrl:");
+                        if control {
+                            key_event(native, Key::Control, true);
+                        }
+                        let text: SharedString = text.into();
+                        native.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+                        native.dispatch_event(WindowEvent::KeyReleased { text });
+                        if control {
+                            key_event(native, Key::Control, false);
+                        }
+                    }
                     None if action == "Accept" || action == "Reject" => {
                         control.borrow_mut().allow_change = action == "Accept"
                     }
@@ -142,12 +170,19 @@ fn items(case: &Value, colors: &Value) -> Vec<ColorSwatchItem> {
             let amount = |index: usize| channels[index].as_f64().unwrap() as f32;
             ColorSwatchItem {
                 key: key.as_str().into(),
-                label: key.as_str().into(),
+                label: if case["unlabeled"]
+                    .as_str()
+                    .is_some_and(|list| list.contains(letter))
+                {
+                    SharedString::default()
+                } else {
+                    key.as_str().into()
+                },
                 value: ColorValue {
                     first: amount(0),
                     second: amount(1),
                     third: amount(2),
-                    alpha: 1.,
+                    alpha: channels.get(3).and_then(Value::as_f64).unwrap_or(1.) as f32,
                     ..Default::default()
                 },
                 disabled: case["disabled"]
@@ -182,6 +217,9 @@ fn key_code(action: &str, rtl: bool) -> Key {
         "PageDown" => Key::PageDown,
         "Space" => Key::Space,
         "Enter" => Key::Return,
+        "Escape" => Key::Escape,
+        "Backspace" => Key::Backspace,
+        "F2" => Key::F2,
         _ => panic!("unknown key {action}"),
     }
 }

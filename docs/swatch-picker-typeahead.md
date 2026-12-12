@@ -1,0 +1,15 @@
+# ColorSwatchPicker typeahead
+
+## Pinned contract
+
+S2 1.8.2 `src/ColorSwatchPicker.tsx#useWrapper` wraps each swatch in a React Aria Components 1.22.1 option. `dist/private/ColorSwatchPicker.mjs` supplies `color.getColorName(locale)` as its searchable `textValue`. An authored swatch name replaces the accessible name while leaving the search value derived from the color. The standalone transparent name comes from the React Aria dictionary and the search value still follows React Stately 3.51.0 `Color.getColorName`. For example, the option for fully transparent white responds to a prefix of “white” even when its accessible name is “transparent”.
+
+React Aria 3.53.1 `dist/private/selection/useTypeSelect.mjs` appends accepted printable keydowns within a 1,000 ms inactivity window. `ListKeyboardDelegate.mjs#getKeyForSearch` checks the focused item first, then later eligible entries, and wraps to the first eligible entry if needed. The order is collection order in both reading directions. Identical derived names remain distinct when their collection keys differ. Repeated input appends to the current prefix and does not cycle. An unsuccessful printable search clears the buffer immediately, leaving focus and selection in place. The picker retains an active buffer during Tab re-entry, named keys and live locale changes. Unmodified printable text matches against the current locale's derived names.
+
+Space in an active search appends a space and refreshes the deadline even if the extended prefix matches nothing. Otherwise Space selects on keydown. Enter selects the current eligible focus target regardless of the search buffer. Typeahead itself moves only focus, preserving the host's selection and firing no change callback. A repeated activation of the current selection fires no duplicate callback.
+
+The pinned ListBox builds its match delegate with `Intl.Collator` using search collation and base sensitivity. The browser checks a prefix of the same UTF-16 length as the query. Pinned Chromium matched French `Tre` against the start of `Très sombre Gris`. Native declarative search uses the localized words, case-insensitive prefixes and character equivalences from the pinned browser. The implementation and evidence record the supported normalization and its differences from general ICU search. IME marked text is separate from committed keyboard input.
+
+## Unchanged archive
+
+The pinned Chromium 141.0.7390.37 console-free fixture replayed 12 profiles from `reference/swatch-picker-typeahead-cases.json`. The unmodified 175-file archive came from `0fbf76bf4e044cdfa7ba8b82e91b7e13d0c36742`, SHA-256 `394636621ea3aba12c476a0817241d0aabbee3656249702ca9a1b810aafa9efc`. Its independent Windows stock Slint client differed on 88 transitions. In the authored-label case, Windows kept focus on black when Chromium moved to white. After the same printable prefix, Windows treated Space as activation and Chromium retained the previous selection. The two disabled profiles use the direct React Aria item API because the S2 wrapper supplies no item-disabled prop.

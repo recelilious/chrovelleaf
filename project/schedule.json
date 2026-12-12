@@ -2383,6 +2383,17 @@
       "status": "done",
       "acceptance": "Compare names for every pinned dictionary locale, verify archived UI Automation and AT-SPI names after host updates, and preserve keyed picker navigation.",
       "resume": "Draft PR 450 records 6,912 matching names and 24 passing keyboard profiles on each of Windows, frameless WSLg Wayland and WSLg XWayland. The independent 720-name Windows review replay also passed."
+    },
+    {
+      "id": "swatch-picker-typeahead",
+      "issue": 455,
+      "title": "Match localized typeahead in the native ColorSwatchPicker",
+      "owner": "colors",
+      "branch": "codex/swatch-picker-typeahead",
+      "needs": ["swatch-accessible-names", "swatch-picker-final-row"],
+      "status": "in-progress",
+      "acceptance": "Compare actual typeahead focus, timeout, labels, locale updates and selection against pinned Chromium. Replay stock archive clients on Windows and both WSLg transports.",
+      "resume": "Capture the pinned browser and unchanged integrated archive before changing the lookup."
     }
   ],
   "reviews": [
