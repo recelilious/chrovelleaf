@@ -157,6 +157,19 @@ test('currency data keeps its reviewed ICU source, browser version and Unicode n
   assert.throws(() => checkProvenance(notice, root), /Missing reviewed numeric currency/);
 });
 
+test('numeric locale profiles require the pinned browser, their ICU origin and archive member', () => {
+  const path = 'ui/generated/numeric-locales.slint';
+  const browser = inventory();
+  browser.referenceInputs['numeric-intl-locales'].version = 'unreviewed';
+  assert.throws(() => checkProvenance(browser, root), /Missing reviewed numeric locale/);
+  const detached = inventory();
+  detached.files[path].origins = ['chrovelleaf'];
+  assert.throws(() => checkProvenance(detached, root), /Missing reviewed numeric locale/);
+  const unshipped = inventory();
+  delete unshipped.files[path];
+  assert.throws(() => checkProvenance(unshipped, root), /Missing reviewed numeric locale/);
+});
+
 test('date locale data must retain its pinned revision and CLDR origin', () => {
   const revised = inventory();
   revised.origins['unicode-cldr'].commit = '0'.repeat(40);

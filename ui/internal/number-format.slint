@@ -274,8 +274,8 @@ export global NumberFormat {
         let keyboard-decimal = arabic ? without-group.replace-all(",", decimal).replace-all("،", decimal) : without-group;
         let value = keyboard-decimal.replace-all(decimal, ".");
         let rest = root.without-ascii-digits(value);
-        let allowed-decimal = !currency || rest.replace-all(".", "") == rest
-            || root.fraction-maximum(options, NumericCurrencyData.digits(root.currency-code(options))) > 0;
+        let default-maximum = currency ? NumericCurrencyData.digits(root.currency-code(options)) : percent ? 0 : 3;
+        let allowed-decimal = rest.replace-all(".", "") == rest || root.fraction-maximum(options, default-maximum) > 0;
         let partial = value == "" || value == "-" || value == "+" || value == "." || value == "-." || value == "+.";
         // Slint parses the adjusted decimal directly to the model float, with one rounding.
         let scaled = percent ? value + "e-2" : value;
