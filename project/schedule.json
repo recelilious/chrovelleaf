@@ -1499,6 +1499,20 @@
       "pr": 198
     },
     {
+      "id": "menu-depth-reader",
+      "issue": 514,
+      "title": "Verify deep native menu traversal with NVDA on Windows",
+      "owner": "menus",
+      "branch": "codex/menu-depth-reader",
+      "needs": [
+        "menus",
+        "button-pending-reader"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare the real pinned Chromium and archived stock and extended native menus through the same deep keyboard traversal with NVDA. Verify focus, submitted speech, branch state and action identity.",
+      "resume": "Start with the five-descendant fixture, pin the upstream keyboard contract and reuse the fixture-scoped portable NVDA observer."
+    },
+    {
       "id": "picker-async-pagination",
       "issue": 461,
       "title": "Load subsequent pages and report loading in a native Picker",
