@@ -2382,14 +2382,14 @@
       "title": "Return the selected SegmentedControl radio from its accessibility parent",
       "owner": "actions",
       "branch": "codex/segment-parent-selection",
-      "pr": null,
+      "pr": 474,
       "needs": [
         "toggle-group-selection-parent",
         "segment-indicator-geometry"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare actual selected members, grouping and input on stock Windows and both WSLg clients. Preserve focused navigation, repeated commits, silent host updates, geometry and the positive ToggleButtonGroup control.",
-      "resume": "Root directly queried the stock Windows group before and after selecting B. Both calls returned an empty list while the corresponding child alone was checked."
+      "resume": "PR #474 verifies 17 selected and three empty stages on each of the three audited stock clients, including held identity and the toggle control. Spoken output and broader family acceptance remain under #10."
     },
     {
       "id": "toggle-group-selection-parent",
