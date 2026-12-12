@@ -518,14 +518,15 @@
       },
       {
         "id": "menu-async-model",
-        "title": "Editable menu loading and long result lists",
+        "title": "Picker and editable menu loading",
         "areas": [
           "input",
           "performance",
           "accessibility"
         ],
-        "remaining": "The scoped editable menu comparison covers independently resolved requests, hidden pagination, empty and completed states, named loading indicators and stable keys on Windows and both WSLg protocols. The release archive comparison observed one source pass on model publication and query changes. The editable viewport bounds realized delegates, and the full filtered model is still materialized. Physical frame presentation, spinner phase and native accessibility notification timing remain open.",
-        "check": "Use the editable viewport workload and change queries during pending requests. Record physical frame presentation and compare loading animation and notification timing.",
+        "observed": "The ordinary Picker retained selection and focus during pagination on Windows and both WSLg protocols. Closing and reopening the list preserved the pending fetch. Results that arrived while closed appeared on reopening. Each native accessibility provider exposed the named progress indicator in the relevant loading states. The editable menu comparison also covers independent requests, hidden pagination, empty results and stable keys.",
+        "remaining": "The native reduced-motion indicator stays still while the pinned browser indicator continues animating. The editable viewport bounds realized delegates but still materializes the full filtered model. Physical frame presentation, spinner phase and accessibility notification timing remain open.",
+        "check": "Replay the ordinary Picker and editable viewport workloads, including query changes during pending requests. Measure physical frame presentation, indicator motion and notification timing.",
         "entries": [
           "Autocomplete",
           "ComboBox",
@@ -536,7 +537,7 @@
           "PickerSection",
           "Menu"
         ],
-        "source": "docs/menus-verification.md#editable-menu-loading-comparison",
+        "source": "docs/menus-verification.md#ordinary-picker-loading-and-pagination",
         "issues": [
           33
         ]
@@ -763,15 +764,17 @@
           "input",
           "accessibility"
         ],
-        "remaining": "Incoming adapters have scoped Win32, X11 and Wayland tests. Incoming system text, non-file URIs, desktop drag announcements and projected Wayland drag breadth remain open. The outgoing X11 results and remaining checks are tracked below.",
-        "check": "Run two clients with Unicode text and URI payloads. Check enter, re-entry, accept/reject, Escape, completion count, payload identity and OS action negotiation. Capture stock and feature-enabled receipts separately.",
+        "observed": "Independent Windows OLE and private Weston clients delivered Unicode text, including an empty string, to an external Slint receiver. On private Weston the host chose between text and local files in a mixed offer. Five accepted gestures finished with Copy and five rejected gestures ended in source cancellation. The legacy file API still received both paths.",
+        "remaining": "Incoming X11 text, projected Wayland data delivery, non-file URIs and desktop drag announcements remain open. The projected Wayland source and destination committed buffers, but another Windows window covered the source when the driver checked the hit point.",
+        "check": "Send text and file offers from independent X11 clients and repeat the projected Wayland transfer with an unobscured source. Check enter, re-entry, accept/reject, Escape, completion count, payload identity and negotiated action. Retain stock and feature-enabled receipts separately.",
         "entries": [
           "DragPreview",
           "DropZone"
         ],
         "issues": [
           39
-        ]
+        ],
+        "source": "docs/transfer.md#local-platform-evidence"
       },
       {
         "id": "transfer-dpi",

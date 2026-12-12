@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 param(
     [Parameter(Mandatory)][string]$Client,
-    [Parameter(Mandatory)][string]$Output
+    [Parameter(Mandatory)][string]$Output,
+    [switch]$Picker
 )
 
 $ErrorActionPreference = 'Stop'
@@ -16,7 +17,17 @@ $native = $uia.Assembly.GetType('MS.Internal.Automation.UiaCoreApi')
 $getProperty = $native.GetMethod('UiaGetPropertyValue', [Reflection.BindingFlags]'Static, Public, NonPublic')
 $loading = "Loading$([char]0x2026)"
 $loadingMore = "Loading more$([char]0x2026)"
-$expectations = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'ax-states.json') | ConvertFrom-Json -AsHashtable
+$fixtureStates = if ($Picker) { 'picker-ax-states.json' } else { 'ax-states.json' }
+$expectations = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot $fixtureStates) | ConvertFrom-Json -AsHashtable
+
+function Read-Stage($Path) {
+    # Let the fixture unlink the completed stage even while the observer reads it.
+    try { $stream = [IO.File]::Open($Path, 'Open', 'Read', [IO.FileShare]'ReadWrite, Delete') }
+    catch [IO.FileNotFoundException] { return $null }
+    $reader = [IO.StreamReader]::new($stream)
+    try { return $reader.ReadToEnd() }
+    finally { $reader.Dispose() }
+}
 
 function Find-Nodes($Root, $Property, $Value) {
     $condition = [System.Windows.Automation.PropertyCondition]::new($Property, $Value)
@@ -24,6 +35,24 @@ function Find-Nodes($Root, $Property, $Value) {
 }
 
 function Get-Stage($Root) {
+    if ($Picker) {
+        $buttons = @(Find-Nodes $Root $uia::NameProperty 'Destination' |
+            Where-Object { $_.Current.ControlType -eq $types::Button })
+        if ($buttons.Count -ne 1) { return $null }
+        $button = $buttons[0]
+        $propertyArguments = [object[]]@($handleField.GetValue($button), 30159, $null)
+        [void]$getProperty.Invoke($null, $propertyArguments)
+        $progress = @(Find-Nodes $Root $uia::ControlTypeProperty $types::ProgressBar |
+            ForEach-Object { @{ Name = $_.Current.Name; Focusable = $_.Current.IsKeyboardFocusable } })
+        $focused = @(Find-Nodes $Root $uia::HasKeyboardFocusProperty $true |
+            ForEach-Object { $_.Current.Name } | Where-Object { $_ -ne '' })
+        return @{
+            role = $button.Current.ControlType.ProgrammaticName
+            focused = $focused
+            description = if ($propertyArguments[2] -is [string]) { $propertyArguments[2] } else { '' }
+            progress = $progress
+        }
+    }
     $editors = @(Find-Nodes $Root $uia::NameProperty 'Async results' |
         Where-Object { $_.Current.ControlType -eq $types::Edit })
     if ($editors.Count -ne 1) { return $null }
@@ -51,7 +80,8 @@ if ((Test-Path -LiteralPath $stagePath) -or (Get-ChildItem -LiteralPath $directo
 }
 $start = [Diagnostics.ProcessStartInfo]::new($Client)
 $start.UseShellExecute = $false
-foreach ($argument in @($directory, '--async-loading', '--async-ax')) { $start.ArgumentList.Add($argument) }
+$fixtureArguments = if ($Picker) { '--picker-async-pagination', '--picker-pagination-provider' } else { '--async-loading', '--async-ax' }
+foreach ($argument in @($directory) + $fixtureArguments) { $start.ArgumentList.Add($argument) }
 $previousWindow = [Chrovelleaf.FixtureWindow]::GetForegroundWindow()
 $testWindow = [IntPtr]::Zero
 $fixture = [Diagnostics.Process]::Start($start)
@@ -66,18 +96,18 @@ try {
         do {
             $fixture.Refresh()
             if ($fixture.HasExited) { throw "Fixture exited before $stage with code $($fixture.ExitCode)." }
-            if ($fixture.MainWindowHandle -and (Test-Path -LiteralPath $stagePath) -and
-                [IO.File]::ReadAllText($stagePath) -eq $stage) {
+            if ($fixture.MainWindowHandle -and (Read-Stage $stagePath) -eq $stage) {
                 $testWindow = $fixture.MainWindowHandle
-                if ($stage -eq 'combo-closed' -and [Chrovelleaf.FixtureWindow]::GetForegroundWindow() -ne $testWindow) {
+                if (($stage -eq 'combo-closed' -or ($Picker -and $stage -eq 'initial')) -and [Chrovelleaf.FixtureWindow]::GetForegroundWindow() -ne $testWindow) {
                     [void][Chrovelleaf.FixtureWindow]::SetForegroundWindow($testWindow)
                 }
                 $observed = Get-Stage ($uia::FromHandle($testWindow))
-                if ($observed -and $observed.editorFocused -and $observed.description -eq [string]$expected['description'] -and
+                $focusMatches = if ($Picker) { $expected['focus'] -in $observed.focused } else { $observed.editorFocused }
+                if ($observed -and $focusMatches -and $observed.description -eq [string]$expected['description'] -and
                     $observed.progress.Count -eq [int]($null -ne $expectedProgress) -and
                     (!$expectedProgress -or ($observed.progress[0].Name -eq $expectedProgress -and !$observed.progress[0].Focusable)) -and
-                    $observed.text.Count -eq [int]($null -ne $expectedText) -and
-                    (!$expectedText -or $observed.text[0] -eq $expectedText)) { break }
+                    ($Picker -or ($observed.text.Count -eq [int]($null -ne $expectedText) -and
+                        (!$expectedText -or $observed.text[0] -eq $expectedText)))) { break }
             }
             Start-Sleep -Milliseconds 55
         } while ([DateTime]::UtcNow -lt $deadline)

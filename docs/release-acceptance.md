@@ -481,17 +481,17 @@ Run the example with `cargo run --locked --manifest-path examples/menus-consumer
 | Import | Windows | WSLg Wayland | WSLg XWayland | Remaining family checks |
 | --- | --- | --- | --- | --- |
 | `ActionMenu` | Compared [57][evidence-57] [58][evidence-58] | Compared [59][evidence-59] [58][evidence-58] | Compared [59][evidence-59] [58][evidence-58] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch) |
-| `Autocomplete` | Compared [57][evidence-57] [60][evidence-60] [61][evidence-61] [58][evidence-58] | Compared [59][evidence-59] [60][evidence-60] [61][evidence-61] [58][evidence-58] | Compared [59][evidence-59] [60][evidence-60] [61][evidence-61] [58][evidence-58] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Editable menu loading and long result lists](#editable-menu-loading-and-long-result-lists), [Accessible depth and composition](#accessible-depth-and-composition) |
-| `ComboBox` | Compared [57][evidence-57] [62][evidence-62] [60][evidence-60] [63][evidence-63] [61][evidence-61] | Compared [59][evidence-59] [64][evidence-64] [60][evidence-60] [63][evidence-63] [61][evidence-61] | Compared [59][evidence-59] [65][evidence-65] [60][evidence-60] [63][evidence-63] [61][evidence-61] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Editable menu loading and long result lists](#editable-menu-loading-and-long-result-lists), [Accessible depth and composition](#accessible-depth-and-composition) |
-| `ComboBoxItem` | Compared [57][evidence-57] [58][evidence-58] | Compared [59][evidence-59] [58][evidence-58] | Compared [59][evidence-59] [58][evidence-58] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Editable menu loading and long result lists](#editable-menu-loading-and-long-result-lists) |
-| `ComboBoxSection` | Compared [57][evidence-57] [58][evidence-58] | Compared [59][evidence-59] [58][evidence-58] | Compared [59][evidence-59] [58][evidence-58] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Editable menu loading and long result lists](#editable-menu-loading-and-long-result-lists) |
-| `Menu` | Compared [57][evidence-57] [66][evidence-66] | Compared [59][evidence-59] [66][evidence-66] | Compared [59][evidence-59] [66][evidence-66] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Editable menu loading and long result lists](#editable-menu-loading-and-long-result-lists), [Accessible depth and composition](#accessible-depth-and-composition) |
+| `Autocomplete` | Compared [57][evidence-57] [60][evidence-60] [61][evidence-61] [58][evidence-58] | Compared [59][evidence-59] [60][evidence-60] [61][evidence-61] [58][evidence-58] | Compared [59][evidence-59] [60][evidence-60] [61][evidence-61] [58][evidence-58] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Picker and editable menu loading](#picker-and-editable-menu-loading), [Accessible depth and composition](#accessible-depth-and-composition) |
+| `ComboBox` | Compared [57][evidence-57] [62][evidence-62] [60][evidence-60] [63][evidence-63] [61][evidence-61] | Compared [59][evidence-59] [64][evidence-64] [60][evidence-60] [63][evidence-63] [61][evidence-61] | Compared [59][evidence-59] [65][evidence-65] [60][evidence-60] [63][evidence-63] [61][evidence-61] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Picker and editable menu loading](#picker-and-editable-menu-loading), [Accessible depth and composition](#accessible-depth-and-composition) |
+| `ComboBoxItem` | Compared [57][evidence-57] [58][evidence-58] | Compared [59][evidence-59] [58][evidence-58] | Compared [59][evidence-59] [58][evidence-58] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Picker and editable menu loading](#picker-and-editable-menu-loading) |
+| `ComboBoxSection` | Compared [57][evidence-57] [58][evidence-58] | Compared [59][evidence-59] [58][evidence-58] | Compared [59][evidence-59] [58][evidence-58] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Picker and editable menu loading](#picker-and-editable-menu-loading) |
+| `Menu` | Compared [57][evidence-57] [66][evidence-66] | Compared [59][evidence-59] [66][evidence-66] | Compared [59][evidence-59] [66][evidence-66] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Picker and editable menu loading](#picker-and-editable-menu-loading), [Accessible depth and composition](#accessible-depth-and-composition) |
 | `MenuItem` | Compared [57][evidence-57] [58][evidence-58] | Compared [59][evidence-59] [58][evidence-58] | Compared [59][evidence-59] [58][evidence-58] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Accessible depth and composition](#accessible-depth-and-composition) |
 | `MenuSection` | Compared [57][evidence-57] [58][evidence-58] | Compared [59][evidence-59] [58][evidence-58] | Compared [59][evidence-59] [58][evidence-58] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch) |
 | `MenuTrigger` | Compared [57][evidence-57] [66][evidence-66] [58][evidence-58] | Compared [59][evidence-59] [66][evidence-66] [58][evidence-58] | Compared [59][evidence-59] [66][evidence-66] [58][evidence-58] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch) |
-| `Picker` | Compared [57][evidence-57] [63][evidence-63] | Compared [59][evidence-59] [63][evidence-63] | Compared [59][evidence-59] [63][evidence-63] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Editable menu loading and long result lists](#editable-menu-loading-and-long-result-lists) |
-| `PickerItem` | Compared [57][evidence-57] [58][evidence-58] | Compared [59][evidence-59] [58][evidence-58] | Compared [59][evidence-59] [58][evidence-58] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Editable menu loading and long result lists](#editable-menu-loading-and-long-result-lists) |
-| `PickerSection` | Compared [57][evidence-57] [58][evidence-58] | Compared [59][evidence-59] [58][evidence-58] | Compared [59][evidence-59] [58][evidence-58] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Editable menu loading and long result lists](#editable-menu-loading-and-long-result-lists) |
+| `Picker` | Compared [57][evidence-57] [63][evidence-63] | Compared [59][evidence-59] [63][evidence-63] | Compared [59][evidence-59] [63][evidence-63] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Picker and editable menu loading](#picker-and-editable-menu-loading) |
+| `PickerItem` | Compared [57][evidence-57] [58][evidence-58] | Compared [59][evidence-59] [58][evidence-58] | Compared [59][evidence-59] [58][evidence-58] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Picker and editable menu loading](#picker-and-editable-menu-loading) |
+| `PickerSection` | Compared [57][evidence-57] [58][evidence-58] | Compared [59][evidence-59] [58][evidence-58] | Compared [59][evidence-59] [58][evidence-58] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Picker and editable menu loading](#picker-and-editable-menu-loading) |
 | `SubmenuTrigger` | Compared [57][evidence-57] [66][evidence-66] [58][evidence-58] | Compared [59][evidence-59] [66][evidence-66] [58][evidence-58] | Compared [59][evidence-59] [66][evidence-66] [58][evidence-58] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Accessible depth and composition](#accessible-depth-and-composition) |
 | `UnavailableMenuItemTrigger` | Compared [57][evidence-57] [58][evidence-58] | Compared [59][evidence-59] [58][evidence-58] | Compared [59][evidence-59] [58][evidence-58] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch) |
 
@@ -505,15 +505,17 @@ Chromium can briefly focus the document body or the parent row while the native 
 
 **Areas** visual, input, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#focus-after-an-interrupted-child-action) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
 
-### Editable menu loading and long result lists
+### Picker and editable menu loading
 
-The scoped editable menu comparison covers independently resolved requests, hidden pagination, empty and completed states, named loading indicators and stable keys on Windows and both WSLg protocols. The release archive comparison observed one source pass on model publication and query changes. The editable viewport bounds realized delegates, and the full filtered model is still materialized. Physical frame presentation, spinner phase and native accessibility notification timing remain open.
+**Recorded evidence** The ordinary Picker retained selection and focus during pagination on Windows and both WSLg protocols. Closing and reopening the list preserved the pending fetch. Results that arrived while closed appeared on reopening. Each native accessibility provider exposed the named progress indicator in the relevant loading states. The editable menu comparison also covers independent requests, hidden pagination, empty results and stable keys.
 
-**Reproduce** Use the editable viewport workload and change queries during pending requests. Record physical frame presentation and compare loading animation and notification timing.
+The native reduced-motion indicator stays still while the pinned browser indicator continues animating. The editable viewport bounds realized delegates but still materializes the full filtered model. Physical frame presentation, spinner phase and accessibility notification timing remain open.
+
+**Reproduce** Replay the ordinary Picker and editable viewport workloads, including query changes during pending requests. Measure physical frame presentation, indicator motion and notification timing.
 
 **Entries** `Autocomplete`, `ComboBox`, `ComboBoxItem`, `ComboBoxSection`, `Picker`, `PickerItem`, `PickerSection`, `Menu`.
 
-**Areas** input, performance, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#editable-menu-loading-comparison) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
+**Areas** input, performance, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#ordinary-picker-loading-and-pagination) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
 
 ### Accessible depth and composition
 
@@ -846,13 +848,15 @@ Run the example with `cargo run --locked --manifest-path examples/transfer/Cargo
 
 ### External transfer peers and negotiated operations
 
-Incoming adapters have scoped Win32, X11 and Wayland tests. Incoming system text, non-file URIs, desktop drag announcements and projected Wayland drag breadth remain open. The outgoing X11 results and remaining checks are tracked below.
+**Recorded evidence** Independent Windows OLE and private Weston clients delivered Unicode text, including an empty string, to an external Slint receiver. On private Weston the host chose between text and local files in a mixed offer. Five accepted gestures finished with Copy and five rejected gestures ended in source cancellation. The legacy file API still received both paths.
 
-**Reproduce** Run two clients with Unicode text and URI payloads. Check enter, re-entry, accept/reject, Escape, completion count, payload identity and OS action negotiation. Capture stock and feature-enabled receipts separately.
+Incoming X11 text, projected Wayland data delivery, non-file URIs and desktop drag announcements remain open. The projected Wayland source and destination committed buffers, but another Windows window covered the source when the driver checked the hit point.
+
+**Reproduce** Send text and file offers from independent X11 clients and repeat the projected Wayland transfer with an unobscured source. Check enter, re-entry, accept/reject, Escape, completion count, payload identity and negotiated action. Retain stock and feature-enabled receipts separately.
 
 **Entries** `DragPreview`, `DropZone`.
 
-**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](transfer.md#known-differences) · [#39](https://github.com/recelilious/chrovelleaf/issues/39)
+**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](transfer.md#local-platform-evidence) · [#39](https://github.com/recelilious/chrovelleaf/issues/39)
 
 ### Transfer geometry and chooser focus
 

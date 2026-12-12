@@ -89,9 +89,10 @@ export component MenuTrigger inherits MenuStyle {
     in property <bool> has-more;
     in property <int> load-generation;
     in-out property <string> query;
-    out property <bool> field-loading: self.presented && self.visible && self.editable && !self.inline && self.pending-field-delay-elapsed
-        && self.field-pending && (self.open || self.open-mode == ComboBoxOpenMode.manual
-            || self.loading-state == MenuLoadingState.loading);
+    out property <bool> field-loading: self.presented && self.visible && (self.ordinary-picker
+        ? self.loading-state == MenuLoadingState.loading && !self.open
+        : self.pending-field-delay-elapsed && self.field-pending && (self.open
+            || self.open-mode == ComboBoxOpenMode.manual || self.loading-state == MenuLoadingState.loading));
     callback edited(string);
     callback accepted(string);
     callback load-more();
@@ -147,10 +148,11 @@ export component MenuTrigger inherits MenuStyle {
     private property <bool> restore-context-trigger;
     private property <bool> disabled-mouse-hold;
     private property <OverlayAnchor> gesture-anchor;
+    private property <bool> ordinary-picker: self.option-trigger && !self.editable && !self.inline;
     private property <bool> field-pending: self.editable && !self.inline
         && (self.loading-state == MenuLoadingState.loading || self.loading-state == MenuLoadingState.filtering);
-    private property <bool> can-request-page: self.presented && self.visible && self.enabled && self.editable
-        && self.loading-state == MenuLoadingState.idle && self.has-more;
+    private property <bool> can-request-page: self.presented && self.visible && self.enabled && self.has-more
+        && self.loading-state == MenuLoadingState.idle && (self.editable || (self.ordinary-picker && main.has-rows));
     private property <bool> pending-field-delay-elapsed;
     private property <length> field-spinner-space: self.field-loading ? self.label-line + 6px : 0px;
     private property <bool> input-blur-pending;
@@ -213,7 +215,8 @@ export component MenuTrigger inherits MenuStyle {
     }
 
     function open-with(move: MenuMovement, keyboard: bool) {
-        if (!root.enabled) { return; }
+        if (!root.enabled || (root.ordinary-picker && !main.has-rows
+            && (root.loading-state == MenuLoadingState.loading || root.has-more))) { return; }
         if (!root.open) {
             root.has-gesture-anchor = false;
             root.disabled-mouse-hold = false;
@@ -831,7 +834,7 @@ export component MenuTrigger inherits MenuStyle {
             }
         }
 
-        if root.field-loading: Rectangle {
+        if root.editable && root.field-loading: Rectangle {
             x: root.rtl ? root.trigger-height + 4px : parent.width - root.trigger-height - self.width - 4px;
             y: (parent.height - self.height) / 2;
             width: root.label-line;
@@ -917,7 +920,8 @@ export component MenuTrigger inherits MenuStyle {
             accessible-label: self.accessible-name;
             accessible-description: root.hold-mode && root.enabled
                 ? root.help + (root.help == "" ? "" : " ") + @tr("Hold or press Alt+Down Arrow to open the menu.")
-                : root.editable ? "" : root.help;
+                : root.editable ? "" : root.field-loading
+                    ? root.help + (root.help == "" ? "" : " ") + root.loading-label : root.help;
             accessible-expandable: !root.context-mode;
             accessible-expanded: !root.context-mode && root.open;
             accessible-enabled: root.enabled;
@@ -970,9 +974,9 @@ export component MenuTrigger inherits MenuStyle {
             }
 
             if !root.editable && !root.overflow-glyph: Text {
-                x: root.rtl && root.option-trigger ? 28px : 10px;
+                x: root.rtl && root.option-trigger ? 28px + root.field-spinner-space : 10px;
                 y: 0px;
-                width: max(0px, parent.width - (root.option-trigger ? 38px : 20px));
+                width: max(0px, parent.width - (root.option-trigger ? 38px : 20px) - root.field-spinner-space);
                 height: parent.height;
                 text: root.option-trigger ? (root.committed-label == "" ? root.placeholder : root.committed-label) : root.trigger-text;
                 font-family: ChrovelleafTheme.font-family;
@@ -985,10 +989,23 @@ export component MenuTrigger inherits MenuStyle {
                 accessible-role: none;
             }
 
+            if root.ordinary-picker && root.field-loading: ProgressCircle {
+                x: root.rtl ? 28px : parent.width - self.width - 28px;
+                y: (parent.height - self.height) / 2;
+                width: root.label-line;
+                height: self.width;
+                size: ProgressCircleSize.s;
+                indeterminate: true;
+                dark: root.dark;
+                reduced-motion: root.reduced-motion;
+                accessibility-label: root.loading-label;
+            }
+
             if root.option-trigger: MenuChevron {
                 x: root.editable ? (parent.width - self.width) / 2 : root.rtl ? 10px : parent.width - self.width - 10px;
                 y: (parent.height - self.height) / 2;
-                foreground: root.enabled ? root.foreground : root.disabled-color;
+                foreground: root.enabled && !(root.ordinary-picker && root.loading-state == MenuLoadingState.loading)
+                    ? root.foreground : root.disabled-color;
             }
             @children
         }
@@ -1102,8 +1119,8 @@ export component MenuTrigger inherits MenuStyle {
             accessible-name: root.field-name;
             empty-label: root.empty-label;
             loading-label: root.loading-label;
-            loading: root.editable ? root.loading-state == MenuLoadingState.loading : root.loading;
-            loading-more: root.editable && root.loading-state == MenuLoadingState.loading-more;
+            loading: root.editable || root.ordinary-picker ? root.loading-state == MenuLoadingState.loading : root.loading;
+            loading-more: (root.editable || root.ordinary-picker) && root.loading-state == MenuLoadingState.loading-more;
             loading-more-label: root.loading-more-label;
             has-more: root.can-request-page;
             load-generation: root.load-generation;

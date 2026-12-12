@@ -19,6 +19,7 @@ import {menuDeepDrag} from './menu-deep-drag.mjs';
 import {menuLayouts} from './menu-layouts.mjs';
 import {localizedOptions} from './menu-locale-filter.mjs';
 import {asyncLoading} from './menu-async-loading.mjs';
+import {pickerAsyncPagination} from './picker-async-pagination.mjs';
 import {virtualRows, virtualProviderFocus} from './menu-virtual-rows.mjs';
 
 const fixture = fileURLToPath(new URL('.', import.meta.url));
@@ -201,6 +202,8 @@ try {
     report.cases = await menuLayouts(browser, origin, output, waitForPaint);
   } else if (process.argv[4] === '--locale-filter') {
     report.localizedOptions = await localizedOptions(browser, origin);
+  } else if (process.argv[4] === '--picker-async-pagination') {
+    report.pickerAsyncPagination = await pickerAsyncPagination(browser, origin);
   } else if (process.argv[4] === '--async-loading') {
     report.asyncLoading = await asyncLoading(browser, origin);
   } else if (process.argv[4] === '--virtual-rows') {

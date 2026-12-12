@@ -2,9 +2,12 @@ import { Button, ChrovelleafTheme, DragPreview, DragPreviewItem, DragPreviewOver
 import { CheckBox } from "std-widgets.slint";
 
 export component TransferWindowsTarget inherits Window {
-    title: "Chrovelleaf Windows File Drop";
+    title: root.wayland-fixture ? "Chrovelleaf Wayland Drop Target" : "Chrovelleaf Windows File Drop";
     width: 340px;
     height: 155px;
+    no-frame: root.wayland-fixture;
+    background: root.wayland-fixture ? #27816f : transparent;
+    in property <bool> wayland-fixture;
     in property <bool> right-enabled: true;
     in property <bool> text-enabled;
     callback received(int, [TransferItem]);

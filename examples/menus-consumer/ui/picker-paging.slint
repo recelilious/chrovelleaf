@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ChrovelleafTheme, ComboBox, ControlSize, MenuLoadingState, MenuRow, Picker } from "@chrovelleaf";
+
+export component PickerPagingWindow inherits Window {
+    in property <bool> frameless;
+    in property <bool> reduced-motion: true;
+    in property <bool> picker-visible: true;
+    in property <bool> parent-visible: true;
+    in property <bool> picker-enabled: true;
+    in property <bool> combo-mode;
+    in property <[MenuRow]> rows;
+    in property <MenuLoadingState> load-state;
+    in property <bool> has-more;
+    in property <int> load-generation;
+    in-out property <string> selected-key: "b";
+    out property <bool> field-loading: root.combo-mode ? combo.field-loading : picker.field-loading;
+    out property <bool> expanded: root.combo-mode ? combo.open : picker.open;
+    out property <bool> trigger-focused: root.combo-mode ? combo.trigger-focused : picker.trigger-focused;
+    out property <string> focus-key: picker.focused-key;
+    out property <length> popup-x: picker.popup-bounds.x;
+    out property <length> popup-y: picker.popup-bounds.y;
+    out property <length> popup-width: picker.popup-bounds.width;
+    out property <length> popup-height: picker.popup-bounds.height;
+
+    callback action(string);
+    callback selection-changed();
+    callback load-more();
+
+    width: 640px;
+    height: 470px;
+    no-frame: root.frameless;
+    background: white;
+    title: "Chrovelleaf Picker pagination";
+    init => { ChrovelleafTheme.font-family = "Arial"; }
+
+    public function focus-trigger() {
+        if (root.combo-mode) { combo.focus-trigger(); }
+        else { picker.focus-trigger(); }
+    }
+
+    public function set-popup-open(open: bool) {
+        if (root.combo-mode) { combo.open = open; }
+        else { picker.open = open; }
+    }
+
+    wrapper := Rectangle {
+        visible: root.parent-visible;
+        picker := Picker {
+            trigger-x: 24px;
+            trigger-y: 24px;
+            trigger-width: 208px;
+            label: "Destination";
+            description: "Choose a destination";
+            visible: root.picker-visible && !root.combo-mode;
+            presented: wrapper.visible;
+            enabled: root.picker-enabled;
+            size: ControlSize.m;
+            rows: root.rows;
+            selected-key <=> root.selected-key;
+            loading-state: root.load-state;
+            has-more: root.has-more;
+            load-generation: root.load-generation;
+            reduced-motion: root.reduced-motion;
+            action(key) => { root.action(key); }
+            selection-changed => { root.selection-changed(); }
+            load-more => { root.load-more(); }
+        }
+    }
+
+    combo := ComboBox {
+        visible: root.combo-mode;
+        trigger-x: 24px;
+        trigger-y: 24px;
+        trigger-width: 208px;
+        label: "Destination";
+        rows: root.rows;
+        loading-state: root.load-state;
+        has-more: root.has-more;
+        load-generation: root.load-generation;
+        reduced-motion: root.reduced-motion;
+        load-more => { root.load-more(); }
+    }
+}
