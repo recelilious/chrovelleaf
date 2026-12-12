@@ -2074,7 +2074,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Verify the archived library in an independent Slint receiver and a separate Windows OLE source. Check exact Unicode text, mixed offer selection, cancellation, disabled and rejected regions, and the unchanged file-only entry point.",
-      "resume": "The archived candidate passed an independent WinForms OLE source at Slint render scales 1 and 2 on Windows 96 DPI. The archived baseline rejected text, and both old and new consumers passed the file-only regression. Ready for packaged candidate review."
+      "resume": "PR 457 exercises empty and nonempty Unicode text from an independent WinForms OLE source at Slint render scales 1 and 2 on Windows 96 DPI. Both archived consumers passed the file-only regression. The baseline rejected the text offers and the candidate delivered one typed item per accepted drop.",
+      "pr": 457
     },
     {
       "id": "reader-docs",
