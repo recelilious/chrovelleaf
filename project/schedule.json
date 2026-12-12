@@ -2377,6 +2377,18 @@
       "resume": "PR #456 records 90 segment offers and the independent UIA and AT-SPI outcomes on the archived consumers. Other action-family acceptance remains under #10."
     },
     {
+      "id": "segment-selftest",
+      "issue": 469,
+      "title": "Verify repeated commits in the general packaged action self-test",
+      "owner": "root",
+      "branch": "codex/segment-selftest",
+      "pr": null,
+      "needs": ["segment-selection-commit"],
+      "status": "in-progress",
+      "acceptance": "Run the exact packaged action consumer check. Require a callback on the second enabled commit and no callback on the immediately following programmatic selection.",
+      "resume": "The Windows full plan at 95e0313e found an outdated expectation after the measured repeat-commit change."
+    },
+    {
       "id": "segment-indicator-geometry",
       "issue": 460,
       "title": "Verify segmented control widths and interrupted indicator motion",
