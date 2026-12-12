@@ -20,6 +20,15 @@ $loadingMore = "Loading more$([char]0x2026)"
 $fixtureStates = if ($Picker) { 'picker-ax-states.json' } else { 'ax-states.json' }
 $expectations = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot $fixtureStates) | ConvertFrom-Json -AsHashtable
 
+function Read-Stage($Path) {
+    # Let the fixture unlink the completed stage even while the observer reads it.
+    try { $stream = [IO.File]::Open($Path, 'Open', 'Read', [IO.FileShare]'ReadWrite, Delete') }
+    catch [IO.FileNotFoundException] { return $null }
+    $reader = [IO.StreamReader]::new($stream)
+    try { return $reader.ReadToEnd() }
+    finally { $reader.Dispose() }
+}
+
 function Find-Nodes($Root, $Property, $Value) {
     $condition = [System.Windows.Automation.PropertyCondition]::new($Property, $Value)
     $Root.FindAll($scope, $condition) | ForEach-Object { $_ }
@@ -87,8 +96,7 @@ try {
         do {
             $fixture.Refresh()
             if ($fixture.HasExited) { throw "Fixture exited before $stage with code $($fixture.ExitCode)." }
-            if ($fixture.MainWindowHandle -and (Test-Path -LiteralPath $stagePath) -and
-                [IO.File]::ReadAllText($stagePath) -eq $stage) {
+            if ($fixture.MainWindowHandle -and (Read-Stage $stagePath) -eq $stage) {
                 $testWindow = $fixture.MainWindowHandle
                 if (($stage -eq 'combo-closed' -or ($Picker -and $stage -eq 'initial')) -and [Chrovelleaf.FixtureWindow]::GetForegroundWindow() -ne $testWindow) {
                     [void][Chrovelleaf.FixtureWindow]::SetForegroundWindow($testWindow)
