@@ -238,6 +238,18 @@ Repeat on the guarded desktop with `wslg` as the endpoint and in the output name
 
 Run `python3 -B tools/linux/check-transfer-chooser.py <wayland|x11> <output> <binary> --mode <cancel|file|directory>` using the foreground Linux desktop wrapper. The test starts a private D-Bus session, enables accessibility there and acts only on the named GTK picker. It checks one `restore-focus` callback before the native outcome, then waits up to three seconds for the parent to regain winit focus and for AT-SPI to report the trigger as focused.
 
+### Incoming X11 UTF-8 text and local files
+
+Enable `x11-drop-target` for an X11-only Slint example. A conforming XDND client can copy text into either zone and files into the right zone. The left zone selects text when both representations are offered. The right zone selects files. Use `--disable-right` to test rejection.
+
+```sh
+cargo run --locked --manifest-path examples/transfer/Cargo.toml --no-default-features --features x11-drop-target -- --x11-drop-target
+```
+
+An external host passes its live winit X11 window ID to `X11DropTarget::attach` with the same display name used by the backend. Keep the window alive and poll on the UI thread with the current render scale, a logical hit test and a callback for the typed route. On Enter and Move, send zone-local coordinates to the DropZone. Send Leave when directed and commit accepted data on Drop. The callback returns whether the host accepted it. The Rust payload preserves native path bytes. This example accepts paths the Slint string model can represent. The usual Slint imports and stock winit file bridge remain available. A peer sending directly to the host XID bypasses the typed proxy and follows winit's original file route. [Incoming XDND contract](transfer-contract.md#x11-incoming-text-and-files)
+
+The development-host comparison uses `tools/linux/check-x11-incoming.py` with the stock and candidate external consumer executables, their original Cargo archives, and a new output directory outside `/tmp`. Use `xvfb` for an isolated X.Org server and `wslg` inside the shared desktop guard for the projected WSLg XWayland socket. The Python-Xlib peer sends native XDND messages and serves actual X selections on its own connection. The fixture records archive and executable hashes, process and window identities, the selected atoms and operations, terminal replies and cleanup. Its root coordinates are delivered in protocol messages. This check does not drive a physical pointer or a compositor's Wayland-to-X11 bridge.
+
 ## Local platform evidence
 
 For [#459](https://github.com/recelilious/chrovelleaf/issues/459), the stock file-only recipient built from `ddbe1f10` rejected `text/plain`, `text/plain;charset=utf-8`, and an empty text offer. It copied a two-path URI list. The `cecf76ec` candidate ran ten native GTK-to-Slint gestures on Fedora's private Weston 15.0.1 and X.Org Xvfb 21.1.26. Both MIME names preserved the exact Unicode bytes and CRLF, LF and CR line endings. The empty text drop emitted one typed item and one Copy finish. Mixed offers selected UTF-8 text on the left and URI list on the right. The source confirmed each of the five accepted gestures. Leaving, release outside, a disabled target, a Move-only offer and an explicit host rejection each produced source cancellation. The host rejection requested the bytes, received the Wayland drop, and destroyed the offer without `finish`. The candidate's legacy API repeated the stock four-case result. Physical Linux desktop input remains unverified.
