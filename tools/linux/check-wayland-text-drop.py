@@ -158,6 +158,7 @@ class ProjectedInput:
         self.rail = rail(stack, proof)
         self.clients, _endpoint, socket = session("wayland")
         self.windows = {}
+        self.projections = stack.enter_context((proof / "rail-candidates.jsonl").open("w", encoding="utf-8"))
         self.server = {"kind": "wslg", "socket": str(socket), "input": "guarded Win32 RAIL mouse input",
                        "version": "\n".join(lines(Path("/mnt/wslg/versions.txt")))}
 
@@ -165,12 +166,21 @@ class ProjectedInput:
         return set(self.rail.windows())
 
     def register(self, role, before):
+        previous = None
+
         def unique():
-            matches = [handle for handle, title in self.rail.windows().items()
+            nonlocal previous
+            windows = self.rail.windows()
+            observed = {handle: title for handle, title in windows.items() if "Chrovelleaf" in title}
+            if observed != previous:
+                print(json.dumps({"role": role, "visible_rail_windows": len(windows),
+                                  "fixture_titles": observed}), file=self.projections, flush=True)
+                previous = observed
+            matches = [handle for handle, title in windows.items()
                        if handle not in before and title.startswith(TITLES[role])]
             return matches[0] if len(matches) == 1 else None
 
-        hwnd = wait(f"new RAIL window {TITLES[role]}", unique, seconds=14)
+        hwnd = wait(f"new RAIL window {TITLES[role]}", unique, seconds=20)
         self.windows[role] = hwnd
         return {"hwnd": hwnd, "bounds": json.loads(self.rail.send("describe", hwnd=hwnd))["bounds"]}
 
@@ -188,6 +198,11 @@ class ProjectedInput:
 def alive_identity(process):
     from smoke import executable_identity
     return {"pid": process.pid, **executable_identity(process.pid)}
+
+
+def frame_evidence(path):
+    from smoke import wayland_toplevel_frame
+    return wayland_toplevel_frame("\n".join(lines(path)), require_callback=False)
 
 
 def matrix(stage):
@@ -367,16 +382,27 @@ def run(args, runtime):
                         command.append("--disable-right")
                     target = launch(target_stack, command, target_log, env)
                     wait("Slint Wayland recipient ready", lambda: ready(target, target_log, names), seconds=15)
-                    receipt["targets"][mode] = alive_identity(target) | driver.register(target_role, before)
-                    assert receipt["targets"][mode]["sha256"] == receipt["binary_sha256"]
-                    save()
+                    target_identity = receipt["targets"][mode] = alive_identity(target)
+                    assert target_identity["sha256"] == receipt["binary_sha256"]
+                    windows = [(target_role, before, target_identity, target_log)]
                     if mode == "enabled":
                         before = driver.inventory()
                         source = launch(stack, [sys.executable, "-uB", str(HERE / "transfer-wayland-text-source.py"), str(runtime)],
                                         source_log, env)
                         wait("native GTK Wayland source ready", lambda: ready(source, source_log, f"gtk-source-ready:{source.pid}:"))
-                        receipt["source"] = alive_identity(source) | driver.register("source", before)
-                        save()
+                        source_identity = receipt["source"] = alive_identity(source)
+                        windows.append(("source", before, source_identity, source_log))
+                    projection_errors = []
+                    for role, existing, identity, log in windows:
+                        try:
+                            identity.update(driver.register(role, existing))
+                        except RuntimeError as error:
+                            projection_errors.append(str(error))
+                        finally:
+                            identity["frame"] = frame_evidence(log)
+                            save()
+                    if projection_errors:
+                        raise RuntimeError(" | ".join(projection_errors))
                     assert source.pid != target.pid
                     for case in matrix(args.stage):
                         if case.target == mode:

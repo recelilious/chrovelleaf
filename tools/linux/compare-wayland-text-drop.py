@@ -63,7 +63,7 @@ def compare(root, package, endpoint, stage):
         assert any("wl_registry" in line and "wl_data_device_manager" in line for line in target_lines)
         if "source" in receipt:
             assert receipt["source"]["pid"] != target["pid"]
-            if endpoint == "wslg":
+            if endpoint == "wslg" and (receipt["completed"] or ("hwnd" in receipt["source"] and "hwnd" in target)):
                 assert receipt["source"]["hwnd"] != target["hwnd"]
     expected = matrix(stage)
     actual = receipt["cases"]
