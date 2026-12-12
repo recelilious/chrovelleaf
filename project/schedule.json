@@ -2350,6 +2350,18 @@
       "resume": "PR #456 records 90 segment offers and the independent UIA and AT-SPI outcomes on the archived consumers. Other action-family acceptance remains under #10."
     },
     {
+      "id": "toggle-group-selection-parent",
+      "issue": 467,
+      "title": "Expose the selected item through the single ToggleButtonGroup accessibility parent",
+      "owner": "actions",
+      "branch": "codex/toggle-group-selection-parent",
+      "pr": null,
+      "needs": ["segment-indicator-geometry"],
+      "status": "in-progress",
+      "acceptance": "Compare the selected member through the stock accessibility provider before and after host and user changes on Windows and both WSLg clients, with multiple mode, disabled items and a live mode switch as controls.",
+      "resume": "Root observed the missing Win32 Selection pattern in single mode. Reproduce the stock baseline and verify the parent contract against pinned S2."
+    },
+    {
       "id": "segment-indicator-geometry",
       "issue": 460,
       "title": "Verify segmented control widths and interrupted indicator motion",
