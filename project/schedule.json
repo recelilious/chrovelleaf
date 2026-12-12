@@ -1617,6 +1617,21 @@
       "resume": "Root reproduced malformed grouping, a signed-int ceiling and a changed callback value in the packaged NumberField. See #489. Coordinate changes to the shared formatter with #482."
     },
     {
+      "id": "numeric-control-locale",
+      "issue": 495,
+      "title": "Honor the numeric control locale in formatting, parsing and commit",
+      "owner": "numbers",
+      "branch": "codex/numeric-control-locale",
+      "pr": null,
+      "needs": [
+        "numeric-wide-integers",
+        "numeric-currency-units"
+      ],
+      "status": "in-progress",
+      "acceptance": "Verify pinned locale resolution, localized decimal/percent/currency and range output, native edit/commit/callback outcomes and source distribution with Windows and both WSLg consumers.",
+      "resume": "Root compared 64 displays and 12 edit sequences. Three locales committed ten times the intended value and two rejected local digits. Work starts at #491 integration candidate 3b0b4414; coordinate before merging."
+    },
+    {
       "id": "numeric-currency-units",
       "issue": 482,
       "title": "Preserve currency minor units and symbols in native numeric controls",
