@@ -712,10 +712,10 @@
       "owner": "menus",
       "branch": "codex/menu-windows-held-capture",
       "needs": ["menu-deep-drag-release"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare the pinned browser with an audited standalone stock Windows consumer. Record system-queued release at each menu boundary, capture across a sibling window, interrupted capture, focus, callbacks and desktop restoration. Include the deep-drag comparison tests in local CI.",
       "pr": 453,
-      "resume": "PR #453 records the two-window queue comparison and the shipped WindowsMenuCapture registration. Replay the stock and installed archive receipts and the registration lifecycle probe before merging. Keep hardware input and broader capture coverage under #33."
+      "resume": "PR #453 verifies the shipped WindowsMenuCapture::install(&ui) in 48 queued Windows cases against two pinned Chromium runs. The integrated runtime archive at 8afeca69 has SHA-256 ae9ae4d6558e2f0c0ad39c2855e83dc112c3fbfbe821b2c6dc6bf2b35ad6d5da. The Windows capture and #457 OLE drop features link together in an external consumer without a Common Controls manifest. Hardware mouse, pen, touch and cross-process capture coverage remain under #33."
     },
     {
       "id": "navigation",
