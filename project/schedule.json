@@ -2259,13 +2259,13 @@
       "title": "Prepare extended sources in non-ASCII application directories",
       "owner": "root",
       "branch": "codex/extended-unicode-paths",
-      "pr": null,
+      "pr": 486,
       "needs": [
         "linked-workspace-cli"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Prepare and verify extended sources from non-ASCII paths on Windows and Fedora, including default and Divider-placement bundles, input integrity and downstream Cargo graph selection.",
-      "resume": "Windows inbox tar fails when the archive or extraction directory uses unrepresentable command-line characters. Reproduce through the real bundle and preserve the pinned output tree."
+      "resume": "PR #486 passed both real bundle variants on Windows and Fedora for independent and member workspaces under non-ASCII paths, with verified source tree hashes. Preview 7 has a documented physical ASCII-path fallback. Fresh Cargo lock resolution is tracked in #485."
     },
     {
       "id": "linked-workspace-cli",
