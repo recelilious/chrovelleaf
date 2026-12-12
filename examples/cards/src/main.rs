@@ -57,6 +57,7 @@ struct State {
     style: Style,
     mode: Mode,
     layout: Option<Layout>,
+    measured: bool,
     measurements: reflow::Measurements,
     waterfall_heights: Option<[f32; 4]>,
     viewport: Option<CardViewport>,
@@ -260,8 +261,8 @@ fn configure(window: &CardsExample, state: &RefCell<State>, view: CardViewport) 
         {
             state.measurements.samples.clear();
         }
-        let rebuilt = state.layout.is_none()
-            || state.measurements.dirty
+        let geometry_changed = state.layout.is_none()
+            || state.measured != measured
             || state.viewport.as_ref().is_none_or(|previous| {
                 previous.width != view.width
                     || previous.layout != view.layout
@@ -270,9 +271,9 @@ fn configure(window: &CardsExample, state: &RefCell<State>, view: CardViewport) 
                     || previous.orientation != view.orientation
                     || previous.coarse_input != view.coarse_input
             });
-        if rebuilt {
+        if geometry_changed || (!measured && !state.measurements.pending.is_empty()) {
             state.layout = Some(make_layout(&state, &view, measured));
-            state.measurements.dirty = false;
+            state.measurements.pending.clear();
             if measured {
                 state.measurements.previous_indices = state
                     .rows
@@ -282,7 +283,21 @@ fn configure(window: &CardsExample, state: &RefCell<State>, view: CardViewport) 
                     .map(|(index, row)| (row.key.clone(), index))
                     .collect();
             }
+        } else if measured && !state.measurements.pending.is_empty() {
+            let changes: Vec<_> = std::mem::take(&mut state.measurements.pending)
+                .into_iter()
+                .collect();
+            let updated = state
+                .layout
+                .as_mut()
+                .unwrap()
+                .update_measurements(view.scroll_top + view.height, &changes);
+            debug_assert!(
+                updated,
+                "measurement indices must match the published layout"
+            );
         }
+        state.measured = measured;
         state.viewport = Some(view.clone());
         let layout = state.layout.as_ref().unwrap();
         let focus = state
@@ -426,6 +441,7 @@ fn setup(window: &CardsExample) -> Rc<RefCell<State>> {
         style: Style::Checkbox,
         mode: Mode::None,
         layout: None,
+        measured: false,
         measurements: reflow::Measurements::default(),
         waterfall_heights: None,
         viewport: None,

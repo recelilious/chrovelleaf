@@ -1,13 +1,16 @@
 use super::*;
 use chrovelleaf::cards::{MeasuredLayout, Reflow};
 use slint::{SharedString, Weak};
-use std::{collections::HashMap, time::Duration};
+use std::{
+    collections::{BTreeMap, HashMap},
+    time::Duration,
+};
 
 #[derive(Default)]
 pub(super) struct Measurements {
     pub samples: HashMap<SharedString, CardMeasurement>,
     pub previous_indices: HashMap<SharedString, usize>,
-    pub dirty: bool,
+    pub pending: BTreeMap<usize, Option<f32>>,
     refresh_pending: bool,
 }
 
@@ -25,7 +28,7 @@ impl Measurements {
             viewport_bottom: viewport.scroll_top + viewport.height,
             previous_index: &previous_index,
         });
-        Layout::measured(geometry, kind, previous, |index, width, size| {
+        Layout::measured_cached(geometry, kind, previous, |index, width, size| {
             let sample = self.samples.get(&state.rows.0[index].key)?;
             (sample.width == width && sample.size == render_size(size)).then_some(sample.height)
         })
@@ -57,9 +60,12 @@ pub(super) fn queue_sample(
         }
         state
             .measurements
+            .pending
+            .insert(index, Some(sample.height));
+        state
+            .measurements
             .samples
             .insert(sample.key.clone(), sample);
-        state.measurements.dirty = true;
         if state.measurements.refresh_pending {
             return;
         }
@@ -140,7 +146,7 @@ pub(super) fn load_first_image(state: &RefCell<State>) {
     if row.media.load_state != ImageLoadState::Loaded {
         state.measurements.samples.remove("a");
         state.rows.0[0].media = media(0, 168, 2);
-        state.measurements.dirty = true;
+        state.measurements.pending.insert(0, None);
     }
 }
 
