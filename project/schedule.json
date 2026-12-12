@@ -2297,6 +2297,18 @@
       "resume": "PR #441 records 126 Chromium cases and 72 identical native traces per client. The broader action-layout acceptance remains under #10."
     },
     {
+      "id": "segment-selection-commit",
+      "issue": 454,
+      "title": "Match SegmentedControl callbacks on repeated selection",
+      "owner": "actions",
+      "branch": "codex/segment-selection-commit",
+      "pr": null,
+      "needs": ["action-group-tab-entry"],
+      "status": "in-progress",
+      "acceptance": "Compare segment commits with initial and controlled selection, repeat-press suppression, disabled targets, host rejection and programmatic writes. Verify the same stock consumer on Win32 and both WSLg protocols, including provider actions where available.",
+      "resume": "Use the audited pre-fix archive and pinned browser result. Preserve the distinct callback contracts of ToggleButtonGroup and ActionButtonGroup."
+    },
+    {
       "id": "action-group-tab-entry",
       "issue": 448,
       "title": "Match first backward keyboard entry in action groups",

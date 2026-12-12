@@ -137,12 +137,58 @@ try {
       pointer.push({kind, rtl, programmatic, clicked, exit, entry});
     }
   }
+  const segmentCommits = [];
+  for (const {policy, selected} of [
+    {policy: 'implicit', selected: ''}, {policy: 'default', selected: 'b'},
+    {policy: 'accept', selected: 'a'}, {policy: 'reject', selected: 'a'},
+    {policy: 'read-only', selected: 'a'},
+  ]) {
+    for (const input of ['Space', 'Enter', 'click']) {
+      const settings = {kind: 'segment', policy, selected, rtl: false, vertical: false, disabled: false};
+      const rows = [{key: 'a'}, {key: 'b'}, {key: 'x', disabled: true}];
+      await page.evaluate(({settings, rows}) => window.resetSample(settings, rows), {settings, rows});
+      const initial = await sample();
+      const commits = [];
+      const locate = key => page.getByRole('radio', {name: key, exact: true});
+      for (const key of ['a', 'a', 'b', 'b', 'a', 'a']) {
+        const radio = locate(key);
+        if (input === 'click') {
+          const box = await radio.boundingBox();
+          await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+          await page.mouse.down();
+        } else {
+          await radio.focus();
+          assert(await radio.evaluate(item => item === document.activeElement));
+          await page.keyboard.down(input);
+        }
+        const down = await sample();
+        if (input === 'click') await page.mouse.up();
+        else await page.keyboard.up(input);
+        const up = await sample();
+        commits.push({key, down, up});
+      }
+      const disabled = locate('x');
+      const box = await disabled.boundingBox();
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      const disabledPointer = await sample();
+      const beforeDisabledFocus = await disabled.evaluate(item => {
+        item.focus();
+        return item === document.activeElement;
+      });
+      assert.equal(beforeDisabledFocus, false);
+      const programmatic = ['accept', 'reject', 'read-only'].includes(policy)
+        ? await page.evaluate(() => { window.setHostSelection('b'); return window.readSample(); })
+        : null;
+      segmentCommits.push({policy, input, initial, commits, disabledPointer, programmatic});
+    }
+  }
+  assert.equal(segmentCommits.length, 15);
   assert.equal(pointer.length, 8);
   assert.equal(mutations.length, 32);
   assert.deepEqual(errors, []);
   assert.equal(cases.length, 168);
   await mkdir(out, {recursive: true});
-  await writeFile(join(out, 'browser.json'), JSON.stringify({engine: browser.version(), pins: {s2: s2.commit, aria}, cases, mutations, pointer}, null, 2) + '\n');
+  await writeFile(join(out, 'browser.json'), JSON.stringify({engine: browser.version(), pins: {s2: s2.commit, aria}, cases, mutations, pointer, segmentCommits}, null, 2) + '\n');
   console.log(`Recorded ${cases.length} pinned Chromium focus cases.`);
 } finally {
   await browser.close();

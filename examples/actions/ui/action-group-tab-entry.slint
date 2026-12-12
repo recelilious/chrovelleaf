@@ -17,6 +17,7 @@ export component ActionTabWindow inherits Window {
     in-out property <string> selection;
     in property <[string]> multiple;
     in property <bool> programmatic-entry;
+    in property <bool> keep-toggle-selection;
     callback record(string, string, bool);
     out property <string> focused: before.has-focus ? "before" : after.has-focus ? "after" : active-key;
     private property <string> active-key;
@@ -52,6 +53,7 @@ export component ActionTabWindow inherits Window {
         changed requested-programmatic-focus => { if self.requested-programmatic-focus { self.focus(); } }
         accessible-name: "toggle fixture";
         selection-mode: root.kind == 1 ? ActionSelectionMode.single : ActionSelectionMode.multiple;
+        disallow-empty-selection: root.keep-toggle-selection;
         orientation: root.vertical ? ActionOrientation.vertical : ActionOrientation.horizontal;
         right-to-left: root.rtl;
         enabled: root.group-enabled;
