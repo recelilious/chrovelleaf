@@ -74,6 +74,7 @@ pub fn run(verify_fixture: bool) -> Result {
         app.on_sibling_edited(|text| {
             assert!(text == SAMPLE, "unexpected sibling clipboard payload");
             println!("clipboard-native-sibling:verified");
+            slint::quit_event_loop().expect("end the native clipboard fixture");
         });
     }
     app.run()?;
@@ -155,10 +156,27 @@ fn probe(app: &ClipboardPasteWindow, test_native: bool) {
     window.dispatch_event(WindowEvent::WindowActiveChanged(true));
     app.invoke_focus_zone();
     assert!(app.get_zone_focused());
-    paste_key(window, "V", 2);
-    assert_eq!(requests.get(), 1, "repeat read a second snapshot");
-    paste_key(window, "v", 0);
-    assert_eq!(requests.get(), 2, "a separate press was lost");
+    for (name, modifier, symbol, repeats, presses, expected) in [
+        ("Control+V", Key::Control, "V".into(), 0, 1, 1),
+        ("Shift+Insert", Key::Shift, Key::Insert.into(), 0, 1, 1),
+        ("Control+V-repeat", Key::Control, "v".into(), 1, 1, 2),
+        ("Control+V-separate", Key::Control, "v".into(), 0, 2, 2),
+        ("Shift+V", Key::Shift, "V".into(), 0, 1, 0),
+    ] {
+        let symbol: SharedString = symbol;
+        let before = requests.get();
+        let delivered = deliveries.borrow().len();
+        for _ in 0..presses {
+            key_chord(window, modifier, symbol.clone(), repeats);
+        }
+        assert_eq!(requests.get() - before, expected, "{name} provider calls");
+        assert_eq!(
+            deliveries.borrow().len() - delivered,
+            expected,
+            "{name} deliveries"
+        );
+        println!("clipboard-shortcut:{name}:{expected}");
+    }
     assert!(lifecycle.borrow().is_empty());
     for delivery in deliveries.borrow().iter() {
         assert_eq!(delivery.operation, DropOperation::Copy);
@@ -175,39 +193,42 @@ fn probe(app: &ClipboardPasteWindow, test_native: bool) {
                 && html.data == "<b>fixture</b>"
         );
     }
-    assert_eq!(deliveries.borrow().len(), 2);
-    window.dispatch_event(WindowEvent::KeyPressed {
-        text: Key::Shift.into(),
-    });
-    paste_key(window, "V", 0);
-    window.dispatch_event(WindowEvent::KeyReleased {
-        text: Key::Shift.into(),
-    });
-    assert_eq!(requests.get(), 2, "Shift chord read the clipboard");
+    let initial = deliveries.borrow().len();
+    assert_eq!(initial, 6);
+    key_chord(window, Key::Alt, "v", 0);
+    key_chord(window, Key::Control, Key::Insert, 0);
+    assert_eq!(
+        requests.get(),
+        initial,
+        "an unrelated chord read the clipboard"
+    );
 
     provider.set(Provider::Empty);
     assert!(app.invoke_request_paste());
-    assert!(deliveries.borrow()[2].items.is_empty());
+    assert!(deliveries.borrow()[initial].items.is_empty());
     provider.set(Provider::EmptyText);
     paste_key(window, "v", 0);
-    assert!(matches!(deliveries.borrow()[3].items.as_slice(), [item] if item.data.is_empty()));
+    assert!(
+        matches!(deliveries.borrow()[initial + 1].items.as_slice(), [item] if item.data.is_empty())
+    );
     provider.set(Provider::Missing);
     paste_key(window, "v", 0);
-    assert_eq!(requests.get(), 5);
-    assert_eq!(deliveries.borrow().len(), 4);
+    assert_eq!(requests.get(), initial + 3);
+    assert_eq!(deliveries.borrow().len(), initial + 2);
 
     provider.set(Provider::RedirectFocus);
-    paste_key(window, "v", 0);
+    paste_key(window, "v", 1);
     assert!(app.get_sibling_focused());
-    assert_eq!(requests.get(), 6);
-    paste_key(window, "v", 0);
+    assert_eq!(requests.get(), initial + 4);
+    key_chord(window, Key::Shift, Key::Insert, 0);
     app.invoke_focus_child();
     assert!(app.get_child_focused());
     paste_key(window, "v", 0);
-    assert_eq!(forwarded.get(), 2);
+    key_chord(window, Key::Shift, Key::Insert, 0);
+    assert_eq!(forwarded.get(), 4);
     assert!(!app.invoke_request_paste());
-    assert_eq!(requests.get(), 6);
-    assert_eq!(deliveries.borrow().len(), 4);
+    assert_eq!(requests.get(), initial + 4);
+    assert_eq!(deliveries.borrow().len(), initial + 2);
 
     app.invoke_focus_zone();
     window.dispatch_event(WindowEvent::WindowActiveChanged(false));
@@ -219,8 +240,9 @@ fn probe(app: &ClipboardPasteWindow, test_native: bool) {
     app.set_zone_enabled(false);
     app.invoke_focus_zone();
     paste_key(window, "v", 0);
-    assert_eq!(requests.get(), 6);
-    assert_eq!(deliveries.borrow().len(), 4);
+    key_chord(window, Key::Shift, Key::Insert, 0);
+    assert_eq!(requests.get(), initial + 4);
+    assert_eq!(deliveries.borrow().len(), initial + 2);
     app.set_zone_enabled(true);
     app.invoke_focus_zone();
 
@@ -230,22 +252,33 @@ fn probe(app: &ClipboardPasteWindow, test_native: bool) {
     assert_eq!(app.get_operation(), DropOperation::Move);
     assert_eq!((app.get_drag_x(), app.get_drag_y()), (31., 44.));
     assert_eq!(lifecycle.borrow().as_slice(), ["enter"]);
-    assert_eq!(deliveries.borrow()[4].operation, DropOperation::Copy);
-    assert_eq!(deliveries.borrow()[4].position, (0., 0.));
+    assert_eq!(
+        deliveries.borrow()[initial + 2].operation,
+        DropOperation::Copy
+    );
+    assert_eq!(deliveries.borrow()[initial + 2].position, (0., 0.));
     let moved = [row("text/plain", "managed drag fixture")];
     app.invoke_finish_drag(moved.as_slice().into());
     assert_eq!(lifecycle.borrow().as_slice(), ["enter", "exit"]);
     assert_eq!(app.get_operation(), DropOperation::Cancel);
-    assert_eq!(deliveries.borrow()[5].operation, DropOperation::Move);
-    assert_eq!(deliveries.borrow()[5].position, (31., 44.));
-    assert_eq!(deliveries.borrow().len(), 6);
+    assert_eq!(
+        deliveries.borrow()[initial + 3].operation,
+        DropOperation::Move
+    );
+    assert_eq!(deliveries.borrow()[initial + 3].position, (31., 44.));
+    let before_native = deliveries.borrow().len();
+    assert_eq!(before_native, initial + 4);
 
     if test_native {
         provider.set(Provider::Native);
         app.set_route_editor_keys(false);
-        paste_key(window, "v", 0);
+        paste_key(window, "v", 1);
+        key_chord(window, Key::Shift, Key::Insert, 0);
+        assert_eq!(deliveries.borrow().len(), before_native + 3);
         assert!(
-            is_sample(&deliveries.borrow()[6].items),
+            deliveries.borrow()[before_native..]
+                .iter()
+                .all(|delivery| is_sample(&delivery.items)),
             "clipboard differs from the seeded fixture"
         );
         app.invoke_focus_sibling();
@@ -260,26 +293,30 @@ fn probe(app: &ClipboardPasteWindow, test_native: bool) {
             app.get_child_text() == SAMPLE,
             "child did not paste the isolated sample"
         );
-        assert_eq!(deliveries.borrow().len(), 7);
+        assert_eq!(deliveries.borrow().len(), before_native + 3);
     }
-    println!("clipboard-probe:focus,rich,empty,repeat,drag:passed");
+    println!("clipboard-probe:focus,rich,empty,shortcuts,repeat,drag:passed");
     if test_native {
         println!("clipboard-probe:known-text,child,sibling:passed");
     }
 }
 
 fn paste_key(window: &Window, letter: &str, repeats: usize) {
-    let control: SharedString = Key::Control.into();
-    let text: SharedString = letter.into();
+    key_chord(window, Key::Control, letter, repeats);
+}
+
+fn key_chord(window: &Window, modifier: Key, symbol: impl Into<SharedString>, repeats: usize) {
+    let modifier: SharedString = modifier.into();
+    let text: SharedString = symbol.into();
     window.dispatch_event(WindowEvent::KeyPressed {
-        text: control.clone(),
+        text: modifier.clone(),
     });
     window.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
     for _ in 0..repeats {
         window.dispatch_event(WindowEvent::KeyPressRepeated { text: text.clone() });
     }
     window.dispatch_event(WindowEvent::KeyReleased { text });
-    window.dispatch_event(WindowEvent::KeyReleased { text: control });
+    window.dispatch_event(WindowEvent::KeyReleased { text: modifier });
 }
 
 #[cfg(feature = "clipboard-fixture")]
@@ -319,7 +356,7 @@ pub fn directed(test_native: bool) -> Result {
         match identity {
             Ok(backend) => {
                 println!("clipboard-probe:backend:{backend}");
-                Timer::single_shot(Duration::from_millis(350), move || {
+                Timer::single_shot(Duration::from_millis(1300), move || {
                     probe(&app, test_native);
                     slint::quit_event_loop().expect("end clipboard probe");
                 });
