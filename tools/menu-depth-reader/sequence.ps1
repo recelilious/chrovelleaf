@@ -110,7 +110,16 @@ function Invoke-MenuDepthSequence([string]$Name, [IntPtr]$Window, [int]$Owner, [
     foreach ($step in $plans) {
         $target = @{ phase = $Name; window = $Window.ToInt64(); process = $Owner; step = $step.id } | ConvertTo-Json -Compress
         [IO.File]::WriteAllText("$targetFile.next", $target)
-        [IO.File]::Move("$targetFile.next", $targetFile, $true)
+        # The NVDA poll may briefly hold target.json open without delete sharing.
+        [void](Wait-For 'the NVDA step marker' {
+            try {
+                [IO.File]::Move("$targetFile.next", $targetFile, $true)
+                $true
+            } catch {
+                $cause = $_.Exception.GetBaseException()
+                if ($cause -isnot [IO.IOException] -and $cause -isnot [UnauthorizedAccessException]) { throw }
+            }
+        } 800)
         $inputMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
         if ($step.key) {
             if ([ReaderWindow]::GetForegroundWindow() -ne $Window) { throw 'The Menu fixture lost foreground before input.' }
