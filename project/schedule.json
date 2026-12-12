@@ -1603,6 +1603,20 @@
       "pr": 397
     },
     {
+      "id": "numeric-wide-integers",
+      "issue": 489,
+      "title": "Preserve represented large integers through numeric display and commit",
+      "owner": "text-fields",
+      "branch": "codex/numeric-wide-integers",
+      "pr": null,
+      "needs": [
+        "numbers"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare represented float values across integer boundaries in pinned S2 and external native controls, including grouping, sign, locale, scaling, re-entry and numeric callbacks.",
+      "resume": "Root reproduced malformed grouping, a signed-int ceiling and a changed callback value in the packaged NumberField. See #489. Coordinate changes to the shared formatter with #482."
+    },
+    {
       "id": "numberfield-focus-modality",
       "issue": 221,
       "title": "Match NumberField focus indication across editor and stepper input",
