@@ -902,6 +902,7 @@ export component MenuTrigger inherits MenuStyle {
             tab-stop: !root.editable;
             handles-activation-keys: !root.alternate-mode;
             mouse-start-activated: root.editable || root.ordinary-command;
+            track-mouse-grab: root.ordinary-command;
             mouse-grab-started => { root.opener-armed = root.ordinary-command && !root.open; }
             mouse-grab-moved(x, y) => { if (root.opener-armed) { root.move-command-drag(x, y); } }
             mouse-grab-ended(x, y, cancelled) => {

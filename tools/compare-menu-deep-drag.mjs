@@ -5,6 +5,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 const plan = JSON.parse(await readFile(new URL('../examples/menus-consumer/src/menu-deep-drag-cases.json', import.meta.url)));
+const {s2} = JSON.parse(await readFile(new URL('../research/upstreams.json', import.meta.url)));
 const phases = ['prepared', 'ready', 'down', 'root', 'child', 'before-up', 'up', 'frame', 'settled'];
 const split = levels => levels.split('').map(value => value === '1');
 const hit = {
@@ -94,7 +95,9 @@ export function checkTrace(trace, layout, path, browser) {
     previous = next;
   }
   let previousMark = -1;
-  for (const [index, phase] of phases.entries()) {
+  const sequence = path.startsWith('reverse')
+    ? phases.map(phase => phase === 'root' ? 'child' : phase === 'child' ? 'root' : phase) : phases;
+  for (const [index, phase] of sequence.entries()) {
     const mark = marks[phase];
     // A native pointer move to Alpha transfers keyboard focus before down.
     const levels = !browser && path === 'root-to-leaf' && phase === 'ready' ? '100' : want.levels[index];
@@ -112,7 +115,15 @@ export function checkTrace(trace, layout, path, browser) {
   if (!want.stays) assert.deepEqual(marks.settled.paint, [null,null,null], 'closed panels actually stopped painting');
 }
 
-function verify(report, browser) {
+export function verify(report, browser) {
+  if (browser) {
+    assert.deepEqual(report.upstream, s2, 'locked Spectrum release');
+    assert.equal(report.browser, '141.0.7390.37', 'locked Chromium');
+  } else {
+    assert.ok(['windows', 'linux'].includes(report.platform), 'native platform');
+    assert.equal(report.backend, 'winit/software', 'native renderer');
+    assert.equal(report.input, 'in-window directed Slint WindowEvent', 'native input scope');
+  }
   const matrix = report.deepDrag;
   keys(matrix, plan.layouts.map(layout => layout.id));
   const differences = [];

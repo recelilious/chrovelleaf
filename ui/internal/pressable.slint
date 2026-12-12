@@ -12,6 +12,7 @@ component PressCore {
     in property <bool> focus-on-press: true;
     in property <bool> keyboard-start-activated: false;
     in property <bool> mouse-start-activated: false;
+    in property <bool> track-mouse-grab: false;
     callback mouse-grab-started();
     callback mouse-grab-moved(length, length);
     callback mouse-grab-ended(length, length, bool);
@@ -35,6 +36,7 @@ component PressCore {
     private property <bool> pointer-committed;
     private property <bool> space-started-pending;
     private property <bool> pointer-armed;
+    private property <bool> tracking-mouse-grab;
     private property <int> armed-pointer;
     private property <bool> pointer-is-mouse: true;
     private property <bool> hover-requires-reentry;
@@ -61,6 +63,13 @@ component PressCore {
     function commit(modifiers: KeyboardModifiers) {
         root.committing(modifiers);
         root.activated();
+    }
+
+    function finish-mouse-grab(x: length, y: length, cancelled: bool) {
+        if (root.tracking-mouse-grab) {
+            root.tracking-mouse-grab = false;
+            root.mouse-grab-ended(x, y, cancelled);
+        }
     }
 
     pure function press-key(key: string) -> bool {
@@ -107,6 +116,7 @@ component PressCore {
     changed native-pointer-pressed => {
         if (!self.native-pointer-pressed) {
             root.pointer-armed = false;
+            root.finish-mouse-grab(0px, 0px, true);
         }
     }
 
@@ -184,14 +194,12 @@ component PressCore {
 
             pointer-event(event) => {
                 if (event.kind == PointerEventKind.cancel) {
-                    if (root.pointer-armed && root.armed-pointer == 0) {
-                        root.mouse-grab-ended(0px, 0px, true);
-                    }
+                    root.finish-mouse-grab(0px, 0px, true);
                     root.pointer-armed = false;
                     root.pointer-committed = false;
                 } else if (event.kind == PointerEventKind.move) {
                     root.pointer-is-mouse = event.touch-finger-id == 0;
-                    if (root.pointer-armed && root.armed-pointer == 0 && event.touch-finger-id == 0) {
+                    if (root.tracking-mouse-grab && event.touch-finger-id == 0) {
                         root.mouse-grab-moved(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
                     }
                 } else if (event.button == PointerEventButton.left) {
@@ -203,22 +211,26 @@ component PressCore {
                             root.pointer-armed = true;
                             root.armed-pointer = event.touch-finger-id;
                             root.pointer-committed = root.mouse-start-activated && root.pointer-is-mouse;
-                            if (root.pointer-is-mouse) { root.mouse-grab-started(); }
+                            if (root.track-mouse-grab && root.pointer-is-mouse) {
+                                root.tracking-mouse-grab = true;
+                                root.mouse-grab-started();
+                            }
                             if (root.pointer-committed) {
                                 root.commit(event.modifiers);
                             }
                         }
-                    } else if (event.kind == PointerEventKind.up && root.pointer-armed
-                        && event.touch-finger-id == root.armed-pointer) {
-                        let committed = root.pointer-committed;
-                        root.pointer-armed = false;
-                        root.pointer-committed = false;
+                    } else if (event.kind == PointerEventKind.up) {
                         if (root.pointer-is-mouse) {
-                            root.mouse-grab-ended(self.absolute-position.x + self.mouse-x,
+                            root.finish-mouse-grab(self.absolute-position.x + self.mouse-x,
                                 self.absolute-position.y + self.mouse-y, false);
                         }
-                        if (root.accepts-press && root.pointer-inside && !committed) {
-                            root.commit(event.modifiers);
+                        if (root.pointer-armed && event.touch-finger-id == root.armed-pointer) {
+                            let committed = root.pointer-committed;
+                            root.pointer-armed = false;
+                            root.pointer-committed = false;
+                            if (root.accepts-press && root.pointer-inside && !committed) {
+                                root.commit(event.modifiers);
+                            }
                         }
                     }
                 }

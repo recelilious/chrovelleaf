@@ -46,11 +46,6 @@ async function run(page, origin, layout, path) {
   };
   const marks = {};
   const mark = async name => { marks[name] = await page.evaluate(() => window.deep.state()); };
-  const move = async name => {
-    const at = await row(name);
-    if (at) await page.mouse.move(...at);
-    return at;
-  };
   const forward = layout.rtl ? 'ArrowLeft' : 'ArrowRight';
   const growth = path.endsWith('-grow');
   const fromTrigger = path === 'opener-grow';
@@ -73,6 +68,15 @@ async function run(page, origin, layout, path) {
   const opener = [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
   const reverse = path.startsWith('reverse');
   const fromRow = path === 'root-to-leaf';
+  const original = fromRow ? new Map([
+    ['Inner', await row('Inner')], ['Grand last', await row('Grand last')]
+  ]) : new Map();
+  const point = async label => await row(label) ?? original.get(label);
+  const move = async label => {
+    const at = await point(label);
+    if (at) await page.mouse.move(...at);
+    return at;
+  };
   const start = fromTrigger ? opener : reverse ? await row('Grand last') : fromRow ? await row('Alpha') : outside;
   assert.ok(start, 'visible drag origin');
   await mark('prepared');
@@ -101,7 +105,7 @@ async function run(page, origin, layout, path) {
   const target = {disabled:'Grand disabled',branch:'Inner',ancestor:'Alpha','reverse-ancestor':'Alpha',
     outside:null,'reverse-outside':null}[path];
   const targetLabel = target === undefined ? 'Grand last' : target;
-  const end = targetLabel ? await row(targetLabel) : outside;
+  const end = targetLabel ? await point(targetLabel) : outside;
   assert.ok(end || growth, 'visible release destination');
   if (end) await page.mouse.move(...end);
   if (path === 'branch') {
