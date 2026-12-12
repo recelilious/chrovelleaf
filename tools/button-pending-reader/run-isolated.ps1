@@ -5,6 +5,8 @@ param(
     [Parameter(Mandatory)][string]$SessionDir,
     [ValidateSet('both','browser','native')][string]$Mode = 'both',
     [switch]$ObserveUia,
+    [switch]$DeepMenu,
+    [switch]$MenuBrowseMode,
     [switch]$FormValidation,
     [switch]$FormEvents,
     [ValidateSet('stock','extended')][string]$FormMode = 'stock',
@@ -108,6 +110,15 @@ if ($FormValidation) {
     $probe = (Resolve-Path -LiteralPath $UiaProbe).Path
     $command += ' -FormValidation -FormMode {0} -UiaProbe "{1}"' -f $FormMode, $probe
     if ($FormEvents) { $command += ' -FormEvents' }
+    if ($Mode -eq 'browser') {
+        $dependencies = (Resolve-Path -LiteralPath $ReferenceDependencies).Path
+        $command += ' -ReferenceDependencies "{0}"' -f $dependencies
+    }
+}
+if ($DeepMenu) {
+    if ($Mode -eq 'both' -or $ObserveUia -or $FormValidation) { throw 'Select one deep Menu fixture per reader session.' }
+    $command += ' -DeepMenu'
+    if ($MenuBrowseMode) { $command += ' -MenuBrowseMode' }
     if ($Mode -eq 'browser') {
         $dependencies = (Resolve-Path -LiteralPath $ReferenceDependencies).Path
         $command += ' -ReferenceDependencies "{0}"' -f $dependencies

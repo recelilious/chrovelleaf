@@ -5,6 +5,8 @@ param(
     [Parameter(Mandatory)][string]$SessionDir,
     [ValidateSet('both','browser','native')][string]$Mode = 'both',
     [switch]$ObserveUia,
+    [switch]$DeepMenu,
+    [switch]$MenuBrowseMode,
     [switch]$FormValidation,
     [switch]$FormEvents,
     [ValidateSet('stock','extended')][string]$FormMode = 'stock',
@@ -25,6 +27,10 @@ if ((Test-Path -LiteralPath $SessionDir) -or (Get-Process -Name nvda,narrator -E
     throw 'Use a new session directory and leave any active personal screen reader running.'
 }
 if ($FormValidation) { . (Join-Path $checkout 'tools/form-validation-reader/sequence.ps1') }
+if ($DeepMenu) {
+    if ($Mode -eq 'both' -or $ObserveUia -or $FormValidation) { throw 'Select one deep Menu fixture per reader session.' }
+    . (Join-Path $checkout 'tools/menu-depth-reader/sequence.ps1')
+}
 
 Add-Type @'
 using System;
@@ -113,7 +119,16 @@ function Stop-Observer {
 function Start-Fixture([string]$name) {
     $stdout = Join-Path $SessionDir "$name.jsonl"
     $stderr = Join-Path $SessionDir "$name.stderr.log"
-    if ($name -eq 'browser' -and $FormValidation) {
+    if ($name -eq 'browser' -and $DeepMenu) {
+        $entry = Join-Path $checkout 'reference/menus.mjs'
+        $arguments = @(('"' + $entry + '"'), ('"' + $ReferenceDependencies + '"'), ('"' + $SessionDir + '"'),
+            '--menu-depth-reader', '--headed')
+        $process = Start-Process -FilePath node -ArgumentList $arguments -WorkingDirectory $checkout -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+        $titles = @('Deep Menu Browser Fixture', 'Deep Menu Browser Fixture - Chromium')
+    } elseif ($name -eq 'native' -and $DeepMenu) {
+        $process = Start-Process -FilePath $NativeExe -ArgumentList @(('"' + $SessionDir + '"'), '--menu-depth-reader') -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+        $titles = @('Chrovelleaf nested menus')
+    } elseif ($name -eq 'browser' -and $FormValidation) {
         $entry = Join-Path $checkout 'reference/form-validation.mjs'
         $arguments = @(('"' + $entry + '"'), ('"' + $ReferenceDependencies + '"'), ('"' + $SessionDir + '"'), '--reader')
         $process = Start-Process -FilePath node -ArgumentList $arguments -WorkingDirectory $checkout `
@@ -150,6 +165,20 @@ function Start-Fixture([string]$name) {
     $target = @{ phase = $name; window = $window.ToInt64(); process = $owner } | ConvertTo-Json -Compress
     [IO.File]::WriteAllText($targetFile, $target)
     [void][ReaderWindow]::ShowWindow($window, 5)
+    if ($DeepMenu) {
+        [void](Wait-For "$name foreground" { Switch-Foreground $window } 3000)
+        $ready = Wait-For "the deep Menu $name fixture" {
+            Fixture-Records $stdout | Where-Object event -eq "$name-ready" | Select-Object -First 1
+        }
+        if ($ready.processId -ne $owner) { throw 'A different process owns the deep Menu fixture title.' }
+        Start-Reader
+        Invoke-MenuDepthSequence $name $window $owner $stdout
+        [IO.File]::WriteAllText((Join-Path $SessionDir 'menu-stop'), '')
+        if (!$process.WaitForExit(5000) -or $process.ExitCode -ne 0) { throw "The $name Menu fixture did not close cleanly." }
+        $script:fixtureProcess = $null
+        $script:fixtureWindow = [IntPtr]::Zero
+        return
+    }
     if ($FormValidation) {
         [void](Wait-For "$name foreground" { Switch-Foreground $window } 3000)
         Start-Reader
