@@ -6,8 +6,10 @@ export enum DragPreviewOverflow { truncate, wrap }
 export enum DropZoneSize { s, m, l }
 export enum DropOperation { cancel, copy, move, link }
 export enum TransferKind { text, path, directory, uri }
+export enum ClipboardPasteMode { standard, plain-text }
 export struct DragPreviewItem { key: string, label: string }
 export struct TransferItem { key: string, kind: TransferKind, mime-type: string, data: string }
+export struct ClipboardContent { available: bool, items: [TransferItem] }
 
 export component DragPreview inherits Rectangle {
     in property <[DragPreviewItem]> items;
@@ -193,11 +195,14 @@ export component DropZone inherits Rectangle {
     in property <[string]> accepted-types;
     in property <[DropOperation]> accepted-operations: [DropOperation.copy];
     in property <bool> pointer-drop-enabled;
+    in property <bool> clipboard-paste-enabled;
     out property <DropOperation> operation: DropOperation.cancel;
     out property <bool> drop-target: enabled && operation != DropOperation.cancel;
     out property <bool> focus-visible: focus-scope.has-focus && keyboard-focus;
     out property <length> drop-x;
     out property <length> drop-y;
+    out property <length> delivery-x;
+    out property <length> delivery-y;
     callback drop-entered(DropOperation, length, length);
     callback drop-moved(length, length);
     callback drop-activated(length, length);
@@ -208,9 +213,11 @@ export component DropZone inherits Rectangle {
     callback navigate-drop(bool);
     callback pointer-operation(data-transfer, DropOperation) -> DropOperation;
     callback pointer-items(data-transfer) -> [TransferItem];
+    callback clipboard-items(ClipboardPasteMode) -> ClipboardContent;
 
     private property <bool> keyboard-focus: true;
     private property <bool> committing;
+    private property <bool> pasting;
     private property <bool> enter-armed;
     private property <bool> alt-enter;
     private property <bool> pointer-active;
@@ -270,9 +277,30 @@ export component DropZone inherits Rectangle {
     public function commit-drop(items: [TransferItem]) {
         self.deliver-drop(items);
     }
+    public function paste() -> bool {
+        return self.paste-with-mode(ClipboardPasteMode.standard);
+    }
+    function paste-with-mode(mode: ClipboardPasteMode) -> bool {
+        if (!self.enabled || !self.clipboard-paste-enabled || !focus-scope.has-focus
+            || self.committing || self.pasting) {
+            return false;
+        }
+        self.pasting = true;
+        let content = self.clipboard-items(mode);
+        let deliver = content.available && self.enabled && self.clipboard-paste-enabled && focus-scope.has-focus;
+        if (deliver) {
+            self.delivery-x = 0px;
+            self.delivery-y = 0px;
+            self.dropped(content.items, DropOperation.copy);
+        }
+        self.pasting = false;
+        return deliver;
+    }
     function deliver-drop(items: [TransferItem]) -> bool {
-        if (self.enabled && self.drop-target && !self.committing && items.length > 0) {
+        if (self.enabled && self.drop-target && !self.committing && !self.pasting && items.length > 0) {
             self.committing = true;
+            self.delivery-x = self.drop-x;
+            self.delivery-y = self.drop-y;
             self.dropped(items, self.operation);
             self.committing = false;
             self.leave-drop();
@@ -362,6 +390,14 @@ export component DropZone inherits Rectangle {
         }
         focus-lost(_) => { root.enter-armed = false; }
         key-pressed(event) => {
+            let control-v = event.modifiers.control && event.text.to-lowercase() == "v";
+            let shift-insert = event.modifiers.shift && !event.modifiers.control && event.text == Key.Insert;
+            if (root.enabled && root.clipboard-paste-enabled && self.has-focus
+                && !event.modifiers.alt && !event.modifiers.meta && (control-v || shift-insert)) {
+                root.paste-with-mode(control-v && event.modifiers.shift
+                    ? ClipboardPasteMode.plain-text : ClipboardPasteMode.standard);
+                return accept;
+            }
             if (!event.modifiers.control && !event.modifiers.meta && !event.modifiers.alt) {
                 root.keyboard-focus = true;
             }
