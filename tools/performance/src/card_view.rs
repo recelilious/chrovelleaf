@@ -28,6 +28,7 @@ enum Step {
     Grow,
     Shrink,
     Above,
+    ShrinkAbove,
     Remove,
     Resize(f32),
     Reorder,
@@ -41,6 +42,7 @@ impl Step {
             Self::Grow => "grow",
             Self::Shrink => "shrink",
             Self::Above => "grow-above",
+            Self::ShrinkAbove => "shrink-above",
             Self::Remove => "remove-above",
             Self::Resize(_) => "resize",
             Self::Reorder => "reorder",
@@ -57,9 +59,13 @@ fn steps(cycles: usize) -> Vec<Step> {
                 Step::Grow,
                 Step::Shrink,
                 Step::Above,
+                Step::ShrinkAbove,
                 Step::Remove,
                 Step::Resize(if i % 2 == 0 { 508. } else { 688. }),
                 Step::Reorder,
+                Step::Scroll,
+                Step::Scroll,
+                Step::Scroll,
                 Step::Scroll,
                 Step::Scroll,
                 Step::Scroll,
@@ -124,7 +130,7 @@ impl Host {
         let key = self.keys[index];
         let base = 68. + (key % 9) as f32 * 9. + width / 2.75;
         match self.image_state.get(&key).copied() {
-            Some(1) => Some(base + 112.),
+            Some(1) => Some(base + 160.),
             Some(2) => Some(base - 44.),
             Some(3) => None,
             _ => (key % 12 != 0).then_some(base),
@@ -182,6 +188,7 @@ impl Host {
             Step::Grow => self.change(self.focus, 1),
             Step::Shrink => self.change(self.focus, 2),
             Step::Above => self.change(8, 1),
+            Step::ShrinkAbove => self.change(8, 2),
             Step::Remove => self.change(8, 3),
             Step::Resize(width) => {
                 self.geometry.viewport_width = width;
@@ -518,14 +525,30 @@ pub(super) fn run(mut args: impl Iterator<Item = String>) -> Result<Value, Box<d
                 let window = weak.unwrap();
                 let mut host = run.borrow_mut();
                 host.reads.set(Reads::default());
+                let step = plan[ordinal];
+                let target = match step {
+                    Step::Grow | Step::Shrink => Some(host.focus),
+                    Step::Above | Step::ShrinkAbove => Some(8),
+                    _ => None,
+                };
+                let before = target.and_then(|i| host.layout().rect(i));
                 let start = ticks();
-                host.advance(plan[ordinal]);
+                host.advance(step);
                 let geometry = ticks();
                 let visible = host.visible();
                 host.publish(&window, &visible, &media);
                 let published = ticks();
                 let actual = host.signature(&visible);
-                let verified = actual == oracle[ordinal]
+                let changed_height = target.zip(before).is_none_or(|(index, old)| {
+                    let new = host.layout().rect(index).unwrap();
+                    match step {
+                        Step::Grow | Step::Above => new.height > old.height,
+                        Step::Shrink | Step::ShrinkAbove => new.height < old.height,
+                        _ => unreachable!(),
+                    }
+                });
+                let verified = changed_height
+                    && actual == oracle[ordinal]
                     && window.get_offset() == host.scroll
                     && window.get_cells().row_count() == visible.len();
                 events.borrow_mut().push(Action {

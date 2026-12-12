@@ -19,7 +19,7 @@ for (const directory of directories) {
     const path = join(directory, file);
     const r = await read(path);
     assert(r.exact_final_geometry && r.actions.every(action => action.verified), path);
-    assert.equal(r.actions.length, r.cycles * 11, path);
+    assert.equal(r.actions.length, r.cycles * 15, path);
     assert.equal(r.process_resources.status, 'ok', path);
     const key = [r.protocol, r.rows, r.layout, r.arm].join('/');
     if (!groups.has(key)) groups.set(key, {trials: [], actions: [], idle: []});
@@ -58,14 +58,14 @@ assert(groups.size, 'No CardView reports were found');
 const report = {};
 for (const [key, group] of groups) {
   const classes = {
-    inside: ['grow', 'shrink'], above: ['grow-above', 'remove-above'],
+    inside: ['grow', 'shrink'], above: ['grow-above', 'shrink-above'], missing: ['remove-above'],
     resize: ['resize'], reorder: ['reorder'], scroll: ['scroll'], jump: ['jump'],
   };
   const phases = {};
   for (const [name, kinds] of Object.entries(classes)) {
     const items = group.actions.filter(a => kinds.includes(a.phase));
     const measure = field => stats(items.map(a => a[field]).filter(x => x !== null));
-    const expectedReads = name === 'inside' || name === 'above'
+    const expectedReads = ['inside', 'above', 'missing'].includes(name)
       ? key.endsWith('/sparse') ? 1 : Number(key.split('/')[1])
       : name === 'resize' || name === 'reorder' ? Number(key.split('/')[1]) : 0;
     for (const item of items) {

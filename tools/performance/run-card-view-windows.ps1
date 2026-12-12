@@ -22,10 +22,10 @@ foreach ($repeat in 1..$Repetitions) {
                     Set-Content -LiteralPath "$stem.json"
                 if ($LASTEXITCODE) { exit $LASTEXITCODE }
                 $r = Get-Content -Raw -LiteralPath "$stem.json" | ConvertFrom-Json
-                if ($r.protocol -ne 'Windows' -or !$r.exact_final_geometry -or $r.actions.Count -ne 11*$cycles) {
+                if ($r.protocol -ne 'Windows' -or !$r.exact_final_geometry -or $r.actions.Count -ne 15*$cycles) {
                     throw "Unexpected CardView result in $stem.json"
                 }
-                if ($cycles -and !$r.desktop.markers.Count) {
+                if ($cycles -and !($r.desktop.markers | Where-Object sequence -gt 0)) {
                     throw "No desktop image marker in $stem.json"
                 }
                 Write-Output "$layout $arm, $cycles cycles, repetition $repeat"

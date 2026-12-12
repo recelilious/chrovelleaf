@@ -123,7 +123,7 @@ def run(executable, protocol, root, layout, arm, cycles, rows):
     result = json.loads(root.with_suffix(".json").read_text())
     if result["protocol"] != ("Wayland" if protocol == "wayland" else "X11"):
         raise RuntimeError("Unexpected window protocol")
-    if not result["exact_final_geometry"] or len(result["actions"]) != cycles * 11:
+    if not result["exact_final_geometry"] or len(result["actions"]) != cycles * 15:
         raise RuntimeError("Unexpected CardView state")
     if protocol == "wayland" and cycles:
         observed = wayland_submits(root.with_suffix(".stderr").read_text(errors="replace"))
