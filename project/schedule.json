@@ -2268,6 +2268,20 @@
       "resume": "PR #428 verified 192 constrained values and 96 accessible nodes across Windows and both WSLg clients. All 32 ordinary Windows frames match the prior baseline. See the indicator verification guide for remaining text and Meter differences."
     },
     {
+      "id": "extended-unicode-paths",
+      "issue": 483,
+      "title": "Prepare extended sources in non-ASCII application directories",
+      "owner": "root",
+      "branch": "codex/extended-unicode-paths",
+      "pr": 486,
+      "needs": [
+        "linked-workspace-cli"
+      ],
+      "status": "done",
+      "acceptance": "Prepare and verify extended sources from non-ASCII paths on Windows and Fedora, including default and Divider-placement bundles, input integrity and downstream Cargo graph selection.",
+      "resume": "PR #486 passed both real bundle variants on Windows and Fedora for independent and member workspaces under non-ASCII paths, with verified source tree hashes. Preview 7 has a documented physical ASCII-path fallback. Fresh Cargo lock resolution is tracked in #485."
+    },
+    {
       "id": "linked-workspace-cli",
       "issue": 348,
       "title": "Run preparation and verification commands through linked directories",

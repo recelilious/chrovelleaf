@@ -20,12 +20,13 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
   const scratch = mkdtempSync(join(tmpdir(), 'extended-external-'));
   t.after(() => rmSync(scratch, {recursive: true, force: true}));
   const options = {cwd: scratch, encoding: 'utf8'};
-  const release = join(scratch, 'release');
-  const prepared = join(scratch, 'prepared sources');
+  const release = join(scratch, '发布 bundle');
+  const prepared = join(scratch, 'préparé 构建');
   mkdirSync(release);
-  const listing = execFileSync('tar', ['-tf', resolve(bundle)], options).trim().split(/\r?\n/);
+  const archive = readFileSync(bundle);
+  const listing = execFileSync('tar', ['-tzf', '-'], {...options, input: archive}).trim().split(/\r?\n/);
   assert.deepEqual(listing.sort(), [...bundledFiles, 'bundle.json'].sort());
-  execFileSync('tar', ['-xf', resolve(bundle), '-C', release], options);
+  execFileSync('tar', ['-xzf', '-'], {...options, cwd: release, input: archive});
   const linkedRelease = join(scratch, 'linked release');
   symlinkSync(release, linkedRelease, 'junction');
   const cli = join(linkedRelease, 'tools', 'native-semantics', 'workspace.mjs');
@@ -41,6 +42,9 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
   for (const layout of ['single', 'workspace']) {
     const directory = join(scratch, `${layout} app`);
     execFileSync(process.execPath, [stage, layout, directory, prepared], options);
+    // Exercise the reviewed dependency versions even if the local Cargo index
+    // also contains newer compatible releases than the bundle's patches.
+    cpSync(new URL('../../examples/consumer/Cargo.lock', import.meta.url), join(directory, 'Cargo.lock'));
     if (layout === 'workspace') writeFileSync(join(directory, 'support/src/main.rs'), 'fn main() {}\n');
     const entries = layout === 'single' ? ['Cargo.toml'] : ['Cargo.toml', 'client/Cargo.toml', 'support/Cargo.toml'];
     for (const file of entries) manifests.set(join(directory, file), readFileSync(join(directory, file)));

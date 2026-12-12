@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
+import {appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import {homedir} from 'node:os';
 import {dirname, join} from 'node:path';
 import {applyPointerGate} from '../overlay-pointer-gate/apply.mjs';
@@ -58,7 +58,14 @@ export function cachedRegistryArchives(lockfile, dividerPlacement = false) {
 }
 
 function extract(archive, dir) {
-  execFileSync('tar', ['-xf', archive, '-C', dir], {stdio: 'inherit'});
+  // Windows inbox tar can lose characters in path arguments. Pass the archive
+  // as stdin and let the OS set the extraction directory before tar starts.
+  const fd = openSync(archive, 'r');
+  try {
+    execFileSync('tar', ['-xzf', '-'], {cwd: dir, stdio: [fd, 'inherit', 'inherit']});
+  } finally {
+    closeSync(fd);
+  }
 }
 
 function writeNotice(path, revision, changes) {
