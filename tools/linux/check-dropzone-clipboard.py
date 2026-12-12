@@ -95,27 +95,30 @@ def check(args, runtime):
             # Xvfb has no window manager to raise and focus a clicked toplevel.
             input_to_private_x("windowfocus", "--sync", target_xid)
         click("target")
-        for count, shortcut in enumerate(("ctrl+v", "shift+Insert"), 1):
+        shortcuts = ("ctrl+v", "shift+Insert", "ctrl+shift+v")
+        for count, shortcut in enumerate(shortcuts, 1):
             input_to_private_x("key", shortcut)
             fixture.wait(
                 lambda: fixture.running(target, target_log) and
                 fixture.occurrences(target_log, "clipboard-native-copy:verified") == count,
                 f"native zone paste via {shortcut}",
             )
+        for shortcut in ("ctrl+alt+v", "ctrl+Insert", "alt+Insert", "shift+v"):
+            input_to_private_x("key", shortcut)
         click("paste")
         input_to_private_x("key", "ctrl+v")
         assert target.wait(timeout=8) == 0
-        assert fixture.occurrences(target_log, "clipboard-native-copy:verified") == 2
+        assert fixture.occurrences(target_log, "clipboard-native-copy:verified") == len(shortcuts)
         assert fixture.occurrences(target_log, "clipboard-native-sibling:verified") == 1
         assert source.poll() is None
         with args.executable.open("rb") as stream:
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
         receipt = {"server": server, "backend": args.backend, "sourcePid": source.pid, "recipientPid": target.pid,
                    "recipientSha256": digest, "recipientExit": target.returncode,
-                   "nativeCopies": 2, "shortcuts": ["Control+V", "Shift+Insert"],
+                   "nativeCopies": len(shortcuts), "shortcuts": shortcuts,
                    "siblingCopies": 1, "knownTextMatched": True}
         (args.output / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
-        print(f"{server}: private GTK clipboard copied to DropZone twice and sibling once", flush=True)
+        print(f"{server}: private GTK clipboard copied to DropZone three times and sibling once", flush=True)
 
 
 def main():

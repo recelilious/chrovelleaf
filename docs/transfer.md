@@ -18,7 +18,7 @@ cargo run --locked --manifest-path examples/transfer/Cargo.toml -- --pointer
 
 ### Paste into a focused DropZone
 
-Enable `clipboard-paste-enabled` and implement `clipboard-items` in the application. Return `ClipboardContent { available: true, items }` when a clipboard payload was read. Use one item key per logical item, and reuse that key for alternate formats such as plain text and HTML. Return an unavailable snapshot if the provider cannot read the requested data. A successful empty snapshot is distinct from one plain-text item with an empty string.
+Enable `clipboard-paste-enabled` and implement `clipboard-items(mode)` in the application. Return `ClipboardContent { available: true, items }` after a successful clipboard read. For `ClipboardPasteMode.standard` (Ctrl+V or Shift+Insert), reuse the item key for alternate formats such as plain text and HTML. For `ClipboardPasteMode.plain-text` (Ctrl+Shift+V), return only the exact plain-text representation. If the host knows the clipboard is HTML-only, plain-text paste returns an available empty batch. An empty string is one plain-text item. An unavailable snapshot signals a failed or unavailable read.
 
 The normal `dropped` callback receives Copy for paste. Read `delivery-x` and `delivery-y` for that callback's local coordinates. The current drag position stays available through `drop-x` and `drop-y`. A host menu command can call `paste()` on the focused zone. See [the clipboard contract](transfer-contract.md#clipboard-paste) for focus, key handling and callback order.
 
@@ -47,7 +47,7 @@ python3 -B tools/linux/check-dropzone-clipboard.py x11 "$x11_consumer" "$x11_out
 python3 -B tools/linux/check-dropzone-clipboard.py wayland "$wayland_consumer" "$wayland_output"
 ```
 
-For guarded WSLg checks, run `tools/linux/smoke.py` with the appropriate projected protocol and append `--clipboard-paste-probe` after the executable. Require a mapped or configured software-rendered window, the five shortcut results and clean exit. The projected run uses injected fixtures so the user's clipboard stays untouched.
+For guarded WSLg checks, run `tools/linux/smoke.py` with the appropriate projected protocol and append `--clipboard-paste-probe` after the executable. Require a mapped or configured software-rendered window, the shortcut and representation assertions, and clean exit. The projected run uses injected fixtures so the user's clipboard stays untouched.
 
 ## Reproduce local checks
 

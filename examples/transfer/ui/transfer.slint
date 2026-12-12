@@ -1,4 +1,4 @@
-import { Button, ChrovelleafTheme, ClipboardContent, DragPreview, DragPreviewItem, DragPreviewOverflow, DropZone, DropZoneSize, DropOperation, FileTrigger, TransferItem, TransferKind } from "@chrovelleaf";
+import { Button, ChrovelleafTheme, ClipboardContent, ClipboardPasteMode, DragPreview, DragPreviewItem, DragPreviewOverflow, DropZone, DropZoneSize, DropOperation, FileTrigger, TransferItem, TransferKind } from "@chrovelleaf";
 import { CheckBox } from "std-widgets.slint";
 export { ClipboardPasteWindow } from "clipboard-paste.slint";
 
@@ -55,7 +55,7 @@ export component TransferWindowsTarget inherits Window {
     }
 }
 
-export { ChrovelleafTheme, ClipboardContent, DragPreviewItem, DragPreviewOverflow, DropZoneSize, DropOperation, TransferItem, TransferKind }
+export { ChrovelleafTheme, ClipboardContent, ClipboardPasteMode, DragPreviewItem, DragPreviewOverflow, DropZoneSize, DropOperation, TransferItem, TransferKind }
 
 export component TransferSource inherits Window {
     title: "Chrovelleaf Transfer Source";

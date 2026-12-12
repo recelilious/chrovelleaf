@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-use crate::{ClipboardContent, ClipboardPasteWindow, DropOperation, TransferItem, TransferKind};
+use crate::{
+    ClipboardContent, ClipboardPasteMode, ClipboardPasteWindow, DropOperation, TransferItem,
+    TransferKind,
+};
 use chrovelleaf::transfer::read_clipboard_text;
 use i_slint_backend_winit::{
     winit::raw_window_handle::{HasWindowHandle, RawWindowHandle},
@@ -45,7 +48,7 @@ fn native_contents(window: &Window) -> ClipboardContent {
 pub fn run(verify_fixture: bool) -> Result {
     let app = ClipboardPasteWindow::new()?;
     let weak = app.as_weak();
-    app.on_clipboard_items(move || {
+    app.on_clipboard_items(move |_| {
         weak.upgrade()
             .map(|app| native_contents(app.window()))
             .unwrap_or_default()
@@ -88,36 +91,77 @@ fn is_sample(items: &[TransferItem]) -> bool {
 
 fn verify_shortcuts(
     window: &Window,
-    requests: &Cell<usize>,
+    requests: &RefCell<Vec<ClipboardPasteMode>>,
     deliveries: &RefCell<Vec<Delivery>>,
     marker: &str,
 ) {
-    for (name, modifier, symbol, repeats, presses, expected) in [
-        ("Control+V", Key::Control, "V".into(), 0, 1, 1),
-        ("Shift+Insert", Key::Shift, Key::Insert.into(), 0, 1, 1),
-        ("Control+V-repeat", Key::Control, "v".into(), 1, 1, 2),
-        ("Control+V-separate", Key::Control, "v".into(), 0, 2, 2),
-        ("Shift+V", Key::Shift, "V".into(), 0, 1, 0),
+    use ClipboardPasteMode::{PlainText, Standard};
+    let control = &[Key::Control][..];
+    let shift = &[Key::Shift][..];
+    let alt = &[Key::Alt][..];
+    for (name, modifiers, symbol, repeats, presses, expected) in [
+        ("Control+V", control, "V".into(), 0, 1, &[Standard][..]),
+        ("Shift+Insert", shift, Key::Insert.into(), 0, 1, &[Standard]),
+        (
+            "Control+Shift+V",
+            &[Key::Control, Key::Shift],
+            "V".into(),
+            0,
+            1,
+            &[PlainText],
+        ),
+        (
+            "Control+V-repeat",
+            control,
+            "v".into(),
+            1,
+            1,
+            &[Standard, Standard],
+        ),
+        (
+            "Control+V-separate",
+            control,
+            "v".into(),
+            0,
+            2,
+            &[Standard, Standard],
+        ),
+        (
+            "Control+Alt+V",
+            &[Key::Control, Key::Alt],
+            "v".into(),
+            0,
+            1,
+            &[],
+        ),
+        ("Control+Insert", control, Key::Insert.into(), 0, 1, &[]),
+        ("Alt+Insert", alt, Key::Insert.into(), 0, 1, &[]),
+        ("Shift+V", shift, "V".into(), 0, 1, &[]),
     ] {
         let symbol: SharedString = symbol;
-        let before = requests.get();
+        let before = requests.borrow().len();
         let delivered = deliveries.borrow().len();
         for _ in 0..presses {
-            key_chord(window, modifier, symbol.clone(), repeats);
+            key_chord(window, modifiers, symbol.clone(), repeats);
         }
-        assert_eq!(requests.get() - before, expected, "{name} provider calls");
+        assert_eq!(
+            &requests.borrow()[before..],
+            expected,
+            "{name} provider mode"
+        );
         assert_eq!(
             deliveries.borrow().len() - delivered,
-            expected,
+            expected.len(),
             "{name} deliveries"
         );
-        println!("{marker}:{name}:{expected}");
+        println!("{marker}:{name}:{}", expected.len());
     }
 }
 
 #[derive(Clone, Copy)]
 enum Provider {
     Rich,
+    HtmlOnly,
     Empty,
     EmptyText,
     Missing,
@@ -132,7 +176,7 @@ struct Delivery {
 }
 
 fn probe(app: &ClipboardPasteWindow, test_native: bool) {
-    let requests = Rc::new(Cell::new(0));
+    let requests = Rc::new(RefCell::new(Vec::new()));
     let provider = Rc::new(Cell::new(Provider::Rich));
     let deliveries = Rc::new(RefCell::new(Vec::<Delivery>::new()));
     let lifecycle = Rc::new(RefCell::new(Vec::<SharedString>::new()));
@@ -141,17 +185,22 @@ fn probe(app: &ClipboardPasteWindow, test_native: bool) {
     let mode = provider.clone();
     let calls = requests.clone();
     let weak = app.as_weak();
-    app.on_clipboard_items(move || {
-        calls.set(calls.get() + 1);
+    app.on_clipboard_items(move |paste_mode| {
+        calls.borrow_mut().push(paste_mode);
         let app = weak.unwrap();
         match mode.get() {
             Provider::Rich => {
                 assert!(!app.invoke_request_paste(), "reader reentered paste");
-                contents(vec![
-                    row("text/plain", UNICODE),
-                    row("text/html", "<b>fixture</b>"),
-                ])
+                let mut rows = vec![row("text/plain", UNICODE)];
+                if paste_mode == ClipboardPasteMode::Standard {
+                    rows.push(row("text/html", "<b>fixture</b>"));
+                }
+                contents(rows)
             }
+            Provider::HtmlOnly => match paste_mode {
+                ClipboardPasteMode::Standard => contents(vec![row("text/html", "<b>fixture</b>")]),
+                ClipboardPasteMode::PlainText => contents(Vec::new()),
+            },
             Provider::Empty => contents(Vec::new()),
             Provider::EmptyText => contents(vec![row("text/plain", "")]),
             Provider::Missing => ClipboardContent::default(),
@@ -187,61 +236,97 @@ fn probe(app: &ClipboardPasteWindow, test_native: bool) {
     assert!(app.get_zone_focused());
     verify_shortcuts(window, &requests, &deliveries, "clipboard-shortcut");
     assert!(lifecycle.borrow().is_empty());
-    for delivery in deliveries.borrow().iter() {
+    for (delivery, mode) in deliveries.borrow().iter().zip(requests.borrow().iter()) {
         assert_eq!(delivery.operation, DropOperation::Copy);
         assert_eq!(delivery.position, (0., 0.));
-        assert_eq!(delivery.items.len(), 2);
-        let [plain, html] = delivery.items.as_slice() else {
+        let [plain, others @ ..] = delivery.items.as_slice() else {
             unreachable!()
         };
         assert!(
-            plain.key == html.key
+            plain.kind == TransferKind::Text
+                && plain.key == "clipboard-item"
                 && plain.mime_type == "text/plain"
                 && plain.data == UNICODE
-                && html.mime_type == "text/html"
-                && html.data == "<b>fixture</b>"
+        );
+        if *mode == ClipboardPasteMode::PlainText {
+            assert!(others.is_empty());
+        } else {
+            assert!(matches!(others, [html] if html.key == plain.key
+                && html.mime_type == "text/html" && html.data == "<b>fixture</b>"));
+        }
+    }
+    let shortcut_deliveries = deliveries.borrow().len();
+    assert_eq!(shortcut_deliveries, 7);
+    let plain_keys = &[Key::Control, Key::Shift];
+
+    provider.set(Provider::HtmlOnly);
+    paste_key(window, "v", 0);
+    key_chord(window, &[Key::Shift], Key::Insert, 0);
+    key_chord(window, plain_keys, "V", 0);
+    let html_start = shortcut_deliveries;
+    let initial = html_start + 3;
+    assert_eq!(
+        &requests.borrow()[html_start..],
+        [
+            ClipboardPasteMode::Standard,
+            ClipboardPasteMode::Standard,
+            ClipboardPasteMode::PlainText,
+        ]
+    );
+    assert_eq!(deliveries.borrow().len(), initial);
+    for delivery in &deliveries.borrow()[html_start..initial - 1] {
+        assert!(matches!(delivery.items.as_slice(), [html]
+            if html.mime_type == "text/html" && html.data == "<b>fixture</b>"));
+    }
+    {
+        let received = deliveries.borrow();
+        let empty = &received[initial - 1];
+        assert!(
+            empty.items.is_empty()
+                && empty.operation == DropOperation::Copy
+                && empty.position == (0., 0.)
         );
     }
-    let initial = deliveries.borrow().len();
-    assert_eq!(initial, 6);
-    key_chord(window, Key::Alt, "v", 0);
-    key_chord(window, Key::Control, Key::Insert, 0);
-    assert_eq!(
-        requests.get(),
-        initial,
-        "an unrelated chord read the clipboard"
-    );
+    println!("clipboard-format:html-only-standard-and-empty-plain:passed");
 
     provider.set(Provider::Empty);
     assert!(app.invoke_request_paste());
+    assert_eq!(requests.borrow()[initial], ClipboardPasteMode::Standard);
     assert!(deliveries.borrow()[initial].items.is_empty());
     provider.set(Provider::EmptyText);
-    paste_key(window, "v", 0);
+    key_chord(window, plain_keys, "V", 0);
+    assert_eq!(
+        requests.borrow()[initial + 1],
+        ClipboardPasteMode::PlainText
+    );
     assert!(
         matches!(deliveries.borrow()[initial + 1].items.as_slice(), [item] if item.data.is_empty())
     );
     provider.set(Provider::Missing);
     paste_key(window, "v", 0);
-    assert_eq!(requests.get(), initial + 3);
+    assert_eq!(requests.borrow().len(), initial + 3);
     assert_eq!(deliveries.borrow().len(), initial + 2);
 
     provider.set(Provider::RedirectFocus);
     paste_key(window, "v", 1);
     assert!(app.get_sibling_focused());
-    assert_eq!(requests.get(), initial + 4);
-    key_chord(window, Key::Shift, Key::Insert, 0);
+    assert_eq!(requests.borrow().len(), initial + 4);
+    key_chord(window, &[Key::Shift], Key::Insert, 0);
+    key_chord(window, plain_keys, "V", 0);
     app.invoke_focus_child();
     assert!(app.get_child_focused());
     paste_key(window, "v", 0);
-    key_chord(window, Key::Shift, Key::Insert, 0);
-    assert_eq!(forwarded.get(), 4);
+    key_chord(window, &[Key::Shift], Key::Insert, 0);
+    key_chord(window, plain_keys, "V", 0);
+    assert_eq!(forwarded.get(), 6);
     assert!(!app.invoke_request_paste());
-    assert_eq!(requests.get(), initial + 4);
+    assert_eq!(requests.borrow().len(), initial + 4);
     assert_eq!(deliveries.borrow().len(), initial + 2);
 
     app.invoke_focus_zone();
     window.dispatch_event(WindowEvent::WindowActiveChanged(false));
     assert!(!app.invoke_request_paste());
+    key_chord(window, plain_keys, "V", 0);
     window.dispatch_event(WindowEvent::WindowActiveChanged(true));
     app.set_paste_enabled(false);
     paste_key(window, "v", 0);
@@ -249,15 +334,16 @@ fn probe(app: &ClipboardPasteWindow, test_native: bool) {
     app.set_zone_enabled(false);
     app.invoke_focus_zone();
     paste_key(window, "v", 0);
-    key_chord(window, Key::Shift, Key::Insert, 0);
-    assert_eq!(requests.get(), initial + 4);
+    key_chord(window, &[Key::Shift], Key::Insert, 0);
+    key_chord(window, plain_keys, "V", 0);
+    assert_eq!(requests.borrow().len(), initial + 4);
     assert_eq!(deliveries.borrow().len(), initial + 2);
     app.set_zone_enabled(true);
     app.invoke_focus_zone();
 
     provider.set(Provider::Rich);
     app.invoke_enter_drag();
-    paste_key(window, "v", 0);
+    key_chord(window, plain_keys, "V", 0);
     assert_eq!(app.get_operation(), DropOperation::Move);
     assert_eq!((app.get_drag_x(), app.get_drag_y()), (31., 44.));
     assert_eq!(lifecycle.borrow().as_slice(), ["enter"]);
@@ -282,7 +368,10 @@ fn probe(app: &ClipboardPasteWindow, test_native: bool) {
         provider.set(Provider::Native);
         app.set_route_editor_keys(false);
         verify_shortcuts(window, &requests, &deliveries, "clipboard-native-shortcut");
-        assert_eq!(deliveries.borrow().len(), before_native + initial);
+        assert_eq!(
+            deliveries.borrow().len(),
+            before_native + shortcut_deliveries
+        );
         assert!(
             deliveries.borrow()[before_native..]
                 .iter()
@@ -303,7 +392,10 @@ fn probe(app: &ClipboardPasteWindow, test_native: bool) {
             app.get_child_text() == SAMPLE,
             "child did not paste the isolated sample"
         );
-        assert_eq!(deliveries.borrow().len(), before_native + initial);
+        assert_eq!(
+            deliveries.borrow().len(),
+            before_native + shortcut_deliveries
+        );
     }
     println!("clipboard-probe:focus,rich,empty,shortcuts,repeat,drag:passed");
     if test_native {
@@ -312,21 +404,26 @@ fn probe(app: &ClipboardPasteWindow, test_native: bool) {
 }
 
 fn paste_key(window: &Window, letter: &str, repeats: usize) {
-    key_chord(window, Key::Control, letter, repeats);
+    key_chord(window, &[Key::Control], letter, repeats);
 }
 
-fn key_chord(window: &Window, modifier: Key, symbol: impl Into<SharedString>, repeats: usize) {
-    let modifier: SharedString = modifier.into();
+fn key_chord(window: &Window, modifiers: &[Key], symbol: impl Into<SharedString>, repeats: usize) {
     let text: SharedString = symbol.into();
-    window.dispatch_event(WindowEvent::KeyPressed {
-        text: modifier.clone(),
-    });
+    for key in modifiers {
+        window.dispatch_event(WindowEvent::KeyPressed {
+            text: (*key).into(),
+        });
+    }
     window.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
     for _ in 0..repeats {
         window.dispatch_event(WindowEvent::KeyPressRepeated { text: text.clone() });
     }
     window.dispatch_event(WindowEvent::KeyReleased { text });
-    window.dispatch_event(WindowEvent::KeyReleased { text: modifier });
+    for key in modifiers.iter().rev() {
+        window.dispatch_event(WindowEvent::KeyReleased {
+            text: (*key).into(),
+        });
+    }
 }
 
 #[cfg(feature = "clipboard-fixture")]

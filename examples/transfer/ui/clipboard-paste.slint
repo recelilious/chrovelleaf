@@ -1,4 +1,4 @@
-import { ClipboardContent, DropOperation, DropZone, TransferItem } from "@chrovelleaf";
+import { ClipboardContent, ClipboardPasteMode, DropOperation, DropZone, TransferItem } from "@chrovelleaf";
 
 export component ClipboardPasteWindow inherits Window {
     title: "Chrovelleaf Clipboard Paste";
@@ -18,7 +18,7 @@ export component ClipboardPasteWindow inherits Window {
     out property <DropOperation> operation: zone.operation;
     out property <length> drag-x: zone.drop-x;
     out property <length> drag-y: zone.drop-y;
-    callback clipboard-items() -> ClipboardContent;
+    callback clipboard-items(ClipboardPasteMode) -> ClipboardContent;
     callback received([TransferItem], DropOperation, length, length);
     callback lifecycle(string);
     callback editor-shortcut();
@@ -31,8 +31,9 @@ export component ClipboardPasteWindow inherits Window {
     public function finish-drag(items: [TransferItem]) { zone.commit-drop(items); }
     public function leave-drag() { zone.leave-drop(); }
     function is-editor-probe-key(event: KeyEvent) -> bool {
-        return root.route-editor-keys && ((event.modifiers.control && event.text == "v")
-            || (event.modifiers.shift && event.text == Key.Insert));
+        return root.route-editor-keys && !event.modifiers.alt && !event.modifiers.meta
+            && ((event.modifiers.control && event.text.to-lowercase() == "v")
+                || (event.modifiers.shift && !event.modifiers.control && event.text == Key.Insert));
     }
 
     zone := DropZone {
@@ -42,7 +43,7 @@ export component ClipboardPasteWindow inherits Window {
         accepted-types: ["image/png"];
         accepted-operations: [DropOperation.move];
         filled: true;
-        clipboard-items => { return root.clipboard-items(); }
+        clipboard-items(mode) => { return root.clipboard-items(mode); }
         dropped(items, operation) => { root.received(items, operation, self.delivery-x, self.delivery-y); }
         drop-entered(_, _, _) => { root.lifecycle("enter"); }
         drop-moved(_, _) => { root.lifecycle("move"); }
