@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 const [browserFile, providerFile, mode = '--candidate'] = process.argv.slice(2);
-assert(browserFile && providerFile && ['--candidate', '--baseline'].includes(mode),
-  'Usage: node tools/compare-toggle-group-selection.mjs BROWSER.json PROVIDER.json [--candidate|--baseline]');
+assert(browserFile && providerFile && ['--candidate', '--baseline', '--toggle-only'].includes(mode),
+  'Usage: node tools/compare-toggle-group-selection.mjs BROWSER.json PROVIDER.json [--candidate|--baseline|--toggle-only]');
 const read = file => JSON.parse(readFileSync(file, 'utf8'));
 const browser = read(browserFile);
 const native = read(providerFile);
@@ -19,6 +19,7 @@ if (native.protocol === 'x11') {
 }
 const uia = native.provider === 'UIA';
 const baseline = mode === '--baseline';
+const segmentMembers = mode === '--candidate' ? ['B'] : [];
 const names = ['Switchable toggles', 'Multiple comparison', 'Segment comparison'];
 const selected = group => group.children.filter(child => child.selected).map(child => child.name);
 const focused = group => group.children.filter(child => child.focused).map(child => child.name);
@@ -69,12 +70,14 @@ for (const {phase, groups, host, providerAction, afterFocused} of native.rows) {
   roles(controlMultiple, refMultiple, false);
   roles(segment, refSegment, true);
 
-  // SegmentedControl is an independent reference. Its stock radio parent
-  // has the interface, though its checked-only children aren't enumerated.
   assert.equal(segment.selection, true);
   assert.deepEqual(selected(segment), ['B']);
-  assert.deepEqual(segment.selectedMembers, []);
-  assert.equal(segment.orientation.toLowerCase(), 'none');
+  assert.deepEqual(segment.selectedMembers, segmentMembers);
+  assert.equal(segment.orientation.toLowerCase(), mode === '--candidate' ? 'horizontal' : 'none');
+  if (mode === '--candidate') {
+    if (uia) assert.deepEqual(segment.memberIds, segment.children.filter(child => child.selected).map(child => child.id));
+    else assert.equal(segment.ownMembers, true);
+  }
   assert.equal(controlMultiple.selection, false);
   assert.deepEqual(selected(controlMultiple), ['A', 'C']);
 
@@ -118,4 +121,4 @@ for (const {phase, groups, host, providerAction, afterFocused} of native.rows) {
 }
 console.log(JSON.stringify({mode, provider: native.provider, protocol: native.protocol ?? 'win32',
   stages: native.rows.length, parentQueries, validMemberQuery: !baseline,
-  verifiedModeFocus: !baseline, segmentControlMembers: []}, null, 2));
+  verifiedModeFocus: !baseline, segmentControlMembers: segmentMembers}, null, 2));

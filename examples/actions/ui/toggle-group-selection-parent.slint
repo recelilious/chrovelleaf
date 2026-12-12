@@ -8,29 +8,42 @@ export component ToggleSelectionWindow inherits Window {
     no-frame: true;
 
     in property <bool> multi;
+    in property <bool> segment-probe;
+    in property <bool> segment-rtl;
     in property <bool> vertical;
     in property <bool> disabled;
     in-out property <string> single-key: "a";
+    in-out property <string> segment-key: "b";
     in property <[string]> multi-keys: ["a", "c"];
-    out property <string> active-key: primary.focused-key;
-    out property <float> primary-x: (primary.x + 16px) / 1px;
-    out property <float> primary-y: (primary.y + 16px) / 1px;
+    out property <string> active-key: segment-probe ? segment.focused-key : primary.focused-key;
+    out property <float> primary-x: ((segment-probe ? segment.x : primary.x) + 16px) / 1px;
+    out property <float> primary-y: ((segment-probe ? segment.y : primary.y) + 16px) / 1px;
     callback selection(string, bool);
     callback trigger(string);
+    callback segment-commit(string);
 
     private property <[ActionItem]> rows: [
         { key: "a", text: "A" }, { key: "b", text: "B" }, { key: "c", text: "C", disabled: true },
     ];
-    public function start-before() { before.take-focus(); }
+    private property <[ActionItem]> segment-rows: rows;
+    public function set-segments(include-c: bool, rename-b: bool) {
+        let b = { key: "b", text: rename-b ? "B revised" : "B" };
+        segment-rows = include-c ? [{ key: "a", text: "A" }, b, { key: "c", text: "C", disabled: true }]
+            : [{ key: "a", text: "A" }, b];
+    }
+    public function start-before() {
+        if (segment-probe) { before-segment.take-focus(); } else { before.take-focus(); }
+    }
     public function focus-outside() { after.take-focus(); }
 
     before := ActionButton { x: 12px; y: 12px; text: "Before"; }
     primary := ToggleButtonGroup {
-        x: 12px; y: 56px; width: self.preferred-width; height: self.preferred-height;
+        x: root.segment-probe ? 190px : 12px;
+        y: 56px; width: self.preferred-width; height: self.preferred-height;
         accessible-name: "Switchable toggles";
         selection-mode: root.multi ? ActionSelectionMode.multiple : ActionSelectionMode.single;
         orientation: root.vertical ? ActionOrientation.vertical : ActionOrientation.horizontal;
-        enabled: !root.disabled;
+        enabled: root.segment-probe || !root.disabled;
         disallow-empty-selection: true;
         items: root.rows;
         selected-key <=> root.single-key;
@@ -40,16 +53,27 @@ export component ToggleSelectionWindow inherits Window {
     }
     after := ActionButton { x: 12px; y: 190px; text: "After"; }
     ToggleButtonGroup {
-        x: 190px; y: 56px; width: self.preferred-width; height: self.preferred-height;
+        x: 190px; y: root.segment-probe ? 111px : 56px; width: self.preferred-width; height: self.preferred-height;
         accessible-name: "Multiple comparison";
         items: root.rows;
         selection-mode: multiple;
         selected-keys: ["a", "c"];
     }
-    SegmentedControl {
-        x: 190px; y: 111px; width: self.preferred-width; height: self.preferred-height;
+    before-segment := ActionButton {
+        x: 12px; y: 12px;
+        visible: root.segment-probe;
+        enabled: root.segment-probe;
+        text: "Before segment";
+    }
+    segment := SegmentedControl {
+        x: root.segment-probe ? 12px : 190px;
+        y: root.segment-probe ? 56px : 111px;
+        width: self.preferred-width; height: self.preferred-height;
         accessible-name: "Segment comparison";
-        items: root.rows;
-        selected-key: "b";
+        items: root.segment-rows;
+        enabled: !root.segment-probe || !root.disabled;
+        right-to-left: root.segment-rtl;
+        selected-key <=> root.segment-key;
+        selection-changed(key) => { root.segment-commit(key); }
     }
 }
