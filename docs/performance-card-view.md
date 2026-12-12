@@ -45,6 +45,8 @@ The representative reference uses the unchanged S2 and React Stately pins. Follo
 
 The measuring application used the audited 176-file candidate archive at `e1e15017` with SHA-256 `63d6154d2fc4e7af38b3a47f28c79d92943261c033905b610347f5201d01c5bb`. It compiled the benchmark workload from `71e9fb6a`. Both arms used the same executable on each platform. The separate stock `e8ba8baa` scout ran alongside active CI and read 100,000 samples per update. Its 24 waterfall height changes took 5.333 ms p50 and 9.116 ms p95 in the layout-only measurement. The comparisons below use paired runs and their own host conditions.
 
+The ordinary Cards example also rebuilt from the same archive and passed the native Slint measurement trace against the pinned Chromium capture. The Rust replay matched 41 grid and 51 waterfall rectangles. The rendered example verified late image sizing, title wrapping, retained scrolling and keys, and spatial navigation after changing the column count.
+
 ### Windows, winit/software and DXGI
 
 Each cell reports stock then sparse p50/p95 in milliseconds. There are 16 samples per arm and layout for each height or resize row and 48 for steady scrolling. Windows matched all 480 action markers through DXGI across two processes per arm and layout. Available host launch readings ranged from 23% to 74% CPU load over 24 logical processors. One active process had no CPU load reading.

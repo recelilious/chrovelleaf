@@ -746,14 +746,14 @@
         "areas": [
           "performance"
         ],
-        "remaining": "The published layout probe records rows and states. Worst-case scroll and reflow cost for a large, repeatedly resized collection remains open.",
-        "check": "Measure realized cards, row reads, time to first frame after resize, steady scrolling and idle memory for large grid and waterfall data sets.",
+        "remaining": "The archived CardView workload covers sparse geometry, full resize and reorder, steady scroll, idle resources and window-server frame endpoints. Physical latency and standalone CollectionCardPreview and SelectBoxGroup workload costs remain open.",
+        "check": "Repeat the archived workload with physical display timing on native targets and run equivalent large-model checks for the other card surfaces.",
         "entries": [
           "CardView",
           "CollectionCardPreview",
           "SelectBoxGroup"
         ],
-        "source": "docs/cards.md#known-differences"
+        "source": "docs/performance-card-view.md#results"
       }
     ],
     "transfer": [

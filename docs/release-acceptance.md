@@ -183,13 +183,13 @@ Grid and waterfall allocate row sizes and reflow differently. The native collect
 
 ### CardView reflow and viewport cost
 
-The published layout probe records rows and states. Worst-case scroll and reflow cost for a large, repeatedly resized collection remains open.
+The archived CardView workload covers sparse geometry, full resize and reorder, steady scroll, idle resources and window-server frame endpoints. Physical latency and standalone CollectionCardPreview and SelectBoxGroup workload costs remain open.
 
-**Reproduce** Measure realized cards, row reads, time to first frame after resize, steady scrolling and idle memory for large grid and waterfall data sets.
+**Reproduce** Repeat the archived workload with physical display timing on native targets and run equivalent large-model checks for the other card surfaces.
 
 **Entries** `CardView`, `CollectionCardPreview`, `SelectBoxGroup`.
 
-**Areas** performance. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](cards.md#known-differences) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
+**Areas** performance. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](performance-card-view.md#results) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ## Collections and list views
 
