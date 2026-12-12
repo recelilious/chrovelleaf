@@ -5,7 +5,7 @@ import {appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync} from 'node
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {test} from 'node:test';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 
 const bundle = process.env.CHROVELLEAF_TEST_EXTENDED_BUNDLE;
 const inputs = process.env.CHROVELLEAF_TEST_EXTENDED_INPUTS;
@@ -55,11 +55,22 @@ test('the bundle resolves fresh and drifted application locks with Cargo', {
   assert.deepEqual(readFileSync(singleLock), first);
 
   execFileSync(process.execPath, [stage, 'workspace', workspace, prepared], options);
-  appendFileSync(supportManifest, '\n[dependencies]\nitoa = "1.0"\n');
+  const unrelated = join(scratch, 'independent-accesskit');
+  mkdirSync(join(unrelated, 'src'), {recursive: true});
+  writeFileSync(join(unrelated, 'Cargo.toml'), '[package]\nname = "accesskit_winit"\nversion = "0.34.3"\nedition = "2021"\n');
+  writeFileSync(join(unrelated, 'src/lib.rs'), 'pub const OTHER_SOURCE: bool = true;\n');
+  const git = (...args) => execFileSync('git', ['-C', unrelated, ...args], options);
+  git('init', '-q');
+  git('add', '.');
+  git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'Independent source');
+  const url = pathToFileURL(unrelated).href;
+  appendFileSync(supportManifest, '\n[dependencies]\nitoa = "1.0"\naccesskit-other = { package = "accesskit_winit", git = '
+    + JSON.stringify(url) + ' }\n');
   const manifests = [rootManifest, memberManifest, supportManifest].map(path => [path, readFileSync(path)]);
   const lockfile = join(workspace, 'Cargo.lock');
   cargo(workspace, ['update', '--workspace']);
-  cargo(workspace, ['update', '-p', 'accesskit_winit', '--precise', '0.34.3']);
+  cargo(workspace, ['update', '-p', 'registry+https://github.com/rust-lang/crates.io-index#accesskit_winit',
+    '--precise', '0.34.3']);
   cargo(workspace, ['update', '-p', 'itoa', '--precise', '1.0.18']);
   cargo(workspace, ['fetch', '--locked', '--target', target]);
   const drift = readFileSync(lockfile, 'utf8');
@@ -75,6 +86,9 @@ test('the bundle resolves fresh and drifted application locks with Cargo', {
   const lockedItoA = /name = "itoa"\r?\nversion = "1\.0\.18"\r?\nsource = "[^"]+"\r?\nchecksum = "[^"]+"/;
   assert.equal(resolved.toString().match(lockedItoA)?.[0], drift.match(lockedItoA)?.[0]);
   assert.match(resolved.toString(), lockedItoA);
+  const unrelatedSource = /name = "accesskit_winit"\r?\nversion = "0\.34\.3"\r?\nsource = "git\+[^"]+"/;
+  assert.equal(resolved.toString().match(unrelatedSource)?.[0], drift.match(unrelatedSource)?.[0]);
+  assert.match(resolved.toString(), unrelatedSource);
   cargo(workspace, ['fetch', '--locked', '--offline', '--target', target]);
   assert.deepEqual(readFileSync(lockfile), resolved);
   for (const [path, before] of manifests) assert.deepEqual(readFileSync(path), before);

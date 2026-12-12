@@ -58,6 +58,7 @@ cargo update --config /path/to/extended/cargo-overlay.toml -p accesskit_ios --pr
 cargo update --config /path/to/extended/cargo-overlay.toml -p accesskit_macos --precise 0.27.2
 cargo update --config /path/to/extended/cargo-overlay.toml -p accesskit_atspi_common --precise 0.21.1
 cargo update --config /path/to/extended/cargo-overlay.toml -p accesskit_consumer --precise 0.39.2
+cargo update --config /path/to/extended/cargo-overlay.toml -p accesskit --precise 0.25.2
 cargo fetch --locked --target <target> --config /path/to/extended/cargo-overlay.toml
 node /path/to/bundle/tools/native-semantics/workspace.mjs verify /path/to/extended /path/to/workspace/Cargo.toml --package my-app
 cargo build --offline --locked --config /path/to/extended/cargo-overlay.toml --package my-app

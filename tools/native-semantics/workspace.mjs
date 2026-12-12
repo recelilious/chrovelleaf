@@ -269,8 +269,8 @@ function resolveWorkspace(destination, workspace, manifest, flags) {
     assert(candidates.length <= 1, 'Multiple locked sources for ' + name + ' in series ' + releaseSeries(version));
     const current = candidates[0];
     if (!current || (current.version === version && (!current.source) === prepared.has(name))) continue;
-    run('Resolving ' + name + ' to ' + version, 'update',
-      ['--package', name + '@' + current.version, '--precise', version]);
+    const id = (current.source ? current.source + '#' : '') + name + '@' + current.version;
+    run('Resolving ' + name + ' to ' + version, 'update', ['--package', id, '--precise', version]);
   }
 
   for (const [name, version] of pins) {
