@@ -246,13 +246,13 @@ The recorded HSL and HSB software snapshot costs increased. Display presentation
 
 ### Color picker navigation and names
 
-**Recorded evidence** The archived Windows, frameless WSLg Wayland and WSLg XWayland clients matched 190 comparable keyboard transitions each. The comparison covers incomplete rows in LTR and RTL, disabled options through the React Aria item API, first entry, focus re-entry and controlled selection. Each client also passed 18 duplicate-key and six empty-selection checks.
+**Recorded evidence** Stock Windows UI Automation and both WSLg AT-SPI clients each matched 6,912 swatch image, picker list and option names across 48 states, including every dictionary locale, regional fallback and live locale and host-label updates. The archived clients also repeated the 24 keyboard profiles for incomplete rows, disabled options, focus entry and controlled selection.
 
-Native keys distinguish equal colors and permit empty selection. S2 uses a shared color key, defaults to opaque black and exposes no disabled item prop. Locale typeahead, localized field parsing, perceptual labels and assistive-technology output remain open.
+Native keys distinguish equal colors and permit empty selection. S2 uses a shared color key, defaults to opaque black and exposes no disabled item prop. Locale typeahead, localized field parsing, arbitrary numbering-system extensions and assistive-technology output remain open.
 
-**Reproduce** Compare locale typeahead, localized field parsing, accessible names and actions with the pinned components and platform assistive technologies.
+**Reproduce** Compare locale typeahead, localized field parsing, accessible actions outside the swatch provider matrix and speech output with the pinned components and platform assistive technologies.
 
-**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](swatch-picker-keyboard.md) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
+**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](swatch-names-verification.md) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ## Content, typography and provider
 
