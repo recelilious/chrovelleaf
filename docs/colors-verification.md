@@ -63,7 +63,7 @@ On 2026-12-12, the extracted external consumer matched all 190 comparable swatch
 
 Stock UI Automation matched all 6,912 names of swatch images, picker lists and selected options, including live locale and host-label updates. [Packaged names comparison](swatch-names-verification.md#reviewed-archive)
 
-The first extracted consumer matched 116 typeahead transitions and repeated the existing 24 keyboard profiles. [Initial packaged typeahead comparison](swatch-picker-typeahead.md#first-implementation-and-review)
+The reviewed extracted consumer matched 147 typeahead transitions and repeated the existing 24 keyboard profiles. It also passed a separate seven-profile collation review. [Packaged typeahead comparison](swatch-picker-typeahead.md#reviewed-archive)
 
 ## WSLg verification
 
@@ -73,7 +73,7 @@ On 2026-12-12, the extracted swatch picker consumer produced the same 24-profile
 
 Stock AT-SPI matched the 6,912 swatch and picker names on both WSLg protocols. The name and keyboard replays used the reviewed archive that also passed on Windows. [Packaged names comparison](swatch-names-verification.md#reviewed-archive)
 
-The first frameless Wayland and XWayland clients produced the same typeahead report as Windows. [Initial packaged typeahead comparison](swatch-picker-typeahead.md#first-implementation-and-review)
+The reviewed frameless Wayland and XWayland clients produced the same 19-profile typeahead report as Windows. [Packaged typeahead comparison](swatch-picker-typeahead.md#reviewed-archive)
 
 ## Known differences
 

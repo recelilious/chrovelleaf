@@ -246,7 +246,7 @@ The recorded HSL and HSB software snapshot costs increased. Display presentation
 
 ### Color picker navigation and names
 
-**Recorded evidence** All three archived clients matched 116 typeahead transitions across 12 profiles and repeated the 24 navigation profiles. Windows UI Automation and both WSLg AT-SPI clients each matched 6,912 swatch and picker names across 48 states.
+**Recorded evidence** All three reviewed archive clients matched 147 typeahead transitions across 19 profiles and repeated the 24 navigation profiles. The typeahead comparison covered accented and compatibility forms and verified locale distinctions. Windows UI Automation and both WSLg AT-SPI clients each matched 6,912 swatch and picker names across 48 states.
 
 Native keys distinguish equal colors and permit empty selection. S2 uses a shared color key, defaults to opaque black and exposes no disabled item prop. General typeahead collation, IME composition, localized field parsing, arbitrary numbering-system extensions and assistive-technology output remain open.
 

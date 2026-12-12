@@ -14,7 +14,7 @@ The stock Slint-only import uses equivalence classes derived by comparing the fu
 
 ## Unchanged archive
 
-The pinned Chromium 141.0.7390.37 console-free fixture replayed 12 profiles from `reference/swatch-picker-typeahead-cases.json`. The unmodified 175-file archive came from `0fbf76bf4e044cdfa7ba8b82e91b7e13d0c36742`, SHA-256 `394636621ea3aba12c476a0817241d0aabbee3656249702ca9a1b810aafa9efc`. Its independent Windows stock Slint client differed on 88 transitions. In the authored-label case, Windows kept focus on black when Chromium moved to white. After the same printable prefix, Windows treated Space as activation and Chromium retained the previous selection. The two disabled profiles use the direct React Aria item API because the S2 wrapper supplies no item-disabled prop.
+Headless Chromium 141.0.7390.37 first replayed 12 profiles from `reference/swatch-picker-typeahead-cases.json`. The unmodified 175-file archive came from `0fbf76bf4e044cdfa7ba8b82e91b7e13d0c36742`, SHA-256 `394636621ea3aba12c476a0817241d0aabbee3656249702ca9a1b810aafa9efc`. Its independent Windows stock Slint client differed on 88 transitions. In the authored-label case, Windows kept focus on black when Chromium moved to white. After the same printable prefix, Windows treated Space as activation and Chromium retained the previous selection. The two disabled profiles use the direct React Aria item API because the S2 wrapper supplies no item-disabled prop.
 
 ## First implementation and review
 
@@ -34,6 +34,19 @@ The WSLg Wayland capture confirmed a configured frameless window and a committed
 The keyboard results cover targeted committed input. Physical keyboard and IME composition, decorated WSLg Wayland, native Linux outside WSLg and macOS remain untested for this matrix.
 
 Independent review replayed seven profiles against this archive and observed twelve differences. With black selected and focused, pinned Chromium moved focus to white for each of fullwidth `ｗ`, circumflex `ŵ`, acute `ẃ` and circled `ⓦ`. The initial archive remained on black and subsequent Enter used that stale focus. Expanding the main comparison to include those cases and the French fullwidth `ｂ` produced 15 differences on the first Windows archive. The expanded plan also checks that Swedish `å` and `a` remain distinct, and that a supplementary mathematical `𝔴` does not match the two UTF-16 units at the start of “white”.
+
+## Reviewed archive
+
+The reviewed 175-file archive at `d5e28a12ec6ad604d8a4159105fe73d7d74efc10` has SHA-256 `5c4b3c8d6507a1453a82661b8b0fdcc3cc2c8c02473aca911f4456acc6ddb22c`. Fresh and retained LF audit JSON agreed at `312deb13b934ade7a9fd756ac4c6a2265d92c34dcf143efc66b0759ed043eea1`. The normalized 19-profile plan has SHA-256 `b87ce835bd56bfc84205bd33f35afee2160f799e22edc148a722a51de0379644`. The pinned browser trace has SHA-256 `a2402521f1cc1b13535cfa3290029be0ec22126d3f8113d01ad19b8127cb5c51`.
+
+On 2026-12-12, stock Windows 11 winit, frameless WSLg Wayland and WSLg XWayland each matched all 147 transitions from pinned Chromium and passed all 24 existing navigation profiles. The runs used Rust 1.96.0, Slint 1.19.1, software rendering and 1× scaling. WSLg used Fedora Linux 44 on WSL2 kernel 6.6.114.1-microsoft-standard-WSL2. The per-step native profiles agreed across the three clients, and the typeahead comparison JSON has SHA-256 `e5f34a0704ccaeed176ddfc7c0473c812684d62c6112a6a92e5889aeb73ae457` on each. The Windows archive also matched all seven independent review profiles and repeated the 6,912-name UI Automation comparison.
+
+Separate launches of the same WSLg executables produced the frame-only receipts and the targeted keyboard traces. Wayland configured a frameless toplevel and committed a software shared-memory buffer. XWayland reported a viewable window.
+
+| Transport | Frame-only receipt JSON SHA-256 |
+| --- | --- |
+| WSLg Wayland, frameless | `015bbaf164988b71714dc8457ef4f9fb7f35f6e734087a9b63cc51ec2978a996` |
+| WSLg XWayland | `54a8813a06c31783b96080c938fb6aafcddee9860de2f83a9e95b44c161da810` |
 
 ## Reproduce
 
