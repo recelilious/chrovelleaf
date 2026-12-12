@@ -8,6 +8,8 @@ mod mixed_winit;
 mod stepper_provider;
 #[cfg(feature = "winit-repeat-probe")]
 mod stepper_winit;
+#[cfg(feature = "fixture")]
+mod wide_integers;
 #[cfg(feature = "window-input")]
 mod window_input;
 
@@ -39,6 +41,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .backend_name("winit".into())
         .renderer_name("software".into())
         .select()?;
+    #[cfg(feature = "fixture")]
+    if mode.as_deref().is_some_and(|arg| arg == "--wide-integers") {
+        let cases = args.next().expect("wide integer cases");
+        let destination = args.next().expect("wide integer receipt");
+        return wide_integers::run(
+            std::path::Path::new(&cases),
+            std::path::Path::new(&destination),
+        );
+    }
     #[cfg(feature = "fixture")]
     if mode
         .as_deref()
