@@ -259,9 +259,57 @@ fn trace(ui: &SegmentGeometryWindow, profile: Profile, phase: &str, elapsed: f64
     );
 }
 
+fn ordinary(ui: &SegmentGeometryWindow) {
+    let weak = ui.as_weak();
+    Timer::single_shot(Duration::from_millis(30), move || {
+        let ui = weak.upgrade().unwrap();
+        assert_eq!(ui.window().scale_factor(), 1.);
+        for dark in [false, true] {
+            for coarse in [false, true] {
+                ui.set_dark(dark);
+                mount(
+                    &ui,
+                    Profile {
+                        rtl: false,
+                        coarse,
+                        reduced: true,
+                        layout: "narrow",
+                        width: 116.,
+                    },
+                );
+                let image = ui
+                    .window()
+                    .take_snapshot()
+                    .expect("render ordinary disabled marker");
+                let origin = 16 + if coarse { 88 } else { 80 };
+                let pixel = |x: usize, y: usize| {
+                    let offset = 4 * (y * image.width() as usize + x);
+                    &image.as_bytes()[offset..offset + 4]
+                };
+                let border = pixel(origin + 19, 16);
+                let top_inset = (origin..origin + 19)
+                    .position(|x| pixel(x, 16) == border)
+                    .unwrap();
+                assert_eq!(pixel(origin + 19, 17), border);
+                assert_ne!(pixel(origin + 19, 18), border, "top border is two pixels");
+                println!(
+                    "ordinary\t{dark}\t{coarse}\t{:02x}{:02x}{:02x}\t{top_inset}",
+                    border[0], border[1], border[2]
+                );
+            }
+        }
+        slint::quit_event_loop().unwrap();
+    });
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ui = SegmentGeometryWindow::new()?;
     let font = std::env::args().nth(1).unwrap_or_else(|| "Arial".into());
+    if font == "--ordinary" {
+        ui.show()?;
+        ordinary(&ui);
+        return Ok(slint::run_event_loop()?);
+    }
     ui.set_font_name(font.clone().into());
     ui.invoke_set_palette(ChrovelleafSystemPreferences {
         forced_color_mode: SystemForcedColorMode::Active,

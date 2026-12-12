@@ -11,6 +11,7 @@ export component SegmentGeometryWindow inherits Window {
     in property <bool> mounted;
     in property <bool> rtl;
     in property <bool> coarse;
+    in property <bool> dark;
     in property <bool> reduced;
     in property <bool> standalone;
     in property <length> layout-width;
@@ -41,6 +42,7 @@ export component SegmentGeometryWindow inherits Window {
             selected-key <=> root.selection;
             right-to-left: root.rtl;
             coarse-input: root.coarse;
+            dark: root.dark;
             reduced-motion: root.reduced;
             justified: root.layout-width > 0px;
             font-family: root.font-name;
