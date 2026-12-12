@@ -40,3 +40,24 @@ node tools/performance/summarize-card-view.mjs "$out/wayland-1" "$out/wayland-2"
 ```
 
 The representative reference uses the unchanged S2 and React Stately pins. Follow the browser capture and native `--headless-reflow` or `--reflow-trace` checks in [Cards](cards.md#measured-reflow-comparison). The source records grid row maxima, cached height estimates and the waterfall's viewport-bounded retained column. [GridLayout](https://github.com/adobe/react-spectrum/blob/1abc52dd5ad238143f168912963ff3ad932547a4/packages/react-stately/src/layout/GridLayout.ts) · [WaterfallLayout](https://github.com/adobe/react-spectrum/blob/1abc52dd5ad238143f168912963ff3ad932547a4/packages/react-stately/src/layout/WaterfallLayout.ts)
+
+## Results
+
+The measuring application used the audited 176-file candidate archive at `e1e15017` with SHA-256 `63d6154d2fc4e7af38b3a47f28c79d92943261c033905b610347f5201d01c5bb`. It compiled the benchmark workload from `71e9fb6a`. Both arms used the same executable on each platform. The separate stock `e8ba8baa` scout ran alongside active CI and read 100,000 samples per update. Its 24 waterfall height changes took 5.333 ms p50 and 9.116 ms p95 in the layout-only measurement. The comparisons below use paired runs and their own host conditions.
+
+### Windows, winit/software and DXGI
+
+Each cell reports stock then sparse p50/p95 in milliseconds. There are 16 samples per arm and layout for each height or resize row and 48 for steady scrolling. Windows matched all 480 action markers through DXGI across two processes per arm and layout. Available host launch readings ranged from 23% to 74% CPU load over 24 logical processors. One active process had no CPU load reading.
+
+| Layout and action | Geometry p50/p95 | Host publication p50/p95 | DXGI image p50/p95 |
+| --- | --- | --- | --- |
+| Grid, height inside | 1.047/2.046 → 0.025/0.044 | 1.081/2.134 → 0.057/0.238 | 9.372/14.240 → 9.058/15.330 |
+| Grid, height above | 1.024/2.141 → 0.062/0.123 | 1.057/2.187 → 0.097/0.235 | 10.210/16.846 → 9.130/15.087 |
+| Grid, resize | 1.002/2.008 → 1.231/2.046 | 1.038/2.072 → 1.269/2.103 | 7.126/14.919 → 8.808/16.708 |
+| Grid, scroll | <0.001/0.001 → <0.001/0.001 | 0.034/0.083 → 0.035/0.146 | 9.739/15.278 → 8.255/14.627 |
+| Waterfall, height inside | 2.040/3.479 → 0.128/0.158 | 2.098/3.551 → 0.164/0.191 | 9.612/16.407 → 8.052/15.011 |
+| Waterfall, height above | 2.124/3.612 → 0.403/0.503 | 2.178/3.670 → 0.438/0.542 | 9.633/16.492 → 9.411/14.273 |
+| Waterfall, resize | 2.066/3.517 → 2.308/2.513 | 2.114/3.569 → 2.348/2.557 | 8.909/17.306 → 10.328/17.005 |
+| Waterfall, scroll | <0.001/0.001 → <0.001/0.001 | 0.037/0.057 → 0.035/0.045 | 8.808/14.823 → 7.847/14.650 |
+
+At each height change, sparse uses one sample, zero previous-index lookups and at most eight current-index key reads across update and publication. Stock reads 100,000 samples and previous indices. Resize and reorder still read 100,000 samples in both arms. Steady scroll reads zero samples, with at most nine grid or seven waterfall realized delegates. Each idle window realized four delegates, reported zero redraws and recorded zero process CPU time over the three-second interval. End working sets across the two idle runs were 24.9–27.0 MiB for stock grid, 25.7–26.2 MiB for sparse grid, 26.6–26.7 MiB for stock waterfall and 27.4–29.6 MiB for sparse waterfall.
