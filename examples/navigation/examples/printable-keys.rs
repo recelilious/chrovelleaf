@@ -159,15 +159,17 @@ async fn capture(kind: &str, entry: &str, case: &str, frameless: bool, keep_fram
     ui.on_host_key(move |key| bubble.borrow_mut().push(key));
     ui.show().unwrap();
     let window = ui.window();
-    window.dispatch_event(WindowEvent::WindowActiveChanged(true));
     wait(20).await;
+    // Finish mapping before asserting activation for the directed input sequence.
+    // Keep the sequence synchronous so pending window-manager focus changes cannot
+    // interrupt the simulated presses on this window.
+    window.dispatch_event(WindowEvent::WindowActiveChanged(true));
     if entry == "pointer" {
         click(window);
     } else {
         ui.invoke_focus_before();
         input(window, Key::Tab);
     }
-    wait(1).await;
     assert_eq!(ui.get_visible_count(), 3, "{kind}/{entry}/{case}");
     assert_eq!(ui.get_focused_key(), "a", "{kind}/{entry}/{case}");
     let before = state(&ui, &events, &host_keys);
@@ -189,7 +191,6 @@ async fn capture(kind: &str, entry: &str, case: &str, frameless: bool, keep_fram
         .chain(std::iter::once(("Enter", Key::Return.into())))
     {
         input(window, text);
-        wait(1).await;
         let mut frame = state(&ui, &events, &host_keys);
         frame["key"] = json!(name);
         after.push(frame);
