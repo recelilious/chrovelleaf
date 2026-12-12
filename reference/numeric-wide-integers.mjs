@@ -9,11 +9,23 @@ assert(path && ['capture', 'compare'].includes(command), 'usage: numeric-wide-in
 const directory = fileURLToPath(new URL('.', import.meta.url));
 const output = resolve(path);
 const cases = [];
+const float = new DataView(new ArrayBuffer(4));
+
+function fromBits(bits) {
+  float.setUint32(0, bits);
+  return float.getFloat32(0);
+}
+
+function ungrouped(value, style = 'decimal') {
+  return new Intl.NumberFormat('en-US', {useGrouping: false, style}).format(value).replace(/%$/, '');
+}
+
+const limit = fromBits(0x7f7fffff);
 
 function add(id, options) {
   const spec = {
-    id, locale: 'en-US', style: 'decimal', grouping: true, minimum: -Math.fround(3.402823e38),
-    maximum: Math.fround(3.402823e38), step: 0, trigger: 'enter', ...options,
+    id, locale: 'en-US', style: 'decimal', grouping: true, minimum: -limit,
+    maximum: limit, step: 0, trigger: 'enter', wholeReplacement: false, ...options,
   };
   assert.equal(Math.fround(spec.initial), spec.initial, id);
   spec.edit ??= String(spec.initial);
@@ -53,7 +65,36 @@ add('percent-scale-boundary', {initial: 1677721.75, style: 'percent', edit: '167
 add('percent-widened-parse', {initial: 134217744, style: 'percent', edit: '214748390400'});
 add('percent-arabic', {initial: -1099511627776, locale: 'ar-EG', style: 'percent', edit: '-٢١٤٧٤٨٣٩٠٤٠٠', trigger: 'blur'});
 add('percent-grouped-labels', {initial: 2147483904, style: 'percent', edit: '214748390400', shared: true});
-add('percent-limit', {initial: Math.fround(3.402823e38), style: 'percent', edit: '34028230607370965000000000000000000000000'});
+for (const sign of [1, -1]) {
+  for (let bits = 0x7f7ffffb; bits <= 0x7f7fffff; bits++) {
+    const initial = sign * fromBits(bits);
+    const name = `${initial < 0 ? 'negative' : 'positive'}-${bits.toString(16)}`;
+    add(`finite-${name}`, {initial, grouping: false, edit: ungrouped(initial), trigger: bits % 2 ? 'enter' : 'blur'});
+    if (bits >= 0x7f7ffffe) {
+      add(`finite-percent-${name}`, {
+        initial, style: 'percent', edit: ungrouped(initial, 'percent'), shared: true,
+      });
+    }
+  }
+  for (const style of ['decimal', 'percent']) {
+    // Exact midpoint between the largest finite binary32 and the overflow exponent.
+    const midpoint = '340282356779733661637539395458142568448';
+    const edit = (sign < 0 ? '-' : '') + midpoint + (style === 'percent' ? '00' : '');
+    add(`overflow-${style}-${sign}`, {
+      initial: sign * limit, style, grouping: false, edit, wholeReplacement: true, rejectOverflow: true,
+      trigger: sign < 0 ? 'blur' : 'enter',
+    });
+  }
+}
+add('decimal-rounds-to-finite-limit', {
+  initial: limit, grouping: false, edit: '340282350000000000000000000000000000000', nativeText: ungrouped(limit),
+});
+add('enter-from-penultimate-to-maximum', {
+  initial: fromBits(0x7f7ffffe), edit: ungrouped(limit), step: 1,
+});
+add('blur-from-penultimate-to-minimum', {
+  initial: -fromBits(0x7f7ffffe), edit: ungrouped(-limit, 'percent'), step: 1, style: 'percent', trigger: 'blur',
+});
 
 async function capture() {
   const dependencies = resolve(process.env.NUMBERS_REFERENCE_DIR ?? directory);
@@ -98,7 +139,7 @@ async function capture() {
       const initial = await field.inputValue();
       const labels = spec.shared ? await page.locator('output').allTextContents() : [];
       assert.equal(labels.length, spec.shared ? 2 : 0, spec.id);
-      await field.fill('');
+      if (!spec.wholeReplacement) await field.fill('');
       await field.fill(spec.edit);
       const draft = await field.inputValue();
       assert.deepEqual(await page.evaluate(() => window.numericEvents), [], `${spec.id} early callback`);
@@ -115,9 +156,9 @@ async function capture() {
     await mkdir(output, {recursive: true});
     await writeFile(join(output, 'browser.json'), JSON.stringify(rows, null, 2) + '\n');
     const tsv = cases.map(({id, locale, style, currency, grouping, initial, minimum, maximum, step, edit, trigger,
-      maximumFractionDigits}) =>
+      maximumFractionDigits, wholeReplacement}) =>
       [id, locale, style, currency ?? '', grouping, initial, minimum, maximum, step, edit, trigger,
-        maximumFractionDigits ?? -1].join('\t'));
+        maximumFractionDigits ?? -1, wholeReplacement].join('\t'));
     await writeFile(join(output, 'cases.tsv'), tsv.join('\n') + '\n');
     console.log(`${cases.length} Chromium ${browser.version()} cases`);
   } finally {
@@ -142,6 +183,15 @@ async function compare() {
         assert.equal(slider, expected.labels[0], `${id} single slider display`);
         const compact = text => text.replace(/ *– */g, '–');
         assert.equal(compact(range), compact(expected.labels[1]), `${id} range slider display`);
+      }
+      if (spec.rejectOverflow) {
+        const browserValue = expected.changes.at(-1);
+        assert(Number.isFinite(browserValue) && !Number.isFinite(Math.fround(browserValue)), `${id} crosses the model limit`);
+        assert.equal(draft, expected.initial, `${id} rejected replacement`);
+        assert.equal(submitted, expected.initial, `${id} committed display`);
+        assert.equal(Number(model), spec.initial, `${id} committed model`);
+        assert.equal(changes, '', `${id} callbacks`);
+        continue;
       }
       assert.equal(draft, expected.draft, `${id} edit`);
       assert.equal(submitted, spec.nativeText ?? expected.submitted, `${id} committed display`);

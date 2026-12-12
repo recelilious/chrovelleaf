@@ -7,8 +7,8 @@ export component WideIntegers inherits Window {
 
     in property <string> locale;
     in property <NumericFormat> options;
-    in property <float> minimum;
-    in property <float> maximum;
+    in-out property <float> minimum <=> field.minimum;
+    in-out property <float> maximum <=> field.maximum;
     in property <float> step;
     in-out property <NumericValue> model;
     out property <string> display: field.draft-text;
@@ -28,8 +28,6 @@ export component WideIntegers inherits Window {
             label: "Amount";
             locale: root.locale;
             format-options: root.options;
-            minimum: root.minimum;
-            maximum: root.maximum;
             step: root.step;
             value <=> root.model;
             changed(value) => { root.committed(value); }

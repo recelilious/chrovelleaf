@@ -18,8 +18,8 @@ export struct NumericParse { valid-partial: bool, has-value: bool, value: float 
 struct DecimalGroups { marked: string, suffix: string }
 
 export global NumberFormat {
-    // The binary32 just below its maximum, spelled exactly for widened comparisons.
-    out property <float> finite-bound: 340282306073709652508363335590014353408;
+    // The largest finite binary32, spelled exactly for widened comparisons.
+    out property <float> finite-bound: 340282346638528859811704183484516925440;
     // Binary32 has no fractional bits at or above 2^23.
     private property <float> integral-float: 8388608;
     out property <NumericFormat> defaults: {

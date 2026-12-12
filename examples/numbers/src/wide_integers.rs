@@ -19,6 +19,8 @@ pub fn run(cases: &Path, destination: &Path) -> Result<(), Error> {
     assert!(cases.len() > 0, "fixture has no cases");
     let destination = destination.to_owned();
     let app = WideIntegers::new()?;
+    assert_eq!(app.get_minimum(), -f32::MAX, "minimum default");
+    assert_eq!(app.get_maximum(), f32::MAX, "maximum default");
     let weak = app.as_weak();
     let events = Rc::new(RefCell::new(Vec::new()));
     let observed = events.clone();
@@ -87,6 +89,7 @@ struct Edit {
     id: String,
     text: String,
     enter: bool,
+    whole_replacement: bool,
 }
 
 enum Phase {
@@ -113,7 +116,7 @@ struct Commit {
 
 fn prepare(app: &WideIntegers, line: &str) -> Result<Edit, Error> {
     let fields: Vec<_> = line.split('\t').collect();
-    let [id, locale, style, currency, grouping, initial, minimum, maximum, step, edit, trigger, maximum_digits] =
+    let [id, locale, style, currency, grouping, initial, minimum, maximum, step, edit, trigger, maximum_digits, whole_replacement] =
         fields.as_slice()
     else {
         return Err(format!("invalid fixture row: {line}").into());
@@ -146,6 +149,7 @@ fn prepare(app: &WideIntegers, line: &str) -> Result<Edit, Error> {
             "blur" => false,
             _ => return Err(format!("unknown trigger: {trigger}").into()),
         },
+        whole_replacement: whole_replacement.parse()?,
     })
 }
 
@@ -159,9 +163,13 @@ fn edit_and_commit(app: &WideIntegers, edit: Edit, events: &RefCell<Vec<f32>>) -
     app.invoke_focus_editor();
     assert!(app.get_editor_focused(), "{id}: no editor focus");
     app.invoke_select_text();
-    key(app, Key::Backspace);
-    for character in edit.text.chars() {
-        key(app, SharedString::from(character.to_string()));
+    if edit.whole_replacement {
+        key(app, SharedString::from(edit.text));
+    } else {
+        key(app, Key::Backspace);
+        for character in edit.text.chars() {
+            key(app, SharedString::from(character.to_string()));
+        }
     }
     let draft = app.get_display();
     assert!(events.borrow().is_empty(), "{id}: early callback");
