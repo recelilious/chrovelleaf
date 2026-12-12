@@ -144,8 +144,12 @@ fn record(app: &NumericLocaleProbe, output: &Path) -> Result {
 
         let displayed = app.get_draft();
         app.invoke_select_amount();
-        // Insert the complete formatted value as one edit, including any multi-character currency affix.
-        key(app.window(), displayed);
+        if locale == "pa-Guru-IN" {
+            // An incomplete A$ affix is rejected. The next digit must replace the selection.
+            type_text(app.window(), displayed.as_str());
+        } else {
+            key(app.window(), displayed);
+        }
         sample("retyped");
         app.invoke_focus_outside();
         sample("blur-equivalent");

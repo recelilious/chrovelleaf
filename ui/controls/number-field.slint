@@ -301,6 +301,9 @@ export component NumberField inherits Rectangle {
         && (root.enabled || root.focus-part == NumberFieldFocusPart.stepper))
         || (root.has-retained-focus-paint && root.retained-keyboard-outline);
     private property <bool> setting-selection;
+    private property <int> edit-anchor;
+    private property <int> edit-cursor;
+    private property <bool> tracking-key-edit;
     private property <bool> leaving-editor-by-tab;
     private property <string> input-name: root.accessible-label.is-empty ? root.label : root.accessible-label;
     private property <string> help: root.value-invalid ? root.error-message : root.description;
@@ -354,6 +357,7 @@ export component NumberField inherits Rectangle {
     changed format-options => { root.sync-editor(); }
     changed has-focus => {
         if !root.has-focus {
+            root.tracking-key-edit = false;
             root.leaving-editor-by-tab = false;
             root.commit();
         }
@@ -649,11 +653,22 @@ export component NumberField inherits Rectangle {
                 }
             }
             edited => {
+                let keyboard-edit = root.tracking-key-edit;
+                root.tracking-key-edit = false;
                 if root.committing-paste {
                     root.committing-paste = false;
                     root.commit();
                 } else if root.parsed.valid-partial { root.last-valid = self.text; }
-                else { self.text = root.last-valid; }
+                else {
+                    self.text = root.last-valid;
+                    // TextInput applies the edit before validation. Keep a keyboard
+                    // replacement selected when the draft was restored.
+                    if keyboard-edit && self.preedit-text.is-empty && root.edit-anchor != root.edit-cursor {
+                        root.setting-selection = true;
+                        self.set-selection-offsets(root.edit-anchor, root.edit-cursor);
+                        root.setting-selection = false;
+                    }
+                }
             }
             accepted => { root.commit(); }
             cursor-position-changed(_) => {
@@ -663,12 +678,16 @@ export component NumberField inherits Rectangle {
                 }
             }
             key-released(event) => {
+                root.tracking-key-edit = false;
                 root.note-key(event, true);
                 root.leaving-editor-by-tab = false;
                 caret-key.stop();
                 return reject;
             }
             key-pressed(event) => {
+                root.tracking-key-edit = true;
+                root.edit-anchor = self.anchor-position-byte-offset;
+                root.edit-cursor = self.cursor-position-byte-offset;
                 root.note-key(event, true);
                 root.leaving-editor-by-tab = event.text == Key.Tab || event.text == Key.Backtab;
                 caret-key.restart();
