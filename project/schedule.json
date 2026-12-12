@@ -2320,9 +2320,9 @@
       "branch": "codex/swatch-picker-final-row",
       "pr": 440,
       "needs": ["colors"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare keyboard focus, controlled selection and event timing on incomplete rows in LTR and RTL. Record duplicate and disabled item boundaries. Verify the external archive on Windows and both WSLg transports.",
-      "resume": "Draft PR 440 records the unchanged archive baseline and 24 passing profiles on Windows, frameless WSLg Wayland and WSLg XWayland. Review the first-entry focus and archived consumer receipts before merge."
+      "resume": "Draft PR 440 records the unchanged archive baseline and 24 passing profiles on Windows, frameless WSLg Wayland and WSLg XWayland. First-entry focus and the archived consumer receipts passed review. Broader color parity remains tracked under #10."
     }
   ],
   "reviews": [
