@@ -67,7 +67,7 @@ component GroupedRadio inherits GroupedAction {
     accessible-role: radio-button;
     accessible-checkable: true;
     // GetSelection enumerates the selected state rather than the radio's checked state.
-    accessible-item-selectable: self.styling.kind == ActionGroupKind.single && (self.enabled || self.selected-appearance);
+    accessible-item-selectable: self.visible && (self.enabled || self.selected-appearance);
     accessible-item-selected: self.selected-appearance;
 }
 
@@ -606,6 +606,7 @@ export component SegmentedControl inherits ActionGroup {
     private property <bool> registered;
 
     accessible-role: radio-group;
+    accessible-orientation: Orientation.horizontal;
     kind: ActionGroupKind.segments;
     keep-selection: true;
 
