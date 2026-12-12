@@ -28,15 +28,42 @@ The application, bundle, input cache and prepared source directories can have sp
 
 Point the application's Chrovelleaf build dependency at `<extended>/chrovelleaf-0.1.0`. If Rust application code uses Chrovelleaf, point that runtime dependency at the same prepared directory and keep its chosen features. Use `default-features = false` on the build-only helper. Keep `slint` and `slint-build` pinned to `=1.19.1`. Select the applicable winit and accessibility features on `slint`. The usual `chrovelleaf::library_paths()` call continues to register the Slint library.
 
-Pass the generated config to Cargo from the workspace root. It supplies the registry patches without writing a `[patch]` section into the application. Cargo creates or updates the application's own lock when fetching the newly configured graph. Keep that lock at the workspace root. Apply the same backend, package and feature selections to all builds of the chosen application.
+Pass the generated config to Cargo from the workspace root. It supplies the registry patches without writing a `[patch`] section into the application. Keep the application's own `Cargo.lock` at the workspace root. Apply the same backend, package and feature selections to resolution, verification and builds.
 
-```sh
-cargo fetch --config /path/to/extended/cargo-overlay.toml
-node /path/to/bundle/tools/native-semantics/workspace.mjs verify /path/to/extended /path/to/workspace/Cargo.toml --package my-app
+~~~sh
+node /path/to/bundle/tools/native-semantics/workspace.mjs resolve /path/to/extended /path/to/workspace/Cargo.toml --package my-app
 cargo build --offline --locked --config /path/to/extended/cargo-overlay.toml --package my-app
-```
+~~~
 
 Use the application's member `Cargo.toml` to select it directly, or pass the workspace root manifest and `--package` with the application package name. A virtual root requires `--package`. The verifier requires Slint, winit and accessibility in the selected target's normal dependency tree. It also checks that the selected app's `slint-build` build dependency reaches the prepared compiler. Run verification with the native target and the feature flags used by that package. Resolve version conflicts, conflicting Cargo overrides or an out-of-date workspace lock before building the extended application. The standard crate can still be used with stock Slint through the normal Cargo and Slint import configuration. [Cargo package selection](https://doc.rust-lang.org/cargo/commands/cargo-tree.html#package-selection)
+
+## Resolve the reviewed AccessKit versions
+
+Cargo treats a `patch.crates-io` entry as a candidate for its declared version. A fresh lock or an existing lock with newer compatible AccessKit versions can select registry crates instead, even with Slint pinned. `resolve` initializes the application's lock with Cargo and uses precise package updates for the reviewed AccessKit set already selected in the lock. It fetches the chosen target with that lock and runs the same checks as `verify`. The command preserves the application manifests and uses Cargo's conservative update rules for other dependencies. [Cargo patch selection](https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html#the-patch-section) · [Precise Cargo updates](https://doc.rust-lang.org/cargo/commands/cargo-update.html)
+
+Pass the same `--package`, `--target`, `--features` and `--no-default-features` used to check the app. The lock itself is workspace-wide and includes the active dependency branches for other platforms. Run `resolve` when adopting the kit or when an update makes the verified versions drift. For repeat checks use `verify` and keep using `--locked --offline` for builds. `resolve` can use the registry on the first run. Its `--offline` option requires the necessary registry data to be cached already.
+
+A host dependency or Cargo override can require an incompatible version. Review Cargo's dependency chain and the verifier's package or source diagnostic. Each successful Cargo update is recorded in the workspace lock and may already be present if a later step fails. Review the lock diff before committing it. Global Cargo configuration and application files remain owned by the application.
+
+### Existing Preview 7 downloads
+
+The original Preview 7 kit has `fetch`, `prepare` and `verify`. Use its original files and, on Windows, the path workaround above if applicable. Once your manifest points at the prepared Chrovelleaf crate, run these commands from the app's workspace root. Use the native Rust target in place of `<target>`.
+
+~~~sh
+cargo update --workspace --config /path/to/extended/cargo-overlay.toml
+cargo update --config /path/to/extended/cargo-overlay.toml -p accesskit_winit --precise 0.34.2
+cargo update --config /path/to/extended/cargo-overlay.toml -p accesskit_windows --precise 0.35.2
+cargo update --config /path/to/extended/cargo-overlay.toml -p accesskit_unix --precise 0.24.1
+cargo update --config /path/to/extended/cargo-overlay.toml -p accesskit_ios --precise 0.2.2
+cargo update --config /path/to/extended/cargo-overlay.toml -p accesskit_macos --precise 0.27.2
+cargo update --config /path/to/extended/cargo-overlay.toml -p accesskit_atspi_common --precise 0.21.1
+cargo update --config /path/to/extended/cargo-overlay.toml -p accesskit_consumer --precise 0.39.2
+cargo fetch --locked --target <target> --config /path/to/extended/cargo-overlay.toml
+node /path/to/bundle/tools/native-semantics/workspace.mjs verify /path/to/extended /path/to/workspace/Cargo.toml --package my-app
+cargo build --offline --locked --config /path/to/extended/cargo-overlay.toml --package my-app
+~~~
+
+Skip a platform adapter update if its package is absent from the workspace lock. If the host has multiple versions of an adapter, qualify `-p` with the currently locked version on the Slint dependency path. In a lock containing the optional Android adapter, pin `accesskit_android` to 0.9.1 after `accesskit_winit`. Preview 7 keeps core `accesskit` at the registry source. The newer kit also checks that its own prepared core is selected.
 
 ## Windows runtime behavior
 

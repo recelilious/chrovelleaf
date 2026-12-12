@@ -199,8 +199,7 @@ function compilerOnBuildPath(lines, selected, helpers) {
   return false;
 }
 
-function verifyWorkspace(destination, workspace, manifest, flags) {
-  const config = verifyPrepared(destination, manifest);
+function workspaceContext(workspace, flags, config) {
   const options = {encoding: 'utf8', cwd: dirname(workspace), stdio: ['ignore', 'pipe', 'inherit'],
     maxBuffer: 64 * 1024 * 1024};
   const workspaceRoot = dirname(execFileSync('cargo', ['locate-project', '--workspace', '--message-format', 'plain',
@@ -216,6 +215,78 @@ function verifyWorkspace(destination, workspace, manifest, flags) {
   const selection = ['--manifest-path', selected.manifest_path,
     ...(flags.features ? ['--features', flags.features] : []),
     ...(flags['no-default-features'] ? ['--no-default-features'] : [])];
+  return {cargoOptions, workspaceRoot, target, lockArgs, metadataArgs, selected, selection};
+}
+
+// These registry adapters form the reviewed AccessKit cohort. Pin parents before children so
+// semver-compatible newer transports cannot force newer versions of the prepared patches.
+const registryAdapters = [
+  ['accesskit_winit', '0.34.2'],
+  ['accesskit_android', '0.9.1'],
+  ['accesskit_ios', '0.2.2'],
+  ['accesskit_macos', '0.27.2'],
+  ['accesskit_unix', '0.24.1'],
+];
+const preparedAdapters = ['accesskit_windows', 'accesskit_atspi_common', 'accesskit_consumer', 'accesskit'];
+const releaseSeries = version => version.split('.').slice(0, 2).join('.');
+
+function lockedSeries(lockfile, name, reviewedVersion) {
+  // Cargo writes quoted names and versions in this order for [[package]] entries. Ignore
+  // [[patch.unused]], other semver series, and any source outside the crates.io/path graph.
+  const entries = readFileSync(lockfile, 'utf8').replaceAll('\r\n', '\n').split('[[package]]\n').slice(1);
+  return entries.flatMap(entry => {
+    const match = /^name = "([^"]+)"\nversion = "([^"]+)"\n(?:source = "([^"]+)"\n)?/.exec(entry);
+    if (!match || match[1] !== name || releaseSeries(match[2]) !== releaseSeries(reviewedVersion)) return [];
+    const [, , version, source] = match;
+    if (source && source !== 'registry+https://github.com/rust-lang/crates.io-index') return [];
+    return [{version, source}];
+  });
+}
+
+function resolveWorkspace(destination, workspace, manifest, flags) {
+  const config = verifyPrepared(destination, manifest);
+  const {cargoOptions, workspaceRoot, target} = workspaceContext(workspace, flags, config);
+  const lockfile = join(workspaceRoot, 'Cargo.lock');
+  const resolutionArgs = ['--config', config, ...(flags.offline ? ['--offline'] : [])];
+  function run(label, command, args) {
+    try {
+      execFileSync('cargo', [command, ...args, ...resolutionArgs], {
+        ...cargoOptions, stdio: ['ignore', 'ignore', 'inherit'],
+      });
+    } catch (error) {
+      throw new Error(label + ' failed. See Cargo’s diagnostic above.', {cause: error});
+    }
+  }
+
+  // Let Cargo create a new lock or register manifest changes conservatively while keeping the
+  // versions already locked for the workspace. All further updates are precise and per package.
+  run('Workspace lock initialization', 'update', ['--workspace']);
+  const prepared = new Map(manifest.sources.map(source => [source.name, source.version]));
+  const pins = [...registryAdapters, ...preparedAdapters.map(name => [name, prepared.get(name)])];
+  for (const [name, version] of pins) {
+    assert(version, 'Missing reviewed version for ' + name);
+    const candidates = lockedSeries(lockfile, name, version);
+    assert(candidates.length <= 1, 'Multiple locked sources for ' + name + ' in series ' + releaseSeries(version));
+    const current = candidates[0];
+    if (!current || (current.version === version && (!current.source) === prepared.has(name))) continue;
+    run('Resolving ' + name + ' to ' + version, 'update',
+      ['--package', name + '@' + current.version, '--precise', version]);
+  }
+
+  for (const [name, version] of pins) {
+    assert(lockedSeries(lockfile, name, version).every(entry =>
+      entry.version === version && (!entry.source) === prepared.has(name)),
+    'Cargo did not retain the reviewed lock selection for ' + name + '@' + version);
+  }
+
+  run('Fetching the reviewed target graph', 'fetch', ['--locked', '--target', target]);
+  verifyWorkspace(destination, workspace, manifest, flags);
+}
+
+function verifyWorkspace(destination, workspace, manifest, flags) {
+  const config = verifyPrepared(destination, manifest);
+  const {cargoOptions, workspaceRoot, target, lockArgs, metadataArgs, selected, selection} =
+    workspaceContext(workspace, flags, config);
   const metadata = JSON.parse(execFileSync('cargo', [...metadataArgs, ...selection, '--filter-platform', target], cargoOptions));
   assert.equal(relative(workspaceRoot, metadata.workspace_root), '', 'Cargo selected another workspace root');
   assert(lstatSync(join(workspaceRoot, 'Cargo.lock')).isFile(), 'Expected the lockfile at the workspace root');
@@ -281,11 +352,12 @@ function verifyWorkspace(destination, workspace, manifest, flags) {
 async function main() {
   const {values, positionals: [mode, path, second, ...extra]} = parseArgs({allowPositionals: true, options: {
     package: {type: 'string', short: 'p'}, target: {type: 'string'}, features: {type: 'string'},
-    'no-default-features': {type: 'boolean'},
+    'no-default-features': {type: 'boolean'}, offline: {type: 'boolean'},
   }});
-  assert(path && !extra.length && ((mode === 'fetch' && !second) || (['prepare', 'verify'].includes(mode) && second))
-    && (mode === 'verify' || !Object.keys(values).length),
-  'Usage: node workspace.mjs fetch INPUTS | prepare OUTPUT INPUTS | verify OUTPUT MANIFEST [--package NAME] [--target TRIPLE] [--features LIST] [--no-default-features]');
+  assert(path && !extra.length && ((mode === 'fetch' && !second) || (['prepare', 'resolve', 'verify'].includes(mode) && second))
+    && (['verify', 'resolve'].includes(mode) || !Object.keys(values).length)
+    && (mode === 'resolve' || !values.offline),
+  'Usage: node workspace.mjs fetch INPUTS | prepare OUTPUT INPUTS | resolve OUTPUT MANIFEST [--offline] [SELECTION] | verify OUTPUT MANIFEST [--package NAME] [--target TRIPLE] [--features LIST] [--no-default-features]');
   const root = fileURLToPath(new URL('../../', import.meta.url));
   const manifest = readBundle(root);
   const preparation = await import('./sources.mjs');
@@ -293,6 +365,7 @@ async function main() {
     'Bundle and implementation source pins differ');
   if (mode === 'fetch') await fetchInputs(resolve(path), manifest.sources);
   if (mode === 'prepare') prepare(root, resolve(path), resolve(second), manifest, preparation);
+  if (mode === 'resolve') resolveWorkspace(resolve(path), resolve(second), manifest, values);
   if (mode === 'verify') verifyWorkspace(resolve(path), resolve(second), manifest, values);
 }
 
