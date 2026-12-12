@@ -26,18 +26,24 @@ export const formValidationExtensions = {
 }
 
 fn form_help(editor: &ItemRc) -> Option<ItemRc> {
-    if form_part(editor).as_deref() != Some("editor") {
-        return None;
-    }
+    let (field_part, help_part) = match form_part(editor).as_deref() {
+        Some("editor") => (None, "help"),
+        Some("clock-editor") => (Some("clock-field"), "clock-help"),
+        _ => return None,
+    };
     use i_slint_core::item_tree::ParentItemTraversalMode::StopAtPopups;
     let mut parent = editor.parent_item(StopAtPopups);
     while let Some(item) = parent {
+        if field_part.is_some() && form_part(&item).as_deref() != field_part {
+            parent = item.parent_item(StopAtPopups);
+            continue;
+        }
         // The compiler can wrap the help item for visibility. Its accessibility
         // node is still present in this field's descendants when hidden.
-        if let Some(help) = i_slint_core::accessibility::accessible_descendents(&item)
-            .find(|child| form_part(child).as_deref() == Some("help"))
-        {
-            return Some(help);
+        let help = i_slint_core::accessibility::accessible_descendents(&item)
+            .find(|child| form_part(child).as_deref() == Some(help_part));
+        if help.is_some() || field_part.is_some() {
+            return help;
         }
         parent = item.parent_item(StopAtPopups);
     }
@@ -53,7 +59,7 @@ struct NodeCollection {`],
 
         let popup_children = popups`],
     ['accesskit.rs', '        if item\n            .accessible_string_property(AccessibleStringProperty::Expandable)',
-      `        if form_part(item).as_deref() == Some("editor") {
+      `        if matches!(form_part(item).as_deref(), Some("editor" | "clock-editor")) {
             if item.accessible_string_property(AccessibleStringProperty::FormRequired)
                 .is_some_and(|value| value == "true")
             {
@@ -89,7 +95,9 @@ struct NodeCollection {`],
   accesskit_windows: [
     ['src/node.rs', '    fn is_required(&self) -> bool {',
       `    fn is_data_valid_for_form(&self) -> Option<bool> {
-        self.node.is_text_input().then(|| self.node.data().invalid().is_none())
+        let invalid = self.node.data().invalid().is_some();
+        (self.node.is_text_input() || (self.node.role() == accesskit::Role::SpinButton && invalid))
+            .then_some(!invalid)
     }
 
     fn is_required(&self) -> bool {`],
@@ -128,6 +136,15 @@ struct NodeCollection {`],
       '                .map(&f)\n                .collect();\n            if !labels.is_empty()'],
   ],
 };
+
+export const clockFormValidationWidgets = [
+  ['ui/dates/fields.slint', '    accessible-role: groupbox;',
+    '    accessible-role: groupbox;\n    accessible-form-part: root.expose-field-help ? "clock-field" : "";'],
+  ['ui/dates/fields.slint', '        accessible-label: root.field-help;',
+    '        accessible-label: root.field-help;\n        accessible-form-part: "clock-help";'],
+  ['ui/dates/segments.slint', '        accessible-description: root.help;',
+    '        accessible-description: root.help;\n        accessible-form-part: root.clock-invalid ? "clock-editor" : "";\n        accessible-form-invalid: root.clock-invalid;'],
+];
 
 const field = 'ui/controls/text-fields.slint';
 export const formValidationWidgets = [

@@ -26,6 +26,7 @@ export component DateFieldFrame inherits Rectangle {
     in property <FieldNecessityIndicator> necessity-indicator;
     in property <bool> segment-focused;
     in property <bool> model-invalid;
+    in property <bool> expose-field-help;
     in property <length> end-padding: root.edge-padding;
     out property <bool> showing-invalid: root.invalid || root.model-invalid;
     out property <string> field-name: root.accessible-label == "" ? root.label : root.accessible-label;
@@ -131,6 +132,7 @@ export component DateFieldFrame inherits Rectangle {
 
     help := Text {
         x: box.x; y: box.y + box.height + root.edge-padding; width: box.width;
+        height: self.preferred-height;
         text: root.field-help;
         visible: self.text != "";
         color: root.showing-invalid && root.enabled ? root.negative : root.subdued;
@@ -139,6 +141,12 @@ export component DateFieldFrame inherits Rectangle {
         horizontal-alignment: root.locale.rtl ? right : left;
         wrap: word-wrap;
         accessible-role: none;
+    }
+
+    if root.expose-field-help && root.field-help != "": Rectangle {
+        x: help.x; y: help.y; width: help.width; height: help.height;
+        accessible-role: text;
+        accessible-label: root.field-help;
     }
 }
 

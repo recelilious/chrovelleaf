@@ -10,7 +10,7 @@ import {capturePopupTimes} from './picker-popup-time-fields.mjs';
 import {capturePickerBounds} from './picker-date-time-bounds.mjs';
 import {capturePickerValidationTiming} from './picker-validation-timing.mjs';
 import {capturePickerClockViewport} from './picker-clock-viewport.mjs';
-import {capturePickerClockFeedback} from './picker-clock-feedback.mjs';
+import {capturePickerClockFeedback, capturePickerClockFormatHoldouts} from './picker-clock-feedback.mjs';
 
 assert(process.argv[2], 'Usage: node reference/capture-dates.mjs <output-directory>');
 const output = process.argv[2];
@@ -148,9 +148,10 @@ try {
   browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
   if (process.argv.includes('--picker-clock-feedback')) {
     const traces = await capturePickerClockFeedback(open, output);
+    const formatHoldouts = await capturePickerClockFormatHoldouts(open);
     assert.deepEqual(diagnostics, []);
     await writeFile(join(output, 'picker-clock-feedback.json'), JSON.stringify({
-      browser: browser.version(), upstream: s2, fixedTime, timezoneId, traces,
+      browser: browser.version(), upstream: s2, fixedTime, timezoneId, traces, formatHoldouts,
     }, null, 2) + '\n');
   } else if (process.argv.includes('--picker-clock-viewport')) {
     const traces = await capturePickerClockViewport(open, output);

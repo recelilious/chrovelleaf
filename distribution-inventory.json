@@ -51,6 +51,17 @@
       "license": "Apache-2.0",
       "licenseFiles": ["ui/generated/licenses/react-spectrum-s2.LICENSE"]
     },
+    "react-stately-datepicker-validation": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "commit": "1abc52dd5ad238143f168912963ff3ad932547a4",
+      "version": "3.51.0",
+      "archive": {
+        "url": "https://registry.npmjs.org/react-stately/-/react-stately-3.51.0.tgz",
+        "sha256": "705c7a204a1af495f2e4c5d9afc25bb1da8e31ecb37233064677a52a6102faf3"
+      },
+      "license": "Apache-2.0",
+      "licenseFiles": ["ui/generated/licenses/react-spectrum-s2.LICENSE"]
+    },
     "unicode-cldr-swatch-percent": {
       "repository": "https://github.com/unicode-org/cldr",
       "version": "Locale data bundled with Chromium 141.0.7390.37",
@@ -490,7 +501,8 @@
         "react-spectrum-s2",
         "react-aria-swatch-names",
         "react-aria-components-swatch-names",
-        "react-stately-swatch-names"
+        "react-stately-swatch-names",
+        "react-stately-datepicker-validation"
       ],
       "textSha256": "7dfe6526888bac51759c99f9a51262ba2711a8c12a067f2181609dd9a4066b84"
     },
@@ -1387,10 +1399,12 @@
     "ui/dates/pickers.slint": {
       "kind": "slint",
       "origins": [
-        "chrovelleaf"
+        "chrovelleaf",
+        "react-stately-datepicker-validation"
       ],
       "references": [
-        "react-spectrum-s2-dates"
+        "react-spectrum-s2-dates",
+        "react-stately-datepicker-validation-messages"
       ]
     },
     "ui/dates/segments.slint": {
@@ -2018,6 +2032,15 @@
         "packages/@react-spectrum/s2/src/TimeField.tsx",
         "packages/@react-spectrum/s2/page.css",
         "dist/private/Calendar.css in the npm archive"
+      ]
+    },
+    "react-stately-datepicker-validation-messages": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "commit": "1abc52dd5ad238143f168912963ff3ad932547a4",
+      "version": "3.51.0",
+      "sources": [
+        "dist/private/intl/datepicker/en-US.mjs in the react-stately npm archive",
+        "dist/private/intl/datepicker/fr-FR.mjs in the react-stately npm archive (external verification fixture)"
       ]
     },
     "react-stately-date-segments": {

@@ -8,6 +8,7 @@ import {dirname, join} from 'node:path';
 import {applyPointerGate} from '../overlay-pointer-gate/apply.mjs';
 import {actionBarWidgets} from './action-bar-patches.mjs';
 import {numberFieldFocusWidgets} from './numberfield-focus-patches.mjs';
+import {clockFormValidationWidgets} from './form-validation-patches.mjs';
 import {accessKitLicenses, applyChanges, isAccessKitPackage, upstream, widgets} from './patches.mjs';
 
 export const chrovelleafDirectory = 'chrovelleaf-0.1.0';
@@ -111,10 +112,14 @@ export function prepareSources({archive, destination, registry, requirePointer =
   const numberField = join(chrovelleaf, 'ui/controls/number-field.slint');
   const supportsRetainedPaint = existsSync(numberField)
     && readFileSync(numberField, 'utf8').includes('public function clear-retained-focus-paint()');
+  const dateFields = join(chrovelleaf, 'ui/dates/fields.slint');
+  const supportsClockFeedback = existsSync(dateFields)
+    && readFileSync(dateFields, 'utf8').includes('in property <bool> expose-field-help;');
   const controlChanges = [
     ...widgets,
     ...(supportsActionBarExit ? actionBarWidgets : []),
     ...(supportsRetainedPaint ? numberFieldFocusWidgets : []),
+    ...(supportsClockFeedback ? clockFormValidationWidgets : []),
   ];
   applyChanges(chrovelleaf, controlChanges);
   const vcs = join(chrovelleaf, '.cargo_vcs_info.json');

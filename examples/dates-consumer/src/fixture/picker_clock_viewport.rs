@@ -4,7 +4,10 @@ use super::{
     bounds_json, capture, center, chord, geometry, key, pointer, settle, ElementHandle, Key,
     OverlayAnchor, Results, Value, ISOLATED,
 };
-use crate::{DateRange, OverlayPlacement, PickerViewportExample};
+use crate::{
+    DateGranularity, DateHourCycle, DatePickerValidationMode, DateRange, DateValueKind,
+    OverlayPlacement, PickerViewportExample,
+};
 use serde_json::json;
 use slint::platform::WindowEvent;
 use slint::{ComponentHandle, LogicalPosition, LogicalSize};
@@ -126,6 +129,119 @@ fn set_values(app: &PickerViewportExample, valid: bool) {
     settle();
 }
 
+fn verify_bound_error_reveal(app: &PickerViewportExample, output: &Path, profile: &str) {
+    set_values(app, true);
+    app.set_validation_mode(DatePickerValidationMode::Aria);
+    show(app);
+    let height = app.get_content_height();
+    for (index, label) in names(app).iter().enumerate() {
+        traverse(app, index, false).expect("Tab reaches each clock");
+        let name = format!("{label}, Minute");
+        let segment = ElementHandle::find_by_accessible_label(app, &name)
+            .next()
+            .expect("each clock has a minute segment");
+        let press = |key_value| {
+            let bounds = geometry(&segment);
+            assert!(
+                within(&bounds, &app.get_surface()),
+                "{profile} {name} is reachable"
+            );
+            let at = center(bounds);
+            pointer(app.window(), at, true);
+            pointer(app.window(), at, false);
+            key(app.window(), key_value);
+        };
+        let (bad, repair, message) = if index == 0 {
+            (Key::DownArrow, Key::UpArrow, "Value must be 9:30 or later.")
+        } else {
+            (
+                Key::UpArrow,
+                Key::DownArrow,
+                "Value must be 17:45 or earlier.",
+            )
+        };
+        press(bad);
+        assert_eq!(
+            segment.accessible_description().unwrap_or_default(),
+            message
+        );
+        assert!(
+            app.get_content_height() > height,
+            "{profile} error contributes to scroll height"
+        );
+        capture(
+            app.window(),
+            output,
+            &format!("{profile}-bound-clock-{index}"),
+            app.get_surface(),
+        );
+        press(repair);
+        assert!(segment
+            .accessible_description()
+            .unwrap_or_default()
+            .is_empty());
+        assert_eq!(
+            app.get_content_height(),
+            height,
+            "{profile} repair restores scroll height"
+        );
+    }
+    key(app.window(), Key::Escape);
+}
+
+fn verify_bound_formats(app: &PickerViewportExample, output: &Path) {
+    assert!(!app.get_range());
+    app.set_validation_mode(DatePickerValidationMode::Aria);
+    app.set_precision(DateGranularity::Second);
+    let edit_at_minimum = || {
+        show(app);
+        traverse(app, 0, false).expect("Tab reaches the one-digit clock");
+        let name = "Time, Second";
+        let segment = ElementHandle::find_by_accessible_label(app, name)
+            .next()
+            .expect(name);
+        let at = center(geometry(&segment));
+        pointer(app.window(), at, true);
+        pointer(app.window(), at, false);
+        key(app.window(), Key::DownArrow);
+        assert_eq!(app.get_single_value().time.second, 19);
+        segment
+    };
+    let mut lower = time(2, 28, 9, 30, 20);
+    app.set_lower(lower.clone());
+    app.set_single_value(lower.clone());
+    app.set_french_clock_feedback(true);
+    let segment = edit_at_minimum();
+    let french = segment.accessible_description().unwrap_or_default();
+    assert_eq!(french, "La valeur doit être 9:30:20 ou ultérieure.");
+    key(app.window(), Key::Escape);
+
+    lower.kind = DateValueKind::Zoned;
+    lower.time_zone = "America/New_York".into();
+    lower.offset_minutes = -300;
+    app.set_lower(lower.clone());
+    app.set_single_value(lower);
+    app.set_french_clock_feedback(false);
+    app.set_hour_cycle(DateHourCycle::H12);
+    let segment = edit_at_minimum();
+    let zoned = segment.accessible_description().unwrap_or_default();
+    assert_eq!(zoned, "Value must be 9:30:20 AM America/New_York or later.");
+    app.set_hide_clock_zone(true);
+    settle();
+    let hidden = segment.accessible_description().unwrap_or_default();
+    assert_eq!(hidden, "Value must be 9:30:20 AM or later.");
+    fs::write(
+        output.join("picker-clock-format.json"),
+        serde_json::to_vec(
+            &json!({"separate-message-locale": french.as_str(), "zoned-day-period": zoned.as_str(),
+            "hidden-zone": hidden.as_str()}),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    key(app.window(), Key::Escape);
+}
+
 fn verify_case(app: &PickerViewportExample, output: &Path, name: &str, range: bool) -> Value {
     let window = app.window();
     set_values(app, true);
@@ -199,6 +315,10 @@ fn verify_case(app: &PickerViewportExample, output: &Path, name: &str, range: bo
     settle();
     trace.insert("wheelUp".into(), snap(app));
     key(window, Key::Escape);
+    verify_bound_error_reveal(app, output, name);
+    if name == "single-overflow" {
+        verify_bound_formats(app, output);
+    }
     json!(trace)
 }
 

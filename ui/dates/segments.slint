@@ -10,6 +10,7 @@ component SegmentPiece inherits Rectangle {
     in property <string> text;
     in property <string> label;
     in property <string> help;
+    in property <bool> clock-invalid;
     in property <length> font-size;
     in property <float> scale;
     in property <color> ink;
@@ -90,6 +91,7 @@ export component SegmentedDateInput inherits HorizontalLayout {
     in property <length> font-size: 14px;
     in property <string> label;
     in property <string> help;
+    in property <bool> clock-invalid;
     in property <bool> has-trigger;
     out property <bool> has-segment-focus: root.active-slot >= 0;
     out property <bool> incomplete: root.presence != 0 && !root.complete();
@@ -232,10 +234,6 @@ export component SegmentedDateInput inherits HorizontalLayout {
             : kind == SegmentKind.minute ? @tr("Minute") : kind == SegmentKind.second ? @tr("Second") : @tr("AM or PM");
     }
 
-    pure function period(am: bool) -> string {
-        return am ? (root.locale.am == "" ? @tr("AM") : root.locale.am) : (root.locale.pm == "" ? @tr("PM") : root.locale.pm);
-    }
-
     pure function display(kind: SegmentKind, slot: int) -> string {
         if (kind == SegmentKind.date-divider) { return root.locale.date-separator == "" ? "/" : root.locale.date-separator; }
         if (kind == SegmentKind.time-divider) { return root.locale.time-separator == "" ? ":" : root.locale.time-separator; }
@@ -244,7 +242,7 @@ export component SegmentedDateInput inherits HorizontalLayout {
         if (root.active-slot == slot && root.typed-length > 0 && kind != SegmentKind.period) {
             return DateMath.digits(root.typed-number, root.typed-length > 1 && kind != SegmentKind.year, root.locale);
         }
-        if (kind == SegmentKind.period) { return root.period(!root.has(kind) || root.number(kind) == 0); }
+        if (kind == SegmentKind.period) { return DateMath.day-period(!root.has(kind) || root.number(kind) == 0, root.locale); }
         if (!root.has(kind)) {
             return kind == SegmentKind.year ? @tr("yyyy") : kind == SegmentKind.month ? @tr("mm")
                 : kind == SegmentKind.day ? @tr("dd") : "––";
@@ -253,6 +251,8 @@ export component SegmentedDateInput inherits HorizontalLayout {
             || ((kind == SegmentKind.day || kind == SegmentKind.month) && root.locale.order != DateOrder.month-day-year);
         return DateMath.digits(root.number(kind), padded, root.locale);
     }
+
+    pure function period(am: bool) -> string { return DateMath.day-period(am, root.locale); }
 
     function focus-at(slot: int) {
         if (root.enabled && slot >= 0 && slot <= root.final-editable && root.bit(root.kind(slot)) > 0) {
@@ -382,6 +382,7 @@ export component SegmentedDateInput inherits HorizontalLayout {
         text: root.display(self.kind, self.slot);
         label: root.label == "" ? root.name(self.kind) : root.label + ", " + root.name(self.kind);
         help: root.help;
+        clock-invalid: root.clock-invalid;
         font-size: root.font-size;
         scale: root.scale;
         editable: root.bit(self.kind) > 0;

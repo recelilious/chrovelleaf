@@ -21,8 +21,6 @@ def clock_probe(directory, kind, process):
 
     phases = {}
     for step in range(1, 13):
-        if kind == "single" and 6 <= step <= 9:
-            continue
         (directory / "request").write_text(str(step), encoding="utf-8")
         deadline = time.monotonic() + 8
         while process.poll() is None and time.monotonic() < deadline:
@@ -45,8 +43,10 @@ def clock_probe(directory, kind, process):
                 relation = [target.get_name() for link in node.get_relation_set()
                             if link.get_relation_type() == atspi.Atspi.RelationType.DESCRIBED_BY
                             for index in range(link.get_n_targets()) if (target := link.get_target(index))]
+                message = nodes.get(description) if description else None
                 rows.append({**state, "description": description, "relationship": relation,
-                             "visibleText": bool(description and description in nodes)})
+                             "visibleText": message is not None,
+                             "showingText": message is not None and "showing" in atspi.describe(message)["states"]})
         phases[step] = rows
     (directory / "atspi.json").write_text(json.dumps(phases, ensure_ascii=False, indent=2), encoding="utf-8")
 

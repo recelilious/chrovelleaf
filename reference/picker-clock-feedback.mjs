@@ -63,21 +63,23 @@ export async function capturePickerClockFeedback(open, output) {
           const startRepaired = await snap();
           await blur();
           const repairBlurred = await snap();
-          const upper = {};
-          if (kind === 'range') {
-            await seconds(1).focus();
-            await key('ArrowUp');
-            upper.edited = await snap();
-            await blur();
-            upper.blurred = await snap();
-            await seconds(1).focus();
-            await key('ArrowDown');
-            upper.repaired = await snap();
-            await blur();
-            upper.repairBlurred = await snap();
-          }
+          if (kind === 'single') await page.evaluate(start => window.replaceBoundsFixture({start}), max);
+          const upperSecond = seconds(kind === 'range' ? 1 : 0);
+          await upperSecond.focus();
+          await key('ArrowUp');
+          const upperEdited = await snap();
+          await blur();
+          const upperBlurred = await snap();
+          if (validation === 'native') await page.screenshot({path: join(output, `${locale}-${kind}-above.png`)});
+          await upperSecond.focus();
+          await key('ArrowDown');
+          const upperRepaired = await snap();
+          await blur();
+          const upperRepairBlurred = await snap();
+          if (kind === 'single') await page.evaluate(start => window.replaceBoundsFixture({start}), min);
           await seconds(0).focus();
           await key('ArrowDown');
+          const retried = await snap();
           await blur();
           await key('Escape');
           await page.locator(dialog).waitFor({state: 'hidden'});
@@ -85,10 +87,36 @@ export async function capturePickerClockFeedback(open, output) {
           await show();
           const reopened = await snap();
           assert.equal(opened.clocks.length, kind === 'range' ? 2 : 1);
-          result[`${locale}.${kind}.${validation}`] = {opened, startEdited, startBlurred, startRepaired, repairBlurred, upper, closed, reopened};
+          result[`${locale}.${kind}.${validation}`] = {opened, startEdited, startBlurred, startRepaired, repairBlurred,
+            upperEdited, upperBlurred, upperRepaired, upperRepairBlurred, retried, closed, reopened};
         } finally { await context.close(); }
       }
     }
   }
   return result;
+}
+
+export async function capturePickerClockFormatHoldouts(open) {
+  const captures = {};
+  for (const [name, locale, browserLocale, start, expected] of [
+    ['separate-message-locale', 'en-GB', 'fr-FR', min, 'La valeur doit être 9:30:20 ou ultérieure.'],
+    ['zoned-day-period', 'en-US', 'en-US', `${min}-05:00[America/New_York]`, 'Value must be 9:30:20 AM EST or later.'],
+  ]) {
+    const {page, context} = await open({locale, browserLocale, popupTime: {
+      kind: 'single', start, min: start, granularity: 'second', validation: 'aria', 'clock-feedback': '',
+    }});
+    try {
+      const session = await context.newCDPSession(page);
+      await page.locator(trigger).click();
+      await page.locator(`${dialog} [data-type="second"][contenteditable]`).focus();
+      await page.keyboard.press('ArrowDown');
+      const state = await capture(page, session);
+      const [clock] = state.clocks;
+      const error = clock[0].describedBy.find(node => node.visible && node.slot === 'errorMessage')?.text;
+      assert.equal(error?.replace(/\s+/g, ' '), expected, name);
+      assert.ok(state.accessibility.some(node => node.name === 'second, Time' && node.focused && node.description.includes(error)), name);
+      captures[name] = {locale, browserLocale: await page.evaluate(() => navigator.language), state};
+    } finally { await context.close(); }
+  }
+  return captures;
 }
