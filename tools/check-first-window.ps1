@@ -1,5 +1,8 @@
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Fixture)
+param(
+    [Parameter(Mandatory)][string]$Fixture,
+    [switch]$FocusWithTab
+)
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
@@ -22,6 +25,16 @@ function Wait-WindowState([string]$Description, [ScriptBlock]$Check) {
         Start-Sleep -Milliseconds 100
     } while ([DateTime]::UtcNow -lt $deadline)
     throw "Timed out waiting for $Description."
+}
+
+# Post a key pair to the example HWND. The top two bits mark a released key.
+function Send-ExampleKey([int]$VirtualKey, [int]$ScanCode) {
+    $down = [long](1 + ($ScanCode -shl 16))
+    $up = $down -bor 0xC0000000L
+    if (-not [FirstWindow]::PostMessage($handle, 0x100, [IntPtr]$VirtualKey, [IntPtr]$down) -or
+        -not [FirstWindow]::PostMessage($handle, 0x101, [IntPtr]$VirtualKey, [IntPtr]$up)) {
+        throw "Could not deliver virtual key $VirtualKey to the example."
+    }
 }
 
 function Get-ExampleButton {
@@ -51,25 +64,33 @@ try {
         $button = Get-ExampleButton
         if ($button -and $button.Current.Name -ceq 'Save' -and $button.Current.IsEnabled) { $button }
     }
-    $save.SetFocus()
+    $identity = $save.GetRuntimeId() -join ','
+    if (!$identity) { throw 'Save has no accessible identity.' }
+    if ($FocusWithTab) {
+        if ($save.Current.HasKeyboardFocus) { throw 'Save already has focus before Tab.' }
+        Send-ExampleKey 0x09 0x0F
+    } else {
+        $save.SetFocus()
+    }
     $focused = Wait-WindowState 'keyboard focus on Save' {
         $button = Get-ExampleButton
         if ($button -and $button.Current.Name -ceq 'Save' -and $button.Current.HasKeyboardFocus) { $button }
     }
-    $identity = $focused.GetRuntimeId() -join ','
-    # Send VK_SPACE down and up only to this HWND, even if another app takes focus.
-    if (-not [FirstWindow]::PostMessage($handle, 0x100, [IntPtr]0x20, [IntPtr]0x00390001) -or
-        -not [FirstWindow]::PostMessage($handle, 0x101, [IntPtr]0x20, [IntPtr]0xC0390001L)) {
-        throw 'Could not deliver Space to the example.'
-    }
+    if (($focused.GetRuntimeId() -join ',') -ne $identity) { throw 'Focus moved to a different Save button.' }
+    Send-ExampleKey 0x20 0x39
     $saved = Wait-WindowState 'the Saved label after Space' {
         $button = Get-ExampleButton
         if ($button -and $button.Current.Name -ceq 'Saved') { $button }
     }
-    if (!$identity -or ($saved.GetRuntimeId() -join ',') -ne $identity) {
+    if (($saved.GetRuntimeId() -join ',') -ne $identity) {
         throw 'The accessible button changed identity.'
     }
-    'Verified the focused Save button changed to Saved after directed Space.'
+    if ($FocusWithTab) {
+        if (!$saved.Current.HasKeyboardFocus) { throw 'Saved lost keyboard focus after Space.' }
+        'Verified Tab focused Save and Space changed the same focused button to Saved.'
+    } else {
+        'Verified the focused Save button changed to Saved after directed Space.'
+    }
 } finally {
     if (!$app.HasExited) {
         [void]$app.CloseMainWindow()
