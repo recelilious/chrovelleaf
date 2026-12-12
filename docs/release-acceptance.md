@@ -846,13 +846,15 @@ Run the example with `cargo run --locked --manifest-path examples/transfer/Cargo
 
 ### External transfer peers and negotiated operations
 
-Incoming adapters have scoped Win32, X11 and Wayland tests. Incoming system text, non-file URIs, desktop drag announcements and projected Wayland drag breadth remain open. The outgoing X11 results and remaining checks are tracked below.
+**Recorded evidence** Independent Windows OLE and private Weston clients delivered Unicode text, including an empty string, to an external Slint receiver. On private Weston the host chose between text and local files in a mixed offer. Five accepted gestures finished with Copy and five rejected gestures ended in source cancellation. The legacy file API still received both paths.
 
-**Reproduce** Run two clients with Unicode text and URI payloads. Check enter, re-entry, accept/reject, Escape, completion count, payload identity and OS action negotiation. Capture stock and feature-enabled receipts separately.
+Incoming X11 text, projected Wayland data delivery, non-file URIs and desktop drag announcements remain open. The projected Wayland source and destination committed buffers, but another Windows window covered the source when the driver checked the hit point.
+
+**Reproduce** Send text and file offers from independent X11 clients and repeat the projected Wayland transfer with an unobscured source. Check enter, re-entry, accept/reject, Escape, completion count, payload identity and negotiated action. Retain stock and feature-enabled receipts separately.
 
 **Entries** `DragPreview`, `DropZone`.
 
-**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](transfer.md#known-differences) · [#39](https://github.com/recelilious/chrovelleaf/issues/39)
+**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](transfer.md#local-platform-evidence) · [#39](https://github.com/recelilious/chrovelleaf/issues/39)
 
 ### Transfer geometry and chooser focus
 
