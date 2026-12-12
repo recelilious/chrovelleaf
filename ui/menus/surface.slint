@@ -189,8 +189,9 @@ export component MenuSurface inherits Popover {
             coarse-input: root.coarse-input;
             rtl: root.rtl;
             interactive: root.open;
-            // Keep enabled semantics for the painted exit without accepting another input.
-            accessible-enabled: root.open || (root.command-menu && root.surface-opacity > 0);
+            // A command remains enabled until its presentation leaves the accessibility tree.
+            // Logical close still ends input, including provider activation.
+            accessible-enabled: root.open || root.command-menu;
             hold-focus: root.hold-focus;
             virtual-focus: root.virtual-focus;
             command-menu: root.command-menu;
