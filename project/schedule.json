@@ -354,7 +354,7 @@
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
       "branch": "codex/first-window-keyboard",
-      "pr": null,
+      "pr": 439,
       "needs": [
         "families",
         "linux",
@@ -396,7 +396,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Check keyboard entry and activation in the Windows first-window guide. Build the exact documented sources in an external application, observe initial focus, and verify Tab and Space against the same enabled button. Continue both signed plans."
+      "resume": "PR #439 verified first-window Tab focus and Space activation from the pinned Git dependency and Preview 7 archive on Windows. Continue the resumed signed checks and independent #437 and #438 runtime work. Mixed-platform input and physical presentation remain open."
     },
     {
       "id": "press",
