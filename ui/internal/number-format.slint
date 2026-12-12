@@ -6,6 +6,7 @@ import { NumberLocaleTag } from "number-locale-tag.slint";
 
 export enum NumericFormatStyle { decimal, percent, currency }
 export enum NumericLabelPosition { top, side }
+export enum NumericGroupingMode { legacy, auto, always, min2, never }
 
 export struct NumericFormat {
     style: NumericFormatStyle,
@@ -138,8 +139,14 @@ export global NumberFormat {
         return root.take-two-groups(root.take-two-groups(digits, separator, width), separator, width);
     }
 
-    pure function grouped(integer: string, pattern: NumericLocalePattern) -> string {
-        if integer.character-count < pattern.threshold { return integer; }
+    pure function grouping-enabled(options: NumericFormat, mode: NumericGroupingMode) -> bool {
+        return mode == NumericGroupingMode.legacy ? options.use-grouping : mode != NumericGroupingMode.never;
+    }
+
+    pure function grouped(integer: string, pattern: NumericLocalePattern, mode: NumericGroupingMode) -> string {
+        let threshold = mode == NumericGroupingMode.always ? pattern.primary + 1
+            : mode == NumericGroupingMode.min2 ? max(pattern.threshold, pattern.primary + 2) : pattern.threshold;
+        if integer.character-count < threshold { return integer; }
         // A finite binary32 has up to 41 whole digits after scaling for percent.
         // After the primary group, twelve groups of three or nineteen of two suffice.
         let primary = root.take-group({ marked: integer + "|", suffix: "" }, pattern.group, pattern.primary);
@@ -159,6 +166,11 @@ export global NumberFormat {
     }
 
     public pure function format(value: float, options: NumericFormat, locale: string) -> string {
+        return root.format-with-grouping(value, options, locale, NumericGroupingMode.legacy);
+    }
+
+    public pure function format-with-grouping(value: float, options: NumericFormat, locale: string,
+            mode: NumericGroupingMode) -> string {
         let percent = options.style == NumericFormatStyle.percent;
         let currency = options.style == NumericFormatStyle.currency;
         let currency-digits = currency ? NumericCurrencyData.digits(root.currency-code(options)) : 0;
@@ -195,7 +207,7 @@ export global NumberFormat {
         let system = root.system(id, profile.system);
         let variant = NumericLocaleData.variant(id, system);
         let pattern = root.pattern(variant, options);
-        let body = options.use-grouping ? root.grouped(integer, pattern) : integer;
+        let body = root.grouping-enabled(options, mode) ? root.grouped(integer, pattern, mode) : integer;
         let digits-text = body + (digits > 0 ? pattern.decimal + root.zero-fill(fraction / Math.pow(10, trimmed), digits) : "");
         let number = NumericLocaleData.localized-digits(system, digits-text);
         let prefix = value < 0 ? pattern.negative-prefix : pattern.positive-prefix;
@@ -214,7 +226,8 @@ export global NumberFormat {
             .replace-all(left, "").replace-all(right, "");
     }
 
-    public pure function range(start: string, end: string, values: NumericRange, options: NumericFormat, locale: string) -> string {
+    public pure function range(start: string, end: string, values: NumericRange, options: NumericFormat, locale: string,
+            mode: NumericGroupingMode) -> string {
         let profile = NumberLocaleTag.select(locale);
         let id = profile.locale;
         let system = root.system(id, profile.system);
@@ -222,7 +235,8 @@ export global NumberFormat {
         let pattern = root.pattern(variant, options);
         // Custom number text can contain arbitrary characters. Apply browser affix collapsing
         // only when both callbacks produced the built-in formatting.
-        if start != root.format(values.start, options, locale) || end != root.format(values.end, options, locale) {
+        if start != root.format-with-grouping(values.start, options, locale, mode)
+            || end != root.format-with-grouping(values.end, options, locale, mode) {
             if start == end { return pattern.approximate.replace-all("|start|", start); }
             return start + (options.style == NumericFormatStyle.decimal ? "–" : " – ") + end;
         }
@@ -245,6 +259,11 @@ export global NumberFormat {
     }
 
     public pure function parse(text: string, options: NumericFormat, locale: string) -> NumericParse {
+        return root.parse-with-grouping(text, options, locale, NumericGroupingMode.legacy);
+    }
+
+    public pure function parse-with-grouping(text: string, options: NumericFormat, locale: string,
+            mode: NumericGroupingMode) -> NumericParse {
         let profile = NumberLocaleTag.select(locale);
         let id = profile.locale;
         let explicit = profile.system;
@@ -266,10 +285,11 @@ export global NumberFormat {
         let arabic = NumericLocaleData.is-arabic(system);
         let keyboard-group = arabic ? body.replace-all(".", pattern.group)
             : pattern.group == "’" ? body.replace-all("'", pattern.group) : body;
-        let grouped = options.use-grouping ? keyboard-group : body;
+        let allows-groups = root.grouping-enabled(options, mode);
+        let grouped = allows-groups ? keyboard-group : body;
         let without-group = pattern.group.is-empty ? grouped : grouped.replace-all(pattern.group, "");
         let decimal = pattern.decimal;
-        if ((!NumericLocaleData.is-latin(system) && has-ascii) || (!options.use-grouping && grouped != without-group)
+        if ((!NumericLocaleData.is-latin(system) && has-ascii) || (!allows-groups && grouped != without-group)
             || (decimal != "." && without-group.replace-all(".", "") != without-group)) {
             return { valid-partial: false, has-value: false, value: 0 };
         }
