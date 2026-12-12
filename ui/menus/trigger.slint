@@ -152,10 +152,7 @@ export component MenuTrigger inherits MenuStyle {
     private property <bool> field-pending: self.editable && !self.inline
         && (self.loading-state == MenuLoadingState.loading || self.loading-state == MenuLoadingState.filtering);
     private property <bool> can-request-page: self.presented && self.visible && self.enabled && self.has-more
-        && self.loading-state == MenuLoadingState.idle && (self.editable || (self.ordinary-picker && main.row-count > 0
-            && (self.picker-page-count != main.row-count || self.picker-page-generation != self.load-generation)));
-    private property <int> picker-page-count: -1;
-    private property <int> picker-page-generation;
+        && self.loading-state == MenuLoadingState.idle && (self.editable || (self.ordinary-picker && main.has-rows));
     private property <bool> pending-field-delay-elapsed;
     private property <length> field-spinner-space: self.field-loading ? self.label-line + 6px : 0px;
     private property <bool> input-blur-pending;
@@ -218,7 +215,7 @@ export component MenuTrigger inherits MenuStyle {
     }
 
     function open-with(move: MenuMovement, keyboard: bool) {
-        if (!root.enabled || (root.ordinary-picker && main.row-count == 0
+        if (!root.enabled || (root.ordinary-picker && !main.has-rows
             && (root.loading-state == MenuLoadingState.loading || root.has-more))) { return; }
         if (!root.open) {
             root.has-gesture-anchor = false;
@@ -1144,13 +1141,7 @@ export component MenuTrigger inherits MenuStyle {
             changed surface-opacity => { root.finish-exit-focus(); }
             held-focus-lost => { root.exit-focus-lost(); }
             selection-changed => { root.selection-changed(); }
-            load-more => {
-                if (root.ordinary-picker) {
-                    root.picker-page-count = self.row-count;
-                    root.picker-page-generation = root.load-generation;
-                }
-                root.load-more();
-            }
+            load-more => { root.load-more(); }
             property <OverlayAnchor> child-anchor: self.branch-key == "" ? {} : self.item-anchor(self.branch-key);
             changed child-anchor => { root.update-submenu-anchor(0, self.branch-key, self.child-anchor); }
             branch-requested(key, keyboard) => { root.open-branch(0, key, self.item-anchor(key), keyboard); }
