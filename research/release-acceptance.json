@@ -1,5 +1,5 @@
 {
-  "reviewedOn": "2026-12-11",
+  "reviewedOn": "2026-12-12",
   "openIssues": {
     "9": "Divider release acceptance",
     "10": "Control parity and performance",
@@ -11,7 +11,8 @@
     "220": "Collection ActionBar clipping, focus and accessibility",
     "221": "NumberField focus and input modality",
     "299": "Match Breadcrumbs inline and overflow items across resize",
-    "340": "Windows Switch redraw latency"
+    "340": "Windows Switch redraw latency",
+    "438": "Link and LinkButton pointer routing and host disposition"
   },
   "availableTargets": [
     "windows-winit",
@@ -322,10 +323,11 @@
           "visual",
           "input"
         ],
-        "remaining": "OS high-contrast settings, coarse input and native context actions need separate checks. The examples expose a limited set of keyed slots.",
-        "check": "Compare narrow and coarse rows under system contrast settings. Test release outside, modifier clicks and middle-click with a host route handler.",
-        "observed": "Windows and both WSLg clients verified the injected system palette, partial palette fallback, disabled selection and pending states in both color schemes. Link and LinkButton matched their paired states.",
-        "source": "docs/action-system-palette.md#reproduction"
+        "remaining": "Live system contrast settings, narrow and coarse layouts, and host-provided context-menu interactions still need separate checks. The examples expose a limited set of keyed slots.",
+        "check": "Compare narrow and coarse action rows under live system contrast settings. Exercise an application-defined context menu separately from the primary route callback.",
+        "observed": "Windows and both WSLg clients verified injected palette roles and fallback, disabled selection, pending states and paired links. Stock consumers on all three clients also verified Link and LinkButton primary activation, release-time modifiers, cancellation outside, disabled controls and the absence of middle and secondary route callbacks. Chromium's default anchor navigation was recorded separately.",
+        "issues": [10, 438],
+        "source": "docs/link-pointer-route.md#results"
       },
       {
         "id": "action-announcements",

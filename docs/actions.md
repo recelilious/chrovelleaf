@@ -63,6 +63,12 @@ The pinned [Link source](https://github.com/adobe/react-spectrum/blob/064154814f
 
 In Chromium, a held mouse press carries the quiet standalone hover treatment. A held touch without visible keyboard focus keeps the quiet standalone text plain. Keep the label, callback, scheme, variant and static color identical within each pair. Compare decoration pixels separately from text and focus ring in ordinary and forced colors. Reverse the color transition at its midpoint and measure the new duration before sampling again. A palette update preserves focus and emits no action. Releasing a held activation delivers the original modifiers exactly once.
 
+### Link pointer routing
+
+An enabled `Link` or `LinkButton` commits a primary mouse click on release inside after a press inside. With a nonempty `href`, it calls `navigate(href, target, modifiers)` once, then `activated()`. The callback receives the configured target (empty when omitted) and the modifier flags at release. An empty `href` leaves only `activated()`. Inline and standalone Link use the same sequence. A release outside, middle or secondary click, or input on a disabled control emits neither callback.
+
+The application uses the route arguments to choose where and how to open the destination. It owns navigation history and any middle-button or context-menu policy. Use the route callback as the navigation entry point when also handling `activated()` for local UI state. The pinned Chromium comparison reports Spectrum's press separately from React Aria's router and the browser's own navigation. [Pointer routing comparison and reproduction](https://github.com/recelilious/chrovelleaf/blob/main/docs/link-pointer-route.md#results)
+
 ## Input and platform contract
 
 - A primary pointer or touch release inside the armed control commits. Release outside, cancellation, loss of focus and disabled transitions disarm. Enter and Space arm buttons once and commit on release. Links accept Enter only and route once per committed press. A modified Enter still fires the reference link press, but does not change the original browser location in the Control case. The native callback carries the modifiers so the host can choose a disposition. Accessibility default actions use the same commit route.
@@ -172,5 +178,5 @@ Run `tools/check-action-bar-uia.ps1 -Fixture <executable> -OutputDirectory <dire
 
 - Locally matched states use Arial where available. Glyph antialiasing, fractional label positions, ActionBar's layered web shadow, forced colors, coarse input and interrupted segment motion have no parity claim from these probes.
 - ActionBar embedding owns viewport placement and focus references. The browser-only live announcement and automatic DOM focus history have no matching portable implementation. The host can explicitly skip the slide and select a focus fallback when a trigger has been removed.
-- Link and LinkButton rely on the host for target disposition, browser-style context menus, navigation history and middle-button behavior. Single and multiple ToggleButtonGroup containers share Slint's Groupbox grouping. The runnable example uses keyed item models and image slots. Arbitrary rich React children, nested toolbars and independent avatar and badge slots have no native equivalent here.
+- Single and multiple ToggleButtonGroup containers share Slint's Groupbox grouping. The runnable example uses keyed item models and image slots. Arbitrary rich React children, nested toolbars and independent avatar and badge slots have no native equivalent here.
 - macOS, physical Linux, screen-reader speech and physical input timing remain untested. The native fixture directs input to the test window through Slint.

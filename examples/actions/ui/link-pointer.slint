@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: Apache-2.0
+import { Link, LinkButton } from "@chrovelleaf";
+
+export component LinkPointerWindow inherits Window {
+    title: "Chrovelleaf link pointer";
+    preferred-width: 360px;
+    preferred-height: 300px;
+    no-frame: frameless;
+
+    in property <bool> frameless;
+    callback host-route(string, string, KeyboardModifiers);
+    callback host-activate(string);
+
+    Link {
+        x: 24px; y: 20px; width: 116px; height: 28px;
+        text: "Open details"; href: "#inline-route";
+        navigate(href, target, keys) => { root.host-route(href, target, keys); }
+        activated => { root.host-activate("inline-route"); }
+    }
+    Link {
+        x: 24px; y: 60px; width: 116px; height: 28px;
+        text: "Open details"; href: "#standalone-route"; standalone: true;
+        navigate(href, target, keys) => { root.host-route(href, target, keys); }
+        activated => { root.host-activate("standalone-route"); }
+    }
+    Link {
+        x: 24px; y: 100px; width: 116px; height: 28px;
+        text: "Open details";
+        navigate(href, target, keys) => { root.host-route(href, target, keys); }
+        activated => { root.host-activate("inline-action"); }
+    }
+    Link {
+        x: 24px; y: 140px; width: 116px; height: 28px;
+        text: "Open details"; standalone: true;
+        navigate(href, target, keys) => { root.host-route(href, target, keys); }
+        activated => { root.host-activate("standalone-action"); }
+    }
+    Link {
+        x: 24px; y: 180px; width: 116px; height: 28px;
+        text: "Open details"; href: "#disabled-link"; enabled: false;
+        navigate(href, target, keys) => { root.host-route(href, target, keys); }
+        activated => { root.host-activate("disabled-link"); }
+    }
+    LinkButton {
+        x: 24px; y: 220px; width: 116px; height: 30px;
+        text: "Open details"; href: "#button"; target: "_blank";
+        navigate(href, target, keys) => { root.host-route(href, target, keys); }
+        activated => { root.host-activate("button"); }
+    }
+    LinkButton {
+        x: 200px; y: 220px; width: 116px; height: 30px;
+        text: "Open details"; href: "#disabled-button"; enabled: false;
+        navigate(href, target, keys) => { root.host-route(href, target, keys); }
+        activated => { root.host-activate("disabled-button"); }
+    }
+    LinkButton {
+        x: 24px; y: 260px; width: 116px; height: 30px;
+        text: "Open details"; href: "#current-button"; target: "_self";
+        navigate(href, target, keys) => { root.host-route(href, target, keys); }
+        activated => { root.host-activate("current-button"); }
+    }
+}

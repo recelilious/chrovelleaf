@@ -2273,6 +2273,18 @@
       "resume": "The e23074f package removed only the action-only underline row on three client paths. See docs/link-presentation-parity.md for the remaining transient Chromium CanvasText difference."
     },
     {
+      "id": "link-pointer-route",
+      "issue": 438,
+      "title": "Verify Link and LinkButton pointer routing and host disposition",
+      "owner": "actions",
+      "branch": "codex/link-pointer-route",
+      "pr": null,
+      "needs": ["link-presentation-parity"],
+      "status": "in-progress",
+      "acceptance": "Compare S2 and native ordinary and standalone links with and without href, then verify primary, modifier, middle, secondary and release-outside behavior using a local route logger and an audited stock package on Windows and WSLg.",
+      "resume": "Use the same package for both WSLg protocols. Preserve Chromium default navigation and native host observations as separate evidence."
+    },
+    {
       "id": "action-system-palette",
       "issue": 384,
       "title": "Match system colors for action buttons, groups, segments and the ActionBar",
