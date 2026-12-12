@@ -700,10 +700,10 @@
       "owner": "menus",
       "branch": "codex/menu-deep-drag-release",
       "needs": ["menus"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify target identity, callback order, open path and focus for held drags across three surfaces, both directions and collision flips. Compare the locked S2 reference and the unchanged archive, then verify the corrected archive on Windows and both WSLg protocols.",
       "pr": 444,
-      "resume": "PR #444 records the pinned three-pane held mouse path, the unchanged archive, and both motion settings on three native clients. Replay the archive and motion receipts before merging. Keep cross-window and physical touch verification open under #33."
+      "resume": "PR #444 verifies three-level held drag and host focus transfer across 30 paths in both motion settings on Windows and both WSLg clients. The native reduced-motion exit clears paint immediately. Cross-window and physical input coverage remains under #33."
     },
     {
       "id": "navigation",
