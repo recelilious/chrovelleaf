@@ -58,6 +58,7 @@ fn observe(ui: &ActionsWindow) -> Events {
     events
 }
 
+#[track_caller]
 fn expect(events: &Events, expected: &[&str]) {
     assert_eq!(events.take(), expected);
 }
@@ -380,7 +381,7 @@ impl Fixture<'_> {
             )?;
         }
         self.key(Key::Space);
-        expect(events, &[]);
+        expect(events, &["segment:many"]);
         self.snapshot("segment")?;
         ui.set_selected_segment("few".into());
         expect(events, &[]);
