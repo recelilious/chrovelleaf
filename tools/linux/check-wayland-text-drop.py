@@ -167,6 +167,8 @@ class ProjectedInput:
 
     def register(self, role, before):
         previous = None
+        # WSLg can decorate a forwarded caption with its graphics mode and distro label.
+        title_pattern = re.compile(r"(?:\[WARN:COPY MODE\] )?" + re.escape(TITLES[role]) + r"(?: \([^()\r\n]+\))?")
 
         def unique():
             nonlocal previous
@@ -177,7 +179,7 @@ class ProjectedInput:
                                   "fixture_titles": observed}), file=self.projections, flush=True)
                 previous = observed
             matches = [handle for handle, title in windows.items()
-                       if handle not in before and title.startswith(TITLES[role])]
+                       if handle not in before and title_pattern.fullmatch(title)]
             return matches[0] if len(matches) == 1 else None
 
         hwnd = wait(f"new RAIL window {TITLES[role]}", unique, seconds=20)
@@ -237,7 +239,9 @@ def assert_case(case, stage, source, target):
     if case.mime:
         assert len(source_data) == len(receives) == 1 and f'"{case.mime}"' in receives[0], (case.name, receives)
         offer = re.search(r"(wl_data_offer[@#]\d+)\.receive\(", receives[0])[1]
-        destroy, = [line for line in target if f"{offer}.destroy()" in line]
+        destructions = [line for line in target if f"{offer}.destroy()" in line]
+        assert len(destructions) == 1, (case.name, destructions)
+        destroy = destructions[0]
         receive_index, destroy_index = target.index(receives[0]), target.index(destroy)
         assert any(re.search(r"wl_data_device[@#]\d+\.drop\(", line) for line in target[:receive_index])
         assert destroy_index > receive_index
@@ -256,7 +260,7 @@ def assert_case(case, stage, source, target):
             assert f"{offer}.finish()" in finishes[0] and receive_index < target.index(finishes[0]) < destroy_index
             if stage == "candidate":
                 commit = f"wayland-typed-drop:{case.zone}:Copy:{content}"
-                assert receive_index < target.index(commit) < target.index(finishes[0])
+                assert commit in target and receive_index < target.index(commit) < target.index(finishes[0]), case.name
         else:
             assert not finishes and terminal in ([], ["cancelled"]), (case.name, terminal, finishes)
             assert receive_index < target.index(f"wayland-typed-reject:{case.zone}") < destroy_index
