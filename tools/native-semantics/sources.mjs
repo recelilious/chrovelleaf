@@ -62,7 +62,7 @@ function extract(archive, dir) {
   // as stdin and let the OS set the extraction directory before tar starts.
   const fd = openSync(archive, 'r');
   try {
-    execFileSync('tar', ['-xf', '-'], {cwd: dir, stdio: [fd, 'inherit', 'inherit']});
+    execFileSync('tar', ['-xzf', '-'], {cwd: dir, stdio: [fd, 'inherit', 'inherit']});
   } finally {
     closeSync(fd);
   }
