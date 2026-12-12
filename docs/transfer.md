@@ -75,6 +75,33 @@ foreach ($scale in 1, 2) {
 }
 ```
 
+### Incoming Windows Unicode text
+
+With the same `windows-drop-target` feature, add `--accept-text` to the example. The left DropZone accepts `text/plain`. The right DropZone prefers files in a mixed offer and accepts Unicode text when the offer supplies text alone. The receiving host gets the Unicode string as `TransferKind.text` data. The sample writes its exact UTF-8 bytes as hex so that the trace includes line endings and combining marks.
+
+```powershell
+cargo run --locked --manifest-path examples/transfer/Cargo.toml --features windows-drop-target -- --windows-drop-target --accept-text
+# Run the independent source in a separate terminal.
+powershell.exe -NoProfile -Sta -File tools/transfer-ole-source.ps1 -Directory $env:TEMP -Offer Text
+```
+
+Use `WindowsDropTarget::attach` for this API. As with `WindowsFileDrop`, turn off the toolkit's OLE registration and retain the HWND until the adapter is dropped. The hit test receives `OfferedFormats` and returns the eligible zone's `TargetHit` and selected `DropFormat`. Reject any location whose zone is disabled or has no compatible representation. On `TargetEvent::Drop`, consume the owned `DropPayload::Text` or `DropPayload::Paths` and return whether the host accepted the drop. A valid empty text string is delivered as one text item. The adapter reports Copy after the callback accepts. The existing `WindowsFileDrop` API continues to offer paths only. [Windows Unicode text contract](transfer-contract.md#incoming-unicode-text-on-windows)
+
+To run the archived comparison, use separate ignored output directories for the merged file-only baseline and the text-enabled candidate. The archive staging recipe under [Outgoing X11 drag](#outgoing-x11-drag) also works on Windows. Use `--features windows-drop-target`, save `archive-audit.json`, and retain each resulting executable as `chrovelleaf-transfer.exe` next to the `.crate`. Run these checks in the desktop guard with fresh `text-run` and `legacy-run` directories for each stage.
+
+```powershell
+$check = @('-NoProfile','-ExecutionPolicy','Bypass','-File','tools/check-transfer-windows.ps1')
+& ./tools/with-desktop.ps1 -Program powershell.exe -ArgumentList ($check + @('-Executable', "$baseline/chrovelleaf-transfer.exe", '-Output', "$baseline/text-run", '-TextTargetStage', 'Baseline'))
+& ./tools/with-desktop.ps1 -Program powershell.exe -ArgumentList ($check + @('-Executable', "$candidate/chrovelleaf-transfer.exe", '-Output', "$candidate/text-run", '-TextTargetStage', 'Candidate'))
+& ./tools/with-desktop.ps1 -Program powershell.exe -ArgumentList ($check + @('-Executable', "$baseline/chrovelleaf-transfer.exe", '-Output', "$baseline/legacy-run", '-TargetOnly'))
+& ./tools/with-desktop.ps1 -Program powershell.exe -ArgumentList ($check + @('-Executable', "$candidate/chrovelleaf-transfer.exe", '-Output', "$candidate/legacy-run", '-TargetOnly'))
+node tools/compare-windows-incoming-text.mjs $baseline $candidate
+```
+
+The replay checks the archive and binary hashes, the source and target identities, coordinates and callback ordering from the two raw logs, and the final source effect. It checks an exact text payload with a surrogate pair, a combining mark, a CJK character and CRLF, as well as a separate empty `CF_UNICODETEXT` offer. It also checks that mixed offers select the expected representation and that the legacy file-only API still delivers both private paths. The fixture uses a real OLE loop with desktop-guarded scripted input.
+
+To replay a candidate run with forced render scale 2, add `-TargetScale 2` to its `-TextTargetStage Candidate` command, save it under `$candidate/text-run-scale2`, and pass `--scale2` to the comparison. Record the observed Win32 DPI separately from the forced Slint scale.
+
 ### WSLg
 
 On Fedora WSLg, build the example once for each backend, as in the [WSLg guide](https://github.com/recelilious/chrovelleaf/blob/20205c5a343c07cc048b2b54988c4d20e45e5a24/docs/linux-wslg.md). File chooser builds use `wayland-devel` with the RFD default features. A desktop portal or Zenity supplies the Linux picker. Set `TRANSFER_OUTPUT` to the ignored Linux-visible artifacts directory. Run the following from Fedora. For any foreground-dependent run, invoke the Linux command through the Windows desktop lock.
@@ -227,6 +254,8 @@ The example built from a locally generated crate archive on Windows and on both 
 The outgoing source ran on Windows 11 with winit/software at scale 1. A separate WinForms process registered a genuine OLE target and used the Shell drop-target helper to display the source bitmap. The target received exactly one Copy and one Link, each with the Unicode text and two fixture paths. Escape and releasing over the rejecting region each produced cancellation. The 206 × 46 px preview changed the sampled 1,800 target pixels beyond the pointer, including the card and the blue count badge.
 
 The incoming adapter ran on Windows 11 build 26200 with Slint 1.19.1 and winit 0.30.13. At Win32 DPI 96, the right zone received a release at client physical `(210, 70)` with Slint scale 1 and `(420, 140)` with the Slint scale overridden to 2. Both releases resolved to window logical `(210, 70)` and zone-local `(45, 45)`. Each run crossed the adjacent zones in both directions, exited the old zone before entering the new one and copied one batch of two paths per accepted release. Releasing outside the zones or over the disabled right zone delivered no batch. The development peer still reported Copy in those rejecting regions. An instrumented run confirmed that the recipient returned `DROPEFFECT_NONE` from OLE hover and received `DragLeave` on release outside. A COM-level test also checks `DROPEFFECT_NONE` for a rejected point and a Move-only offer. Native DPI above 96, mixed-DPI monitors, and feedback from Explorer remain unverified.
+
+For [#452](https://github.com/recelilious/chrovelleaf/issues/452), trusted Chromium 141.0.7390.37 drags against pinned S2 delivered a single `text/plain` item with Copy for regular text, an empty string, one space and a Unicode multiline string. The `b7284bd0` Windows archive baseline rejected the independent OLE text offers, including empty text, with zero target callbacks and source effect None. The separate consumer built from archived `ca844011` passed eight cases at each of Slint scales 1 and 2 on Windows 11 25H2 build 26200.8655. Win32 DPI was 96 in both runs. The WinForms peer and Slint target ran in separate processes. The empty offer delivered one text item with an empty payload. The other text delivery matched the source's bytes, including `文`, `🧪`, a decomposed `e` plus combining acute accent, and CRLF. Crossing zones emitted exit before the next enter and delivered one batch at the release point. Mixed offers chose text at the left zone and files at the right. Escape, an outside release and a disabled zone delivered no text with source effect None. The baseline and candidate file-only runs reproduced the two accepted releases and two rejections, including the peer's Copy report on rejection without any target delivery. Physical mouse, touch, pen, DPI above 96, mixed-DPI monitors and other Windows drag applications remain unmeasured for this text adapter.
 
 On Fedora 44, Weston 15.0.1 and GTK 3 delivered a genuine external Copy to the Slint receiver. The destination rejected plain text and Move-only URI offers. Leaving the zone within its surface and leaving the surface entirely each cleared the hover and delivered zero drops. The recipient logged an enter at `(35, 36)` and motion to `(59, 44)` before committing one batch of two unique paths. The GTK offer also included one duplicate, a comment, and non-local entries. In the same session, the stock Slint clipboard pasted text from the GTK client with the adapter enabled.
 

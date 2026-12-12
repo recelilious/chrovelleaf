@@ -34,9 +34,12 @@ fn main() -> Result<(), Box<dyn Error>> {
         .is_some_and(|arg| arg == "--windows-drop-target")
     {
         #[cfg(all(windows, feature = "windows-drop-target"))]
-        return windows_drop::run(args.iter().any(|arg| arg == "--disable-right"));
+        return windows_drop::run(
+            args.iter().any(|arg| arg == "--disable-right"),
+            args.iter().any(|arg| arg == "--accept-text"),
+        );
         #[cfg(not(all(windows, feature = "windows-drop-target")))]
-        return Err("Windows file drops require Windows and --features windows-drop-target".into());
+        return Err("Windows drop targets require Windows and --features windows-drop-target".into());
     }
     slint::BackendSelector::new()
         .backend_name("winit".into())

@@ -2064,6 +2064,20 @@
       "pr": 331
     },
     {
+      "issue": 452,
+      "id": "windows-incoming-text",
+      "title": "Receive Unicode text from external OLE drags in Windows DropZone",
+      "owner": "transfer",
+      "branch": "codex/windows-incoming-text",
+      "needs": [
+        "transfer"
+      ],
+      "status": "in-progress",
+      "acceptance": "Verify the archived library in an independent Slint receiver and a separate Windows OLE source. Check exact Unicode text, mixed offer selection, cancellation, disabled and rejected regions, and the unchanged file-only entry point.",
+      "resume": "PR 457 exercises empty and nonempty Unicode text from an independent WinForms OLE source at Slint render scales 1 and 2 on Windows 96 DPI. Both archived consumers passed the file-only regression. The baseline rejected the text offers and the candidate delivered one typed item per accepted drop.",
+      "pr": 457
+    },
+    {
       "id": "reader-docs",
       "issue": 334,
       "title": "Guide readers from the native control showcase to a working application",
