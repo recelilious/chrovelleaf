@@ -92,6 +92,8 @@ The optional `windows-drag-source` feature resolves the `windows` bindings at 0.
 
 The optional `windows-drop-target` feature resolves the same bindings and `windows-core` 0.62.2 on Windows for the OLE recipient. Both packages use MIT OR Apache-2.0. [Core bindings package](https://docs.rs/crate/windows-core/0.62.2) · [Windows file-drop example](transfer.md#incoming-windows-files)
 
+The optional `windows-menu-capture` feature resolves Slint 1.19.1 and raw-window-handle 0.6.2 for a Windows host. It enables Slint's public raw window handle API and uses the host's existing winit window. The inventory records both package declarations and the forwarded Slint feature. The integration links Windows system libraries for native subclass registration. [Windows menu integration](menus.md#windows-host-capture-integration)
+
 The optional `wayland-file-drop` feature resolves MIT-licensed `wayland-client` 0.31.15 on Linux. The adapter uses system libwayland and the host's native display connection. [Wayland client package](https://docs.rs/crate/wayland-client/0.31.15) · [Wayland drop contract](transfer-contract.md#wayland-incoming-files)
 
 The optional `wayland-drag-source` feature uses the same `wayland-client` on Linux and `rustix` 1.1.6 for nonblocking selection descriptors. `rustix` offers Apache-2.0 with LLVM-exception, Apache-2.0 or MIT. This feature uses the host's libwayland display connection. Preserve the license notices for the selected dependencies in redistributed application binaries. The GTK recipient, compositor and input helpers are development fixtures. [Rustix package](https://docs.rs/crate/rustix/1.1.6) · [Wayland drag example](transfer.md#outgoing-wayland-drag)

@@ -110,6 +110,18 @@ fn main() -> Result<(), slint::PlatformError> {
         );
     }
     let startup = flags.iter().any(|argument| argument == "--escape-startup");
+    #[cfg(all(target_os = "windows", feature = "windows-capture-observer"))]
+    if flags
+        .iter()
+        .any(|argument| argument == "--windows-held-capture")
+    {
+        return menu_escape_focus::run_windows_capture(
+            directory.expect("artifact directory").into(),
+            flags
+                .iter()
+                .any(|argument| argument == "--bridge-capture-loss"),
+        );
+    }
     let outside = flags.iter().any(|argument| argument == "--outside");
     let child_release = flags.iter().any(|argument| argument == "--child-release");
     let deep_drag = if flags

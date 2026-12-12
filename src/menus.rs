@@ -3,6 +3,11 @@
 use crate::collection::{self, Collection, Direction, Input, Model, Modifiers};
 use std::time::Instant;
 
+#[cfg(all(target_os = "windows", feature = "windows-menu-capture"))]
+mod windows_capture;
+#[cfg(all(target_os = "windows", feature = "windows-menu-capture"))]
+pub use windows_capture::WindowsMenuCapture;
+
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum Kind {
     #[default]

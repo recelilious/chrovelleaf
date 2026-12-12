@@ -1056,6 +1056,10 @@
         "chrovelleaf"
       ]
     },
+    "src/menus/windows_capture.rs": {
+      "kind": "rust",
+      "origins": ["chrovelleaf"]
+    },
     "data/menu-search-collation.postcard": {
       "kind": "binary-data",
       "origins": ["unicode-cldr-menu-search", "unicode-icu-menu-search"],
@@ -1960,6 +1964,10 @@
   },
   "defaultRuntimeFeatures": ["menu-locale"],
   "runtimeFeatures": {
+    "windows-menu-capture": [
+      {"name": "raw-window-handle", "version": "0.6.2", "target": null, "license": "MIT OR Apache-2.0 OR Zlib"},
+      {"name": "slint", "version": "1.19.1", "target": "cfg(any(target_os = \"windows\", target_os = \"macos\", target_os = \"linux\"))", "license": "GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0", "dependencyFeatures": ["raw-window-handle-06"]}
+    ],
     "wayland-drag-source": [
       {"name": "rustix", "version": "1.1.6", "target": "cfg(target_os = \"linux\")", "license": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT"},
       {"name": "wayland-client", "version": "0.31.15", "target": "cfg(target_os = \"linux\")", "license": "MIT"}

@@ -5,12 +5,33 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { cargoExecutable, checkPublicPages, parseConsumerOptions, runFixture, selectExecutable, verifyConsumer } from './consumer.mjs';
+import { cargoExecutable, checkPublicPages, hasReviewedDependencies, parseConsumerOptions, runFixture, selectExecutable, verifyConsumer } from './consumer.mjs';
 import { checkMembers, checkPackagedGuides, checkProvenance } from './inventory.mjs';
 import { relocateManifest } from './manifest.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const inventory = () => JSON.parse(readFileSync(join(root, 'distribution-inventory.json'), 'utf8'));
+
+test('validates forwarded dependency features only on the reviewed opt-in feature', () => {
+  const base = {name: 'example', version: '1.0.0', target: null, license: 'MIT'};
+  const policy = {
+    overlay: [base],
+    capture: [{...base, dependencyFeatures: ['native-handle']}],
+  };
+  const pkg = {
+    dependencies: [{
+      name: 'example', req: '=1.0.0', target: null, optional: true,
+      source: 'registry+https://github.com/rust-lang/crates.io-index',
+    }],
+    features: {overlay: ['dep:example'], capture: ['dep:example', 'example/native-handle']},
+  };
+  assert.equal(hasReviewedDependencies(pkg, policy), true);
+  pkg.features.capture[1] = 'example/unreviewed';
+  assert.equal(hasReviewedDependencies(pkg, policy), false);
+  pkg.features.capture[1] = 'example/native-handle';
+  pkg.features.overlay.push('example/native-handle');
+  assert.equal(hasReviewedDependencies(pkg, policy), false);
+});
 
 test('readers can trace each Adobe source to its repository, pinned files and packaged license', () => {
   const read = file => readFileSync(join(root, file), 'utf8');

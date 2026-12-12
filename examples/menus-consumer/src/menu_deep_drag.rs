@@ -9,6 +9,12 @@ use i_slint_core::{
     window::WindowInner,
 };
 
+#[cfg(all(target_os = "windows", feature = "windows-capture-observer"))]
+#[path = "menu_windows_capture.rs"]
+mod windows_capture;
+#[cfg(all(target_os = "windows", feature = "windows-capture-observer"))]
+pub(crate) use windows_capture::run as run_windows_capture;
+
 type Point = (f32, f32);
 const OUTSIDE: Point = (317., 25.);
 const PANES: [&str; 3] = ["Commands", "Branch", "Inner"];
@@ -51,10 +57,9 @@ fn row(view: &ReopenFocusWindow, name: &str) -> Option<Point> {
         })
 }
 
-fn record(p: &mut Probe<'_>, name: &str) {
-    let panels = items(p.view, AccessibleRole::List);
+fn add_panels(view: &ReopenFocusWindow, state: &mut Value) {
+    let panels = items(view, AccessibleRole::List);
     let layers = PANES.map(|name| panels.iter().rev().find(|(label, _)| label == name));
-    let mut state = p.sample();
     state["bounds"] = json!(layers.map(|layer| layer.map(|(_, item)| rect(item))));
     state["paint"] = json!(layers.map(|layer| layer.map(|(_, item)| ancestor_opacity(item))));
     state["levels"] = json!(layers.map(|layer| layer.is_some_and(|(_, item)| {
@@ -62,6 +67,11 @@ fn record(p: &mut Probe<'_>, name: &str) {
             .as_deref()
             == Some("true")
     })));
+}
+
+fn record(p: &mut Probe<'_>, name: &str) {
+    let mut state = p.sample();
+    add_panels(p.view, &mut state);
     p.states.insert(name.into(), state);
 }
 

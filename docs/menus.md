@@ -1,5 +1,43 @@
 # Menus and pickers in a native consumer
 
+## Windows host capture integration
+
+Enable the optional `windows-menu-capture` Cargo feature for a Windows application using the Slint winit backend. Install one `chrovelleaf::menus::WindowsMenuCapture` for each displayed window containing command menus. Hold the returned registration on the UI thread until the window closes. The registration uses a weak component handle. A duplicate install reports `AlreadyExists`, and dropping the original registration allows a fresh install.
+
+On winit, `show()` can return before the event loop creates the Win32 window. Queue the installation from `show()` using `upgrade_in_event_loop`. This runs the callback on the UI thread once the event loop starts. The example keeps a guard for one window through shutdown. For multiple windows, keep one guard per window in your UI-thread state.
+
+`NotFound` means Slint could not supply a native handle. On winit that occurs before the native window is created. Slint can also report an unavailable handle for a backend that cannot expose one. `InvalidInput` reports a returned handle of a different type or a call from a thread other than the window's owner.
+
+```rust
+use chrovelleaf::menus::WindowsMenuCapture;
+use slint::ComponentHandle;
+use std::cell::RefCell;
+
+slint::include_modules!(); // Your Slint build exports App.
+
+thread_local! {
+    static MENU_CAPTURE: RefCell<Option<WindowsMenuCapture>> = RefCell::new(None);
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let ui = App::new()?;
+    ui.show()?;
+    ui.as_weak().upgrade_in_event_loop(|ui| {
+        match WindowsMenuCapture::install(&ui) {
+            Ok(guard) => MENU_CAPTURE.with(|slot| *slot.borrow_mut() = Some(guard)),
+            Err(error) => eprintln!("Could not install Windows menu capture: {error}"),
+        }
+    })?;
+
+    let result = slint::run_event_loop();
+    MENU_CAPTURE.with(|slot| drop(slot.borrow_mut().take()));
+    result?;
+    Ok(())
+}
+```
+
+The integration forwards a real mid-press Win32 capture loss as a Slint pointer exit. Ordinary button-up continues to commit through winit. The stock default leaves host-driven capture interruptions outside the public winit window event stream. With that default, a release returned to a command after explicit capture loss can still activate it. [Capture contract](menus-contract.md#windows-capture-and-cancellation)
+
 Run the example from a checkout containing the menu and overlay exports.
 
 ```powershell
