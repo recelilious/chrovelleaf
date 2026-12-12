@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ActionItem, ChrovelleafSystemPreferences, ChrovelleafTheme, SegmentedControl, SegmentedControlItem } from "@chrovelleaf";
+
+export component SegmentGeometryWindow inherits Window {
+    title: "Chrovelleaf segment geometry";
+    no-frame: true;
+    width: 400px;
+    height: 100px;
+    background: white;
+
+    in property <bool> mounted;
+    in property <bool> rtl;
+    in property <bool> coarse;
+    in property <bool> reduced;
+    in property <bool> standalone;
+    in property <length> layout-width;
+    in property <[ActionItem]> segments;
+    in-out property <string> selection;
+    in property <string> font-name: "Arial";
+    out property <length> group-width: tray.width;
+    out property <length> group-height: tray.height;
+    out property <length> group-min: tray.min-width;
+    out property <[length]> standalone-widths: [short.width, medium.width, long.width];
+    out property <[length]> standalone-mins: [short.min-width, medium.min-width, long.min-width];
+    callback commit(string);
+
+    public function set-palette(preferences: ChrovelleafSystemPreferences) {
+        ChrovelleafTheme.system-preferences = preferences;
+    }
+
+    tray := VerticalLayout {
+        x: 16px;
+        y: 16px;
+        width: root.layout-width > 0px ? root.layout-width : self.preferred-width;
+        height: self.preferred-height;
+        if root.mounted && !root.standalone: SegmentedControl {
+            // Outside the layout's width constraint, the browser lets a narrow tray
+            // keep its specified width while its minimum-size children overflow.
+            min-width: 0px;
+            items: root.segments;
+            selected-key <=> root.selection;
+            right-to-left: root.rtl;
+            coarse-input: root.coarse;
+            reduced-motion: root.reduced;
+            justified: root.layout-width > 0px;
+            font-family: root.font-name;
+            selection-changed(key) => { root.commit(key); }
+        }
+    }
+    short := SegmentedControlItem {
+        x: 16px; y: 16px; width: self.preferred-width; height: self.preferred-height;
+        text: "A"; visible: root.standalone; font-family: root.font-name;
+        coarse-input: root.coarse; selected: true;
+    }
+    medium := SegmentedControlItem {
+        x: short.x + short.width + 4px; y: 16px;
+        width: self.preferred-width; height: self.preferred-height;
+        text: "Medium"; visible: root.standalone; font-family: root.font-name;
+        coarse-input: root.coarse;
+    }
+    long := SegmentedControlItem {
+        x: medium.x + medium.width + 4px; y: 16px;
+        width: self.preferred-width; height: self.preferred-height;
+        text: "Longest label present"; visible: root.standalone; font-family: root.font-name;
+        coarse-input: root.coarse; enabled: false;
+    }
+}
