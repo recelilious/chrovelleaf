@@ -2323,6 +2323,17 @@
       "resume": "PR #456 records 90 segment offers and the independent UIA and AT-SPI outcomes on the archived consumers. Other action-family acceptance remains under #10."
     },
     {
+      "id": "segment-indicator-geometry",
+      "issue": 460,
+      "title": "Match segmented control item widths and interrupted indicator motion",
+      "owner": "actions",
+      "branch": "codex/segment-indicator-geometry",
+      "needs": ["segment-selection-commit"],
+      "status": "in_progress",
+      "acceptance": "Compare pinned browser and archived native item and marker bounds, initial mount, 200 ms easing, reversal and reduced motion across mixed widths, direction and justification. Verify with stock consumers on Win32 and both WSLg clients without changing other action layouts or selection callbacks.",
+      "resume": "Start from a13895dc. Reproduce the browser and archived native resting offset discrepancy before changing segment layout or animation."
+    },
+    {
       "id": "action-group-tab-entry",
       "issue": 448,
       "title": "Match first backward keyboard entry in action groups",
