@@ -15,24 +15,37 @@ export component SwatchPickerWindow inherits Window {
     in property <int> columns: 3;
     in property <[ColorSwatchItem]> items;
     in-out property <string> selected;
+    in-out property <bool> picker-owns-focus;
+    out property <string> focused-item: picker.focused-key;
     out property <string> focus-owner: before.has-focus ? "before" : after.has-focus ? "after"
-        : picker.focused-key == "" ? "list" : picker.focused-key;
+        : root.picker-owns-focus ? picker.focused-key == "" ? "list" : picker.focused-key : "unfocused";
     callback requested(string);
     public function focus-before() { before.focus(); }
+    public function focus-after() { after.focus(); }
 
     before := FocusScope {
         x: 24px; y: 16px; width: 100px; height: 24px;
         accessible-role: button;
         accessible-label: "Before";
     }
-    picker := ColorSwatchPicker {
+    FocusScope {
         x: 24px; y: 54px;
         width: root.columns * 36px - 4px;
-        rtl: root.rtl;
-        items: root.items;
-        name: "Swatches";
-        selected-key <=> root.selected;
-        selection-changed(key) => { root.requested(key); }
+        height: 108px;
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            // This unbound fixture key bubbles here only from our picker.
+            if event.text == Key.F12 { root.picker-owns-focus = true; return accept; }
+            return reject;
+        }
+        picker := ColorSwatchPicker {
+            width: parent.width;
+            rtl: root.rtl;
+            items: root.items;
+            name: "Swatches";
+            selected-key <=> root.selected;
+            selection-changed(key) => { root.requested(key); }
+        }
     }
     after := FocusScope {
         x: 24px; y: 168px; width: 100px; height: 24px;

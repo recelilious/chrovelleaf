@@ -55,7 +55,7 @@ try {
     await page.goto(`http://swatches.test/?case=${spec.name}&direction=${direction}`);
     const list = page.getByRole('listbox');
     await list.waitFor();
-    await page.locator('#before').focus();
+    await page.locator('#' + (spec.entry ?? 'before')).focus();
     const items = await list.evaluate(el => {
       const bounds = el.parentElement.getBoundingClientRect();
       return [...el.querySelectorAll('[role=option]')].map(option => {
@@ -79,7 +79,7 @@ try {
       await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
       const state = await list.evaluate(el => {
         const owner = document.activeElement;
-        const focus = owner.closest('[role=option]')?.dataset.key ?? (el.contains(owner) ? 'list' : owner.id);
+        const focus = owner.closest('[role=option]')?.dataset.key ?? (el.contains(owner) ? 'list' : owner.id || 'unfocused');
         const selected = [...el.querySelectorAll('[aria-selected=true]')].map(item => item.dataset.key);
         return {focus, selected, requests: window.requests.splice(0)};
       });

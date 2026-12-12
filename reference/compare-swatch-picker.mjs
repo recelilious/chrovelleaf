@@ -24,6 +24,11 @@ for (const spec of plan.cases) for (const direction of ['ltr', 'rtl']) {
   assert(upstream && actual, 'Missing profile ' + name);
   assert.deepEqual(upstream.steps.map(step => step.action), spec.actions, name + ' browser actions');
   assert.deepEqual(actual.steps.map(step => step.action), spec.actions, name + ' native actions');
+  for (const step of actual.steps) {
+    const item = step.pickerOwnsFocus && step.focus !== 'list' ? step.focus : '';
+    assert.equal(step.focusedItem, item, name + ' public focused key and measured focus ownership');
+    if (flag === '--verify' && spec.name.startsWith('entry-')) assert.equal(step.hostKey, spec.selected, name + ' host key');
+  }
   coverage[name] = {source: upstream.source, steps: spec.actions.length};
   if (spec.duplicate) {
     assert.deepEqual(upstream.items.map(item => item.authored), [spec.duplicate], name + ' S2 color-key collision');
@@ -41,6 +46,14 @@ for (const spec of plan.cases) for (const direction of ['ltr', 'rtl']) {
   assert.deepEqual(upstream.items.map(({authored, x, y, disabled, width, height}, i) => [authored, x, y, disabled, width, height]),
     [...spec.items].map((key, i) => [key, 36 * (direction === 'rtl' ? spec.columns - 1 - i % spec.columns : i % spec.columns),
       36 * Math.floor(i / spec.columns), Boolean(spec.disabled?.includes(key)), 32, 32]), name + ' browser geometry');
+  if (spec.defaultColor && spec.items.includes('k')) {
+    assert.deepEqual(upstream.steps.map(step => [step.focus, step.selected]), [['k', ['k']], ['after', ['k']], ['k', ['k']]], name);
+    if (flag === '--verify') {
+      assert.deepEqual(actual.steps.map(step => [step.focus, step.selected]), [['e', []], ['after', []], ['e', []]], name);
+      assert(actual.steps.every(step => step.hostKey === '' && step.requests.length === 0), name);
+    }
+    continue;
+  }
   for (const [i, step] of upstream.steps.entries()) {
     const nativeStep = actual.steps[i];
     if (!equal(comparable(step), comparable(nativeStep))) {

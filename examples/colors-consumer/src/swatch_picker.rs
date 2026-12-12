@@ -19,7 +19,7 @@ pub fn run(plan: &Path, output: &Path, frameless: bool) -> Result<(), slint::Pla
     let handle = window.as_weak();
     slint::Timer::single_shot(Duration::from_millis(180), move || {
         let window = handle.upgrade().unwrap();
-        let profiles = measure(&window, &plan);
+        let profiles = measure(frameless, &plan);
         fs::create_dir_all(&output).unwrap();
         let trace = json!({ "platform": std::env::consts::OS, "scale": window.window().scale_factor(), "profiles": profiles });
         fs::write(
@@ -36,51 +36,52 @@ pub fn run(plan: &Path, output: &Path, frameless: bool) -> Result<(), slint::Pla
     window.run()
 }
 
-fn measure(window: &SwatchPickerWindow, plan: &Value) -> Map<String, Value> {
-    let native = window.window();
-    native.dispatch_event(WindowEvent::WindowActiveChanged(true));
-    let control = Rc::new(RefCell::new(Controller::default()));
-    let handle = window.as_weak();
-    let state = control.clone();
-    window.on_requested(move |key| {
-        let window = handle.upgrade().unwrap();
-        let mut state = state.borrow_mut();
-        state
-            .requests
-            .push(json!({ "key": logical_key(key.as_str()), "observed": [logical_key(window.get_selected().as_str())] }));
-        if state.allow_change {
-            state.accepted = key;
-        } else {
-            window.set_selected(state.accepted.clone());
-        }
-    });
+fn measure(frameless: bool, plan: &Value) -> Map<String, Value> {
     let mut profiles = Map::new();
     for direction in ["ltr", "rtl"] {
         let rtl = direction == "rtl";
-        window.set_rtl(rtl);
         for case in plan["cases"].as_array().unwrap() {
             let profile = format!("{}-{direction}", case["name"].as_str().unwrap());
-            let selected: SharedString =
-                format!("{profile}/{}", case["selected"].as_str().unwrap()).into();
-            *control.borrow_mut() = Controller {
+            let window = SwatchPickerWindow::new().expect("create fresh picker profile");
+            window.set_frameless(frameless);
+            window.set_rtl(rtl);
+            let selected: SharedString = case["selected"].as_str().unwrap().into();
+            let control = Rc::new(RefCell::new(Controller {
                 accepted: selected.clone(),
                 allow_change: true,
                 requests: Vec::new(),
-            };
+            }));
+            let state = control.clone();
+            let weak = window.as_weak();
+            window.on_requested(move |key| {
+                let window = weak.upgrade().unwrap();
+                let mut state = state.borrow_mut();
+                state.requests.push(
+                    json!({ "key": key.as_str(), "observed": [window.get_selected().as_str()] }),
+                );
+                if state.allow_change {
+                    state.accepted = key;
+                } else {
+                    window.set_selected(state.accepted.clone());
+                }
+            });
             window.set_columns(case["columns"].as_i64().unwrap() as i32);
-            window.set_items(ModelRc::new(VecModel::from(items(
-                case,
-                &plan["colors"],
-                &profile,
-            ))));
+            window.set_items(ModelRc::new(VecModel::from(items(case, &plan["colors"]))));
             window.set_selected(selected);
-            window.invoke_focus_before();
+            window.show().expect("show picker profile");
+            let native = window.window();
+            native.dispatch_event(WindowEvent::WindowActiveChanged(true));
+            if case["entry"].as_str() == Some("after") {
+                window.invoke_focus_after();
+            } else {
+                window.invoke_focus_before();
+            }
             let mut steps = Vec::new();
             for action in case["actions"].as_array().unwrap() {
                 let action = action.as_str().unwrap();
                 match action.split_once(':') {
                     Some(("Set", key)) => {
-                        let key: SharedString = format!("{profile}/{key}").into();
+                        let key: SharedString = key.into();
                         window.set_selected(key.clone());
                         control.borrow_mut().accepted = key;
                     }
@@ -102,21 +103,30 @@ fn measure(window: &SwatchPickerWindow, plan: &Value) -> Map<String, Value> {
                     }
                     _ => panic!("unknown fixture action {action}"),
                 }
-                steps.push(json!({ "action": action, "focus": logical_key(window.get_focus_owner().as_str()), "selected": [logical_key(window.get_selected().as_str())],
+                window.set_picker_owns_focus(false);
+                key_event(native, Key::F12, true);
+                key_event(native, Key::F12, false);
+                let focus = window.get_focus_owner();
+                let focused_item = window.get_focused_item();
+                let key = window.get_selected();
+                let visible =
+                    if !key.is_empty() && case["items"].as_str().unwrap().contains(key.as_str()) {
+                        vec![key.as_str()]
+                    } else {
+                        Vec::new()
+                    };
+                steps.push(json!({ "action": action, "focus": focus.as_str(), "selected": visible, "hostKey": key.as_str(),
+                    "focusedItem": focused_item.as_str(), "pickerOwnsFocus": window.get_picker_owns_focus(),
                     "requests": std::mem::take(&mut control.borrow_mut().requests) }));
             }
+            window.hide().expect("close picker profile");
             profiles.insert(profile, json!({ "steps": steps }));
         }
     }
     profiles
 }
 
-// The native runner reuses a window. A profile owns distinct model keys as a fresh page does.
-fn logical_key(key: &str) -> &str {
-    key.split_once('/').map_or(key, |(_, suffix)| suffix)
-}
-
-fn items(case: &Value, colors: &Value, profile: &str) -> Vec<ColorSwatchItem> {
+fn items(case: &Value, colors: &Value) -> Vec<ColorSwatchItem> {
     case["items"]
         .as_str()
         .unwrap()
@@ -131,7 +141,7 @@ fn items(case: &Value, colors: &Value, profile: &str) -> Vec<ColorSwatchItem> {
             let channels = colors[pigment].as_array().unwrap();
             let amount = |index: usize| channels[index].as_f64().unwrap() as f32;
             ColorSwatchItem {
-                key: format!("{profile}/{key}").into(),
+                key: key.as_str().into(),
                 label: key.as_str().into(),
                 value: ColorValue {
                     first: amount(0),

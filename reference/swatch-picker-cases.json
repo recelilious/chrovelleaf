@@ -2,7 +2,7 @@
   "colors": {
     "a": [40, 100, 220], "b": [40, 210, 100], "c": [227, 137, 57],
     "d": [105, 31, 140], "e": [41, 166, 170], "f": [199, 39, 65], "g": [82, 122, 48],
-    "h": [179, 66, 145], "i": [55, 71, 90]
+    "h": [179, 66, 145], "i": [55, 71, 90], "k": [0, 0, 0]
   },
   "cases": [
     {
@@ -30,6 +30,34 @@
     {
       "name": "duplicate", "columns": 3, "items": "abcde", "selected": "a", "duplicate": "e",
       "actions": ["Tab", "End", "Down:Enter", "Up:Enter", "Home", "Down:Space", "Up:Space", "Tab", "ReverseTab"]
+    },
+    {
+      "name": "entry-missing-backward", "columns": 3, "items": "abcde", "selected": "i", "entry": "after",
+      "actions": ["ReverseTab", "ArrowUp", "Tab", "ReverseTab"]
+    },
+    {
+      "name": "entry-missing-forward", "columns": 3, "items": "abcde", "selected": "i",
+      "actions": ["Tab", "ArrowDown", "ReverseTab", "Tab"]
+    },
+    {
+      "name": "entry-selected-backward", "columns": 3, "items": "abcde", "selected": "b", "entry": "after",
+      "actions": ["ReverseTab", "ArrowDown", "Tab", "ReverseTab"]
+    },
+    {
+      "name": "entry-disabled", "columns": 3, "items": "abcde", "selected": "d", "disabled": "de",
+      "actions": ["Tab", "Down:Enter", "Up:Enter", "ArrowDown", "Forward", "Back", "Home", "Tab", "ReverseTab"]
+    },
+    {
+      "name": "entry-disabled-backward", "columns": 3, "items": "abcde", "selected": "d", "disabled": "de", "entry": "after",
+      "actions": ["ReverseTab", "ArrowUp", "Back", "Tab", "ReverseTab"]
+    },
+    {
+      "name": "entry-default-unmatched", "columns": 3, "items": "abcde", "selected": "", "defaultColor": true,
+      "actions": ["Tab", "End", "Tab", "ReverseTab"]
+    },
+    {
+      "name": "entry-default-black", "columns": 3, "items": "abkde", "selected": "", "defaultColor": true, "entry": "after",
+      "actions": ["ReverseTab", "Tab", "ReverseTab"]
     }
   ]
 }

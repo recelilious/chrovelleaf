@@ -25,7 +25,7 @@ function Fixture() {
   return <Provider locale={rtl ? 'ar' : 'en-US'}>
     <button id="before">Before</button>
     <div style={{width: spec.columns * 36 - 4}}>
-      <Picker aria-label="Swatches" value={color(selected)} onChange={changed}
+      <Picker aria-label="Swatches" {...(!spec.defaultColor ? {value: color(selected)} : {})} onChange={changed}
         {...(aria ? {style: {display: 'flex', flexWrap: 'wrap', gap: 4}} : {})}>
         {[...spec.items].map(key => aria ?
           <ColorSwatchPickerItem key={key} color={color(key)} isDisabled={spec.disabled.includes(key)} data-probe={key}
