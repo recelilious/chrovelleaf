@@ -12,6 +12,38 @@ import { relocateManifest } from './manifest.mjs';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const inventory = () => JSON.parse(readFileSync(join(root, 'distribution-inventory.json'), 'utf8'));
 
+test('readers can trace each Adobe source to its repository, pinned files and packaged license', () => {
+  const read = file => readFileSync(join(root, file), 'utf8');
+  const {s2, tokens} = JSON.parse(read('research/upstreams.json'));
+  const {workflow} = JSON.parse(read('research/artwork-sources.json'));
+  const icons = {...workflow, repository: 'https://github.com/' + workflow.repository};
+  const links = text => Array.from(text.matchAll(/\[([^\]\n]+)\]\(([^)\s]+)\)/g),
+    ([, label, href]) => ({label, href: href.replace(/%40/gi, '@')}));
+  const readme = links(read('README.md'));
+  const credits = read('docs/distribution.md').split(/\r?\n/).map(links);
+  const {files, origins} = inventory();
+  for (const [source, path, license] of [
+    [s2, 'packages/@react-spectrum/s2', 'react-spectrum-s2'],
+    [tokens, 'packages/tokens', 'spectrum-tokens'],
+    [icons, 'icons/assets/svg', 'spectrum-workflow-icons'],
+  ]) {
+    const {repository, commit, version} = source;
+    const pinned = repository + '/tree/' + commit + '/' + path;
+    const notice = 'ui/generated/licenses/' + license + '.LICENSE';
+    assert.ok(readme.some(link => link.href === repository), 'Missing official repository ' + repository);
+    const pointsToSource = link => link.href === pinned && (!version || link.label.split(/\s+/).includes(version));
+    assert.ok(readme.some(pointsToSource), 'Missing pinned README link ' + pinned);
+    assert.ok(credits.some(row => row.some(pointsToSource) && row.some(link => link.href === '../' + notice)),
+      'Expected a matching source and license in the distribution guide for ' + repository);
+    const entry = files[notice];
+    assert.ok(entry?.kind === 'license' && !entry.optional, 'Missing packaged license ' + notice);
+    assert.ok(entry.origins.some(id => {
+      const origin = origins[id];
+      return origin?.repository === repository && origin.commit === commit && origin.licenseFiles.includes(notice);
+    }), 'License inventory does not credit ' + repository);
+  }
+});
+
 test('saving an archive rejects stale LF sources before invoking Cargo even with a clean index', t => {
   const dir = mkdtempSync(join(tmpdir(), 'chrovelleaf-source-endings-'));
   t.after(() => rmSync(dir, {recursive: true, force: true}));
