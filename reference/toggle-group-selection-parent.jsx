@@ -7,7 +7,8 @@ import {Provider, SegmentedControl, SegmentedControlItem, ToggleButton, ToggleBu
 const app = createRoot(document.getElementById('app'));
 const children = ['A', 'B', 'C'];
 const events = [];
-const segmentProbe = new URLSearchParams(location.search).has('segment');
+const params = new URLSearchParams(location.search);
+const segmentProbe = params.has('segment');
 
 function Sample() {
   const [single, setSingle] = useState(['A']);
@@ -53,4 +54,8 @@ function Sample() {
 }
 
 window.takeGroupEvents = () => events.splice(0);
-flushSync(() => app.render(<Sample/>));
+flushSync(() => app.render(params.has('isolated-segment')
+  ? <Provider><div role="radiogroup" aria-label="Host segments">
+    <SegmentedControlItem id="isolated">Isolated segment</SegmentedControlItem>
+  </div></Provider>
+  : <Sample/>));

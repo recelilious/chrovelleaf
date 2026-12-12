@@ -285,6 +285,8 @@ export component SegmentedControlItem inherits ActionFace {
     accessible-role: radio-button;
     accessible-checkable: true;
     accessible-checked: selected;
+    accessible-item-selectable: self.visible && (self.enabled || self.selected);
+    accessible-item-selected: self.selected;
 }
 
 export component CloseButton inherits ActionSurface {

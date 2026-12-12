@@ -33,6 +33,13 @@ fn click(ui: &ToggleSelectionWindow, x: f32, y: f32) {
     }
 }
 
+fn tab_to_host_item(ui: &ToggleSelectionWindow, tab_count: u8) {
+    ui.invoke_start_before();
+    for _ in 0..tab_count {
+        press(ui, Key::Tab.into());
+    }
+}
+
 fn execute(ui: &ToggleSelectionWindow, command: &str) {
     match command {
         "observe" => {}
@@ -42,11 +49,22 @@ fn execute(ui: &ToggleSelectionWindow, command: &str) {
                 press(ui, key);
             }
         }
+        "host-focus-a" => tab_to_host_item(ui, 1),
+        "host-focus-b" => tab_to_host_item(ui, 2),
+        "reject-b" => {
+            ui.set_accept_standalone(false);
+            tab_to_host_item(ui, 2);
+            press(ui, ' ');
+            ui.set_accept_standalone(true);
+        }
         "pointer-a" => click(ui, 0., 0.),
+        "pointer-disabled" if ui.get_standalone_probe() => click(ui, 104., 0.),
         "pointer-disabled" if ui.get_segment_probe() => click(ui, 72., 0.),
         "pointer-disabled" => click(ui, 0., 80.),
+        "host-disabled" if ui.get_standalone_probe() => ui.set_hosted_key("c".into()),
         "host-disabled" if ui.get_segment_probe() => ui.set_segment_key("c".into()),
         "host-disabled" => ui.set_single_key("c".into()),
+        "host-clear" if ui.get_standalone_probe() => ui.set_hosted_key("".into()),
         "host-clear" if ui.get_segment_probe() => ui.set_segment_key("".into()),
         "host-clear" => ui.set_single_key("".into()),
         "vertical" => ui.set_vertical(true),
@@ -75,6 +93,8 @@ fn execute(ui: &ToggleSelectionWindow, command: &str) {
         "remove-c" => ui.invoke_set_segments(false, false),
         "restore-c" => ui.invoke_set_segments(true, false),
         "replace-b" => ui.invoke_set_segments(true, true),
+        "host-a" if ui.get_standalone_probe() => ui.set_hosted_key("a".into()),
+        "host-b" if ui.get_standalone_probe() => ui.set_hosted_key("b".into()),
         "host-a" => ui.set_segment_key("a".into()),
         "host-b" => ui.set_segment_key("b".into()),
         "rtl" => ui.set_segment_rtl(true),
@@ -88,13 +108,16 @@ fn execute(ui: &ToggleSelectionWindow, command: &str) {
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args_os().skip(1);
     let directory = PathBuf::from(args.next().ok_or("Pass a trace directory")?);
-    let segment_probe = match args.next().as_deref().and_then(std::ffi::OsStr::to_str) {
-        None => false,
-        Some("--segment") => true,
-        _ => return Err("Expected an optional --segment flag".into()),
+    let profile = args.next();
+    let (segment_probe, standalone_probe) = match profile.as_deref() {
+        None => (false, false),
+        Some(flag) if flag == "--segment" => (true, false),
+        Some(flag) if flag == "--standalone" => (false, true),
+        _ => return Err("Expected --segment or --standalone".into()),
     };
     let ui = ToggleSelectionWindow::new()?;
     ui.set_segment_probe(segment_probe);
+    ui.set_standalone_probe(standalone_probe);
     if segment_probe {
         ui.set_segment_key("a".into());
     }
@@ -130,6 +153,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         });
     }
 
+    if standalone_probe {
+        let commits = events.clone();
+        let weak = ui.as_weak();
+        ui.on_standalone_commit(move |key| {
+            let ui = weak.upgrade().unwrap();
+            commits
+                .borrow_mut()
+                .push(format!("standalone:{key}:{}", ui.get_hosted_key()));
+        });
+    }
+
     let weak = ui.as_weak();
     let timer = Timer::default();
     let sequence = Cell::new(0);
@@ -147,7 +181,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .iter()
             .map(|key| key.to_string())
             .collect::<Vec<_>>();
-        let chosen = if segment_probe {
+        let chosen = if standalone_probe {
+            ui.get_hosted_key()
+        } else if segment_probe {
             ui.get_segment_key()
         } else {
             ui.get_single_key()

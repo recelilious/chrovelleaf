@@ -8,9 +8,10 @@ import {fileURLToPath} from 'node:url';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const deps = resolve(process.env.ACTIONS_REFERENCE_DIR ?? here);
 const [destination, profile] = process.argv.slice(2);
-assert(destination && (profile === undefined || profile === '--segment'),
-  'Usage: node reference/toggle-group-selection-parent.mjs OUTPUT_DIRECTORY [--segment]');
+assert(destination && (profile === undefined || ['--segment', '--isolated-segment'].includes(profile)),
+  'Usage: node reference/toggle-group-selection-parent.mjs OUTPUT_DIRECTORY [--segment|--isolated-segment]');
 const segmentProbe = profile === '--segment';
+const isolatedProbe = profile === '--isolated-segment';
 const out = resolve(destination);
 const require = createRequire(join(deps, 'package.json'));
 const json = async file => JSON.parse(await readFile(file, 'utf8'));
@@ -51,6 +52,29 @@ try {
       ? route.fulfill({contentType: url.pathname.endsWith('.css') ? 'text/css' : 'application/javascript', body: files.get(url.pathname)})
       : route.fulfill({status: 404, body: ''});
   });
+  if (isolatedProbe) {
+    const [failure] = await Promise.all([
+      page.waitForEvent('pageerror', {timeout: 5000}),
+      page.goto(origin + '/?isolated-segment'),
+    ]);
+    assert.equal(await page.evaluate(() => document.compatMode), 'CSS1Compat');
+    const {nodes} = await session.send('Accessibility.getFullAXTree');
+    const exposed = nodes.some(node => !node.ignored && node.name?.value === 'Isolated segment');
+    assert.equal(failure.message, '<SharedElement> must be rendered inside a <SharedElementTransition>');
+    assert.equal(exposed, false);
+    const receipt = {browser: browser.version(), spectrum: s2.commit, aria,
+      profile: 'isolated-segment', itemExposed: exposed, error: failure.message};
+    await mkdir(out, {recursive: true});
+    await writeFile(join(out, 'browser.json'), JSON.stringify(receipt, null, 2) + '\n');
+    console.log('Recorded the isolated Spectrum segment mount failure.');
+  } else {
+    await sampleGroups(page, session);
+  }
+} finally {
+  await browser.close();
+}
+
+async function sampleGroups(page, session) {
   await page.goto(origin + (segmentProbe ? '/?segment' : ''));
   await page.waitForFunction(() => !!window.updateGroup);
   assert.equal(await page.evaluate(() => document.compatMode), 'CSS1Compat');
@@ -104,6 +128,4 @@ try {
   await writeFile(join(out, 'browser.json'), JSON.stringify({browser: browser.version(), spectrum: s2.commit, aria,
     profile: segmentProbe ? 'segment' : 'toggle', rows}, null, 2) + '\n');
   console.log('Recorded ' + rows.length + ' Chromium accessibility stages.');
-} finally {
-  await browser.close();
 }

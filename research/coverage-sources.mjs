@@ -54,12 +54,16 @@ const actionVerification = name => {
   const geometryPlatforms = segmentGeometry.controls.includes(name) ? segmentGeometry.platforms : {};
   const toggleSelection = actionEvidence.toggleGroupSelectionParent;
   const togglePlatforms = toggleSelection.controls.includes(name) ? toggleSelection.platforms : {};
+  const standaloneSegment = actionEvidence.standaloneSegmentSelection;
+  const standalonePlatforms = standaloneSegment.controls.includes(name) ? standaloneSegment.platforms : {};
   const segmentSelectionParent = actionEvidence.segmentParentSelection;
   const segmentParentPlatforms = segmentSelectionParent.controls.includes(name) ? segmentSelectionParent.platforms : {};
   return Object.fromEntries(Object.entries(actionEvidence.platforms).filter(([, data]) => data.evidence)
     .map(([target, data]) => [target, {
       status,
       evidence: [data.evidence, 'docs/actions.md#known-differences', observation,
+        ...(standalonePlatforms[target]?.status === 'passed' ? [standaloneSegment.evidence,
+          'Queried the actual checked member of a downstream radio group assembled from standalone items.'] : []),
         ...(segmentParentPlatforms[target]?.status === 'passed' ? [segmentSelectionParent.evidence,
           'Queried the actual selected segment with held and fresh parent handles through host updates and user commits.'] : []),
         ...(togglePlatforms[target]?.status === 'passed' ? [toggleSelection.evidence,
