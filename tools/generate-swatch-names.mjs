@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
 import {tmpdir} from 'node:os';
 import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
@@ -10,11 +11,12 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const args = process.argv.slice(2);
 const check = args[0] === '--check';
 if (check) args.shift();
-assert.equal(args.length, 1, 'Usage: node tools/generate-swatch-names.mjs [--check] <pinned npm tarball directory>');
-assert.equal(process.versions.cldr, '48.0', 'Use a Node build with the pinned CLDR data.');
-assert.equal(process.versions.icu, '78.3', 'Use a Node build with the pinned ICU data.');
+assert.equal(args.length, 2, 'Usage: node tools/generate-swatch-names.mjs [--check] <pinned npm tarball directory> <locked reference dependencies>');
 const archiveDirectory = resolve(args[0]);
+const dependencyDirectory = resolve(args[1]);
 const lock = JSON.parse(readFileSync(join(root, 'reference/package-lock.json'), 'utf8')).packages;
+const require = createRequire(join(dependencyDirectory, 'package.json'));
+assert.equal(require('playwright/package.json').version, lock['node_modules/playwright'].version);
 const sharedLicense = readFileSync(join(root, 'ui/generated/licenses/react-spectrum-s2.LICENSE'));
 const packages = [
   ['react-stately', 'color/intlStrings.mjs'],
@@ -84,61 +86,107 @@ for (const [index, locale] of locales.entries()) {
   rows.push(names);
 }
 
-function percentPattern(locale) {
-  const number = new Intl.NumberFormat(locale, {style: 'percent'});
-  const example = number.formatToParts(.58);
-  const integer = example.findIndex(part => part.type === 'integer');
-  assert(integer >= 0, locale);
-  const decimal = new Intl.NumberFormat(locale, {useGrouping: false});
-  const digits = Array.from({length: 10}, (_, i) => decimal.formatToParts(i).find(part => part.type === 'integer').value);
-  const normalized = parts => parts.map(part => part.value).join('').replace(/\s+/g, ' ');
-  return {prefix: normalized(example.slice(0, integer)), suffix: normalized(example.slice(integer + 1)), digits};
+function numericData(dictionaryLanguages) {
+  const digitsByNumberingSystem = new Map();
+  function percentPattern(locale) {
+    const number = new Intl.NumberFormat(locale, {style: 'percent'});
+    const example = number.formatToParts(.58);
+    const integer = example.findIndex(part => part.type === 'integer');
+    if (integer < 0) throw new Error('Missing integer part for ' + locale);
+    const {numberingSystem} = number.resolvedOptions();
+    if (!digitsByNumberingSystem.has(numberingSystem)) {
+      const decimal = new Intl.NumberFormat('en', {numberingSystem, useGrouping: false});
+      const digits = Array.from({length: 10}, (_, i) => decimal.formatToParts(i).find(part => part.type === 'integer').value);
+      digitsByNumberingSystem.set(numberingSystem, digits);
+    }
+    const normalized = parts => parts.map(part => part.value).join('').replace(/\s+/g, ' ');
+    return {prefix: normalized(example.slice(0, integer)), suffix: normalized(example.slice(integer + 1)),
+      digits: digitsByNumberingSystem.get(numberingSystem), hundred: normalized(number.formatToParts(1))};
+  }
+
+  const numberFormats = [];
+  const formatIds = new Map();
+  function percentIndex(locale) {
+    const pattern = percentPattern(locale);
+    const key = JSON.stringify(pattern);
+    if (!formatIds.has(key)) {
+      const format = new Intl.NumberFormat(locale, {style: 'percent'});
+      for (let amount = 0; amount < 100; amount++) {
+        const value = [...String(amount)].map(digit => pattern.digits[Number(digit)]).join('');
+        if (pattern.prefix + value + pattern.suffix !== format.format(amount / 100).replace(/\s+/g, ' ')) {
+          throw new Error('Unexpected percent pattern for ' + locale + ' at ' + amount);
+        }
+      }
+      formatIds.set(key, numberFormats.length);
+      numberFormats.push(pattern);
+    }
+    return formatIds.get(key);
+  }
+
+  const fallbackNumber = percentIndex('en-US');
+  // Numeric locale support is independent of the localized color words.
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const lowerLetters = [...letters.toLowerCase()];
+  const primaryTags = lowerLetters.flatMap(first => lowerLetters.flatMap(second =>
+    [first + second, ...lowerLetters.map(third => first + second + third)]));
+  const numericLanguages = new Set([...dictionaryLanguages,
+    ...Intl.NumberFormat.supportedLocalesOf(primaryTags, {localeMatcher: 'lookup'}).map(tag => tag.split('-')[0])]);
+  const languageNumbers = [...numericLanguages].sort().map(key => [key, percentIndex(key)]);
+  const regionNumbers = new Map();
+  for (const [key, fallback] of languageNumbers) {
+    for (const first of letters) for (const second of letters) {
+      const locale = key + '-' + first + second;
+      const index = percentIndex(locale);
+      if (index === fallback) continue;
+      if (!regionNumbers.has(index)) regionNumbers.set(index, []);
+      regionNumbers.get(index).push(locale.toLowerCase());
+    }
+  }
+  return {numberFormats, fallbackNumber, languageNumbers, regionNumbers: [...regionNumbers]};
 }
 
-const numberFormats = [];
-const formatIds = new Map();
-function percentIndex(locale) {
-  const pattern = percentPattern(locale);
-  const key = JSON.stringify(pattern);
-  if (!formatIds.has(key)) {
-    const format = new Intl.NumberFormat(locale, {style: 'percent'});
-    for (let amount = 0; amount <= 100; amount++) {
-      const value = [...String(amount)].map(digit => pattern.digits[Number(digit)]).join('');
-      assert.equal(pattern.prefix + value + pattern.suffix, format.format(amount / 100).replace(/\s+/g, ' '), locale);
-    }
-    formatIds.set(key, numberFormats.length);
-    numberFormats.push(pattern);
-  }
-  return formatIds.get(key);
+// Derive the data from the actual browser reference. Node may localize a
+// language for which pinned headless Chromium falls back to English.
+const browser = await require('playwright').chromium.launch({headless: true});
+let numbers;
+try {
+  assert.equal(browser.version(), '141.0.7390.37');
+  const page = await browser.newPage({locale: 'en-US'});
+  numbers = await page.evaluate(numericData, [...wordsByLanguage.keys()]);
+} finally {
+  await browser.close();
 }
-const fallbackNumber = percentIndex('en-US');
-const languageNumbers = [...wordsByLanguage.keys()].map(key => [key, percentIndex(key)]);
-const regionNumbers = new Map();
-const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-for (const [key, fallback] of languageNumbers) {
-  for (const first of letters) for (const second of letters) {
-    const locale = key + '-' + first + second;
-    const index = percentIndex(locale);
-    if (index === fallback) continue;
-    if (!regionNumbers.has(index)) regionNumbers.set(index, []);
-    regionNumbers.get(index).push(locale.toLowerCase());
-  }
-}
+const {numberFormats, fallbackNumber, languageNumbers, regionNumbers} = numbers;
 
 const encode = value => Array.isArray(value) ? '[' + value.map(quote).join(', ') + ']' : quote(value);
 const rowFields = row => Object.entries(row).map(([name, value]) => name + ': ' + encode(value));
 const matchLanguage = ([tag, index]) => `        if lower == "${tag}" || lower.starts-with("${tag}-") { return ${index}; }`;
+const languageGroups = new Map();
+for (const [tag, format] of languageNumbers) {
+  if (format === fallbackNumber) continue;
+  if (!languageGroups.has(format)) languageGroups.set(format, []);
+  languageGroups.get(format).push(tag);
+}
+function emitLanguageGroup([format, tags]) {
+  const lines = [];
+  // Keep generated branch and expression depth bounded for the stock compiler.
+  for (let start = 0; start < tags.length; start += 6) {
+    const tests = tags.slice(start, start + 6).map(tag => `lower == "${tag}" || lower.starts-with("${tag}-")`);
+    lines.push('        if ' + tests.join('\n            || ') + ' { return ' + format + '; }');
+  }
+  return lines;
+}
 const output = [
   '// Generated by tools/generate-swatch-names.mjs from the pinned Adobe color dictionaries.',
   '// Dictionary strings and templates copyright Adobe, Apache-2.0. See licenses/react-spectrum-s2.LICENSE.',
-  '// Percent locale patterns were read from Node ICU 78.3 / CLDR 48.0. See licenses/unicode-cldr.LICENSE.',
+  '// Percent locale patterns were read from Chromium 141.0.7390.37. See licenses/unicode-cldr.LICENSE.',
   '',
   'export struct SwatchNameWords {',
   '    transparent: string, picker: string, black: string, white: string,',
   '    hues: [string], lightness: [string], chroma: [string],',
   '    reversed: bool, commas: bool, alpha-prefix: string, alpha-suffix: string,',
   '}',
-  'struct SwatchPercentPattern { prefix: string, suffix: string, digits: [string] }',
+  'struct SwatchPercentPattern { prefix: string, suffix: string, digits: [string], hundred: string }',
   '',
   'export global SwatchNameData {',
   '    private property <[SwatchNameWords]> names: [',
@@ -155,9 +203,9 @@ const output = [
   '',
   '    public pure function percent(locale: string, amount: int) -> string {',
   '        let format = root.percentages[root.percent-index(locale)];',
+  '        if amount == 100 { return format.hundred; }',
   '        let tens = floor(amount / 10);',
-  '        let digits = amount == 100 ? format.digits[1] + format.digits[0] + format.digits[0]',
-  '            : (tens > 0 ? format.digits[tens] : "") + format.digits[Math.mod(amount, 10)];',
+  '        let digits = (tens > 0 ? format.digits[tens] : "") + format.digits[Math.mod(amount, 10)];',
   '        return format.prefix + digits + format.suffix;',
   '    }',
   '',
@@ -170,10 +218,14 @@ const output = [
   '',
   '    pure function percent-index(locale: string) -> int {',
   '        let lower = locale.to-lowercase();',
-  ...[...regionNumbers].flatMap(([index, tags]) => tags.map(tag =>
-    `        if lower == "${tag}" { return ${index}; }`)),
-  ...languageNumbers.filter(([, index]) => index !== fallbackNumber).map(matchLanguage),
+  ...[...regionNumbers].map(([index, tags]) =>
+    `        if root.has-tag("|${tags.join('|')}|", lower) { return ${index}; }`),
+  ...[...languageGroups].flatMap(emitLanguageGroup),
   '        return ' + fallbackNumber + ';',
+  '    }',
+  '',
+  '    pure function has-tag(tags: string, tag: string) -> bool {',
+  '        return tags.replace-all("|" + tag + "|", "") != tags;',
   '    }',
   '}',
   '',

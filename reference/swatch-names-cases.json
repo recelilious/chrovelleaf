@@ -4,7 +4,8 @@
     "et-EE", "fi-FI", "fr-FR", "he-IL", "hr-HR", "hu-HU", "it-IT", "ja-JP",
     "ko-KR", "lt-LT", "lv-LV", "nb-NO", "nl-NL", "pl-PL", "pt-BR", "pt-PT",
     "ro-RO", "ru-RU", "sk-SK", "sl-SI", "sr-SP", "sv-SE", "tr-TR", "uk-UA",
-    "zh-CN", "zh-TW", "fr-CA", "ar-EG", "es-MX", "zh-Hant-HK", "pt-AO", "ga-IE"
+    "zh-CN", "zh-TW", "fr-CA", "ar-EG", "es-MX", "zh-Hant-HK", "pt-AO", "ga-IE", "fa-IR", "bn-BD",
+    "ps-AF", "ar-Arab-EG", "ne-NP", "my-MM"
   ],
   "cases": [
     {"id":"transparent", "space":"rgb", "channels":[210,30,40], "alpha":0},

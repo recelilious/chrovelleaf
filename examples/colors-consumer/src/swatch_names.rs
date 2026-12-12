@@ -31,7 +31,11 @@ pub fn run(plan: &Path, request: &Path, frameless: bool) -> Result<(), slint::Pl
         }
         let locale = next["locale"].as_str().expect("stage locale");
         window.set_locale(locale.into());
-        window.set_rtl(locale.starts_with("ar-") || locale.starts_with("he-"));
+        window.set_rtl(
+            ["ar-", "fa-", "he-", "ps-"]
+                .iter()
+                .any(|&prefix| locale.starts_with(prefix)),
+        );
         window.set_renamed(next["renamed"].as_bool().unwrap_or(false));
         window.set_stage(id.into());
     });

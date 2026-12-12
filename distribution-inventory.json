@@ -53,7 +53,7 @@
     },
     "unicode-cldr-swatch-percent": {
       "repository": "https://github.com/unicode-org/cldr",
-      "version": "48.0",
+      "version": "Locale data bundled with Chromium 141.0.7390.37",
       "license": "Unicode-3.0",
       "licenseFiles": ["ui/generated/licenses/unicode-cldr.LICENSE"]
     },
@@ -1237,7 +1237,7 @@
         "unicode-cldr-swatch-percent"
       ],
       "references": ["swatch-name-dictionaries", "swatch-percent-patterns"],
-      "textSha256": "87ca7be594a8743f45234979f0a065333b2a71101329a3e087486916eda93fab"
+      "textSha256": "43151239167ffd96356f8ef6e4b010c138ec78b0c2c21aab46644b633f4a690a"
     },
     "ui/generated/colors-swatch-search.slint": {
       "kind": "slint",
@@ -1883,9 +1883,9 @@
       ]
     },
     "swatch-percent-patterns": {
-      "repository": "https://github.com/nodejs/node",
-      "version": "24.19.0",
-      "sources": ["Intl.NumberFormat percent patterns and decimal digits (ICU 78.3, CLDR 48.0)"]
+      "repository": "https://chromium.googlesource.com/chromium/src",
+      "version": "141.0.7390.37",
+      "sources": ["Headless Chromium Intl.NumberFormat percent patterns and decimal digits"]
     },
     "colors-spectrum-styles": {
       "repository": "https://github.com/adobe/react-spectrum",
