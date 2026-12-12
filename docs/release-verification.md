@@ -18,6 +18,8 @@ Windows 11 and Fedora 44 produced byte-identical copies of all three files with 
 
 The [stock comparison](#compare-saved-runs-across-clients) covered two Windows launches and one each on WSLg Wayland and XWayland. All three independent builds used the same lockfile and produced the same 20 pages, mounting 136 component instances and checking Collection data. The Linux executables also passed on private Weston and Xvfb displays. The extended bundles at this revision were checked for reproducibility only.
 
+Fedora also checked the stock archive with all features and the external public API and native preference examples for Intel and Apple Silicon macOS targets. Both passed locked, offline Cargo checks. Neither ran on a Mac.
+
 ## Development archive at 0761b9e
 
 [This revision](https://github.com/recelilious/chrovelleaf/tree/0761b9eef9e0a9dffa5675a97d6376cdd40f1a66) includes the menu boundary and constrained indicator fixes.
