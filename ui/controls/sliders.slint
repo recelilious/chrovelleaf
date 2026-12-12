@@ -96,7 +96,7 @@ component SliderBase inherits Rectangle {
     pure callback format-range(NumericRange) -> string;
     format-number(amount) => { NumberFormat.format(amount, root.format-options, root.locale) }
     format-range(values) => {
-        NumberFormat.range(root.format-number(values.start), root.format-number(values.end), root.format-options, root.locale)
+        NumberFormat.range(root.format-number(values.start), root.format-number(values.end), values, root.format-options, root.locale)
     }
 
     forward-focus: first;

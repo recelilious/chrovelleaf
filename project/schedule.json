@@ -1617,6 +1617,21 @@
       "resume": "Accepted in #498. The stock Windows consumer passed in a private window station, with separate GTK clipboard tests on X11 and Wayland and fixture-supplied WSLg window checks. Projected system clipboard and macOS remain unverified."
     },
     {
+      "id": "numeric-control-locale",
+      "issue": 495,
+      "title": "Honor the numeric control locale in formatting, parsing and commit",
+      "owner": "numbers",
+      "branch": "codex/numeric-control-locale",
+      "pr": 499,
+      "needs": [
+        "numeric-wide-integers",
+        "numeric-currency-units"
+      ],
+      "status": "done",
+      "acceptance": "Verify pinned locale resolution, localized decimal/percent/currency and range output, native edit/commit/callback outcomes and source distribution with Windows and both WSLg consumers.",
+      "resume": "Accepted in #499 on Windows and both WSLg protocols. Each route matched 768 S2 checkpoints in both window and isolated runs and 1,851 independent numeric cases. Explicit grouping modes continue in #500 and the separate stock Windows Unicode packet path in #501. Native Linux desktops and macOS remain unverified."
+    },
+    {
       "id": "numeric-currency-units",
       "issue": 482,
       "title": "Preserve currency minor units and symbols in native numeric controls",

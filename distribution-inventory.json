@@ -910,11 +910,21 @@
       ],
       "textSha256": "86d28bd56e3d93df04999a50f622079c17e4d85a3a76cd6336fe88cdd170f4c9"
     },
+    "ui/internal/number-locale-tag.slint": {
+      "kind": "slint",
+      "origins": ["chrovelleaf"]
+    },
     "ui/internal/number-format.slint": {
       "kind": "slint",
       "origins": [
         "chrovelleaf"
       ]
+    },
+    "ui/generated/numeric-locales.slint": {
+      "kind": "slint",
+      "origins": ["chrovelleaf", "unicode-icu-numeric-currency"],
+      "references": ["numeric-intl-locales"],
+      "textSha256": "e1276fb81e2f9a7008a92d86def2d0a259425ccab77e6dfd498e24d399e81363"
     },
     "ui/generated/numeric-currency.slint": {
       "kind": "slint",
@@ -1922,6 +1932,17 @@
       "repository": "https://chromium.googlesource.com/chromium/src",
       "version": "141.0.7390.37",
       "sources": ["Headless Chromium Intl.NumberFormat percent patterns and decimal digits"]
+    },
+    "numeric-intl-locales": {
+      "repository": "https://chromium.googlesource.com/chromium/src",
+      "version": "141.0.7390.37",
+      "ambientLocale": "en-US",
+      "sources": [
+        "DEPS: src/third_party/icu at 1b2e3e8a421efae36141a7b932b41e315b089af8",
+        "ICU source/data/locales resource tree dd9755ac02201ca86738d20e461707b2303cf4fd and source/data/misc/metadata.txt canonicalization aliases",
+        "Headless Chromium Intl.NumberFormat supported locale resolutions, numeral systems, grouping and range parts",
+        "ICU LICENSE: Unicode License V3 copyright and permission notice"
+      ]
     },
     "numeric-intl-currency": {
       "repository": "https://chromium.googlesource.com/chromium/src",

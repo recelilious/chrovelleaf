@@ -4,6 +4,8 @@ slint::include_modules!();
 mod currency;
 #[cfg(feature = "fixture")]
 mod fixture;
+#[cfg(feature = "fixture")]
+mod locale;
 #[cfg(feature = "winit-repeat-probe")]
 mod mixed_winit;
 #[cfg(feature = "fixture")]
@@ -28,6 +30,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         arg == "--isolated"
             || arg == "--reentrant-outside-focus-isolated"
             || arg == "--currency-isolated"
+            || arg == "--locale-isolated"
+            || arg == "--locale-inventory"
             || arg == "--numeric-regressions"
             || arg == "--range-track-isolated"
     }) {
@@ -44,12 +48,27 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         {
             return range_track::run(destination, frameless, true);
         }
+        if mode
+            .as_deref()
+            .is_some_and(|arg| arg == "--locale-inventory")
+        {
+            let cases: std::path::PathBuf = destination.expect("numeric locale inventory cases");
+            let output = args.next().expect("numeric locale inventory receipt");
+            return locale::inventory(&cases, std::path::Path::new(&output));
+        }
         let destination = destination.expect("fixture output directory");
+        if mode
+            .as_deref()
+            .is_some_and(|arg| arg == "--locale-isolated")
+        {
+            return locale::run(destination, frameless, true);
+        }
         if mode
             .as_deref()
             .is_some_and(|arg| arg == "--numeric-regressions")
         {
             range_track::run(Some(destination.join("range-track")), frameless, true)?;
+            locale::run(destination.join("numeric-locales"), frameless, true)?;
             return currency::run(destination.join("number-field"), frameless, true);
         }
         return if mode
@@ -67,6 +86,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .backend_name("winit".into())
         .renderer_name("software".into())
         .select()?;
+    #[cfg(feature = "fixture")]
+    if mode.as_deref().is_some_and(|arg| arg == "--locale-capture") {
+        let destination = args.next().expect("numeric locale output directory");
+        return locale::run(destination.into(), frameless, false);
+    }
     #[cfg(feature = "fixture")]
     if mode.as_deref().is_some_and(|arg| arg == "--wide-integers") {
         let cases = args.next().expect("wide integer cases");

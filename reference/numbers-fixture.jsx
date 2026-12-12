@@ -141,7 +141,30 @@ function RangeTrack() {
   </section>;
 }
 
+function LocaleControls({test}) {
+  const [value, setValue] = useState(test.value);
+  const formatOptions = {style: test.style, currency: test.currency ?? 'USD', ...(test.grouping ? {} : {useGrouping: false})};
+  const slider = {minValue: -2000000, maxValue: 2000000, step: 0.125, formatOptions};
+  window.localeValue = () => value;
+  return <I18nProvider locale={test.locale}>
+    <NumberField label="Amount" hideStepper formatOptions={formatOptions} value={value}
+      onChange={next => {setValue(next); report('locale', next);}}/>
+    <button>Outside</button>
+    <div id="locale-slider"><Slider label="Locale slider" defaultValue={test.sliderValue ?? test.value} {...slider}/></div>
+    <div id="locale-range"><RangeSlider label="Locale range"
+      defaultValue={{start: test.start, end: test.end}} {...slider}/></div>
+  </I18nProvider>;
+}
+
+function Locale() {
+  const [test, setTest] = useState({key: 'ready', locale: 'en-US', style: 'decimal', grouping: true, value: 0, start: 1, end: 2});
+  window.setLocaleCase = setTest;
+  return <section id="behavior" data-case={test.key}>
+    <LocaleControls key={test.key} test={test}/>
+  </section>;
+}
+
 createRoot(document.getElementById('app')).render(location.search === '?matrix' ? <Matrix/>
   : location.search === '?regression' ? <Regression/> : location.search === '?stepper-repeat' ? <StepperRepeat/>
-  : location.search === '?currency' ? <Currency/>
+  : location.search === '?currency' ? <Currency/> : location.search === '?locale' ? <Locale/>
   : location.search === '?range-track' ? <RangeTrack/> : <Behavior focusTest={location.search === '?focus'}/>);

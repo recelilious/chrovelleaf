@@ -3,6 +3,7 @@ import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {basename, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {assertNumericLocaleContext, source as numericCurrency} from '../tools/numeric-locale-source.mjs';
 
 const directory = fileURLToPath(new URL('.', import.meta.url));
 const dependencies = resolve(process.env.NUMBERS_REFERENCE_DIR ?? directory);
@@ -62,7 +63,7 @@ await mkdir(output, {recursive: true});
 
 async function makePage(colorScheme, deviceScaleFactor, path, hasTouch = false) {
   const context = await browser.newContext({viewport: {width: 760, height: 580}, colorScheme,
-    deviceScaleFactor, locale: 'en-US', reducedMotion: 'no-preference', hasTouch});
+    deviceScaleFactor, locale: numericCurrency.chromiumLocale, reducedMotion: 'no-preference', hasTouch});
   const errors = [];
   await context.route('**/*', route => {
     const url = new URL(route.request().url());
@@ -76,6 +77,7 @@ async function makePage(colorScheme, deviceScaleFactor, path, hasTouch = false) 
   const page = await context.newPage();
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(origin + path);
+  await assertNumericLocaleContext(page);
   await page.locator(path === '?matrix' ? '#matrix input' : '#behavior input').first().waitFor({state: 'attached', timeout: 8000})
     .catch(error => { throw new AggregateError([error, ...errors.map(reason => new Error(reason))]); });
   assert.deepEqual(errors, []);
@@ -870,6 +872,12 @@ try {
     const reference = {version: s2.version, commit: s2.commit, chromium: browser.version()};
     await writeFile(join(output, 'browser-range-track.json'), JSON.stringify({reference, rows}, null, 2) + '\n');
     console.log(`Captured ${rows.length} RangeSlider track and thumb checkpoints in Chromium ${browser.version()}`);
+  } else if (process.argv.includes('--locale-only')) {
+    const {captureLocales} = await import('./number-locales.mjs');
+    const reference = {version: s2.version, commit: s2.commit, chromium: browser.version(), ambientLocale: numericCurrency.chromiumLocale};
+    const rows = await captureLocales(makePage);
+    await writeFile(join(output, 'browser-locales.json'), JSON.stringify({reference, rows}, null, 2) + '\n');
+    console.log('Captured ' + rows.length + ' locale checkpoints in Chromium ' + browser.version());
   } else if (currencyOnly) {
     const {captureCurrency} = await import('./number-currency.mjs');
     const reference = {version: s2.version, commit: s2.commit, chromium: browser.version()};
