@@ -2322,7 +2322,7 @@
       "needs": ["colors"],
       "status": "in-progress",
       "acceptance": "Compare keyboard focus, controlled selection and event timing on incomplete rows in LTR and RTL. Record duplicate and disabled item boundaries. Verify the external archive on Windows and both WSLg transports.",
-      "resume": "Record independent pinned Chromium and unchanged native archive traces before changing the navigation contract."
+      "resume": "Draft PR 440 records the unchanged archive baseline and 24 passing profiles on Windows, frameless WSLg Wayland and WSLg XWayland. Review the first-entry focus and archived consumer receipts before merge."
     }
   ],
   "reviews": [
