@@ -42,9 +42,13 @@ for (const {kind, rtl, vertical, profile, reverse, stages} of browser.cases) {
       check(id, {...snapshot, focused: reverse ? 'after' : 'before'});
     } else if (stage === 'entry' && wrongEndpoint) {
       check(id, {...snapshot, focused: 'a'});
-    } else if ((skipsGroup || wrongEndpoint) && stage !== 'entry') {
-      // At an outer sentinel, browser chrome and a native focus loop differ. A wrong
-      // baseline endpoint also changes the rest of that gesture sequence.
+    } else if (skipsGroup && stage !== 'entry') {
+      // After crossing an outer sentinel, browser chrome and a native focus loop differ.
+      const focused = native.get(id)?.focused;
+      assert(['before', 'after', ''].includes(focused), id);
+      check(id, {...snapshot, focused});
+    } else if (wrongEndpoint && stage !== 'entry') {
+      // The baseline starts on the wrong child, which changes subsequent steps.
       exists(id);
     } else if (kind === 'segment' && !reverse && profile === 'standard' && stage === 'activate') {
       assert.deepEqual(snapshot.events, ['selection:a'], id);

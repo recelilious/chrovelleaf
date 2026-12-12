@@ -2304,9 +2304,9 @@
       "branch": "codex/action-group-tab-entry",
       "pr": 451,
       "needs": ["actions"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare backward and forward entry, retained focus, unavailable items and first keyboard actions in pinned Chromium and archived Windows, WSLg Wayland and XWayland action groups.",
-      "resume": "The pinned browser and both Win32 archives completed the tab, mutation and pointer comparisons. WSLg protocol comparisons use the same fixture and await the guarded session."
+      "resume": "PR #451 records the archived Win32, Wayland and XWayland matrices plus the Win32 system-queue subset. Broader action layout acceptance remains under #10."
     },
     {
       "id": "link-windows-pointer-input",
