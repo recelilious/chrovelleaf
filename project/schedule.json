@@ -1617,6 +1617,20 @@
       "resume": "PR #487 verified currency minor units for NumberField, Slider and RangeSlider. Root replayed 11 assignments, 11 keyboard edits and 22 Windows UI Automation writes through focus and blur."
     },
     {
+      "id": "range-slider-track",
+      "issue": 490,
+      "title": "Select the proper RangeSlider thumb from an off-thumb track press",
+      "owner": "numbers",
+      "branch": "codex/range-slider-track",
+      "pr": null,
+      "needs": [
+        "numbers"
+      ],
+      "status": "in-progress",
+      "acceptance": "Match pinned S2 range values, thumb focus and change/end callbacks for coincident and distinct thumbs, including both endpoints, RTL, vertical and direct drag on packaged Windows and WSLg clients.",
+      "resume": "Root measured two mismatches in seven track clicks. Off-thumb hits below 50…50 and 100…100 fail to move the lower thumb in the stock archive. See #490."
+    },
+    {
       "id": "numberfield-focus-modality",
       "issue": 221,
       "title": "Match NumberField focus indication across editor and stepper input",
