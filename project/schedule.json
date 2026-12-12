@@ -1603,6 +1603,20 @@
       "pr": 397
     },
     {
+      "id": "dropzone-clipboard-paste",
+      "issue": 492,
+      "title": "Deliver clipboard paste to the focused DropZone",
+      "owner": "transfer",
+      "branch": "codex/dropzone-clipboard-paste",
+      "pr": null,
+      "needs": [
+        "transfer"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare focused, disabled, sibling and child behavior, clipboard representations and copy event order against pinned S2. Verify an external native consumer using Windows and both WSLg client routes.",
+      "resume": "Root measured a copy drop at (0, 0) in Chromium and zero drops in the stock isolated native consumer. A sibling TextInput received the seeded clipboard text. See #492."
+    },
+    {
       "id": "numeric-currency-units",
       "issue": 482,
       "title": "Preserve currency minor units and symbols in native numeric controls",
