@@ -637,7 +637,7 @@ export component NumberField inherits Rectangle {
             accessible-placeholder-text: root.placeholder;
             accessible-description: (root.required ? @tr("Required") : "") +
                 (root.value-invalid ? " " + @tr("Invalid") : "") + (root.help.is-empty ? "" : " " + root.help);
-            accessible-read-only: root.read-only;
+            accessible-read-only: !root.editable;
             accessible-enabled: root.enabled;
             accessible-action-set-value(text) => {
                 if root.editable {
