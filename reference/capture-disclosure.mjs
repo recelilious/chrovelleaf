@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {basename, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
+import {listenLoopback} from './listen-loopback.mjs';
 
 const directory = fileURLToPath(new URL('.', import.meta.url));
 const output = resolve(process.argv[2] ?? join(directory, 'artifacts/disclosure'));
@@ -40,9 +40,7 @@ const server = createServer((request, response) => {
   const type = path.endsWith('.css') ? 'text/css' : 'text/javascript';
   response.writeHead(200, {'Content-Type': type}).end(content);
 });
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
-const origin = 'http://127.0.0.1:' + server.address().port;
+const origin = await listenLoopback(server);
 
 async function disclosureSemantics(browser) {
   const page = await browser.newPage({reducedMotion: 'reduce'});

@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {arch, platform, release} from 'node:os';
@@ -9,6 +8,7 @@ import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import {PNG} from 'pngjs';
 import {captureSelectionSystemPalette} from './selection-system-browser.mjs';
+import {listenLoopback} from './listen-loopback.mjs';
 
 const fixtureDir = fileURLToPath(new URL('.', import.meta.url));
 const output = resolve(process.argv.find(arg => arg.startsWith('--output='))?.slice(9)
@@ -55,9 +55,7 @@ const server = createServer((request, response) => {
 });
 await mkdir(output, {recursive: true});
 await mkdir(join(output, 'crops'), {recursive: true});
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
-const origin = `http://127.0.0.1:${server.address().port}`;
+const origin = await listenLoopback(server);
 let browser;
 
 async function behavior(page, direction, orientation) {

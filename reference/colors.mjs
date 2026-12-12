@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {createRequire} from 'node:module';
 import {platform, release} from 'node:os';
 import {basename, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {listenLoopback} from './listen-loopback.mjs';
 
 const reference = fileURLToPath(new URL('.', import.meta.url));
 const dependencies = resolve(process.argv[2] ?? reference);
@@ -43,9 +43,7 @@ const server = createServer((request, response) => {
 });
 
 await mkdir(output, {recursive: true});
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
-const origin = 'http://127.0.0.1:' + server.address().port;
+const origin = await listenLoopback(server);
 let browser;
 try {
   browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});

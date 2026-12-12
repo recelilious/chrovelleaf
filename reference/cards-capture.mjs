@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {basename, join} from 'node:path';
@@ -7,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import {PNG} from 'pngjs';
+import {listenLoopback} from './listen-loopback.mjs';
 
 const [output, mode] = process.argv.slice(2);
 assert(output, 'Usage: node reference/cards-capture.mjs <output-directory> [--reflow]');
@@ -43,9 +43,7 @@ const server = createServer((request, response) => {
       .end(files.get(name));
   } else response.writeHead(404).end();
 });
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
-const origin = 'http://127.0.0.1:' + server.address().port;
+const origin = await listenLoopback(server);
 let browser;
 
 async function load(page, query) {

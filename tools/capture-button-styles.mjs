@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { once } from 'node:events';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
+import { listenLoopback } from '../reference/listen-loopback.mjs';
 
 const [referencePath, archivePath, outputPath] = process.argv.slice(2);
 assert(referencePath && archivePath && outputPath,
@@ -74,9 +74,7 @@ const server = createServer((request, response) => {
     response.end(html);
   }
 });
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
-const origin = `http://127.0.0.1:${server.address().port}`;
+const origin = await listenLoopback(server);
 
 async function readButton(page, id) {
   return page.locator(`#${id}`).evaluate(button => {

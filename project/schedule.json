@@ -310,7 +310,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Bind Chromium-facing loopback fixtures to available high ports, handle collisions and test real reference startup on Windows and Fedora. Keep the browser restrictions and packaged sources intact.",
-      "resume": "The Windows row-height capture stopped before loading on OS-assigned port 1720. Reproduce the startup boundary, fix reused fixture listeners and verify independent concurrent requests."
+      "resume": "The shared listener and concurrent ListView row-height, overlay and Button styles captures passed on Windows and Fedora. Chromium still rejected port 1720 on both. The Windows native archive audit passed. Ready for root review."
     },
     {
       "id": "divider",

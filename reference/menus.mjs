@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {platform, release} from 'node:os';
@@ -21,6 +20,7 @@ import {localizedOptions} from './menu-locale-filter.mjs';
 import {asyncLoading} from './menu-async-loading.mjs';
 import {pickerAsyncPagination} from './picker-async-pagination.mjs';
 import {virtualRows, virtualProviderFocus} from './menu-virtual-rows.mjs';
+import {listenLoopback} from './listen-loopback.mjs';
 
 const fixture = fileURLToPath(new URL('.', import.meta.url));
 const dependencies = resolve(process.argv[2] ?? fixture);
@@ -165,9 +165,7 @@ async function geometryCases(page, name, active) {
 }
 
 await mkdir(output, {recursive: true});
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
-const origin = 'http://127.0.0.1:' + server.address().port;
+const origin = await listenLoopback(server);
 let browser;
 try {
   browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});

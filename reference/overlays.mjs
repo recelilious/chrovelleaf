@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {basename, join} from 'node:path';
@@ -11,6 +10,7 @@ import {measureAnchors} from './anchor-reversal.mjs';
 import {measureExitActions, measureExitLifecycle, measureGeneralExitHitTesting} from './overlay-exit-lifecycle.mjs';
 import {measureModalProvider} from './modal-provider.mjs';
 import {measureDelayKeys, measureModalDelay, measureMotionPreference} from './overlay-motion-preference.mjs';
+import {listenLoopback} from './listen-loopback.mjs';
 
 const dir = fileURLToPath(new URL('.', import.meta.url));
 const output = process.argv[2] ?? join(dir, 'artifacts', 'overlays');
@@ -47,9 +47,7 @@ const server = createServer((request, response) => {
   }
 });
 await mkdir(output, {recursive: true});
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
-const base = 'http://127.0.0.1:' + server.address().port;
+const base = await listenLoopback(server);
 const viewport = {width: 640, height: 440};
 const arrowsOnly = process.argv.includes('--arrows-only');
 const arrowShadows = process.argv.includes('--arrow-shadows');

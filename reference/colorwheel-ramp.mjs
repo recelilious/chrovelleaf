@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {createRequire} from 'node:module';
 import {platform, release} from 'node:os';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {listenLoopback} from './listen-loopback.mjs';
 
 const reference = fileURLToPath(new URL('.', import.meta.url));
 const [mode, dependencies, first, second, flag] = process.argv.slice(2);
@@ -76,9 +76,7 @@ async function capture(destination) {
     else if (resources.has(path)) response.writeHead(200, {'Content-Type': path.endsWith('.css') ? 'text/css' : 'text/javascript'}).end(resources.get(path));
     else response.writeHead(404).end();
   });
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const origin = 'http://127.0.0.1:' + server.address().port;
+  const origin = await listenLoopback(server);
   let browser;
   try {
     await mkdir(destination, {recursive: true});

@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {basename, join} from 'node:path';
@@ -9,6 +8,7 @@ import {chromium} from 'playwright';
 import {PNG} from 'pngjs';
 import {captureRowHeights} from './collections-row-heights.mjs';
 import {captureLoading} from './collections-loading.mjs';
+import {listenLoopback} from './listen-loopback.mjs';
 
 const [output, scenario] = process.argv.slice(2);
 assert(output && (!scenario || ['--row-heights', '--loading'].includes(scenario)),
@@ -48,9 +48,7 @@ const server = createServer((request, response) => {
       .end(files.get(name));
   } else response.writeHead(404).end();
 });
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
-const origin = 'http://127.0.0.1:' + server.address().port;
+const origin = await listenLoopback(server);
 let browser;
 
 const samples = {edge: [100, 0], surface: [300, 12], separator: [300, 40],

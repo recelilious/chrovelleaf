@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {basename, join, resolve} from 'node:path';
@@ -9,6 +8,7 @@ import {chromium} from 'playwright';
 import {captureTransition} from './disclosure-transition.mjs';
 import {captureFocus} from './disclosure-focus.mjs';
 import {captureInterruption, validateProfile} from './disclosure-interruption.mjs';
+import {listenLoopback} from './listen-loopback.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const output = resolve(process.argv[2] ?? join(root, 'artifacts/accordion-parts'));
@@ -56,8 +56,7 @@ const server = createServer((request, response) => {
   if (!content) return response.writeHead(404).end();
   response.writeHead(200, {'Content-Type': path.endsWith('.css') ? 'text/css' : 'text/javascript'}).end(content);
 });
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
+const origin = await listenLoopback(server);
 
 let browser;
 async function capture() {
@@ -68,7 +67,7 @@ async function capture() {
     colorScheme: profile === 'dark-rtl' ? 'dark' : 'light',
     reducedMotion: profile === 'reduced-motion' || initialReduced ? 'reduce' : 'no-preference'
   });
-  const url = new URL('http://127.0.0.1:' + server.address().port);
+  const url = new URL(origin);
   if (profiled) url.search = new URLSearchParams({control, profile});
   if (focus) url.searchParams.set("focus", "");
   if (transition) url.searchParams.set("transition", "");
