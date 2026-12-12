@@ -1657,14 +1657,14 @@
       "title": "Measure mixed native controls on two high-refresh Windows displays",
       "owner": "performance",
       "branch": "codex/mixed-window-performance",
-      "pr": null,
+      "pr": 506,
       "needs": [
         "performance",
         "numeric-grouping-modes"
       ],
       "status": "in-progress",
       "acceptance": "Compare real input, frame and idle observations from a reproducible external winit consumer on the two available refresh rates. Verify control state, monitor identity and observation completeness.",
-      "resume": "Root observed 2560 by 1440 at 165 Hz and 1920 by 1080 at 144 Hz, both 96 DPI. Reuse the archived performance harness and record the actual timing endpoints and shared-host load."
+      "resume": "Draft PR #506 is ready for root review. The audited external release consumer passed three observed-quiet pairs and three concurrent-load pairs at 144.001 Hz and 164.999 Hz, both 96 DPI. Each arm in each cohort delivered 1,200 wheel events and matched all 36 keyboard changes to desktop images. Three earlier baseline cohorts each had four qualifying trials and remain archived. The report separates redraw, DXGI desktop, idle resources and same-DPI startup relocation."
     },
     {
       "id": "numeric-currency-units",

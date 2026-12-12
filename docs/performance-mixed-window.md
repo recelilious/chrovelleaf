@@ -57,4 +57,39 @@ At 144.001 Hz, 1,706 of 8,827 scroll-state versions appeared in a desktop image.
 
 During the three-second idle intervals neither arm recorded a redraw or an increase in process CPU counters. At 144 Hz the idle working set was 28.48–28.50 MiB and private commit was 7.33–7.38 MiB. At 165 Hz the corresponding ranges were 28.44–29.01 MiB and 7.29–7.35 MiB. Other processes used 31.28–34.75% of host CPU at 144 Hz and 32.44–34.32% at 165 Hz during idle.
 
-The two outputs differ in resolution and in the competing activity during the trials. This comparison describes the tested output modes. Renderer and physical display comparisons outside the two measured modes remain untested.
+### Baseline attempts
+
+The first three baseline suites each passed all six input, desktop and resource checks. Four trials in each suite qualified as observed quiet. The following trials excluded their suites from the quiet comparison. All samples remain available for replay.
+
+| Local suite | Trial | Competing CPU idle / active | Compiler census |
+| --- | --- | ---: | --- |
+| `formal` | 165 Hz, repeat 2 | 12.230% / 20.081% | Two Cargo processes at end |
+| `formal` | 165 Hz, repeat 3 | 14.338% / 13.669% | Two Cargo processes at start |
+| `formal-b` | 144 Hz, repeat 1 | 29.833% / 17.901% | Two Cargo processes and rustc at start |
+| `formal-b` | 165 Hz, repeat 1 | 18.312% / 17.495% | Two Cargo processes at both boundaries and rustc at end |
+| `formal-c` | 165 Hz, repeat 1 | 12.519% / 20.391% | None at either boundary |
+| `formal-c` | 165 Hz, repeat 3 | 11.272% / 21.749% | None at either boundary |
+
+### Observed-quiet baseline
+
+All six trials in `formal-d` met the predeclared rule. No Cargo, rustc or MSVC build process appeared in either trial-boundary census. Competing CPU was 12.05–13.37% during idle and 13.66–14.93% during activity at 144 Hz. The corresponding ranges at 165 Hz were 9.67–17.74% and 12.88–17.22%. The same binary delivered all 1,200 wheel posts per output, verified all 18 numeric edits and 18 Switch toggles in desktop images per output, and restored foreground ownership with the pointer unchanged. It scrolled 24,000 logical px each time, realized at most 11 rows and made 29,843–33,924 model row reads per trial from the lazy million-row model.
+
+| DXGI mode | Redraw intervals, n | Redraw p50 / p95 / p99 (ms) | Desktop intervals, n | Desktop p50 / p95 / p99 (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| 144.001 Hz | 2,323 | 6.49 / 6.87 / 8.04 | 1,724 | 6.24 / 17.99 / 18.46 |
+| 164.999 Hz | 2,361 | 6.26 / 6.68 / 8.27 | 1,761 | 6.26 / 17.69 / 18.50 |
+
+The longest observed distinct-image intervals were 23.97 ms at 144 Hz and 19.87 ms at 165 Hz. Wheel-post to winit medians of per-trial p50/p95/p99 were 0.10/1.40/2.86 ms at 144 Hz and 0.08/1.34/2.76 ms at 165 Hz.
+
+| DXGI mode | Control | Dispatch to commit p50 / p95 (ms) | Dispatch to DXGI image p50 / p95 (ms) |
+| --- | --- | ---: | ---: |
+| 144.001 Hz | NumberField | 12.21 / 28.31 | 26.25 / 34.96 |
+| 144.001 Hz | Switch | 1.62 / 2.03 | 12.64 / 17.73 |
+| 164.999 Hz | NumberField | 11.60 / 25.66 | 25.12 / 41.06 |
+| 164.999 Hz | Switch | 1.33 / 2.21 | 11.84 / 17.63 |
+
+At 144 Hz, 1,726 of 9,049 scroll-state versions reached the desktop image. Of the 7,323 unseen versions, 6,723 were absent at redraw entry and 600 were present there. At 165 Hz, 1,764 of 8,038 scroll-state versions appeared. Of the 6,274 unseen versions, 5,677 were absent at redraw entry and 597 were present there. One extra accumulated desktop update was recorded on each output.
+
+Neither arm recorded idle redraws or an increase in process CPU counters during the idle windows. Working set was 28.46–28.51 MiB at 144 Hz and 28.39–28.47 MiB at 165 Hz. Private commit was 7.32–7.36 MiB and 7.26–7.34 MiB respectively.
+
+The two outputs differ in resolution and competing CPU. This comparison describes the tested output modes. Other renderers, native Linux, WSLg and macOS were untested. The raw reports, per-trial provenance, excluded suites and early pilots remain in the ignored `.project-local/mixed-window-performance` archive. The offline verifier rejected a copy of a real trial after its first numeric desktop transition was removed.
