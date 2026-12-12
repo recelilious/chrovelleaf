@@ -21,3 +21,5 @@ The React Aria and React Aria Components tarballs name release commit `740c6c5c4
 The integrated source at `5bdedf194a8b6d4de087b4aa17a4f0a94d8a2319` produced a 173-file archive, SHA-256 `633d42816502e06095741397ee8b0ab41c270daf2088c3e39990af6fce27bcfe`. The fixture compiled against the extracted package before changing the runtime.
 
 Pinned Chromium 141.0.7390.37 supplied computed names from CDP's accessibility tree for 48 color cases in each of the 34 dictionary locales, six fallback locales, and two live update stages. The Windows 11 build 26200 stock Slint 1.19.1 UI Automation baseline disagreed on 5,960 of 6,048 names. That includes 1,972 standalone image names, 1,972 picker option names and 2,016 list names. For example, the partly transparent red swatch and option reported `#FF0000` against Chromium's `vibrant red, 58% transparent`. The native default list name was `Color Swatches`. All 2,016 selected options remained selected and the existing host-label overrides updated.
+
+The two stock AT-SPI baselines from the same archive on Fedora Linux 44 and WSLg each reported the same 5,960 differences, including on frameless Wayland.

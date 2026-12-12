@@ -51,7 +51,7 @@ Validate min/mid/max pointer, drag outside/cancel, vertical RTL, boundary and pa
 
 S2 `src/ColorSwatch.tsx#ColorSwatch`, React Aria Components `dist/private/ColorSwatch.mjs` and React Aria `dist/private/color/useColorSwatch.mjs` supply the reference. A standalone swatch is a non-focusable named image. Bind `value: ColorValue` (transparent white by default) and optionally `label`. `ColorSwatchSize` XS/S/M/L maps to 16/24/32/40 px, default M. `ColorSwatchRounding` defaults to `rounded` (S2 default), with `none` and `full`. Use a gray-1000 at 42% 1 px inside border. Partial transparency uses the edge-anchored `#e6e6e6` and white checker with 16 px repeat. Fully transparent or omitted colors use the red-900 diagonal slash, ±2 px about the center of the diagonal.
 
-Validate all sizes and rounding, standalone non-focusability, opaque, 50% alpha and zero alpha under both themes and custom label. The native label is the complete host-supplied color name when present. Otherwise resolve the perceptual or transparent name using the swatch's `settings.locale`. [Accessible name contract and evidence](swatch-names-verification.md)
+Validate all sizes and rounding, standalone non-focusability, opaque, 50% alpha and zero alpha under both themes and custom label. The native label is the complete host-supplied color name when present. Otherwise resolve the perceptual or transparent name using the swatch's `settings.locale`. [Accessible name contract and evidence](https://github.com/recelilious/chrovelleaf/blob/main/docs/swatch-names-verification.md)
 
 ## ColorSwatchPicker
 
