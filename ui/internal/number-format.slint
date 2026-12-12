@@ -15,8 +15,13 @@ export struct NumericValue { has-value: bool, value: float }
 export struct NumericRange { start: float, end: float }
 export struct NumericParse { valid-partial: bool, has-value: bool, value: float }
 
+struct DecimalGroups { marked: string, suffix: string }
+
 export global NumberFormat {
-    out property <float> finite-bound: 340282300000000000000000000000000000000;
+    // The largest finite binary32, spelled exactly for widened comparisons.
+    out property <float> finite-bound: 340282346638528859811704183484516925440;
+    // Binary32 has no fractional bits at or above 2^23.
+    private property <float> integral-float: 8388608;
     out property <NumericFormat> defaults: {
         use-grouping: true,
         minimum-fraction-digits: -1,
@@ -27,16 +32,33 @@ export global NumberFormat {
         if minimum >= maximum || step <= 0 {
             return clamp(value, minimum, max(maximum, minimum));
         }
-        let lower = ceil((minimum - origin) / step - 0.000001);
-        let upper = floor((maximum - origin) / step + 0.000001);
-        // Avoid rounding an already integral float again when adding 0.5 loses
-        // precision, for example across the full 24-bit RGB range.
-        let position = (clamp(value, minimum, maximum) - origin) / step;
+        let bounded = clamp(value, minimum, maximum);
+        let position = (bounded - origin) / step;
         let magnitude = abs(position);
+        if magnitude >= root.integral-float {
+            // A float quotient can no longer locate this value within a step.
+            // Find the two neighboring grid points relative to the value instead.
+            let offset = root.step-remainder(bounded, step) - root.step-remainder(origin, step);
+            let back = offset < 0 ? step + offset : offset;
+            let forward = offset > 0 ? step - offset : -offset;
+            let previous = bounded - back;
+            let next = bounded + forward;
+            if previous < minimum { return min(next, maximum); }
+            if next > maximum { return previous; }
+            return back < forward || (back == forward && bounded < origin) ? previous : next;
+        }
+        let lower = ceil(max(-root.integral-float, (minimum - origin) / step) - 0.000001);
+        let upper = floor(min(root.integral-float, (maximum - origin) / step) + 0.000001);
         let whole = floor(magnitude);
         let rounded = whole + (magnitude - whole >= 0.5 ? 1 : 0);
         let candidate = position < 0 ? -rounded : rounded;
         return clamp(origin + clamp(candidate, lower, max(lower, upper)) * step, minimum, maximum);
+    }
+
+    pure function step-remainder(value: float, step: float) -> float {
+        let remainder = Math.mod(abs(value), step);
+        let centered = remainder > step / 2 ? remainder - step : remainder;
+        return value < 0 ? -centered : centered;
     }
 
     public pure function same-step-value(first: float, second: float, step: float) -> bool {
@@ -85,17 +107,50 @@ export global NumberFormat {
             missing == 4 ? "0000" + text : missing == 5 ? "00000" + text : text;
     }
 
-    pure function grouped(whole: float, separator: string) -> string {
-        if whole < 1000 { return whole; }
-        let thousands = floor(whole / 1000);
-        let low: string = root.zero-fill(whole - thousands * 1000, 3);
-        if thousands < 1000 { return thousands + separator + low; }
-        let millions = floor(thousands / 1000);
-        let middle: string = root.zero-fill(thousands - millions * 1000, 3);
-        if millions < 1000 { return millions + separator + middle + separator + low; }
-        let billions = floor(millions / 1000);
-        let high: string = root.zero-fill(millions - billions * 1000, 3);
-        return billions + separator + high + separator + middle + separator + low;
+    pure function whole-part(magnitude: float) -> float {
+        if magnitude >= root.integral-float { return magnitude; }
+        return floor(magnitude);
+    }
+
+    pure function last-digit(marked: string) -> string {
+        return marked.ends-with("0|") ? "0" : marked.ends-with("1|") ? "1" : marked.ends-with("2|") ? "2"
+            : marked.ends-with("3|") ? "3" : marked.ends-with("4|") ? "4" : marked.ends-with("5|") ? "5"
+            : marked.ends-with("6|") ? "6" : marked.ends-with("7|") ? "7" : marked.ends-with("8|") ? "8"
+            : marked.ends-with("9|") ? "9" : "";
+    }
+
+    pure function take-group(digits: DecimalGroups, separator: string) -> DecimalGroups {
+        // Slint strings have no slicing operation. The marker makes the replacement
+        // unique to the last digit and leaves the other occurrences untouched.
+        if digits.marked.character-count <= 4 { return digits; }
+        let last = root.last-digit(digits.marked);
+        if last.is-empty { return digits; }
+        let after-last = digits.marked.replace-all(last + "|", "|");
+        let middle = root.last-digit(after-last);
+        let after-middle = after-last.replace-all(middle + "|", "|");
+        let first = root.last-digit(after-middle);
+        return { marked: after-middle.replace-all(first + "|", "|"),
+            suffix: separator + first + middle + last + digits.suffix };
+    }
+
+    pure function take-two-groups(digits: DecimalGroups, separator: string) -> DecimalGroups {
+        return root.take-group(root.take-group(digits, separator), separator);
+    }
+
+    pure function take-four-groups(digits: DecimalGroups, separator: string) -> DecimalGroups {
+        return root.take-two-groups(root.take-two-groups(digits, separator), separator);
+    }
+
+    pure function grouped(integer: string, separator: string) -> string {
+        if integer.character-count <= 3 { return integer; }
+        // A finite binary32 needs at most 39 whole digits, plus two for percent.
+        // Thirteen trailing groups leave at most three leading digits.
+        let digits = { marked: integer + "|", suffix: "" };
+        let four = root.take-four-groups(digits, separator);
+        let eight = root.take-four-groups(four, separator);
+        let twelve = root.take-four-groups(eight, separator);
+        let grouped = root.take-group(twelve, separator);
+        return grouped.marked.replace-all("|", "") + grouped.suffix;
     }
 
     pure function arabic-digits(text: string) -> string {
@@ -124,8 +179,14 @@ export global NumberFormat {
             : min(6, options.minimum-fraction-digits);
         let fraction-digits = root.fraction-maximum(options, currency ? currency-digits : percent ? 0 : 3);
         let minimum-digits: int = min(minimum, fraction-digits);
-        let scaled = abs(value) * (percent ? 100 : 1);
-        let whole-before-round = floor(scaled);
+        let magnitude = abs(value);
+        let percent-whole = percent ? root.whole-part(magnitude) : 0;
+        // Scale only the fractional tail numerically.
+        // Moving the integer digits two places in text avoids rounding or overflow.
+        let scaled = (magnitude - percent-whole) * (percent ? 100 : 1);
+        let floored = root.whole-part(scaled);
+        // The float argument to floor can round a widened percentage up to an integer.
+        let whole-before-round = floored > scaled ? floored - 1 : floored;
         let power = Math.pow(10, fraction-digits);
         let rounded-fraction = round((scaled - whole-before-round) * power);
         let whole = whole-before-round + (rounded-fraction >= power ? 1 : 0);
@@ -139,7 +200,10 @@ export global NumberFormat {
             : fraction / 10 == floor(fraction / 10) ? 1 : 0;
         let trimmed = min(trailing, fraction-digits - minimum-digits);
         let digits = fraction-digits - trimmed;
-        let body: string = options.use-grouping && whole < 1000000000000 ? root.grouped(whole, root.group(locale)) : whole;
+        let integer: string = percent-whole > 0
+            ? (percent-whole + (whole >= 100 ? 1 : 0)) + root.zero-fill(whole >= 100 ? 0 : whole, 2)
+            : whole;
+        let body = options.use-grouping ? root.grouped(integer, root.group(locale)) : integer;
         let digits-text = body + (digits > 0 ? root.decimal(locale) + root.zero-fill(fraction / Math.pow(10, trimmed), digits) : "");
         let number = root.arabic(locale) ? root.arabic-digits(digits-text) : digits-text;
         let sign = value < 0 ? (root.arabic(locale) ? "؜-" : "-") : "";
@@ -226,8 +290,10 @@ export global NumberFormat {
         let allowed-decimal = !currency || rest.replace-all(".", "") == rest
             || root.fraction-maximum(options, NumericCurrencyData.digits(root.currency-code(options))) > 0;
         let partial = value == "" || value == "-" || value == "+" || value == "." || value == "-." || value == "+.";
-        let valid = !partial && (rest == "" || rest == "." || rest == "+" || rest == "-" || rest == "+." || rest == "-.") && value.is-float();
-        let numeric = valid ? value.to-float() / (percent ? 100 : 1) : 0;
+        // Slint parses the adjusted decimal directly to the model float, with one rounding.
+        let scaled = percent ? value + "e-2" : value;
+        let valid = !partial && (rest == "" || rest == "." || rest == "+" || rest == "-" || rest == "+." || rest == "-.") && scaled.is-float();
+        let numeric = valid ? scaled.to-float() : 0;
         let finite = valid && abs(numeric) <= root.finite-bound;
         return { valid-partial: allowed-decimal && (partial || finite), has-value: finite, value: finite ? numeric : 0 };
     }

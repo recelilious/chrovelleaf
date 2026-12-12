@@ -1645,6 +1645,20 @@
       "resume": "PR #493 verified all seven root track presses, 49 horizontal S2 checkpoints and 11 native vertical checks on Windows and both WSLg clients."
     },
     {
+      "id": "numeric-wide-integers",
+      "issue": 489,
+      "title": "Preserve represented large integers through numeric display and commit",
+      "owner": "text-fields",
+      "branch": "codex/numeric-wide-integers",
+      "pr": 491,
+      "needs": [
+        "numbers"
+      ],
+      "status": "done",
+      "acceptance": "Compare represented float values across integer boundaries in pinned S2 and external native controls, including grouping, sign, locale, scaling, re-entry and numeric callbacks.",
+      "resume": "Accepted in #491. All 80 cases passed on Windows and both projected Fedora paths, including large commits and finite endpoints. See #489 for scope."
+    },
+    {
       "id": "numberfield-focus-modality",
       "issue": 221,
       "title": "Match NumberField focus indication across editor and stepper input",
