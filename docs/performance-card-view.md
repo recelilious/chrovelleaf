@@ -45,7 +45,7 @@ The representative reference uses the unchanged S2 and React Stately pins. Follo
 
 The measuring application used the audited 176-file candidate archive at `e1e15017` with SHA-256 `63d6154d2fc4e7af38b3a47f28c79d92943261c033905b610347f5201d01c5bb`. It compiled the benchmark workload from `71e9fb6a`. Both arms used the same executable on each platform. The separate stock `e8ba8baa` scout ran alongside active CI and read 100,000 samples per update. Its 24 waterfall height changes took 5.333 ms p50 and 9.116 ms p95 in the layout-only measurement. The comparisons below use paired runs and their own host conditions.
 
-The ordinary Cards example also rebuilt from the same archive and passed the native Slint measurement trace against the pinned Chromium capture. The Rust replay matched 41 grid and 51 waterfall rectangles. The rendered example verified late image sizing, title wrapping, retained scrolling and keys, and spatial navigation after changing the column count.
+The ordinary Cards example also rebuilt from the same archive and passed the native Slint measurement trace against the pinned Chromium capture. The Windows winit/software fixture passed the same comparison. The Rust replay matched 41 grid and 51 waterfall rectangles. The rendered example verified late image sizing, title wrapping, retained scrolling and keys, and spatial navigation after changing the column count.
 
 ### Windows, winit/software and DXGI
 
@@ -63,3 +63,32 @@ Each cell reports stock then sparse p50/p95 in milliseconds. There are 16 sample
 | Waterfall, scroll | <0.001/0.001 → <0.001/0.001 | 0.037/0.057 → 0.035/0.045 | 8.808/14.823 → 7.847/14.650 |
 
 At each height change, sparse uses one sample, zero previous-index lookups and at most eight current-index key reads across update and publication. Stock reads 100,000 samples and previous indices. Resize and reorder still read 100,000 samples in both arms. Steady scroll reads zero samples, with at most nine grid or seven waterfall realized delegates. Each idle window realized four delegates, reported zero redraws and recorded zero process CPU time over the three-second interval. End working sets across the two idle runs were 24.9–27.0 MiB for stock grid, 25.7–26.2 MiB for sparse grid, 26.6–26.7 MiB for stock waterfall and 27.4–29.6 MiB for sparse waterfall.
+
+### Fedora 44 WSLg, winit/software
+
+The frameless Wayland binary matched all 480 action markers to buffer commits. The decorated XWayland binary matched all 480 to pixels sampled in its own X11 window. Each endpoint has two processes per arm and layout, with the same 16 height or resize samples and 48 scroll samples per arm and layout as Windows. The 24-processor guest recorded one-minute load averages of 3.49–4.60 for the Wayland active launches and 2.67–3.44 for XWayland. The same read counts and maximum realized bands held on both protocols.
+
+| Protocol, layout and action | Geometry p50/p95 in ms | Window endpoint p50/p95 in ms |
+| --- | --- | --- |
+| Wayland grid, height inside | 1.195/1.432 → 0.035/0.058 | 5.268/9.562 → 3.888/9.696 |
+| Wayland grid, height above | 1.193/1.779 → 0.091/0.245 | 4.980/9.726 → 4.869/9.414 |
+| Wayland grid, resize | 1.197/1.459 → 1.349/3.280 | 5.649/9.513 → 5.687/11.189 |
+| Wayland grid, scroll | 0.001/0.001 → 0.001/0.001 | 4.082/8.802 → 4.065/6.274 |
+| Wayland waterfall, height inside | 1.747/1.968 → 0.157/0.266 | 5.609/11.485 → 3.891/8.617 |
+| Wayland waterfall, height above | 1.774/2.430 → 0.410/0.437 | 6.047/10.175 → 4.061/13.044 |
+| Wayland waterfall, resize | 1.759/2.294 → 1.901/2.759 | 5.687/8.183 → 7.619/8.704 |
+| Wayland waterfall, scroll | 0.001/0.001 → 0.001/0.001 | 3.816/7.611 → 3.686/10.202 |
+| XWayland grid, height inside | 1.175/1.812 → 0.034/0.049 | 4.904/10.883 → 5.191/10.615 |
+| XWayland grid, height above | 1.179/1.950 → 0.082/0.122 | 5.277/8.654 → 4.835/6.422 |
+| XWayland grid, resize | 1.185/1.962 → 1.493/1.711 | 6.489/10.511 → 6.312/13.449 |
+| XWayland grid, scroll | 0.001/0.001 → 0.001/0.001 | 4.336/7.500 → 5.118/7.176 |
+| XWayland waterfall, height inside | 1.764/2.130 → 0.154/0.248 | 7.069/8.388 → 5.320/10.335 |
+| XWayland waterfall, height above | 1.808/3.231 → 0.415/0.776 | 6.785/13.077 → 5.632/10.392 |
+| XWayland waterfall, resize | 1.784/2.508 → 1.968/6.163 | 6.485/8.851 → 7.341/12.836 |
+| XWayland waterfall, scroll | 0.001/0.001 → 0.001/0.001 | 4.577/6.781 → 5.159/8.021 |
+
+All sixteen Fedora idle windows realized four delegates and recorded zero redraws and zero process CPU ticks in their three-second samples. Wayland end RSS was 25.1–25.2 MiB for stock grid, 25.6–25.7 MiB for sparse grid, 26.1–26.4 MiB for stock waterfall, and 27.0–27.6 MiB for sparse waterfall. XWayland end RSS was 24.9–25.1 MiB for stock grid, 23.8–24.0 MiB for sparse grid, 25.8–26.0 MiB for stock waterfall, and 26.2–26.9 MiB for sparse waterfall.
+
+### Limits
+
+The sparse cache removes repeated host reads. A height change near the start of the collection can still reposition a long suffix. Waterfall may also reconsider earlier placements that leave the retention band. Rebuilding the cache on resize or reorder visits the full model and adds work in the measured runs. Window timings overlap, and some observed tails grow despite the shorter time spent updating geometry. Raw case reports, per-process host samples, archive and binary hashes and the protocol logs are under the main checkout's ignored `.project-local/cardview-sparse-reflow` directory. macOS, physical Linux displays, high-refresh scanout and hardware input latency remain unmeasured.
