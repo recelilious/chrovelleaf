@@ -1,6 +1,6 @@
 # Spectrum 2 browser reference
 
-The development fixture renders the public Divider and Button exports from `@react-spectrum/s2` 1.8.2 with the package's own CSS and `page.css`. The capture script checks the npm lockfile's version, tarball and integrity and the installed package's source revision against [the project lock](../research/upstreams.json). The fixture runs from `reference/` on an ephemeral loopback port with a dedicated Playwright browser process. It uses the system's Arial family and serves the fixture and its bundled dependencies locally. [S2 source at the locked revision](https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2)
+The development fixture renders the public Divider and Button exports from `@react-spectrum/s2` 1.8.2 with the package's own CSS and `page.css`. The capture script checks the npm lockfile's version, tarball and integrity and the installed package's source revision against [the project lock](../research/upstreams.json). The fixture runs from `reference/` on a high dynamic loopback port with a dedicated Playwright browser process. It uses the system's Arial family and serves the fixture and its bundled dependencies locally. [S2 source at the locked revision](https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2)
 
 ## Reproduce the capture
 
@@ -16,6 +16,23 @@ npm run verify
 `npm run verify` regenerates the captures in the ignored `reference/artifacts/` directory and compares the observed baseline with [expected.json](../reference/expected.json). `npm run capture` generates the same files and runs the capture assertions without comparing the checked-in baseline. Use the browser revision selected by the Playwright lockfile.
 
 The [recorded manifest](../reference/manifest.json) describes the Windows x64 baseline with headless Chromium 141.0.7390.37, sRGB output, a 1120 × 780 CSS px viewport and DPR 2. Both theme contexts use en-US, a fine hovering pointer, S2 scale 1 and normal motion. The scripted input is mouse and keyboard, scoped to the fixture page. Chromium reports the rendered Button glyphs as `Arial-BoldMT` at 14 CSS px and weight 700. Each run writes its own `manifest.json` with the observed host, browser, media and font settings.
+
+## Loopback fixture servers
+
+Browser reference HTTP servers use [the shared listener](../reference/listen-loopback.mjs). It binds the fixture's own server to IPv4 loopback in the IANA dynamic range, 49152–65535. A successful bind stays open until the fixture closes the server. The listener tries up to 32 distinct ports on address-in-use or access-denied errors and preserves the last bind error when it runs out of attempts. The browser uses its default port policy, which includes a block on port 1720. [IANA port ranges](https://www.iana.org/assignments/service-names-port-numbers) · [Pinned Chromium port policy](https://github.com/chromium/chromium/blob/141.0.7390.37/net/base/port_util.cc)
+
+The inventory includes 30 scripts in `reference/` and the Button styles capture in `tools/`. List the HTTP fixture entry points with `rg -l -g '!*.test.mjs' 'await listenLoopback\(' reference tools/capture-button-styles.mjs`. Some browser fixtures load through `file:` or `page.setContent()` and do not need a listener.
+
+Set `$evidence` to an ignored output directory and `$s2_archive` to the verified S2 tarball. Run the listener test, then start the three fixture commands in parallel to exercise separate browser processes.
+
+```sh
+node --test reference/listen-loopback.test.mjs
+node reference/collections-capture.mjs "$evidence/listview" --row-heights
+node reference/overlay-parts.mjs "$evidence/overlays/browser.json"
+node tools/capture-button-styles.mjs reference "$s2_archive" "$evidence/button-styles.json"
+```
+
+The listener test starts three contenders on an occupied port, checks that each live server returns its own response, and verifies socket and startup-listener cleanup. It also checks reserved-port retry limits and error propagation. The browser runs cover ListView row heights, overlay checkpoints and Button styles.
 
 ## Divider
 

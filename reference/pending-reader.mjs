@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
 import {existsSync, readFileSync, writeFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {basename, dirname, join} from 'node:path';
@@ -7,6 +6,7 @@ import {setTimeout as sleep} from 'node:timers/promises';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
+import {listenLoopback} from './listen-loopback.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const readJson = path => JSON.parse(readFileSync(join(here, path), 'utf8'));
@@ -62,9 +62,7 @@ const server = createServer(async (request, response) => {
     response.writeHead(404).end();
   }
 });
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
-const origin = `http://127.0.0.1:${server.address().port}`;
+const origin = await listenLoopback(server);
 let context;
 let timeout;
 try {

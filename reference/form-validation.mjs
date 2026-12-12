@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
 import {access, mkdir, readFile, rename, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {createRequire} from 'node:module';
 import {basename, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {setTimeout as sleep} from 'node:timers/promises';
+import {listenLoopback} from './listen-loopback.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const dependencies = resolve(process.argv[2] ?? here);
@@ -51,9 +51,7 @@ const server = createServer((request, response) => {
   }
 });
 await mkdir(output, {recursive: true});
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
-const origin = `http://127.0.0.1:${server.address().port}`;
+const origin = await listenLoopback(server);
 let browser;
 let context;
 

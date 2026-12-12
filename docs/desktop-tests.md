@@ -11,3 +11,5 @@ Run the command from the checkout under test. The wrapper preserves the current 
 The opt-in Windows queue check for Link and LinkButton stages an audited stock consumer before taking the desktop mutex. [Link pointer reproduction](link-windows-pointer-input.md#run-the-integration-check)
 
 The opt-in command menu capture check builds from an audited archive before acquiring the desktop mutex. The two-window observer records the window under the cursor and the actual winit release recipient. [Windows menu capture reproduction](menus-verification.md#windows-mouse-queue-and-capture)
+
+The Windows Unicode packet check builds both external clients before taking the desktop mutex. Its driver uses the title, process and foreground window to check the recipient before each packet sequence. The paste check runs in a separate, noninteractive window station. [Windows Unicode packet reproduction](windows-unicode-packets.md#verify-the-downstream-client)

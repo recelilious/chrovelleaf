@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {createRequire} from 'node:module';
 import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {listenLoopback} from './listen-loopback.mjs';
 
 const dir = fileURLToPath(new URL('.', import.meta.url));
 const output = resolve(process.argv[2] ?? join(dir, 'artifacts', 'overlay-parts', 'browser.json'));
@@ -116,9 +116,7 @@ async function record(page, part, step, shown) {
   return {row: {part, step, ...state}, profile};
 }
 
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
-const base = 'http://127.0.0.1:' + server.address().port;
+const base = await listenLoopback(server);
 const pageErrors = [];
 let browser;
 try {

@@ -8,6 +8,7 @@ publish = false
 default = ["winit"]
 fixture = ["dep:i-slint-core", "dep:i-slint-backend-testing", "dep:png"]
 ime-editor-trace = ["dep:serde_json", "slint/unstable-winit-030"]
+unicode-packet-probe = ["ime-editor-trace", "dep:windows-sys"]
 winit = ["slint/backend-winit"]
 wayland = ["slint/backend-winit-wayland"]
 x11 = ["slint/backend-winit-x11"]
@@ -25,6 +26,9 @@ slint = { version = "=1.19.1", default-features = false, features = [
     "software-renderer-systemfonts",
     "std",
 ] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "=0.52.0", optional = true, features = ["Win32_UI_WindowsAndMessaging"] }
 
 [build-dependencies]
 chrovelleaf = { path = "../.." }

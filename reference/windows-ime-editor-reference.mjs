@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
-import {once} from 'node:events';
 import {createServer} from 'node:http';
 import {createRequire} from 'node:module';
 import {mkdtemp, readFile, realpath, rename, rm, writeFile} from 'node:fs/promises';
 import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {listenLoopback} from './listen-loopback.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const [dependencies, readyFile] = process.argv.slice(2, 4).map(arg => resolve(arg));
@@ -135,9 +135,7 @@ const server = createServer(async (request, response) => {
   }
 });
 
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
-const origin = 'http://127.0.0.1:' + server.address().port;
+const origin = await listenLoopback(server);
 const profile = await mkdtemp(join(output, 'chromium-ime-profile-'));
 let context;
 try {

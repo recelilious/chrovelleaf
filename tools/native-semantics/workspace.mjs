@@ -29,6 +29,9 @@ export const bundledFiles = [
   'tools/table-accessibility/patches.mjs', 'tools/overlay-pointer-gate/apply.mjs',
   'tools/overlay-pointer-gate/slint-1.19.1.patch',
 ].sort();
+export const bundleFiles = windowsUnicodePackets => windowsUnicodePackets
+  ? [...bundledFiles, 'licenses/winit/LICENSE', 'tools/windows-unicode-packets/winit-0.30.13.patch'].sort()
+  : bundledFiles;
 
 export const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
@@ -62,7 +65,9 @@ function readBundle(root) {
   assert.equal(manifest.format, format, 'Unsupported extended source bundle format');
   assert(manifest.dividerPlacement === undefined || manifest.dividerPlacement === true,
     'Unsupported Divider placement selection');
-  assert.deepEqual(Object.keys(manifest.files).sort(), bundledFiles, 'Unexpected bundle manifest files');
+  assert(manifest.windowsUnicodePackets === undefined || manifest.windowsUnicodePackets === true,
+    'Unsupported Windows Unicode packet selection');
+  assert.deepEqual(Object.keys(manifest.files).sort(), bundleFiles(manifest.windowsUnicodePackets), 'Unexpected bundle manifest files');
   assert.deepEqual(fileDigests(root, ['bundle.json']), manifest.files, 'Changed extended bundle files');
   const audit = readJson(join(root, 'source-audit.json'));
   assert.equal(audit.sourceRevision, manifest.sourceRevision, 'Bundle and source audit revisions differ');
@@ -126,7 +131,7 @@ function prepare(root, destination, inputs, manifest, preparation) {
     const staging = mkdtempSync(join(dirname(destination), '.chrovelleaf-extended-'));
     try {
       preparation.prepareSources({archive: join(root, bundledCrate), destination: staging, registry,
-        requirePointer: true, dividerPlacement: manifest.dividerPlacement});
+        requirePointer: true, dividerPlacement: manifest.dividerPlacement, windowsUnicodePackets: manifest.windowsUnicodePackets});
       assert.equal(treeDigest(staging), manifest.preparedSha256, 'Prepared sources differ from the reviewed bundle tree');
       writeFileSync(join(staging, configFile), cargoConfig(destination, manifest.sources));
       try {
@@ -261,7 +266,8 @@ function resolveWorkspace(destination, workspace, manifest, flags) {
   // versions already locked for the workspace. All further updates are precise and per package.
   run('Workspace lock initialization', 'update', ['--workspace']);
   const prepared = new Map(manifest.sources.map(source => [source.name, source.version]));
-  const pins = [...registryAdapters, ...preparedAdapters.map(name => [name, prepared.get(name)])];
+  const preparedPins = manifest.windowsUnicodePackets ? [...preparedAdapters, 'winit'] : preparedAdapters;
+  const pins = [...registryAdapters, ...preparedPins.map(name => [name, prepared.get(name)])];
   for (const [name, version] of pins) {
     assert(version, 'Missing reviewed version for ' + name);
     const candidates = lockedRegistrySeries(lockfile, name, version);
@@ -276,12 +282,16 @@ function resolveWorkspace(destination, workspace, manifest, flags) {
   verifyWorkspace(destination, workspace, manifest, flags);
 }
 
-function verifyRegistryAdapter(packages, nodes, parent, name, selectedName) {
-  const expected = registryAdapters.find(([adapter]) => adapter === name)[1];
-  const child = nodes.get(parent.id).deps
+function runtimeDependency(packages, nodes, parent, name) {
+  return nodes.get(parent.id).deps
     .filter(dep => dep.dep_kinds.some(({kind}) => kind === null))
     .map(dep => packages.get(dep.pkg))
     .find(pkg => pkg.name === name);
+}
+
+function verifyRegistryAdapter(packages, nodes, parent, name, selectedName) {
+  const expected = registryAdapters.find(([adapter]) => adapter === name)[1];
+  const child = runtimeDependency(packages, nodes, parent, name);
   assert(child?.source === cratesIo && child.version === expected,
     'Expected crates.io ' + name + '@' + expected + ' on the selected runtime path for package ' + selectedName);
   return child;
@@ -347,6 +357,13 @@ function verifyWorkspace(destination, workspace, manifest, flags) {
   }
   const winit = verifyRegistryAdapter(packages, nodes, backend, 'accesskit_winit', selected.name);
   if (target.includes('-linux-')) verifyRegistryAdapter(packages, nodes, winit, 'accesskit_unix', selected.name);
+  if (manifest.windowsUnicodePackets) {
+    const input = runtimeDependency(packages, nodes, backend, 'winit');
+    assert(input && runtime.has(metadataKey(input)) && input.source === null && input.version === prepared.get('winit').version
+      && relative(realpathSync(join(destination, prepared.get('winit').directory, 'Cargo.toml')),
+        realpathSync(input.manifest_path)) === '',
+    `Expected prepared winit on the Slint backend runtime path for package ${selected.name}`);
+  }
   const helpers = new Set(direct.map(dep => packages.get(dep.pkg)).filter(pkg => pkg.name === 'slint-build')
     .map(metadataKey).filter(key => build.has(key)));
   const compilerGraph = compiler && treeLines([...treeArgs, '--edges', 'normal,build', '--invert', compiler.id,
@@ -369,8 +386,11 @@ async function main() {
   const root = fileURLToPath(new URL('../../', import.meta.url));
   const manifest = readBundle(root);
   const preparation = await import('./sources.mjs');
-  assert.deepEqual(manifest.sources, preparation.registrySources(manifest.dividerPlacement),
+  assert.deepEqual(manifest.sources, preparation.registrySources(manifest.dividerPlacement, manifest.windowsUnicodePackets),
     'Bundle and implementation source pins differ');
+  if (manifest.windowsUnicodePackets) {
+    assert.equal(manifest.files['licenses/winit/LICENSE'], preparation.windowsPacketWinitLicenseSha256, 'Bundled winit notice differs');
+  }
   if (mode === 'fetch') await fetchInputs(resolve(path), manifest.sources);
   if (mode === 'prepare') prepare(root, resolve(path), resolve(second), manifest, preparation);
   if (mode === 'resolve') resolveWorkspace(resolve(path), resolve(second), manifest, values);

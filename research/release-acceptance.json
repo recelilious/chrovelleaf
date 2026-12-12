@@ -25,15 +25,16 @@
       "areas": [
         "performance"
       ],
-      "remaining": "Windows measurements cover selected Divider, Switch, ListView, TableView, TreeView and Popover workloads. Candidate-wide timing, mixed-DPI transitions, hardware input and optical presentation need separate evidence.",
-      "check": "Repeat the archived workloads at their recorded refresh rates, including the 165 Hz Popover trials. Add mixed controls and DPI changes. Record the archive, renderer, distributions, unmatched images, idle counters and measurement endpoints.",
+      "observed": "Windows runs measured individual Divider, Switch, ListView, TableView, TreeView and Popover workloads. A release-mode consumer also scrolled a million-row ListView while editing NumberField and activating Switch. All six low-load trials and six concurrent-load trials ran on 144 Hz and 165 Hz outputs at 96 DPI. Each cohort matched all 72 keyboard changes to desktop images. The low-load trials recorded zero idle redraws during the three-second samples.",
+      "remaining": "The two displays also differed in resolution. Mixed-DPI transitions, hardware input latency, optical presentation and workloads beyond the measured controls remain open.",
+      "check": "Replay the mixed-window and single-control workloads under their recorded loads and refresh rates. Check a live move between displays with different scale factors and measure hardware-to-visible latency with an independent sensor.",
       "targets": [
         "windows-winit"
       ],
       "issues": [
         10
       ],
-      "source": "docs/performance.md#measurement-endpoints"
+      "source": "docs/performance-mixed-window.md#observed-quiet-baseline"
     },
     {
       "id": "mac-runtime",
@@ -154,6 +155,24 @@
       }
     ],
     "text-fields": [
+      {
+        "id": "text-windows-unicode-packets",
+        "title": "Windows Unicode packets in text editors",
+        "areas": [
+          "input"
+        ],
+        "entries": [
+          "TextField",
+          "TextArea"
+        ],
+        "targets": [
+          "windows-winit"
+        ],
+        "observed": "The optional winit preparation preserved supplementary characters, repeated emoji and selection replacement in both editors under Win32 SendInput. Moving to another editor or window discarded an unfinished surrogate pair. The stock backend lost supplementary characters on the same input path.",
+        "remaining": "Physical keyboard layouts and other Windows input methods remain unverified for this comparison.",
+        "check": "Run the stock and prepared editor probes with the same input. Compare drafts and callbacks after selection replacement, interrupted input and a focus change.",
+        "source": "docs/windows-unicode-packets.md#observed-profiles"
+      },
       {
         "id": "text-editing-desktop",
         "title": "Physical text editing and composition",
@@ -489,7 +508,7 @@
         "areas": [
           "performance"
         ],
-        "remaining": "Existing high-refresh Windows measurements cover fixed workloads and WSLg reports a different process/redraw endpoint. Host-measured changes and comparable compositor or hardware data still need evidence.",
+        "remaining": "The mixed-window benchmark also covers a fixed-height ListView during edits and toggles. Variable-height rows after content changes and comparable WSLg compositor or hardware measurements still need evidence.",
         "check": "Benchmark alternating width changes and measured long-list projections along with the fixed-size baseline. Separate row reads and realized delegates from presentation intervals and input-to-frame measurements.",
         "entries": [
           "Collection",
@@ -603,6 +622,21 @@
       }
     ],
     "numbers": [
+      {
+        "id": "numberfield-unicode-input",
+        "title": "NumberField Unicode keyboard and accessibility input",
+        "areas": [
+          "input",
+          "accessibility"
+        ],
+        "entries": [
+          "NumberField"
+        ],
+        "observed": "Three supplementary-digit drafts matched Chromium with the optional Windows packet repair. Stock Windows UI Automation matched all 16 whole-value writes. Stock Chrovelleaf accepted all 16 writes on each WSLg AT-SPI route. The Chromium entries on those two routes omitted EditableText and rejected the same operation.",
+        "remaining": "Physical keyboard delivery, other input methods and assistive technologies beyond the measured provider calls need separate evidence.",
+        "check": "Compare the draft, model, callback sequence and formatted result after commit. Record keyboard packets and whole-value writes separately, including whether the provider supports the operation.",
+        "source": "docs/windows-unicode-packets.md#contract-and-source-evidence"
+      },
       {
         "id": "numeric-pointer",
         "title": "Numeric focus, thumbs and desktop input",

@@ -90,19 +90,23 @@ impl Config {
     }
 }
 
-struct Rows {
+pub(crate) struct Rows {
     count: usize,
     records: Option<Vec<ListViewRow>>,
     reads: Cell<usize>,
 }
 
 impl Rows {
-    fn new(count: usize) -> Self {
+    pub(crate) fn new(count: usize) -> Self {
         Self {
             count,
             records: (count <= MATERIALIZED_LIMIT).then(|| (0..count).map(make_row).collect()),
             reads: Cell::new(0),
         }
+    }
+
+    pub(crate) fn reads(&self) -> usize {
+        self.reads.get()
     }
 }
 
@@ -264,7 +268,7 @@ impl Run {
             start: Instant::now(),
             initial,
             last_marked: initial,
-            read_start: rows.reads.get(),
+            read_start: rows.reads(),
             max_realized: initial.realized_count,
             redraws: Vec::new(),
             inputs: Vec::new(),
@@ -475,7 +479,7 @@ pub fn run(args: impl Iterator<Item = String>) -> Result<Value, Box<dyn Error>> 
         "requested_interval_ms": config.interval.as_millis(),
         "input_path": if !active { "none" } else if cfg!(windows) { "directed_win32_messages" } else { "directed_slint_window_events" },
         "tick_frequency_hz": frequency,
-        "row_reads": rows.reads.get() - measured.read_start,
+        "row_reads": rows.reads() - measured.read_start,
         "max_observed_realized": measured.max_realized,
         "initial_viewport": measured.initial,
         "ending_viewport": ending,

@@ -113,6 +113,12 @@ The optional bundle adds the official `i-slint-renderer-software` 1.19.1 archive
 
 Applications still select their own renderer. Builds selecting a different renderer use its existing rounded-rectangle draw behavior. The separator semantics remain available through the existing extended accessibility path. Use software rendering to opt into the geometry correction.
 
+## Opt-in Windows Unicode keyboard packets
+
+Assemble a fresh source bundle with `node tools/native-semantics/bundle.mjs ARCHIVED_CRATE OUTPUT.tar.gz --windows-unicode-packets`. The manifest selects the pinned winit 0.30.13 archive, the Windows keyboard patch and its Apache-2.0 license. The same `fetch`, `prepare`, `resolve` and `verify` commands prepare and check the selected sources. For the Windows application use its normal winit features with `--target x86_64-pc-windows-msvc` on `resolve`, `verify` and the locked Cargo build. Give the application the prepared Chrovelleaf build dependency and the generated `cargo-overlay.toml` as described above.
+
+The verifier checks that the selected Slint winit adapter reaches the prepared winit source on its runtime path. The application owns the resulting workspace lock. This profile can be combined with `--divider-placement`. An extension bundle assembled without the Windows flag keeps the registry winit dependency. See the [Windows packet contract and desktop checks](windows-unicode-packets.md).
+
 ## Assemble the source bundle
 
 Run the release tooling from a clean checkout. Use a Cargo archive and a clean source checkout of its recorded revision. Populate Cargo's archive cache with the source checkout's locked consumer dependencies. The release builder uses that lock to verify the patched crate pins. It stages the source once to record the expected prepared tree digest and outputs the bundle SHA-256. Cargo builds a locked release helper that writes sorted USTAR members with mode 0644, zero user and group IDs, empty owner names and epoch timestamps. Its Rust gzip encoder uses the same settings on each host. Existing output files are preserved. The existing Cargo package and its source inventory remain the standard release artifact.

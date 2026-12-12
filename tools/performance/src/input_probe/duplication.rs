@@ -324,7 +324,7 @@ pub(crate) struct PopoverCapture {
     pub repeated_images: u64,
 }
 
-pub(crate) fn popover_strip(
+pub(crate) fn marker_strip(
     window: HWND,
     [phase_x, progress_x, swatch_x]: [i32; 3],
     y: i32,

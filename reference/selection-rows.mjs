@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {basename, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
+import {listenLoopback} from './listen-loopback.mjs';
 
 assert(process.argv[2], 'Usage: node reference/selection-rows.mjs OUTPUT');
 const output = resolve(process.argv[2]);
@@ -30,8 +30,7 @@ const server = createServer((request, response) => {
 });
 
 await mkdir(output, {recursive: true});
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
+const origin = await listenLoopback(server);
 let browser;
 try {
   browser = await chromium.launch({args:['--force-color-profile=srgb']});
@@ -43,7 +42,7 @@ try {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     for (const theme of ['light', 'dark']) for (const dir of ['ltr', 'rtl']) for (const width of [144, 208]) {
-      await page.goto(`http://127.0.0.1:${server.address().port}/?rows&dir=${dir}&theme=${theme}&width=${width + 16}`);
+      await page.goto(`${origin}/?rows&dir=${dir}&theme=${theme}&width=${width + 16}`);
       const row = page.locator('[data-row]');
       await row.first().waitFor();
       assert.equal(await row.count(), 5);

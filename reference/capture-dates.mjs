@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {basename, join} from 'node:path';
@@ -11,6 +10,7 @@ import {capturePickerBounds} from './picker-date-time-bounds.mjs';
 import {capturePickerValidationTiming} from './picker-validation-timing.mjs';
 import {capturePickerClockViewport} from './picker-clock-viewport.mjs';
 import {capturePickerClockFeedback, capturePickerClockFormatHoldouts} from './picker-clock-feedback.mjs';
+import {listenLoopback} from './listen-loopback.mjs';
 
 assert(process.argv[2], 'Usage: node reference/capture-dates.mjs <output-directory>');
 const output = process.argv[2];
@@ -37,9 +37,7 @@ const server = createServer((request, response) => {
   else if (path === '/') response.writeHead(200, {'Content-Type': 'text/html'}).end(html);
   else response.writeHead(404).end();
 });
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
-const base = `http://127.0.0.1:${server.address().port}`;
+const base = await listenLoopback(server);
 const viewport = {width: 720, height: 650};
 const fixedTime = '2024-02-28T17:00:00Z';
 const timezoneId = 'America/New_York';

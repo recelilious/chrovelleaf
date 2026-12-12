@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {platform, release} from 'node:os';
@@ -7,6 +6,7 @@ import {basename, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
+import {listenLoopback} from './listen-loopback.mjs';
 
 const directory = fileURLToPath(new URL('.', import.meta.url));
 const verify = process.argv[2] === '--verify';
@@ -46,9 +46,7 @@ const server = createServer((request, response) => {
   }
 });
 await mkdir(output, {recursive: true});
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
-const origin = 'http://127.0.0.1:' + server.address().port;
+const origin = await listenLoopback(server);
 const inspect = locator => locator.evaluate(input => {
   const group = input.closest('[role="group"]') ?? input.parentElement;
   const box = group.getBoundingClientRect();

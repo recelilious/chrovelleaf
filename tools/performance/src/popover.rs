@@ -377,7 +377,7 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> Result<Value, Box<d
                 .window()
                 .with_winit_window(|native| native.focus_window());
             *start_capture.borrow_mut() = Some(std::thread::spawn(move || {
-                duplication::popover_strip(
+                duplication::marker_strip(
                     HWND(hwnd as *mut _),
                     STRIP_X.map(|x| (x * scale).round() as i32),
                     (STRIP_Y * scale).round() as i32,
