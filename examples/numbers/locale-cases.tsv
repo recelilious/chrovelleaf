@@ -1,0 +1,30 @@
+en-US	1234.5	true
+de-DE	1234,5	true
+fr-FR	1234,5	true
+ar-EG	١٢٣٤٫٥	true
+en-IN	1234.5	true
+hi-IN	1234.5	true
+ja-JP	1234.5	true
+zh-CN	1234.5	true
+es-ES	1234,5	true
+sv-SE	1234,5	true
+de-CH	1234.5	true
+fa-IR	۱۲۳۴٫۵	true
+bn-BD	১২৩৪.৫	true
+fr-CA	1234,5	true
+en-US-u-nu-arab	١٢٣٤٫٥	true
+ar-EG-u-nu-latn	1234.5	true
+en-IN-u-nu-deva	१२३४.५	true
+bn-BD-u-nu-latn	1234.5	true
+sv-SE-u-ca-gregory-nu-fullwide	１２３４,５	true
+EN-us-u-NU-HANIDEC	一二三四.五	true
+es-ES	1234,5	false
+de-CH	1234.5	false
+de-CH	1'234.5	true
+es-ES	1.234,5	false
+ar-EG-u-nu-latn	١٢1234.5	true
+es-ES	1234,5	true	currency
+bn-BD	১২৩৪.৫	true	currency
+de-CH	1234.5	true	currency
+fa-IR	۱۲۵	true	percent
+sv-SE	125	true	percent

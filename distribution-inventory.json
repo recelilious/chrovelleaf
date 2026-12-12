@@ -912,6 +912,12 @@
         "chrovelleaf"
       ]
     },
+    "ui/generated/numeric-locales.slint": {
+      "kind": "slint",
+      "origins": ["chrovelleaf", "unicode-icu-numeric-currency"],
+      "references": ["numeric-intl-locales"],
+      "textSha256": "a27db86aa59cd2b00795595b5e8fcc3491d1c670058ea4f9acca2f893de10ecf"
+    },
     "ui/generated/numeric-currency.slint": {
       "kind": "slint",
       "origins": ["chrovelleaf", "unicode-icu-numeric-currency"],
@@ -1918,6 +1924,15 @@
       "repository": "https://chromium.googlesource.com/chromium/src",
       "version": "141.0.7390.37",
       "sources": ["Headless Chromium Intl.NumberFormat percent patterns and decimal digits"]
+    },
+    "numeric-intl-locales": {
+      "repository": "https://chromium.googlesource.com/chromium/src",
+      "version": "141.0.7390.37",
+      "sources": [
+        "DEPS: src/third_party/icu at 1b2e3e8a421efae36141a7b932b41e315b089af8",
+        "Headless Chromium Intl.NumberFormat grouping, numerals, affine number patterns and range parts for the scoped locale and numbering-system matrix",
+        "ICU LICENSE: Unicode License V3 copyright and permission notice"
+      ]
     },
     "numeric-intl-currency": {
       "repository": "https://chromium.googlesource.com/chromium/src",

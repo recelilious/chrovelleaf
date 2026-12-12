@@ -13,14 +13,14 @@ use std::time::Duration;
 
 type Result = std::result::Result<(), Box<dyn std::error::Error>>;
 
-fn value(value: f32) -> NumericValue {
+pub(crate) fn value(value: f32) -> NumericValue {
     NumericValue {
         has_value: true,
         value,
     }
 }
 
-fn key(window: &Window, text: impl Into<SharedString>) {
+pub(crate) fn key(window: &Window, text: impl Into<SharedString>) {
     let text = text.into();
     window.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
     window.dispatch_event(WindowEvent::KeyReleased { text });
@@ -36,7 +36,7 @@ fn chord(window: &Window, modifier: Key, text: impl Into<SharedString>) {
     window.dispatch_event(WindowEvent::KeyReleased { text: modifier });
 }
 
-fn type_text(window: &Window, text: &str) {
+pub(crate) fn type_text(window: &Window, text: &str) {
     for character in text.chars() {
         key(window, character.to_string());
     }

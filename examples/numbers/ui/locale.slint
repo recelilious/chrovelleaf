@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: Apache-2.0
+import { NumberField, NumericFormat, NumericValue, NumericRange, RangeSlider, Slider } from "@chrovelleaf";
+
+export component NumericLocaleProbe inherits Window {
+    title: "Chrovelleaf numeric locale fixture";
+    width: 480px;
+    height: 320px;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    in property <string> locale;
+    in property <NumericFormat> format;
+    in-out property <NumericValue> model;
+    in property <float> slider-value;
+    in property <NumericRange> range-value;
+    out property <string> draft: amount.draft-text;
+    out property <bool> focused: amount.has-focus;
+    out property <string> slider-text: slider.display-text;
+    out property <string> range-text: range.display-text;
+    callback number-event(NumericValue);
+
+    public function select-amount() { amount.focus-editor(); amount.select-all(); }
+    public function focus-outside() { outside.focus(); }
+
+    VerticalLayout {
+        padding: 16px;
+        spacing: 8px;
+        alignment: start;
+        amount := NumberField {
+            label: "Amount"; hide-stepper: true;
+            locale: root.locale; format-options: root.format;
+            value <=> root.model;
+            changed(next) => { root.number-event(next); }
+        }
+        outside := FocusScope {
+            height: 24px;
+            Text { text: "Outside"; }
+        }
+        slider := Slider {
+            label: "Locale slider"; locale: root.locale; format-options: root.format;
+            minimum: -2000000; maximum: 2000000; step: 0.125;
+            value: root.slider-value;
+        }
+        range := RangeSlider {
+            label: "Locale range"; locale: root.locale; format-options: root.format;
+            minimum: -2000000; maximum: 2000000; step: 0.125;
+            value: root.range-value;
+        }
+    }
+}

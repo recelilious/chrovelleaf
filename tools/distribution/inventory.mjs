@@ -60,13 +60,17 @@ export function checkProvenance(inventory, root) {
     throw new Error(`Missing required license declaration for ${currencyOrigin}`);
   }
   const numericTable = inventory.files['ui/generated/numeric-currency.slint'];
+  const numericLocales = inventory.files['ui/generated/numeric-locales.slint'];
   const notice = inventory.files[noticePath];
   if (['repository', 'version', 'commit'].some(key => currency[key] !== locks.numericCurrency[key]) ||
       inventory.referenceInputs['numeric-intl-currency']?.version !== locks.numericCurrency.chromiumVersion ||
+      inventory.referenceInputs['numeric-intl-locales']?.version !== locks.numericCurrency.chromiumVersion ||
+      numericLocales?.kind !== 'slint' || numericLocales.optional || !numericLocales.origins.includes(currencyOrigin) ||
+      !numericLocales.references?.includes('numeric-intl-locales') ||
       numericTable?.kind !== 'slint' || numericTable.optional || !numericTable.origins.includes(currencyOrigin) ||
       !numericTable.references?.includes('numeric-intl-currency') || notice?.kind !== 'license' ||
       !notice.origins.includes(currencyOrigin) || notice.textSha256 !== locks.numericCurrency.licenseTextSha256) {
-    throw new Error('Missing reviewed numeric currency data, source or notice.');
+    throw new Error('Missing reviewed numeric locale or currency data, source or notice.');
   }
   const preferences = readJson(join(root, 'research/preferences-system-colors.json'));
   const chromium = inventory.referenceInputs['chromium-system-colors'];

@@ -4,6 +4,8 @@ slint::include_modules!();
 mod currency;
 #[cfg(feature = "fixture")]
 mod fixture;
+#[cfg(feature = "fixture")]
+mod locale;
 #[cfg(feature = "winit-repeat-probe")]
 mod mixed_winit;
 #[cfg(feature = "fixture")]
@@ -28,6 +30,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         arg == "--isolated"
             || arg == "--reentrant-outside-focus-isolated"
             || arg == "--currency-isolated"
+            || arg == "--locale-isolated"
             || arg == "--range-track-isolated"
     }) {
         let destination = args.next().map(Into::into);
@@ -44,6 +47,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             return range_track::run(destination, frameless, true);
         }
         let destination = destination.expect("fixture output directory");
+        if mode
+            .as_deref()
+            .is_some_and(|arg| arg == "--locale-isolated")
+        {
+            return locale::run(destination, frameless, true);
+        }
         return if mode
             .as_deref()
             .is_some_and(|arg| arg == "--currency-isolated")
@@ -59,6 +68,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .backend_name("winit".into())
         .renderer_name("software".into())
         .select()?;
+    #[cfg(feature = "fixture")]
+    if mode.as_deref().is_some_and(|arg| arg == "--locale-capture") {
+        let destination = args.next().expect("numeric locale output directory");
+        return locale::run(destination.into(), frameless, false);
+    }
     #[cfg(feature = "fixture")]
     if mode.as_deref().is_some_and(|arg| arg == "--wide-integers") {
         let cases = args.next().expect("wide integer cases");

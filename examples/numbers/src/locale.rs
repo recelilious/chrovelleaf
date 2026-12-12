@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: Apache-2.0
+use crate::{NumericFormat, NumericFormatStyle, NumericLocaleProbe, NumericRange, NumericValue};
+use slint::platform::{update_timers_and_animations, Key};
+use slint::ComponentHandle;
+use std::cell::RefCell;
+use std::fmt::Write as _;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::time::Duration;
+
+type Result = std::result::Result<(), Box<dyn std::error::Error>>;
+
+fn format(style: NumericFormatStyle, grouping: bool) -> NumericFormat {
+    NumericFormat {
+        style,
+        currency: "USD".into(),
+        use_grouping: grouping,
+        minimum_fraction_digits: -1,
+        maximum_fraction_digits: -1,
+    }
+}
+
+fn record(app: &NumericLocaleProbe, output: &Path) -> Result {
+    use crate::currency::{key, type_text, value};
+
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let capture = events.clone();
+    let handle = app.as_weak();
+    app.on_number_event(move |next: NumericValue| {
+        assert_eq!(handle.unwrap().get_model(), next);
+        assert!(next.has_value);
+        capture.borrow_mut().push(f64::from(next.value).to_string());
+    });
+    let mut trace = String::new();
+    for (id, line) in include_str!("../locale-cases.tsv").lines().enumerate() {
+        let (locale, input) = line.split_once('\t').expect("locale and input");
+        let (input, options) = input.split_once('\t').expect("input and grouping");
+        let (grouping, style) = options.split_once('\t').unwrap_or((options, "decimal"));
+        let grouping = grouping.parse()?;
+        let edit_style = match style {
+            "decimal" => NumericFormatStyle::Decimal,
+            "currency" => NumericFormatStyle::Currency,
+            "percent" => NumericFormatStyle::Percent,
+            _ => panic!("unexpected style {style}"),
+        };
+        app.invoke_focus_outside();
+        update_timers_and_animations();
+        events.borrow_mut().clear();
+        app.set_locale(locale.into());
+        let mut sample = |phase| {
+            update_timers_and_animations();
+            let model = app.get_model();
+            assert!(model.has_value, "{locale}/{phase}");
+            writeln!(
+                trace,
+                "{id}\t{phase}\t{}\t{}\t{}\t{}\t{}\t{}",
+                app.get_draft(),
+                f64::from(model.value),
+                events.borrow().join(","),
+                app.get_focused(),
+                app.get_slider_text(),
+                app.get_range_text()
+            )
+            .unwrap();
+        };
+        for (phase, style, amount, start, end) in [
+            (
+                "host-large",
+                NumericFormatStyle::Decimal,
+                1234567.5,
+                1234.5,
+                12345.5,
+            ),
+            (
+                "host-signed",
+                NumericFormatStyle::Decimal,
+                -1234.5,
+                -12345.5,
+                -1234.5,
+            ),
+            (
+                "host-currency",
+                NumericFormatStyle::Currency,
+                -1234.5,
+                -2.375,
+                1.125,
+            ),
+            (
+                "host-percent",
+                NumericFormatStyle::Percent,
+                0.125,
+                0.125,
+                0.375,
+            ),
+            (
+                "host-currency-collapse",
+                NumericFormatStyle::Currency,
+                1.125,
+                1.125,
+                2.375,
+            ),
+            (
+                "host-percent-approximate",
+                NumericFormatStyle::Percent,
+                0.,
+                0.,
+                0.,
+            ),
+        ] {
+            app.set_format(format(style, grouping));
+            app.set_model(value(amount));
+            app.set_slider_value(amount);
+            app.set_range_value(NumericRange { start, end });
+            sample(phase);
+        }
+
+        app.set_format(format(edit_style, grouping));
+        app.set_model(value(0.5));
+        app.set_slider_value(-0.125);
+        let (start, end) = if edit_style == NumericFormatStyle::Percent {
+            (0.125, 0.375)
+        } else {
+            (-0.375, -0.375)
+        };
+        app.set_range_value(NumericRange { start, end });
+        update_timers_and_animations();
+        app.invoke_select_amount();
+        key(app.window(), Key::Backspace);
+        type_text(app.window(), input);
+        sample("typed");
+        key(app.window(), Key::Return);
+        sample("enter");
+
+        let displayed = app.get_draft();
+        app.invoke_select_amount();
+        type_text(app.window(), displayed.as_str());
+        sample("retyped");
+        app.invoke_focus_outside();
+        sample("blur-equivalent");
+
+        app.invoke_select_amount();
+        key(app.window(), Key::Backspace);
+        type_text(app.window(), &format!("-{input}"));
+        sample("typed-negative");
+        app.invoke_focus_outside();
+        sample("blur-negative");
+    }
+    fs::write(output.join("native-locales.tsv"), trace)?;
+    Ok(())
+}
+
+pub fn run(output: PathBuf, frameless: bool, isolated: bool) -> Result {
+    fs::create_dir_all(&output)?;
+    let app = NumericLocaleProbe::new()?;
+    app.set_frameless(frameless);
+    app.show()?;
+    if isolated {
+        return record(&app, &output);
+    }
+    let handle = app.as_weak();
+    slint::Timer::single_shot(Duration::from_millis(1200), move || {
+        slint::invoke_from_event_loop(move || {
+            record(&handle.unwrap(), &output).unwrap();
+            // Give the active real window time to deliver a software frame.
+            slint::Timer::single_shot(Duration::from_millis(1200), || {
+                slint::quit_event_loop().unwrap();
+            });
+        })
+        .unwrap();
+    });
+    slint::run_event_loop()?;
+    Ok(())
+}

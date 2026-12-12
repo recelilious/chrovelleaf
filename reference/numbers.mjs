@@ -870,6 +870,12 @@ try {
     const reference = {version: s2.version, commit: s2.commit, chromium: browser.version()};
     await writeFile(join(output, 'browser-range-track.json'), JSON.stringify({reference, rows}, null, 2) + '\n');
     console.log(`Captured ${rows.length} RangeSlider track and thumb checkpoints in Chromium ${browser.version()}`);
+  } else if (process.argv.includes('--locale-only')) {
+    const {captureLocales} = await import('./number-locales.mjs');
+    const reference = {version: s2.version, commit: s2.commit, chromium: browser.version()};
+    const rows = await captureLocales(makePage);
+    await writeFile(join(output, 'browser-locales.json'), JSON.stringify({reference, rows}, null, 2) + '\n');
+    console.log('Captured ' + rows.length + ' locale checkpoints in Chromium ' + browser.version());
   } else if (currencyOnly) {
     const {captureCurrency} = await import('./number-currency.mjs');
     const reference = {version: s2.version, commit: s2.commit, chromium: browser.version()};
