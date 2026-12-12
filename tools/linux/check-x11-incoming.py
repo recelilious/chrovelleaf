@@ -99,6 +99,7 @@ class Peer:
         self.version = awareness.value[0]
         self.requests = []
         self.messages = []
+        self.positions = []
         self.chunk_state = None
         self.wire = b""
         self.mode = "direct"
@@ -133,6 +134,7 @@ class Peer:
         assert version <= self.version or self.recipient.id != self.host.id
         self.requests.clear()
         self.messages.clear()
+        self.positions.clear()
         self.chunk_state = None
         self.wire = wire
         self.mode = mode
@@ -150,6 +152,7 @@ class Peer:
     def position(self, client, action=COPY):
         root = self.root.translate_coords(self.host, *client)
         packed = (root.x & 0xffff) << 16 | (root.y & 0xffff)
+        self.positions.append({"root": [root.x, root.y], "clientPhysical": client, "action": action})
         self.send("XdndPosition", 0, packed, self.started, self.atom(action))
         return self.wait_message("XdndStatus")
 
@@ -278,9 +281,11 @@ def typed_case(peer, lines, name, types, wire=b"", *, expected=None, representat
     releases = [line for line in trace if line.startswith("x11-typed-release:")]
     assert commits == ([] if expected is None else [expected]), (name, [line[:180] for line in commits])
     assert len(releases) == int(callback or expected is not None), (name, releases)
+    for release in releases:
+        assert release.split(":")[3] == ",".join(map(str, points[-1])), (name, release)
     if mode in ("no-reply", "incr-stall"):
         assert 4900 <= elapsed_ms < 6500, (name, elapsed_ms)
-    return {"case": name, "types": types, "points": points, "version": version, "statuses": statuses,
+    return {"case": name, "types": types, "positions": peer.positions.copy(), "version": version, "statuses": statuses,
             "finished": completed, "requests": peer.requests.copy(), "elapsedMs": elapsed_ms,
             "events": [line if len(line) < 2048 else {
                 "prefix": line[:35], "characters": len(line), "sha256": hashlib.sha256(line.encode()).hexdigest(),
@@ -386,7 +391,7 @@ def stock_matrix(peer, lines, files, opt_in):
             assert "drop:0:Copy:Path=Sample 文.txt,Path=Second.txt" in trace, trace
         assert len([message for message in peer.messages if message["message"] == "XdndFinished"]) == int(bool(finished))
         results.append({"mime": mime, "status": status, "finish": finished, "events": trace,
-                        "requests": peer.requests.copy()})
+                        "requests": peer.requests.copy(), "positions": peer.positions.copy()})
     return results
 
 
