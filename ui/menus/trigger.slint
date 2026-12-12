@@ -563,6 +563,8 @@ export component MenuTrigger inherits MenuStyle {
             root.focus-pending = true;
         } else {
             root.focus-pending = false;
+            root.opener-armed = false;
+            root.row-dragging = false;
             root.reset-branches();
         }
     }

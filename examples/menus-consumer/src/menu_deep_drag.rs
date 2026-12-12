@@ -65,7 +65,7 @@ fn record(p: &mut Probe<'_>, name: &str) {
     p.states.insert(name.into(), state);
 }
 
-async fn trace(mut p: Probe<'_>, x: f32, rtl: bool, path: &str) -> Value {
+async fn trace(mut p: Probe<'_>, x: f32, rtl: bool, path: &str, host_focus: bool) -> Value {
     let app = p.view;
     let window = app.window();
     app.invoke_dismiss();
@@ -74,6 +74,7 @@ async fn trace(mut p: Probe<'_>, x: f32, rtl: bool, path: &str) -> Value {
     app.set_shape("deep-drag".into());
     app.set_deep_x(x);
     app.set_deep_rtl(rtl);
+    app.set_focus_on_action(host_focus);
     app.set_mode(MenuTriggerMode::Press);
     app.invoke_focus_trigger();
     *p.callbacks.borrow_mut() = Callbacks::default();
@@ -192,6 +193,7 @@ pub(super) async fn run<'a>(
                 layout["x"].as_f64().unwrap() as f32,
                 layout["rtl"].as_bool().unwrap(),
                 path,
+                false,
             )
             .await;
             fs::write(
@@ -202,4 +204,20 @@ pub(super) async fn run<'a>(
             println!("{id} {path}: held menu trace recorded");
         }
     }
+    let host = trace(fresh(None), 24., false, "shield-grow", true).await;
+    let settled = &host["marks"]["settled"];
+    assert_eq!(
+        settled["focus"], "after",
+        "host keeps focus after a held drag action"
+    );
+    assert_eq!(
+        settled["events"],
+        json!([["open", true], ["action", "grand-last"], ["open", false]])
+    );
+    report["hostTransfer"] = host;
+    fs::write(
+        directory.join("observed.json"),
+        serde_json::to_vec_pretty(report).unwrap(),
+    )
+    .unwrap();
 }
