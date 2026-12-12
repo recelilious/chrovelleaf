@@ -1,0 +1,47 @@
+import { CardImage, CardLayout, CardPlacement, CardRow, CardSize, CardView, CollectionSelectionMode, ContentSettings, ImageLoadState } from "@chrovelleaf";
+export { CardImage, CardLayout, CardPlacement, CardRow, CardSize, ImageLoadState }
+
+export component CardViewProbeWindow inherits Window {
+    title: "Chrovelleaf packaged CardView benchmark";
+    width: 740px;
+    height: 480px;
+    background: #f8f8f8;
+    in property <bool> frameless;
+    no-frame: frameless;
+    in property <int> count;
+    in property <length> view-width: 620px;
+    in property <length> extent;
+    in property <CardSize> size: CardSize.m;
+    in property <CardLayout> layout: CardLayout.grid;
+    in property <[CardPlacement]> cells;
+    in property <int> focused-index: -1;
+    in property <string> selected-key;
+    in property <color> marker-color;
+    in property <bool> capture-pulse;
+    out property <length> offset: cards.scroll-offset;
+    out property <int> realized: cards.realized-count;
+
+    public function scroll-to(offset: length) { cards.scroll-to(offset); }
+
+    Rectangle {
+        x: 20px; y: 20px; width: 48px; height: 48px;
+        background: root.marker-color;
+        Rectangle {
+            x: 0px; y: 0px; width: 8px; height: 8px;
+            background: root.capture-pulse ? white : black;
+        }
+    }
+    cards := CardView {
+        x: 20px; y: 84px; width: root.view-width; height: 360px;
+        settings: {font-family: "Arial", locale: "en-US", reduced-motion: true};
+        label: "Measured cards";
+        item-count: root.count;
+        content-height: root.extent;
+        effective-size: root.size;
+        layout: root.layout;
+        visible-items: root.cells;
+        focused-index: root.focused-index;
+        selection-mode: CollectionSelectionMode.multiple;
+        selected(key, _) => { return key == root.selected-key; }
+    }
+}

@@ -13,6 +13,8 @@ use native_winit::{winit, EventResult, WinitWindowAccessor};
 #[cfg(not(target_os = "linux"))]
 use slint::winit_030 as native_winit;
 
+#[cfg(any(windows, target_os = "linux"))]
+mod card_view;
 mod divider_placement;
 #[cfg(windows)]
 mod input_probe;
@@ -317,7 +319,14 @@ fn main() -> Result<(), Box<dyn Error>> {
     if mode.as_deref() == Some("divider-placement-window") {
         return divider_placement::render_window();
     }
-    let report = if mode.as_deref() == Some("table-tree") {
+    let report = if mode.as_deref() == Some("card-view") {
+        #[cfg(any(windows, target_os = "linux"))]
+        {
+            card_view::run(std::env::args().skip(2))?
+        }
+        #[cfg(not(any(windows, target_os = "linux")))]
+        return Err("the CardView probe requires Windows or Linux".into());
+    } else if mode.as_deref() == Some("table-tree") {
         table_tree::run(std::env::args().skip(2))?
     } else if mode.as_deref() == Some("popover") {
         #[cfg(windows)]
