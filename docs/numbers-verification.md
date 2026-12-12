@@ -293,7 +293,7 @@ Pass the probe's `winit-modality.log` as the optional third argument to the comp
 ## Known differences
 
 - Pressed Slider and RangeSlider thumb edges account for all four interactive pixel differences. Chromium uses a CSS perspective transform with subpixel sampling. The native software renderer uses contracted geometry and produces a solid stroke at the probe point. The rest of each thumb's pressed color follows the captured reference.
-- The native number formatter covers the locales and options listed in the contract. It uses Slint floats, supports at most six displayed fractional digits, and groups whole values below one trillion. The built-in range formatter uses a compact en dash for decimal ranges, uses a locale-specific approximate sign for coincident labels, and applies the locale's percent and currency affixes. Hosts can supply format and parse callbacks for other conventions and use the explicit value and name properties for form integration.
+- The native number formatter covers the locales and options listed in the contract. It uses Slint floats and supports at most six displayed fractional digits. The built-in range formatter uses a compact en dash for decimal ranges, uses a locale-specific approximate sign for coincident labels, and applies the locale's percent and currency affixes. Hosts can supply format and parse callbacks for other conventions and use the explicit value and name properties for form integration.
 - The reference uses localized slider value text and NumberField live announcements. Slint uses a numeric slider value with optional localized description, and a native editor with separate step buttons. The [disabled stepper checks](#disabled-stepper-platform-accessibility) cover external UI Automation and AT-SPI focus, state and activation. Speech remains untested.
 - Physical mouse and keyboard devices, system IME candidate positioning, native Linux, macOS, coarse-pointer behavior, forced colors and display presentation latency remain untested. The vertical slider is a native extension verified with window-directed events.
 ## Currency precision
@@ -326,3 +326,19 @@ The source revision for the audited package and separately archived fixture is `
 The provider probe sent real Win32 UI Automation `ValuePattern.SetValue("7.125")` to all 11 currency editors from the original en-US baseline. It repeated the requests with each editor already focused and with its sibling focused. The native application used the audited crate and recorded Slint focus, text, model and callbacks separately from the provider properties. The headed Chromium reference recorded DOM focus and input text. All 22 native requests acquired or retained editor focus and kept the model at 1.125 with no callback before blur. For JPY, KRW, CLP and VND, the editor retained its original whole-unit text and committed 1 on blur. For the accepting currencies, the draft was `7.125` until blur formatted it and delivered one change. [Win32 reference observations](https://github.com/recelilious/chrovelleaf/issues/482)
 
 The isolated fixture also checks both initial focus paths for the four rejecting currencies and for BHD, plus the existing immediate commit for a valid decimal accessibility write. Its 21 checkpoints are recorded in `native-currency-accessibility.tsv` alongside the clipboard trace. WSLg runs that check through Slint's test accessibility action. The external AT-SPI value-write path remains untested.
+
+## Wide integer display and commit
+
+The original packaged NumberField differed from pinned Chromium in seven of 20 grouped and ungrouped samples. Its grouped `1073741952` became `1,073,742,-48`, and retyping `2147483904` could commit `2147483648`. Both inputs are exactly representable by the public Slint model. [Baseline and acceptance](https://github.com/recelilious/chrovelleaf/issues/489)
+
+The 60-case comparison uses S2 1.8.2 in Chromium 141.0.7390.37 and the public `@chrovelleaf` imports in a separately archived native example. It covers both signs, binary32 integer spacing, the signed 32-bit boundary, grouping past one trillion, explicit step and bounds, fractional percent precision, currency, French separators and Arabic numerals. It reads the actual editor before editing, before commit and after Enter or blur. The fixture compares changes and the stored model separately. Its shared label checks read both Slider and RangeSlider output. The comparison allows the existing spacing around the range dash. Typing `16777217` is a separate model limit check. Chromium stores that integer. The native field starts and remains at `16777216` and emits no change.
+
+Use the existing archive audit and external consumer builder. The fixture takes the case list produced by the reference and writes one row per case. For a retained executable, launch the same arguments through `with-desktop.ps1` on Windows. Fedora builds select a single protocol at a time and run through `with-linux.ps1 -Desktop`. The native probe renders a software window and sends Slint events to that window. Physical input, external accessibility providers, native Linux outside WSLg and macOS remain untested for these cases.
+
+```powershell
+$output = 'E:/Dev/chrovelleaf/.project-local/numeric-wide-integers'
+node reference/numeric-wide-integers.mjs capture $output
+node tools/check-consumer-package.mjs --audit --save-archive "$output/archive"
+node tools/check-consumer-package.mjs --fixture numbers --archive "$output/archive/chrovelleaf-0.1.0.crate" --features fixture --run -- --wide-integers "$output/cases.tsv" "$output/native-windows.tsv"
+node reference/numeric-wide-integers.mjs compare $output "$output/native-windows.tsv"
+```

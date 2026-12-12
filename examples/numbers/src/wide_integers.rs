@@ -113,7 +113,7 @@ struct Commit {
 
 fn prepare(app: &WideIntegers, line: &str) -> Result<Edit, Error> {
     let fields: Vec<_> = line.split('\t').collect();
-    let [id, locale, style, currency, grouping, initial, minimum, maximum, step, edit, trigger] =
+    let [id, locale, style, currency, grouping, initial, minimum, maximum, step, edit, trigger, maximum_digits] =
         fields.as_slice()
     else {
         return Err(format!("invalid fixture row: {line}").into());
@@ -129,7 +129,7 @@ fn prepare(app: &WideIntegers, line: &str) -> Result<Edit, Error> {
         currency: (*currency).into(),
         use_grouping: grouping.parse()?,
         minimum_fraction_digits: -1,
-        maximum_fraction_digits: -1,
+        maximum_fraction_digits: maximum_digits.parse()?,
     });
     app.set_minimum(minimum.parse()?);
     app.set_maximum(maximum.parse()?);

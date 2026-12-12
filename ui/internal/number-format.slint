@@ -180,12 +180,13 @@ export global NumberFormat {
         let fraction-digits = root.fraction-maximum(options, currency ? currency-digits : percent ? 0 : 3);
         let minimum-digits: int = min(minimum, fraction-digits);
         let magnitude = abs(value);
-        let wide-percent = percent && magnitude >= root.integral-float / 100;
-        let unscaled-whole = wide-percent ? root.whole-part(magnitude) : 0;
-        // For wide percentages, scale only the fractional tail numerically.
+        let percent-whole = percent ? root.whole-part(magnitude) : 0;
+        // Scale only the fractional tail numerically.
         // Moving the integer digits two places in text avoids rounding or overflow.
-        let scaled = (magnitude - unscaled-whole) * (percent ? 100 : 1);
-        let whole-before-round = root.whole-part(scaled);
+        let scaled = (magnitude - percent-whole) * (percent ? 100 : 1);
+        let floored = root.whole-part(scaled);
+        // The float argument to floor can round a widened percentage up to an integer.
+        let whole-before-round = floored > scaled ? floored - 1 : floored;
         let power = Math.pow(10, fraction-digits);
         let rounded-fraction = round((scaled - whole-before-round) * power);
         let whole = whole-before-round + (rounded-fraction >= power ? 1 : 0);
@@ -199,8 +200,8 @@ export global NumberFormat {
             : fraction / 10 == floor(fraction / 10) ? 1 : 0;
         let trimmed = min(trailing, fraction-digits - minimum-digits);
         let digits = fraction-digits - trimmed;
-        let integer: string = wide-percent
-            ? (unscaled-whole + (whole >= 100 ? 1 : 0)) + root.zero-fill(whole >= 100 ? 0 : whole, 2)
+        let integer: string = percent-whole > 0
+            ? (percent-whole + (whole >= 100 ? 1 : 0)) + root.zero-fill(whole >= 100 ? 0 : whole, 2)
             : whole;
         let body = options.use-grouping ? root.grouped(integer, root.group(locale)) : integer;
         let digits-text = body + (digits > 0 ? root.decimal(locale) + root.zero-fill(fraction / Math.pow(10, trimmed), digits) : "");

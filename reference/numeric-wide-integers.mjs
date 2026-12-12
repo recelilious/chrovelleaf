@@ -43,6 +43,12 @@ add('german-currency', {initial: -1073741952, locale: 'de-DE', style: 'currency'
 add('french-currency-plain', {initial: 2147483904, locale: 'fr-FR', style: 'currency', currency: 'EUR', grouping: false});
 add('en-yen', {initial: 34359742464, style: 'currency', currency: 'JPY', edit: '-34359742464', trigger: 'blur'});
 add('usual-percent', {initial: Math.fround(0.42), style: 'percent', edit: '57'});
+add('small-percent-fraction-digits', {
+  initial: Math.fround(0.42), style: 'percent', maximumFractionDigits: 6, edit: '41.999999',
+});
+add('percent-just-below-integral-float', {
+  initial: 83886.078125, style: 'percent', maximumFractionDigits: 4, edit: '8388607.8125', trigger: 'blur',
+});
 add('percent-scale-boundary', {initial: 1677721.75, style: 'percent', edit: '167772175'});
 add('percent-widened-parse', {initial: 134217744, style: 'percent', edit: '214748390400'});
 add('percent-arabic', {initial: -1099511627776, locale: 'ar-EG', style: 'percent', edit: '-٢١٤٧٤٨٣٩٠٤٠٠', trigger: 'blur'});
@@ -108,8 +114,10 @@ async function capture() {
     assert.deepEqual(errors, []);
     await mkdir(output, {recursive: true});
     await writeFile(join(output, 'browser.json'), JSON.stringify(rows, null, 2) + '\n');
-    const tsv = cases.map(({id, locale, style, currency, grouping, initial, minimum, maximum, step, edit, trigger}) =>
-      [id, locale, style, currency ?? '', grouping, initial, minimum, maximum, step, edit, trigger].join('\t'));
+    const tsv = cases.map(({id, locale, style, currency, grouping, initial, minimum, maximum, step, edit, trigger,
+      maximumFractionDigits}) =>
+      [id, locale, style, currency ?? '', grouping, initial, minimum, maximum, step, edit, trigger,
+        maximumFractionDigits ?? -1].join('\t'));
     await writeFile(join(output, 'cases.tsv'), tsv.join('\n') + '\n');
     console.log(`${cases.length} Chromium ${browser.version()} cases`);
   } finally {
@@ -140,7 +148,9 @@ async function compare() {
       const value = Math.fround(expected.changes.at(-1) ?? spec.initial);
       assert.equal(Number(model), value, `${id} committed model`);
       const callbacks = changes ? changes.split(',').map(Number) : [];
-      assert.deepEqual(callbacks, spec.nativeEvents ?? expected.changes.map(Math.fround), `${id} callbacks`);
+      const projected = expected.changes.map(Math.fround);
+      const distinct = projected.filter((value, index) => value !== (projected[index - 1] ?? spec.initial));
+      assert.deepEqual(callbacks, spec.nativeEvents ?? distinct, `${id} callbacks`);
       if (spec.nativeText) assert.notEqual(expected.submitted, spec.nativeText, `${id} distinguishes the browser model`);
     }
     console.log(`${rows.length} cases matched: ${receipt}`);
