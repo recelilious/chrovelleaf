@@ -35,7 +35,7 @@ export component MenuSurface inherits Popover {
     out property <string> focused-key: view.focused-key;
     out property <bool> owns-focus: view.has-focus;
     out property <length> desired-height: view.rows-height;
-    out property <bool> has-rows: view.displayed.length > 0;
+    out property <int> row-count: view.displayed.length;
     callback action(string);
     callback committed(string, string);
     callback selection-changed();
