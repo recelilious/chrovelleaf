@@ -48,7 +48,6 @@ public static class TransferRailInput {
     [DllImport("user32.dll")] private static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);
-    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr relative, int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll")] private static extern bool AttachThreadInput(uint current, uint other, bool attach);
     [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
     [DllImport("user32.dll", SetLastError = true)] private static extern uint SendInput(uint count, Input[] inputs, int size);
@@ -141,18 +140,6 @@ public static class TransferRailInput {
             hitClass = kind.ToString(), screen = new[] { point.X, point.Y }, client = new[] { area.Right, area.Bottom } };
     }
 
-    public static object Raise(long handle) {
-        var hwnd = Window(handle);
-        Rect before, after;
-        const uint preserveGeometryAndFocus = 0x0013;
-        if (!GetWindowRect(hwnd, out before) ||
-            !SetWindowPos(hwnd, new IntPtr(-1), 0, 0, 0, 0, preserveGeometryAndFocus) ||
-            !GetWindowRect(hwnd, out after) || before.Left != after.Left || before.Top != after.Top ||
-            before.Right != after.Right || before.Bottom != after.Bottom)
-            throw new InvalidOperationException("Could not raise the fixture without changing its placement");
-        return new { hwnd = handle, unchangedBounds = new[] { after.Left, after.Top, after.Right, after.Bottom } };
-    }
-
     public static object Move(long handle, int x, int y, int width, int height) {
         IntPtr hwnd = Window(handle);
         Rect area;
@@ -215,7 +202,6 @@ try {
                 'list' { $reply = ConvertTo-Json -InputObject @([TransferRailInput]::Windows()) -Compress }
                 'describe' { $reply = ConvertTo-Json -InputObject ([TransferRailInput]::Describe($message.hwnd)) -Compress }
                 'inspect' { $reply = ConvertTo-Json -InputObject ([TransferRailInput]::InspectPoint($message.hwnd, $message.x, $message.y, $message.width, $message.height)) -Compress }
-                'raise' { $reply = ConvertTo-Json -InputObject ([TransferRailInput]::Raise($message.hwnd)) -Compress }
                 'focus' { $reply = [TransferRailInput]::Focus($message.hwnd) }
                 'move' { $reply = ConvertTo-Json -InputObject ([TransferRailInput]::Move($message.hwnd, $message.x, $message.y, $message.width, $message.height)) -Compress }
                 'button' {

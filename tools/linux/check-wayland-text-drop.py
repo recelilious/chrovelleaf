@@ -187,8 +187,7 @@ class ProjectedInput:
 
         hwnd = wait(f"new RAIL window {TITLES[role]}", unique, seconds=20)
         self.windows[role] = hwnd
-        raised = json.loads(self.rail.send("raise", hwnd=hwnd))
-        return {"hwnd": hwnd, "bounds": raised["unchangedBounds"]}
+        return {"hwnd": hwnd, "bounds": json.loads(self.rail.send("describe", hwnd=hwnd))["bounds"]}
 
     def focus_source(self):
         self.rail.send("focus", hwnd=self.windows["source"])
