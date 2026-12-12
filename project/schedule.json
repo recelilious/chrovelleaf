@@ -1603,18 +1603,18 @@
       "pr": 397
     },
     {
-      "id": "numeric-wide-integers",
-      "issue": 489,
-      "title": "Preserve represented large integers through numeric display and commit",
-      "owner": "text-fields",
-      "branch": "codex/numeric-wide-integers",
-      "pr": null,
+      "id": "dropzone-clipboard-paste",
+      "issue": 492,
+      "title": "Deliver clipboard paste to the focused DropZone",
+      "owner": "transfer",
+      "branch": "codex/dropzone-clipboard-paste",
+      "pr": 498,
       "needs": [
-        "numbers"
+        "transfer"
       ],
-      "status": "in-progress",
-      "acceptance": "Compare represented float values across integer boundaries in pinned S2 and external native controls, including grouping, sign, locale, scaling, re-entry and numeric callbacks.",
-      "resume": "Root reproduced malformed grouping, a signed-int ceiling and a changed callback value in the packaged NumberField. See #489. Coordinate changes to the shared formatter with #482."
+      "status": "done",
+      "acceptance": "Compare focused, disabled, sibling and child behavior, clipboard representations and copy event order against pinned S2. Verify an external native consumer using Windows and both WSLg client routes.",
+      "resume": "Accepted in #498. The stock Windows consumer passed in a private window station, with separate GTK clipboard tests on X11 and Wayland and fixture-supplied WSLg window checks. Projected system clipboard and macOS remain unverified."
     },
     {
       "id": "numeric-currency-units",
@@ -1645,6 +1645,20 @@
       "resume": "PR #493 verified all seven root track presses, 49 horizontal S2 checkpoints and 11 native vertical checks on Windows and both WSLg clients."
     },
     {
+      "id": "numeric-wide-integers",
+      "issue": 489,
+      "title": "Preserve represented large integers through numeric display and commit",
+      "owner": "text-fields",
+      "branch": "codex/numeric-wide-integers",
+      "pr": 491,
+      "needs": [
+        "numbers"
+      ],
+      "status": "done",
+      "acceptance": "Compare represented float values across integer boundaries in pinned S2 and external native controls, including grouping, sign, locale, scaling, re-entry and numeric callbacks.",
+      "resume": "Accepted in #491. All 80 cases passed on Windows and both projected Fedora paths, including large commits and finite endpoints. See #489 for scope."
+    },
+    {
       "id": "numberfield-provider-drafts",
       "issue": 496,
       "title": "Edit decimal and percent NumberField drafts through accessibility",
@@ -1655,9 +1669,9 @@
         "numeric-currency-units",
         "numeric-wide-integers"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Match pinned NumberField provider focus, drafts, and callback timing for decimal and percent input from sibling and editor focus. Revalidate currency controls and distinguish external UIA from testing actions.",
-      "resume": "All 33 external Windows provider cases and 80 wide cases passed at 24779e91. Await #491 and queued projected Linux provider evidence. See #497."
+      "resume": "Accepted in #497. All 33 external Windows provider cases and 22 per projected Linux protocol passed. Local CI exercises both the NumberField provider and RangeSlider regressions. macOS remains untested."
     },
     {
       "id": "numberfield-focus-modality",

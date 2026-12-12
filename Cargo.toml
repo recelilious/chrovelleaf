@@ -26,6 +26,7 @@ include = [
     "/src/preferences/*.rs",
     "/src/transfer.rs",
     "/src/transfer/chooser.rs",
+    "/src/transfer/clipboard.rs",
     "/src/transfer/windows_drag.rs",
     "/src/transfer/windows_drop.rs",
     "/src/transfer/wayland_drop.rs",
@@ -84,6 +85,7 @@ native-preferences = ["dep:slint", "dep:mundy", "dep:windows-sys"]
 overlay-exit-paint = ["dep:slint"]
 windows-menu-capture = ["dep:slint", "dep:raw-window-handle", "slint/raw-window-handle-06"]
 file-dialog = ["dep:mime_guess", "dep:raw-window-handle", "dep:rfd"]
+clipboard-paste = ["dep:i-slint-core"]
 windows-drag-source = ["dep:windows"]
 windows-drop-target = ["dep:windows", "dep:windows-core"]
 wayland-file-drop = ["dep:wayland-client"]
@@ -107,6 +109,7 @@ raw-window-handle = { version = "=0.6.2", optional = true }
 rfd = { version = "=0.17.2", optional = true }
 
 [target.'cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))'.dependencies]
+i-slint-core = { version = "=1.19.1", default-features = false, features = ["std"], optional = true }
 slint = { version = "=1.19.1", default-features = false, features = ["compat-1-2", "std"], optional = true }
 
 [target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]

@@ -16,6 +16,39 @@ cargo run --locked --manifest-path examples/transfer/Cargo.toml -- --pointer
 - For Slint `DragArea` pointer drags, enable `pointer-drop-enabled` and implement `pointer-operation(data, proposed)` and `pointer-items(data)`. The first callback reads offer metadata and returns a `DropOperation`. The bridge uses Slint's clamped action for the active state. The second reads the commit payload. The in-window example passes a typed `Offer` through `DataTransfer::user_data()` and adds plain text and file path representations.
 - Connect a pressable child's committed activation to `FileTrigger.open()`. Use the child as the focus destination in `restore-focus`. Snapshot the request in `choose(id)` and call `finish(id, paths)` on the Slint event loop. To use the shipped OS picker, enable the Rust library's `file-dialog` feature and pass the live parent window and `FileDialogOptions` to `choose_paths`. A host can instead use its own asynchronous picker with the same Slint callbacks.
 
+### Paste into a focused DropZone
+
+Enable `clipboard-paste-enabled` and implement `clipboard-items(mode)` in the application. Return `ClipboardContent { available: true, items }` after a successful clipboard read. For `ClipboardPasteMode.standard` (Ctrl+V or Shift+Insert), reuse the item key for alternate formats such as plain text and HTML. For `ClipboardPasteMode.plain-text` (Ctrl+Shift+V), return only the exact plain-text representation. If the host knows the clipboard is HTML-only, plain-text paste returns an available empty batch. An empty string is one plain-text item. An unavailable snapshot signals a failed or unavailable read.
+
+The normal `dropped` callback receives Copy for paste. Read `delivery-x` and `delivery-y` for that callback's local coordinates. The current drag position stays available through `drop-x` and `drop-y`. A host menu command can call `paste()` on the focused zone. See [the clipboard contract](transfer-contract.md#clipboard-paste) for focus, key handling and callback order.
+
+For native plain text, enable the Rust library's optional `clipboard-paste` feature and call `chrovelleaf::transfer::read_clipboard_text` with the live Slint window inside the provider. Map a returned string to one `TransferItem` of kind `text` and MIME `text/plain`. The example wires this helper to a zone with its own child editor and a sibling editor. The helper reflects the backend's result. A backend without a clipboard can supply an empty fallback string.
+
+```sh
+cargo run --locked --manifest-path examples/transfer/Cargo.toml --features clipboard-paste -- --clipboard-paste
+cargo run --locked --manifest-path examples/transfer/Cargo.toml --features clipboard-fixture -- --clipboard-paste-isolated
+```
+
+The isolated check seeds a Slint test backend's in-process default clipboard. The `--clipboard-paste-probe` mode uses a real winit window, directed key events and injected fixture snapshots without accessing the desktop clipboard. The normal graphical example reads the application's system clipboard on a focused paste and shows the representation count.
+
+On Windows, run the native fixture under the desktop guard. The helper creates a new local logon identifier with the current local token, opens a fresh noninteractive window station and seeds only its empty clipboard. An independently launched Slint process reads the known Win32 clipboard text using directed keys. The check verifies that the interactive clipboard sequence stays unchanged. [Win32 window-station clipboard scope](https://learn.microsoft.com/en-us/windows/win32/winstation/window-stations)
+
+```powershell
+& ./tools/with-desktop.ps1 -Program powershell.exe -ArgumentList @(
+    '-NoProfile', '-File', 'tools/check-dropzone-clipboard-windows.ps1',
+    '-Executable', $consumerExe, '-Output', $newOutput
+)
+```
+
+On Fedora, build the external example separately with `--no-default-features --features x11,clipboard-paste` and `--no-default-features --features wayland,clipboard-paste`. The native check launches its own Xvfb and starts nested Weston for the Wayland case. The independent GTK source supplies a known clipboard value. The driver sends XTEST to the private server. Use a fresh output path outside `/tmp`.
+
+```sh
+python3 -B tools/linux/check-dropzone-clipboard.py x11 "$x11_consumer" "$x11_output"
+python3 -B tools/linux/check-dropzone-clipboard.py wayland "$wayland_consumer" "$wayland_output"
+```
+
+For guarded WSLg checks, run `tools/linux/smoke.py` with the appropriate projected protocol and append `--clipboard-paste-probe` after the executable. Require a mapped or configured software-rendered window, the shortcut and representation assertions, and clean exit. The projected run uses injected fixtures so the user's clipboard stays untouched.
+
 ## Reproduce local checks
 
 Use Node.js, the pinned [browser reference dependencies](https://github.com/recelilious/chrovelleaf/blob/20205c5a343c07cc048b2b54988c4d20e45e5a24/docs/reference.md), Rust and Slint 1.19.1. Captures use the pinned Spectrum S2 1.8.2 package in Chromium, en-US, LTR, fine input, browser DPR 1 and winit/software. Both themes use the same background, font family and logical viewport. The comparison produces native and reference PNGs, exact color probes, changed-pixel percentages and mean absolute RGB channel differences per case. It asserts acceptance, rejection, enter/move/drop/exit ordering, keyboard focus transitions and reselecting a file without traversing the actual browser picker.
@@ -264,6 +297,18 @@ python3 -B tools/linux/check-x11-incoming-gtk.py "$stock" "$candidate" "$gtk_out
 
 ## Local platform evidence
 
+### Clipboard verification
+
+The [#492 browser comparison](https://github.com/recelilious/chrovelleaf/issues/492) used pinned S2 1.8.2 and trusted headful Chromium 141.0.7390.37 on Win32, Fedora Xvfb/X11 and private Fedora Weston/Wayland. Ctrl+V, Shift+Insert and Ctrl+Shift+V each produced one Copy callback when the zone owned focus. One repeated Ctrl+V key-down and two separate Ctrl+V presses each produced two. Ctrl+Alt+V, Ctrl+Insert, Alt+Insert and Shift+V produced zero. An editor handled its own paste without sending a zone callback. With one plain-plus-HTML item, Ctrl+V and Shift+Insert preserved both representations. Ctrl+Shift+V kept the exact `text/plain` value. When the clipboard held only HTML, Ctrl+Shift+V still produced one Copy callback with zero rows. A separately seeded primary selection on X11 stayed unused. The prior `036ac8a5` Slint archive on Windows received no zone callback for Ctrl+V with the same in-process setup, and the sibling TextInput pasted the seeded value.
+
+The external candidate library was built from the audited `d0985df4` archive with SHA-256 `813203a9f850020f95bc6ecdbddaf20dc22e335f6cb27f4c310aeeb38f5ecb4c`. The Windows in-process fixture and the separate Win32 clipboard source and recipient both matched the browser's shortcut counts. Every native delivery matched the seeded text with Copy at `(0, 0)`. An occupied noninteractive station was left intact. The final check used a fresh local logon and empty station, cleared its owned fixture data and observed an unchanged interactive clipboard sequence. Input was directed to the Slint window. The isolated provider matched the requested representation mode on every shortcut. It preserved HTML in standard paste, kept an empty result distinct from an unavailable read, kept independent child and sibling focus, and delivered a Move drag at `(31, 44)` after a Copy paste without another enter or exit.
+
+On Fedora 44, native GTK 3 clipboard reads passed on private X.Org Xvfb 21.1.26 and Weston 15.0.1 nested on Xvfb. Each run sent Ctrl+V, Shift+Insert and Ctrl+Shift+V to the zone through XTEST, exercised four rejecting chords, then sent Ctrl+V to the sibling. The Slint processes received three exact Copy drops and one ordinary editor paste. The Xvfb fixture focused the identified toplevel explicitly because its private server did not run a window manager. Fedora's in-process fixture also matched the shortcut results. Both external WSLg clients passed the shortcut and lifecycle checks with directed input and supplied fixture content. The Wayland client configured an `xdg_toplevel` and attached a software buffer. The XWayland client mapped its own software-rendered window on the projected X0 socket. These projected checks use isolated provider snapshots. WSLg desktop clipboard transfer, native clipboard HTML and file formats, physical input and macOS remain unverified for this adapter.
+
+The independent executable SHA-256 values were `cd3dd76220908c18a9314d45518d383998dea821000ec12a5f30bc9dcf5af355` on Windows, `3128a57406ec608bbd0ce9195353d608f3aefc09b7237a93d1b91da929aba5d5` for Fedora X11, and `21db06f505988eff906283070db66bac3c333fcc8e4e76a1720835a0d72d1907` for Fedora Wayland.
+
+
+
 The private X.Org Xvfb 21.1.26 trial on Fedora 44 used an isolated X display and a separate Python-Xlib source. The Slint 1.19.1 and winit 0.30.13 software applications came from the stock archive at `2f6bbd13` and candidate archive at `f9592b4f`. The candidate archive SHA-256 was `52170d17ac6cb49dfcdfdbf4aaad897436345b378a9c873c83e909a9368e6e85`. Its external example used the lifecycle fix at `f08870bf` and produced executable SHA-256 `4e4c93771a51bce720de9242084596e883c02d073d75c59def246cdba1610644`. The stock executable SHA-256 was `a97a09352ff1d8b28268bb8e37d0a1e1c41d3638671d78eb958e2c9f705da262`.
 
 The stock application rejected offers of each of the three text atoms, canceled a file hover and copied two local paths. The candidate passed 30 typed trials. It copied exact Unicode and CRLF, a true empty property and whitespace, selected text or files in adjacent zones, and cleared the earlier hover before entering the next zone. At render scale 2, a physical release at `(360, 84)` resolved to logical `(180, 42)`. A disabled zone and a zone disabled between Status and Drop both rejected without requesting data. The peer checked the release timestamp, exact selection target, original host XID in the replies, single Finished on repeated Drop, and destruction of the private requestor. It verified the XDND 4 and 5 reply fields, the 256 KiB direct and incremental boundaries, malformed and truncated conversion refusal, and retry after timeout. An incomplete INCR transfer and a silent selection owner ended after 5.022 s and 5.030 s, respectively. A peer targeting winit directly repeated the five stock lifecycle trials without a typed delivery. Clipboard and primary ownership remained unchanged across the runs.
@@ -344,7 +389,7 @@ Measured on the development host on 2026-12-02 using Chromium 141.0.7390.37 and 
 
 ## Known differences
 
-The stock winit 0.30.13 window event bridge uses the destination center when routing incoming files on Windows and X11. Windows and X11 hosts can opt into their native recipients for client coordinates and typed text or local paths. The Slint pointer bridge supports in-window drags, including the live drag image and logical coordinates. Applications need additional integration for incoming system text and non-file URIs, desktop clipboard paste into the zone and drag announcements. The standalone trace uses a visible status for announcements.
+The stock winit 0.30.13 window event bridge uses the destination center when routing incoming files on Windows and X11. Windows and X11 hosts can opt into their native recipients for client coordinates and typed text or local paths. The Slint pointer bridge supports in-window drags, including the live drag image and logical coordinates. The opt-in clipboard route uses a host-supplied provider. The Slint system clipboard exposes plain text. Applications supply richer clipboard formats, unsupported incoming drag formats and drag announcements. The standalone trace uses a visible status for announcements.
 
 Both incoming Wayland APIs receive Copy offers on one surface and the initial seat. `WaylandFileDrop` accepts local file lists. `WaylandDropTarget` also lets the host choose a UTF-8 text representation. Delivery relies on the compositor routing drag events to the adapter's data device alongside Slint's clipboard device. Both APIs completed transfers on private Fedora Weston. The projected WSLg clients displayed their windows, but another Windows window covered the drag origin. Projected data delivery, KWin and seat changes remain unverified. The Rust adapter preserves native path bytes. The Slint sample requires UTF-8 when building its string model. [Native receipts and test conditions](#local-platform-evidence)
 
