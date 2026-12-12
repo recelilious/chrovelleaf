@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 use crate::{NumericCurrencyProbe, NumericFormat, NumericFormatStyle, NumericValue};
+use i_slint_backend_testing::ElementHandle;
 use i_slint_core::platform::Clipboard;
 use i_slint_core::window::WindowInner;
 use slint::platform::{update_timers_and_animations, Key, WindowEvent};
@@ -47,6 +48,75 @@ fn paste(window: &Window, text: &str) {
         .platform()
         .set_clipboard_text(text, Clipboard::DefaultClipboard);
     chord(window, Key::Control, "v");
+}
+
+fn verify_accessible_writes(
+    app: &NumericCurrencyProbe,
+    events: &RefCell<Vec<String>>,
+    output: &Path,
+) -> Result {
+    let editor = ElementHandle::find_by_accessible_label(app, "Currency")
+        .next()
+        .unwrap();
+    let reset = |code: &str, style| {
+        app.invoke_focus_outside();
+        update_timers_and_animations();
+        app.set_locale("en-US".into());
+        app.set_format(NumericFormat {
+            currency: code.into(),
+            style,
+            ..app.get_format()
+        });
+        app.set_model(value(1.125));
+        update_timers_and_animations();
+        events.borrow_mut().clear();
+    };
+    let mut trace = String::new();
+    let mut observe = |code, phase, focused, text: &str, model, callbacks: &str| {
+        update_timers_and_animations();
+        assert_eq!(app.get_focused(), focused, "{code}/{phase} focus");
+        assert_eq!(app.get_draft(), text, "{code}/{phase} text");
+        assert_eq!(app.get_model(), value(model), "{code}/{phase} model");
+        assert_eq!(
+            events.borrow().join(","),
+            callbacks,
+            "{code}/{phase} callbacks"
+        );
+        trace.push_str(&format!(
+            "{code}\t{phase}\t{focused}\t{text}\t{model}\t{callbacks}\n"
+        ));
+    };
+    for (code, pending, formatted, committed, callback) in [
+        ("JPY", "¥1", "¥1", 1., "1"),
+        ("KRW", "₩1", "₩1", 1., "1"),
+        ("CLP", "CLP 1", "CLP 1", 1., "1"),
+        ("VND", "₫1", "₫1", 1., "1"),
+        ("BHD", "7.125", "BHD 7.125", 7.125, "7.125"),
+    ] {
+        for (already_focused, set_phase, blur_phase) in [
+            (false, "set-from-sibling", "blur-after-sibling"),
+            (true, "set-from-editor", "blur-after-editor"),
+        ] {
+            reset(code, NumericFormatStyle::Currency);
+            if already_focused {
+                app.invoke_select_amount();
+            }
+            assert_eq!(
+                app.get_focused(),
+                already_focused,
+                "{code}/{set_phase} precondition"
+            );
+            editor.set_accessible_value("7.125");
+            observe(code, set_phase, true, pending, 1.125, "");
+            app.invoke_focus_outside();
+            observe(code, blur_phase, false, formatted, committed, callback);
+        }
+    }
+    reset("", NumericFormatStyle::Decimal);
+    editor.set_accessible_value("7.125");
+    observe("decimal", "unchanged", false, "7.125", 7.125, "7.125");
+    fs::write(output.join("native-currency-accessibility.tsv"), trace)?;
+    Ok(())
 }
 
 fn record(app: &NumericCurrencyProbe, output: &Path, private_clipboard: bool) -> Result {
@@ -164,6 +234,9 @@ fn record(app: &NumericCurrencyProbe, output: &Path, private_clipboard: bool) ->
         output.join("native-currency-callbacks.tsv"),
         "NumberField\tunits 1.125\tunits 7.125\t7.125\t1\nSlider\tslider 3\nRangeSlider\tcustom 3 / 7\n",
     )?;
+    if private_clipboard {
+        verify_accessible_writes(app, &events, output)?;
+    }
     Ok(())
 }
 
