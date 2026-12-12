@@ -1667,6 +1667,21 @@
       "resume": "Accepted in #499 on Windows and both WSLg protocols. Each route matched 768 S2 checkpoints in both window and isolated runs and 1,851 independent numeric cases. Explicit grouping modes continue in #500 and the separate stock Windows Unicode packet path in #501. Native Linux desktops and macOS remain unverified."
     },
     {
+      "id": "mixed-window-performance",
+      "issue": 503,
+      "title": "Measure mixed native controls on two high-refresh Windows displays",
+      "owner": "performance",
+      "branch": "codex/mixed-window-performance",
+      "pr": 506,
+      "needs": [
+        "performance",
+        "numeric-grouping-modes"
+      ],
+      "status": "done",
+      "acceptance": "Compare real input, frame and idle observations from a reproducible external winit consumer on the two available refresh rates. Verify control state, monitor identity and observation completeness.",
+      "resume": "Accepted for #506. The audited external Windows release consumer passed three observed-quiet pairs and three concurrent-load pairs at 144.001 Hz and 164.999 Hz, both 96 DPI, using winit and software rendering. Each arm in each cohort delivered 1,200 wheel events and matched all 36 keyboard changes to DXGI desktop images. Three earlier baseline cohorts each had four qualifying trials and remain archived. Startup relocation stayed at the same DPI. Active migration, mixed DPI and physical display timing were untested."
+    },
+    {
       "id": "numeric-currency-units",
       "issue": 482,
       "title": "Preserve currency minor units and symbols in native numeric controls",

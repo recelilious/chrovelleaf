@@ -607,9 +607,13 @@
     "args": ["--test", "tools/compare-breadcrumb-evidence.test.mjs"]
   },
   {
-    "name": "Popover desktop trial replay and timing validation",
+    "name": "Windows desktop trial replay and timing validation",
     "program": "node",
-    "args": ["--test", "tools/performance/replay-popover-windows.test.mjs"]
+    "args": [
+      "--test",
+      "tools/performance/replay-popover-windows.test.mjs",
+      "tools/performance/replay-mixed-windows.test.mjs"
+    ]
   },
   {
     "name": "Navigation token provenance",
