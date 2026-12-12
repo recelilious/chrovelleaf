@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from 'node:assert/strict';
 import {execFileSync, spawnSync} from 'node:child_process';
-import {appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
+import {appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {test} from 'node:test';
@@ -97,7 +97,7 @@ test('the bundle resolves fresh and drifted application locks with Cargo', {
   appendFileSync(supportManifest, 'accesskit_winit = "=0.34.3"\n');
   const conflict = call(['resolve', prepared, rootManifest, '--package', client, ...flags]);
   assert.notEqual(conflict.status, 0);
-  assert.match(conflict.stderr, /Resolving accesskit_winit to 0\.34\.2 failed/);
-  assert.match(conflict.stderr, /failed to select a version|version selection conflict/);
+  assert.match(conflict.stderr, /Workspace lock initialization failed|Resolving accesskit_winit to 0\.34\.2 failed/);
+  assert.match(conflict.stderr, /failed to select a version for [^.\n]*accesskit_winit/);
   assert.match(readFileSync(supportManifest, 'utf8'), /accesskit_winit = "=0\.34\.3"/);
 });
