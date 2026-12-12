@@ -9,6 +9,14 @@ fn main() -> Result<(), slint::PlatformError> {
         let mut args = std::env::args_os().skip(1);
         let mode = args.next();
         if let Some(mode) = mode.as_deref().and_then(std::ffi::OsStr::to_str) {
+            if mode == "--picker-clock-feedback" {
+                let output = args
+                    .next()
+                    .map(std::path::PathBuf::from)
+                    .expect("output directory");
+                let profile = args.next().unwrap().into_string().unwrap();
+                return fixture::picker_clock_feedback::run(output, &profile);
+            }
             if matches!(
                 mode,
                 "--picker-clock-viewport" | "--picker-clock-viewport-isolated"

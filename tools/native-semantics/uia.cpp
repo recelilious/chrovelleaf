@@ -208,18 +208,21 @@ void verify(IUIAutomation* uia, DWORD pid, bool extended) {
 #include "form-reader-uia.h"
 #include "form-reader-events.h"
 #include "selection-rows-uia.h"
+#include "picker-clock-feedback-uia.h"
 
 int wmain(int argc, wchar_t** argv) {
+    const bool picker_feedback = argc == 5 && std::wstring_view(argv[1]) == L"--picker-clock-feedback";
     const bool form_reader = (argc == 3 || argc == 4) && std::wstring_view(argv[1]) == L"--form-reader";
     const bool observe_form = argc == 4 && std::wstring_view(argv[1]) == L"--form-reader-events";
-    if (!form_reader && !observe_form && ((argc != 3 && argc != 4)
+    if (!picker_feedback && !form_reader && !observe_form && ((argc != 3 && argc != 4)
         || (std::wstring_view(argv[2]) != L"extended" && std::wstring_view(argv[2]) != L"stock")
         || (argc == 4 && std::wstring_view(argv[3]) != L"--disclosure"
             && std::wstring_view(argv[3]) != L"--form-validation"
             && std::wstring_view(argv[3]) != L"--row-provider"))) {
         std::fprintf(stderr, "Usage: uia.exe <fixture PID> <stock|extended> [--disclosure|--form-validation|--row-provider]\n"
             "       uia.exe --form-reader <foreground HWND> [Title|Notes|Submit|Reset]\n"
-            "       uia.exe --form-reader-events <foreground HWND> <stop file>\n");
+            "       uia.exe --form-reader-events <foreground HWND> <stop file>\n"
+            "       uia.exe --picker-clock-feedback <fixture PID> <directory> <single|range>\n");
         return 2;
     }
     check(CoInitializeEx(nullptr, COINIT_MULTITHREADED), "initialize COM");
@@ -230,7 +233,9 @@ int wmain(int argc, wchar_t** argv) {
               "initialize UI Automation");
         check(uia->put_ConnectionTimeout(2000), "set UIA connection timeout");
         check(uia->put_TransactionTimeout(2000), "set UIA transaction timeout");
-        if (observe_form) {
+        if (picker_feedback) {
+            probe_picker_clock_feedback(uia.Get(), std::stoul(argv[2]), argv[3], std::wstring_view(argv[4]) == L"range");
+        } else if (observe_form) {
             form_reader_events(uia.Get(), reinterpret_cast<HWND>(std::stoull(argv[2])), argv[3]);
         } else if (form_reader) {
             form_reader_probe(uia.Get(), reinterpret_cast<HWND>(std::stoull(argv[2])), argc == 4 ? argv[3] : nullptr);

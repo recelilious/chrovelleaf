@@ -1,5 +1,5 @@
 import { ChrovelleafTheme, DateGranularity, DateHourCycle, DateLocale, DateOrder, DatePicker,
-    DatePickerPopover, DateRange, DateRangePicker, DateRangePickerPopover,
+    DatePickerPopover, DatePickerValidationMode, DateRange, DateRangePicker, DateRangePickerPopover,
     DateValue, OverlayAnchor, OverlayPlacement } from "@chrovelleaf";
 
 export component PickerViewportExample inherits Window {
@@ -11,6 +11,12 @@ export component PickerViewportExample inherits Window {
     background: white;
 
     in property <bool> range: true;
+    in property <bool> provider-probe;
+    in property <string> phase-label;
+    in property <string> host-error;
+    in property <DateGranularity> precision: DateGranularity.minute;
+    in property <DatePickerValidationMode> validation-mode;
+    no-frame: root.provider-probe;
     in property <length> viewport-height: 650px;
     in property <length> anchor-top: 48px;
     in property <bool> flip: true;
@@ -26,11 +32,22 @@ export component PickerViewportExample inherits Window {
     out property <length> content-height: root.range ? range-panel.content-height : panel.content-height;
     out property <bool> open: root.range ? range-picker.open : picker.open;
     out property <bool> calendar-error: root.range ? range-panel.calendar-invalid : panel.calendar-invalid;
+    callback trace(string);
 
     init => { ChrovelleafTheme.font-family = "Arial"; ChrovelleafTheme.reduced-motion = true; }
 
     public function focus-trigger() {
         if (root.range) { range-picker.focus-calendar-button(); } else { picker.focus-calendar-button(); }
+    }
+    public function focus-grid() {
+        if (root.range) { range-panel.initial-focus(); } else { panel.initial-focus(); }
+    }
+
+    if root.phase-label != "": Text {
+        x: 410px; y: 14px;
+        text: root.phase-label;
+        accessible-role: text;
+        accessible-label: self.text;
     }
 
     picker := DatePicker {
@@ -39,10 +56,14 @@ export component PickerViewportExample inherits Window {
         accessible-label: "Appointment";
         value <=> root.single-value;
         min-value: root.lower; max-value: root.upper;
-        granularity: DateGranularity.minute;
+        granularity: root.precision;
+        validation-mode: root.validation-mode;
+        error-message: root.host-error;
         invalid: root.invalid;
         locale: root.english; today: {year: 2024, month: 2, day: 28};
         should-flip: root.flip; should-close-on-select: false;
+        value-changed(_) => { root.trace("value"); }
+        open-changed(open) => { root.trace(open ? "open" : "close"); }
     }
 
     range-picker := DateRangePicker {
@@ -51,29 +72,35 @@ export component PickerViewportExample inherits Window {
         accessible-label: "Appointment";
         value <=> root.range-value;
         min-value: root.lower; max-value: root.upper;
-        granularity: DateGranularity.minute;
+        granularity: root.precision;
+        validation-mode: root.validation-mode;
+        error-message: root.host-error;
         invalid: root.invalid;
         locale: root.english; today: {year: 2024, month: 2, day: 28};
         should-flip: root.flip; should-close-on-select: false;
+        value-changed(_) => { root.trace("value"); }
+        open-changed(open) => { root.trace(open ? "open" : "close"); }
     }
 
     panel := DatePickerPopover {
         open <=> picker.open; anchor: picker.anchor; value: picker.value;
         settings: picker.calendar-settings; time-settings: picker.time-settings; time-value: picker.popup-time-value;
         value-bounds: picker.value-bounds; validation-mode: picker.validation-mode;
-        validation-message: "Appointment validation error";
+        validation-message: root.host-error == "" ? "Appointment validation error" : root.host-error;
         date-selected(value) => { picker.accept-calendar(value); }
         time-edited(value) => { picker.accept-time(value); }
         restore-focus => { picker.restore-calendar-focus(); }
+        open-changed(open) => { picker.open-changed(open); }
     }
 
     range-panel := DateRangePickerPopover {
         open <=> range-picker.open; anchor: range-picker.anchor; value: range-picker.value;
         settings: range-picker.calendar-settings; time-settings: range-picker.time-settings; time-value: range-picker.popup-time-value;
         value-bounds: range-picker.value-bounds; validation-mode: range-picker.validation-mode;
-        validation-message: "Appointment validation error";
+        validation-message: root.host-error == "" ? "Appointment validation error" : root.host-error;
         range-selected(value) => { range-picker.accept-calendar(value); }
         time-edited(value, start) => { range-picker.accept-time(value, start); }
         restore-focus => { range-picker.restore-calendar-focus(); }
+        open-changed(open) => { range-picker.open-changed(open); }
     }
 }
