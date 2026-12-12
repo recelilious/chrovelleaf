@@ -2290,11 +2290,11 @@
       "title": "Verify Windows queued pointer input in packaged Link and LinkButton",
       "owner": "actions",
       "branch": "codex/link-windows-pointer-input",
-      "pr": null,
+      "pr": 445,
       "needs": ["link-pointer-route"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Build a stock external consumer and replay Win32 queued clicks, modifiers, fast and settled release outside on Link and LinkButton. Verify winit coordinates, callback order, negative controls and desktop restoration.",
-      "resume": "Use the project desktop guard for input and record cursor repositioning as a separate optional diagnostic."
+      "resume": "PR #445 records the guarded Windows replay, optional cursor-reposition diagnostic and desktop restoration. The broader family acceptance remains under #10."
     },
     {
       "id": "action-system-palette",
