@@ -5,6 +5,8 @@ fn main() {
         .expect("compile the independent SideNav panel motion example");
     slint_build::compile_with_config("ui/breadcrumb-intrinsic.slint", config.clone())
         .expect("compile the independent Breadcrumbs overflow example");
+    slint_build::compile_with_config("ui/printable-keys.slint", config.clone())
+        .expect("compile the independent navigation printable-key example");
     slint_build::compile_with_config("ui/main.slint", config)
         .expect("compile the navigation example");
 }

@@ -1,3 +1,5 @@
+import { NumericCurrencyAffix, NumericCurrencyData } from "../generated/numeric-currency.slint";
+
 export enum NumericFormatStyle { decimal, percent, currency }
 export enum NumericLabelPosition { top, side }
 
@@ -85,12 +87,18 @@ export global NumberFormat {
         return root.arabic(locale) ? "٬" : root.german(locale) ? "." : root.french(locale) ? " " : ",";
     }
 
-    pure function currency-symbol(options: NumericFormat, locale: string) -> string {
-        let code = options.currency.is-empty ? "USD" : options.currency.to-uppercase();
-        if code == "USD" {
-            return root.german(locale) ? "$" : root.french(locale) ? "$US" : root.arabic(locale) ? "US$" : "$";
-        }
-        return code == "EUR" ? "€" : code == "GBP" ? "£" : code == "JPY" ? "¥" : code;
+    pure function currency-code(options: NumericFormat) -> string {
+        return options.currency.is-empty ? "USD" : options.currency.to-uppercase();
+    }
+
+    pure function currency-affix(options: NumericFormat, locale: string) -> NumericCurrencyAffix {
+        let variant = root.german(locale) ? 1 : root.french(locale) ? 2 : root.arabic(locale) ? 3 : 0;
+        return NumericCurrencyData.affix(root.currency-code(options), variant);
+    }
+
+    pure function fraction-maximum(options: NumericFormat, default-maximum: int) -> int {
+        let maximum = options.maximum-fraction-digits < 0 ? default-maximum : min(6, options.maximum-fraction-digits);
+        return max(maximum, min(6, options.minimum-fraction-digits));
     }
 
     pure function zero-fill(text: string, width: int) -> string {
@@ -166,12 +174,10 @@ export global NumberFormat {
     public pure function format(value: float, options: NumericFormat, locale: string) -> string {
         let percent = options.style == NumericFormatStyle.percent;
         let currency = options.style == NumericFormatStyle.currency;
-        let currency-digits = options.currency.to-uppercase() == "JPY" ? 0 : 2;
-        let minimum = options.minimum-fraction-digits < 0 ? (currency ? currency-digits : 0)
+        let currency-digits = currency ? NumericCurrencyData.digits(root.currency-code(options)) : 0;
+        let minimum = options.minimum-fraction-digits < 0 ? currency-digits
             : min(6, options.minimum-fraction-digits);
-        let maximum = options.maximum-fraction-digits < 0 ? (currency ? currency-digits : percent ? 0 : 3)
-            : min(6, options.maximum-fraction-digits);
-        let fraction-digits: int = options.minimum-fraction-digits < 0 ? maximum : max(minimum, maximum);
+        let fraction-digits = root.fraction-maximum(options, currency ? currency-digits : percent ? 0 : 3);
         let minimum-digits: int = min(minimum, fraction-digits);
         let magnitude = abs(value);
         let wide-percent = percent && magnitude >= root.integral-float / 100;
@@ -204,10 +210,10 @@ export global NumberFormat {
             return sign + number + (root.arabic(locale) ? "٪؜" : root.german(locale) || root.french(locale) ? " %" : "%");
         }
         if currency {
-            let symbol = root.currency-symbol(options, locale);
+            let affix = root.currency-affix(options, locale).text;
             let localized = root.arabic(locale) ? "‏" + number : number;
-            return sign + (root.german(locale) || root.french(locale) || root.arabic(locale) ? localized + " " + symbol
-                : symbol + (symbol.character-count > 1 ? " " : "") + localized);
+            return sign + (root.german(locale) || root.french(locale) || root.arabic(locale)
+                ? localized + affix : affix + localized);
         }
         return sign + number;
     }
@@ -217,18 +223,42 @@ export global NumberFormat {
             return (root.german(locale) ? "≈" : root.french(locale) ? "≃" : "~") + start;
         }
         if options.style == NumericFormatStyle.decimal { return start + "–" + end; }
+        if options.style == NumericFormatStyle.currency { return root.currency-range(start, end, options, locale); }
 
         let arabic = root.arabic(locale);
-        let suffix-locale = root.german(locale) || root.french(locale) || arabic;
-        if suffix-locale {
-            let suffix = options.style == NumericFormatStyle.percent ? (arabic ? "٪؜" : " %")
-                : " " + root.currency-symbol(options, locale);
+        if root.german(locale) || root.french(locale) || arabic {
+            let suffix = arabic ? "٪؜" : " %";
             if start.ends-with(suffix) && end.ends-with(suffix) {
-                let right = arabic && options.style == NumericFormatStyle.currency ? end.replace-all("‏", "") : end;
-                return start.replace-all(suffix, "") + "–" + right;
+                return start.replace-all(suffix, "") + "–" + end;
             }
         }
         return start + " – " + end;
+    }
+
+    pure function currency-range(start: string, end: string, options: NumericFormat, locale: string) -> string {
+        let arabic = root.arabic(locale);
+        let sign = arabic ? "؜-" : "-";
+        let negative = start.starts-with(sign);
+        let affix = root.currency-affix(options, locale);
+        if negative != end.starts-with(sign) || (!negative && !affix.shared) {
+            return start + " – " + end;
+        }
+        let sign-prefix = negative ? sign : "";
+        if root.german(locale) || root.french(locale) || arabic {
+            if start.ends-with(affix.text) && end.ends-with(affix.text) {
+                let left = start.replace-all(affix.text, "");
+                let right = end.replace-all(affix.text, "").replace-all(sign, "").replace-all("‏", "");
+                return left + "–" + right + affix.text;
+            }
+        } else if start.starts-with(sign-prefix + affix.text) && end.starts-with(sign-prefix + affix.text) {
+            return start + "–" + end.replace-all(sign-prefix + affix.text, "");
+        }
+        return start + " – " + end;
+    }
+
+    pure function clean-affixes(text: string) -> string {
+        return text.replace-all("؜", "").replace-all("‏", "").replace-all("‎", "")
+            .replace-all(" ", "").replace-all(" ", "").replace-all(" ", "");
     }
 
     public pure function parse(text: string, options: NumericFormat, locale: string) -> NumericParse {
@@ -237,11 +267,11 @@ export global NumberFormat {
         let has-ascii-digits = root.without-ascii-digits(text) != text;
         let arabic-input = has-arabic-digits || (root.arabic(locale) && !has-ascii-digits);
         let numeral-locale = arabic-input ? "ar" : root.arabic(locale) ? "en-US" : locale;
-        let cleaned = normalized-digits.replace-all("−", "-").replace-all("؜", "")
-            .replace-all("‏", "").replace-all("‎", "").replace-all(" ", "").replace-all(" ", "").replace-all(" ", "");
+        let cleaned = root.clean-affixes(normalized-digits).replace-all("−", "-");
         let currency = options.style == NumericFormatStyle.currency;
         let percent = options.style == NumericFormatStyle.percent;
-        let symbol = currency ? root.currency-symbol(options, locale) : percent ? (arabic-input ? "٪" : "%") : "";
+        let symbol = currency ? root.clean-affixes(root.currency-affix(options, locale).text)
+            : percent ? (arabic-input ? "٪" : "%") : "";
         let plain = symbol.is-empty ? cleaned : cleaned.replace-all(symbol, "");
         let had-affix = !symbol.is-empty && cleaned.character-count - plain.character-count == symbol.character-count &&
             (cleaned.ends-with(symbol) || cleaned.starts-with(symbol) || cleaned.starts-with("-" + symbol) || cleaned.starts-with("+" + symbol));
@@ -256,12 +286,14 @@ export global NumberFormat {
         let keyboard-decimal = arabic-input ? without-group.replace-all(",", "٫").replace-all("،", "٫") : without-group;
         let value = keyboard-decimal.replace-all(decimal, ".");
         let rest = root.without-ascii-digits(value);
+        let allowed-decimal = !currency || rest.replace-all(".", "") == rest
+            || root.fraction-maximum(options, NumericCurrencyData.digits(root.currency-code(options))) > 0;
         let partial = value == "" || value == "-" || value == "+" || value == "." || value == "-." || value == "+.";
         // Slint parses the adjusted decimal directly to the model float, with one rounding.
         let scaled = percent ? value + "e-2" : value;
         let valid = !partial && (rest == "" || rest == "." || rest == "+" || rest == "-" || rest == "+." || rest == "-.") && scaled.is-float();
         let numeric = valid ? scaled.to-float() : 0;
         let finite = valid && abs(numeric) <= root.finite-bound;
-        return { valid-partial: partial || finite, has-value: finite, value: finite ? numeric : 0 };
+        return { valid-partial: allowed-decimal && (partial || finite), has-value: finite, value: finite ? numeric : 0 };
     }
 }

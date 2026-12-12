@@ -151,7 +151,6 @@ export component TagGroup inherits NavigationStyle {
     private property <bool> keyboard-focus: true;
     private property <string> action-key;
     private property <string> action-type;
-    private property <string> search;
 
     preferred-height: caption-height + content-height + (help == "" ? 0px : root.metrics.line-height + 11px);
     accessible-role: list;
@@ -196,7 +195,6 @@ export component TagGroup inherits NavigationStyle {
             }
         } else { last-index = focus-index; }
     }
-    Timer { interval: 500ms; running: root.search != ""; triggered => { root.search = ""; } }
 
     for item in root.items: Tag {
         visible: false;
@@ -228,7 +226,7 @@ export component TagGroup inherits NavigationStyle {
             if (reason != FocusReason.window-activation) { root.keyboard-focus = reason != FocusReason.pointer-click; }
             if (root.focus-index < 0) { root.place-focus(NavigationModel.next-tag(root.arrangement.tags, -1, 1, false)); }
         }
-        focus-lost(_) => { root.action-key = ""; root.action-type = ""; root.search = ""; }
+        focus-lost(_) => { root.action-key = ""; root.action-type = ""; }
         key-pressed(event) => {
             if (!self.has-focus || event.modifiers.alt || event.modifiers.control || event.modifiers.meta) { return reject; }
             let here = root.focus-index;
@@ -258,12 +256,6 @@ export component TagGroup inherits NavigationStyle {
             }
             if (here >= 0 && root.removable && (event.text == Key.Delete || event.text == Key.Backspace)) {
                 if (!event.repeat) { root.remove(here, true); }
-                return accept;
-            }
-            if (NavigationModel.search-character(event.text)) {
-                root.keyboard-focus = true;
-                root.search = root.search + event.text;
-                root.place-focus(NavigationModel.search-tag(root.arrangement.tags, here, root.search));
                 return accept;
             }
             return reject;

@@ -1617,6 +1617,20 @@
       "resume": "Root reproduced malformed grouping, a signed-int ceiling and a changed callback value in the packaged NumberField. See #489. Coordinate changes to the shared formatter with #482."
     },
     {
+      "id": "numeric-currency-units",
+      "issue": 482,
+      "title": "Preserve currency minor units and symbols in native numeric controls",
+      "owner": "numbers",
+      "branch": "codex/numeric-currency-units",
+      "pr": 487,
+      "needs": [
+        "numbers"
+      ],
+      "status": "done",
+      "acceptance": "Compare pinned S2 and packaged controls for currency precision, symbols, explicit overrides, editing and commit behavior across Windows and both WSLg clients.",
+      "resume": "PR #487 verified currency minor units for NumberField, Slider and RangeSlider. Root replayed 11 assignments, 11 keyboard edits and 22 Windows UI Automation writes through focus and blur."
+    },
+    {
       "id": "numberfield-focus-modality",
       "issue": 221,
       "title": "Match NumberField focus indication across editor and stepper input",
@@ -1956,6 +1970,20 @@
       "acceptance": "Verify actual Microsoft Pinyin candidate placement, cancellation, commit, ordinary Return and SearchField actions at two window origins against pinned visible Chromium. Reproduce from a packaged consumer and reject displaced and stale-event controls.",
       "resume": "PR 304 compared the real Microsoft Pinyin SearchField on Windows at two origins. The four sampled client/origin combinations passed all phases. Separate panel-shift and stale-event negatives guard the covered candidate offset and callback order.",
       "pr": 304
+    },
+    {
+      "id": "navigation-printable-keys",
+      "issue": 481,
+      "title": "Align printable-key focus for linked SideNav items and TagGroup",
+      "owner": "navigation",
+      "branch": "codex/navigation-printable-keys",
+      "pr": 484,
+      "needs": [
+        "navigation"
+      ],
+      "status": "done",
+      "acceptance": "Reproduce focus, selection and activation against pinned S2 with all entries visible, preserve public helper APIs and verify affected default control paths.",
+      "resume": "PR #484 verified focused-link and tag key routing, localized row search and host callback compatibility. Root replayed 37 shared cases on Windows and checked both WSLg protocols against pinned Chromium. The feature-disabled fallback is recorded."
     },
     {
       "id": "breadcrumb-intrinsic-overflow",

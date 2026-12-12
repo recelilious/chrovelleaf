@@ -41,8 +41,9 @@ const html = `<!doctype html><html lang="en-US"><meta charset="utf-8"><title>Spe
   <link rel="stylesheet" href="/numbers.css"><style>${css}</style>
   <div id="app"></div><script type="module" src="/numbers.js"></script></html>`;
 const files = new Map(outputFiles.map(file => ['/' + basename(file.path), file.text]));
-const origin = 'http://numbers.test';
 const observeWindowBlur = process.argv.includes('--stepper-repeat-only') && process.env.NUMBERS_REFERENCE_HEADFUL === '1';
+const currencyOnly = process.argv.includes('--currency-only');
+const origin = currencyOnly ? 'https://numbers.test' : 'http://numbers.test';
 if (observeWindowBlur) {
   // Playwright 1.56.1 enables focus emulation on its own Chromium session.
   // Disable that command for this process so minimizing the actual window can
@@ -863,7 +864,13 @@ async function checkRegressions() {
 }
 
 try {
-  if (process.argv.includes('--stepper-provider-reference-only')) {
+  if (currencyOnly) {
+    const {captureCurrency} = await import('./number-currency.mjs');
+    const reference = {version: s2.version, commit: s2.commit, chromium: browser.version()};
+    const rows = await captureCurrency(makePage);
+    await writeFile(join(output, 'browser-currency.json'), JSON.stringify({reference, rows}, null, 2) + '\n');
+    console.log(`Captured ${rows.length} currency checkpoints in Chromium ${browser.version()}`);
+  } else if (process.argv.includes('--stepper-provider-reference-only')) {
     const {captureStepperProviderReference} = await import('./numberfield-stepper-provider.mjs');
     const reference = {version: s2.version, commit: s2.commit, chromium: browser.version()};
     const rows = await captureStepperProviderReference(makePage);

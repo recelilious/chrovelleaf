@@ -277,6 +277,7 @@ export component NumberField inherits Rectangle {
     private property <string> written-text: root.value.has-value ? root.format-number(root.commit-behavior == NumericCommitBehavior.snap
         ? NumberFormat.snap(root.value.value, root.origin, root.minimum, root.upper, root.step) : root.value.value) : "";
     private property <string> last-valid: root.written-text;
+    private property <bool> committing-paste;
     private property <bool> side: root.label-position == NumericLabelPosition.side && !root.label.is-empty;
     private property <bool> has-invalid-icon: root.value-invalid && root.enabled;
     private property <NumberFieldFocusPart> focus-part: root.has-focus ? NumberFieldFocusPart.editor
@@ -409,6 +410,21 @@ export component NumberField inherits Rectangle {
         } else {
             root.sync-editor();
         }
+    }
+
+    function whole-editor-selected() -> bool {
+        if editor.text.is-empty { return true; }
+        let anchor = editor.anchor-position-byte-offset;
+        let cursor = editor.cursor-position-byte-offset;
+        if anchor == cursor || min(anchor, cursor) != 0 { return false; }
+        // The selection uses UTF-8 offsets. Let TextInput clamp to its actual
+        // end before restoring the selection, including its direction.
+        root.setting-selection = true;
+        editor.select-all();
+        let complete = editor.cursor-position-byte-offset == max(anchor, cursor);
+        editor.set-selection-offsets(anchor, cursor);
+        root.setting-selection = false;
+        return complete;
     }
 
     pure function next-step(direction: float) -> float {
@@ -624,13 +640,26 @@ export component NumberField inherits Rectangle {
             accessible-read-only: root.read-only;
             accessible-enabled: root.enabled;
             accessible-action-set-value(text) => {
-                if root.editable && root.parse-number(text).valid-partial {
-                    self.text = text;
-                    root.commit();
+                if root.editable {
+                    if root.format-options.style == NumericFormatStyle.currency {
+                        // A provider write edits the currency draft. Enter or
+                        // blur commits it, including a draft retained on rejection.
+                        root.focus-editor();
+                        if root.parse-number(text).valid-partial {
+                            self.text = text;
+                            root.last-valid = text;
+                        }
+                    } else if root.parse-number(text).valid-partial {
+                        self.text = text;
+                        root.commit();
+                    }
                 }
             }
             edited => {
-                if root.parsed.valid-partial { root.last-valid = self.text; }
+                if root.committing-paste {
+                    root.committing-paste = false;
+                    root.commit();
+                } else if root.parsed.valid-partial { root.last-valid = self.text; }
                 else { self.text = root.last-valid; }
             }
             accepted => { root.commit(); }
@@ -650,6 +679,14 @@ export component NumberField inherits Rectangle {
                 root.note-key(event, true);
                 root.leaving-editor-by-tab = event.text == Key.Tab || event.text == Key.Backtab;
                 caret-key.restart();
+                if root.editable && root.format-options.style == NumericFormatStyle.currency
+                    && event.modifiers.control && !event.modifiers.shift && event.text.to-lowercase() == "v"
+                    && root.whole-editor-selected() {
+                    root.committing-paste = true;
+                    self.paste();
+                    root.committing-paste = false;
+                    return accept;
+                }
                 if !root.editable || event.modifiers.alt || event.modifiers.control || event.modifiers.meta { return reject; }
                 if event.text == Key.UpArrow || event.text == Key.PageUp { root.nudge(1); }
                 else if event.text == Key.DownArrow || event.text == Key.PageDown { root.nudge(-1); }
