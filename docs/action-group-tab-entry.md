@@ -15,3 +15,25 @@ The pinned S2 ActionButtonGroup invokes React Aria's toolbar. ToggleButtonGroup 
 [S2 ActionButtonGroup](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/ActionButtonGroup.tsx) · [S2 ToggleButtonGroup](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/ToggleButtonGroup.tsx) · [S2 SegmentedControl](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/SegmentedControl.tsx) · [React Aria toolbar](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria/src/toolbar/useToolbar.ts) · [React Aria toggle group](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria/src/button/useToggleButtonGroup.ts)
 
 The Chromium fixture leaves inapplicable disabled props unspecified. In this pinned S2 version an explicitly false group disabled input can take precedence over an individual ToggleButton input. The comparison uses the ordinary API without explicitly overriding the group state in eligible-item cases.
+
+## Reproduction
+
+Run `node reference/action-group-tab-entry.mjs <output-directory>` with the locked packages installed. Set `ACTIONS_REFERENCE_DIR` to reuse an existing installation of the lock. Playwright 1.56.1 sends Tab, Shift+Tab, Space and arrows to the browser and reads the active DOM element, selection state and host events at each step. The fixture disables external resource loading.
+
+Audit each stock Cargo archive with `node tools/check-consumer-package.mjs --audit --archive <archive>`. Extract the archive into a scratch directory, then stage the actions fixture using the shared distribution helper. Run the following from the checkout that contains the test fixtures.
+
+```sh
+node --input-type=module -e "import {stageFixture} from './tools/distribution/consumer.mjs'; stageFixture(process.cwd(), 'actions', process.argv[1], 'chrovelleaf-0.1.0');" "/path/to/scratch"
+```
+
+Build `--offline --locked --example action-group-tab-entry` from the staged fixture on Windows. Build WSLg clients separately using `--no-default-features --features wayland` and `--no-default-features --features x11`. Keep compilation outside the desktop lock. Run with `SLINT_BACKEND=winit-software` through the Windows desktop guard. On WSLg, run `tools/linux/smoke.py --require-exit --logs <new-directory> <protocol> -- <binary>` through `tools/with-linux.ps1 -Desktop`. The native probe sends Slint window events from real focusable neighbors in a displayed window and checks focus through the public group key and the immediately handled press or arrow.
+
+Run `node tools/compare-action-group-tab-entry.mjs <browser.json> <native.log>` for a candidate and add `--baseline` for the frozen stock archive. The comparison requires 1,368 unique stage records covering 168 Tab cases, 32 model mutations and eight pointer cases. It compares either entry direction, the first Space and arrow, exit and reverse reentry. Empty and disabled groups are compared at entry, before subsequent navigation reaches browser chrome or a native window boundary.
+
+## Results
+
+The locked Chromium 141.0.7390.37 runs had the same logical endpoints across direction and orientation settings. The Win32 stock archive at `828d327815391e1073baceb932692bdf39d4cac5` produced 42 wrong first backward endpoints. The Win32 candidate at `5d622b6862b59d09ef6028419e3d18fbb01af205` passed every endpoint check. Its first Space or arrow reached the focused child, and exit and reentry followed the native and browser contract. The same probe also passed pointer focus, programmatic group focus without a child activation, and keyed mutation recovery.
+
+The browser fell back to the page when the active item was disabled or removed. Native keeps its established in-group fallback to the first eligible child, followed by normal arrow movement. When the change happened outside the group, the browser and native candidate both entered backward at the last eligible child. In two forward SegmentedControl cases, the pinned browser emitted a repeated selection notification on an already selected item. Native retains its existing suppression of unchanged selection. The report identifies both differences explicitly.
+
+The native input here is directed to actual displayed windows. Physical keyboard delivery, macOS, and physical Linux desktops remain outside this comparison.
