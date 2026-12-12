@@ -228,18 +228,17 @@ const registryAdapters = [
   ['accesskit_unix', '0.24.1'],
 ];
 const preparedAdapters = ['accesskit_windows', 'accesskit_atspi_common', 'accesskit_consumer', 'accesskit'];
+const cratesIo = 'registry+https://github.com/rust-lang/crates.io-index';
 const releaseSeries = version => version.split('.').slice(0, 2).join('.');
 
-function lockedSeries(lockfile, name, reviewedVersion) {
-  // Cargo writes quoted names and versions in this order for [[package]] entries. Ignore
-  // [[patch.unused]], other semver series, and any source outside the crates.io/path graph.
+function lockedRegistrySeries(lockfile, name, reviewedVersion) {
+  // A Cargo.lock package without a source may come from any local directory. Resolve
+  // those identities using the selected Cargo graph, not an unqualified lock record.
   const entries = readFileSync(lockfile, 'utf8').replaceAll('\r\n', '\n').split('[[package]]\n').slice(1);
   return entries.flatMap(entry => {
-    const match = /^name = "([^"]+)"\nversion = "([^"]+)"\n(?:source = "([^"]+)"\n)?/.exec(entry);
-    if (!match || match[1] !== name || releaseSeries(match[2]) !== releaseSeries(reviewedVersion)) return [];
-    const [, , version, source] = match;
-    if (source && source !== 'registry+https://github.com/rust-lang/crates.io-index') return [];
-    return [{version, source}];
+    const match = /^name = "([^"]+)"\nversion = "([^"]+)"\nsource = "([^"]+)"\n/.exec(entry);
+    if (!match || match[1] !== name || match[3] !== cratesIo || releaseSeries(match[2]) !== releaseSeries(reviewedVersion)) return [];
+    return [match[2]];
   });
 }
 
@@ -265,22 +264,27 @@ function resolveWorkspace(destination, workspace, manifest, flags) {
   const pins = [...registryAdapters, ...preparedAdapters.map(name => [name, prepared.get(name)])];
   for (const [name, version] of pins) {
     assert(version, 'Missing reviewed version for ' + name);
-    const candidates = lockedSeries(lockfile, name, version);
-    assert(candidates.length <= 1, 'Multiple locked sources for ' + name + ' in series ' + releaseSeries(version));
-    const current = candidates[0];
-    if (!current || (current.version === version && (!current.source) === prepared.has(name))) continue;
-    const id = (current.source ? current.source + '#' : '') + name + '@' + current.version;
+    const candidates = lockedRegistrySeries(lockfile, name, version);
+    assert(candidates.length <= 1, 'Multiple crates.io versions for ' + name + ' in series ' + releaseSeries(version));
+    const [current] = candidates;
+    if (!current || (current === version && !prepared.has(name))) continue;
+    const id = cratesIo + '#' + name + '@' + current;
     run('Resolving ' + name + ' to ' + version, 'update', ['--package', id, '--precise', version]);
-  }
-
-  for (const [name, version] of pins) {
-    assert(lockedSeries(lockfile, name, version).every(entry =>
-      entry.version === version && (!entry.source) === prepared.has(name)),
-    'Cargo did not retain the reviewed lock selection for ' + name + '@' + version);
   }
 
   run('Fetching the reviewed target graph', 'fetch', ['--locked', '--target', target]);
   verifyWorkspace(destination, workspace, manifest, flags);
+}
+
+function verifyRegistryAdapter(packages, nodes, parent, name, selectedName) {
+  const expected = registryAdapters.find(([adapter]) => adapter === name)[1];
+  const child = nodes.get(parent.id).deps
+    .filter(dep => dep.dep_kinds.some(({kind}) => kind === null))
+    .map(dep => packages.get(dep.pkg))
+    .find(pkg => pkg.name === name);
+  assert(child?.source === cratesIo && child.version === expected,
+    'Expected crates.io ' + name + '@' + expected + ' on the selected runtime path for package ' + selectedName);
+  return child;
 }
 
 function verifyWorkspace(destination, workspace, manifest, flags) {
@@ -317,6 +321,7 @@ function verifyWorkspace(destination, workspace, manifest, flags) {
   const names = new Set();
   const runtimeNames = new Set();
   let compiler;
+  let backend;
   for (const pkg of packages.values()) {
     const key = metadataKey(pkg);
     if (!reachable.has(key)) continue;
@@ -333,12 +338,15 @@ function verifyWorkspace(destination, workspace, manifest, flags) {
     names.add(pkg.name);
     if (runtime.has(key)) runtimeNames.add(pkg.name);
     if (pkg.name === 'i-slint-compiler') compiler = pkg;
+    if (pkg.name === 'i-slint-backend-winit' && runtime.has(key)) backend = pkg;
   }
 
   const adapter = target.includes('-windows-') ? 'accesskit_windows' : 'accesskit_atspi_common';
   for (const name of ['slint', 'i-slint-common', 'i-slint-core', 'i-slint-backend-winit', 'accesskit', 'accesskit_consumer', adapter]) {
     assert(runtimeNames.has(name), `Missing ${name} in the runtime graph for package ${selected.name}. Check its winit accessibility features.`);
   }
+  const winit = verifyRegistryAdapter(packages, nodes, backend, 'accesskit_winit', selected.name);
+  if (target.includes('-linux-')) verifyRegistryAdapter(packages, nodes, winit, 'accesskit_unix', selected.name);
   const helpers = new Set(direct.map(dep => packages.get(dep.pkg)).filter(pkg => pkg.name === 'slint-build')
     .map(metadataKey).filter(key => build.has(key)));
   const compilerGraph = compiler && treeLines([...treeArgs, '--edges', 'normal,build', '--invert', compiler.id,

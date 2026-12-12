@@ -56,16 +56,20 @@ test('the bundle resolves fresh and drifted application locks with Cargo', {
 
   execFileSync(process.execPath, [stage, 'workspace', workspace, prepared], options);
   const unrelated = join(scratch, 'independent-accesskit');
-  mkdirSync(join(unrelated, 'src'), {recursive: true});
-  writeFileSync(join(unrelated, 'Cargo.toml'), '[package]\nname = "accesskit_winit"\nversion = "0.34.3"\nedition = "2021"\n');
-  writeFileSync(join(unrelated, 'src/lib.rs'), 'pub const OTHER_SOURCE: bool = true;\n');
+  const unrelatedPath = join(scratch, 'local-accesskit');
+  for (const directory of [unrelated, unrelatedPath]) {
+    mkdirSync(join(directory, 'src'), {recursive: true});
+    writeFileSync(join(directory, 'Cargo.toml'), '[package]\nname = "accesskit_winit"\nversion = "0.34.3"\nedition = "2021"\n');
+    writeFileSync(join(directory, 'src/lib.rs'), 'pub const OTHER_SOURCE: bool = true;\n');
+  }
   const git = (...args) => execFileSync('git', ['-C', unrelated, ...args], options);
   git('init', '-q');
   git('add', '.');
   git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'Independent source');
   const url = pathToFileURL(unrelated).href;
+  const localPath = unrelatedPath.replaceAll('\\', '/');
   appendFileSync(supportManifest, '\n[dependencies]\nitoa = "1.0"\naccesskit-other = { package = "accesskit_winit", git = '
-    + JSON.stringify(url) + ' }\n');
+    + JSON.stringify(url) + ' }\naccesskit-local = { package = "accesskit_winit", path = ' + JSON.stringify(localPath) + ' }\n');
   const manifests = [rootManifest, memberManifest, supportManifest].map(path => [path, readFileSync(path)]);
   const lockfile = join(workspace, 'Cargo.lock');
   cargo(workspace, ['update', '--workspace']);
@@ -89,6 +93,10 @@ test('the bundle resolves fresh and drifted application locks with Cargo', {
   const unrelatedSource = /name = "accesskit_winit"\r?\nversion = "0\.34\.3"\r?\nsource = "git\+[^"]+"/;
   assert.equal(resolved.toString().match(unrelatedSource)?.[0], drift.match(unrelatedSource)?.[0]);
   assert.match(resolved.toString(), unrelatedSource);
+  const unrelatedLocal = /name = "accesskit_winit"\r?\nversion = "0\.34\.3"\r?\n\r?\n\[\[package\]\]/;
+  assert.match(drift, unrelatedLocal);
+  assert.match(resolved.toString(), unrelatedLocal);
+  assert.match(resolved.toString(), /name = "accesskit_winit"\r?\nversion = "0\.34\.2"\r?\nsource = "registry\+/);
   cargo(workspace, ['fetch', '--locked', '--offline', '--target', target]);
   assert.deepEqual(readFileSync(lockfile), resolved);
   for (const [path, before] of manifests) assert.deepEqual(readFileSync(path), before);
