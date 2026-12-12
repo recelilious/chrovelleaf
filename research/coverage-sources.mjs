@@ -50,10 +50,15 @@ const actionVerification = name => {
   const tabPlatforms = tabEntry.controls.includes(name) ? tabEntry.platforms : {};
   const segmentCommit = actionEvidence.segmentSelectionCommit;
   const commitPlatforms = segmentCommit.controls.includes(name) ? segmentCommit.platforms : {};
+  const segmentGeometry = actionEvidence.segmentIndicatorGeometry;
+  const geometryPlatforms = segmentGeometry.controls.includes(name) ? segmentGeometry.platforms : {};
   return Object.fromEntries(Object.entries(actionEvidence.platforms).filter(([, data]) => data.evidence)
     .map(([target, data]) => [target, {
       status,
       evidence: [data.evidence, 'docs/actions.md#known-differences', observation,
+        ...(geometryPlatforms[target]?.status === 'passed' ? [segmentGeometry.evidence,
+          name === 'SegmentedControl' ? 'Compared item and indicator bounds, motion interruption and the live host reduced-motion toggle.'
+            : 'Measured the native standalone part against the browser group item metrics.'] : []),
         ...(commitPlatforms[target]?.status === 'passed' ? [segmentCommit.evidence,
           'Verified unchanged and changed commit notifications, host rejection, silent writes and native provider actions.'] : []),
         ...(tabPlatforms[target]?.status === 'passed' ? [tabEntry.evidence,

@@ -854,7 +854,7 @@
       "references": [
         "spectrum-action-styles"
       ],
-      "textSha256": "0408dec665042ca681ef1ebef5966a3dc812fb1f71066aa06f0a257ea4fedcc2"
+      "textSha256": "96d6ca43cbea527465876d2f38b8c4a4e1ccf093852e0a5b829f8a80bd39751f"
     },
     "docs/numbers-contract.md": {
       "kind": "documentation",
