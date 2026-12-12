@@ -92,25 +92,37 @@ The pinned Chromium probe focuses a public SideNav link from Tab and pointer ent
 | Plain or linked TagGroup row on Alpha | Keeps Alpha and passes the key to the host | Selects or deselects Alpha for a plain tag, or routes to Alpha for a link |
 | Browser tag remove button | Retains the button | Requests removal of Alpha once |
 
-The SideNav tab-navigation row handler blocks keys from its children at the row boundary. A key on the row itself can reach collection typeahead, which uses a search collator. The default TagGroup delegate supplies no collator and returns no typeahead match. The native linked path consumes the printable letter without moving focus, the route-less row uses the installed search callback, and TagGroup leaves the key available to its host. With the default collation feature, native row search matches en-US base sensitivity. When that feature is disabled, the fallback is Unicode lowercase prefix matching. [Keyboard contract and pinned sources](navigation-contract.md#side-navigation)
+The SideNav tab-navigation row handler blocks keys from its children at the row boundary. A key on the row itself can reach collection typeahead, which uses a search collator. The default TagGroup delegate supplies no collator and returns no typeahead match. The native linked path consumes the printable letter without moving focus, the route-less row uses the installed search callback and the control's `settings.locale`, and TagGroup leaves the key available to its host. [Keyboard contract and pinned sources](navigation-contract.md#side-navigation)
 
-The consumer drives directed Slint press, release and pointer events against the rendered UI. It compares 28 shared scenarios, covering arrow movement and disabled-row skips, the unrelated `q` key, and selection, current route and the subsequent Enter action. Eight browser-only scenarios cover independently focusable child slots. The native grouped model has a row focus target and a separate removal action.
+The locale probe places Beta, Älg and Atlas in that order and types `a` while Beta has focus. A route-less SideNav row goes to Älg in en-US and to Atlas in sv-SE and de-DE. With `menu-locale` disabled, Unicode lowercase prefix matching sends all three to Atlas and sends the original en-US `e` probe to Eagle. A SideNav link keeps Beta focused and consumes the key in all three locales. A TagGroup row keeps Beta focused and passes the key to the host. The consumer verifies each subsequent Enter, then directly checks the en-US legacy callback default and the precedence of custom callbacks registered before or after the installer.
 
-On 2026-12-12, pinned S2 1.8.2 in Chromium 141.0.7390.37 matched all 28 shared scenarios on Windows 11, Fedora WSLg Wayland and WSLg XWayland. All three consumers used archive `6f89291d` with SHA-256 `841365a9554eeaa99f6ee200b8385740302e1d3ed151380dab64c27260eb5e6a`. The comparator rejected a report with the old Eagle focus on either of the two faulty paths. The Wayland run configured an `xdg_toplevel` and committed a shared-memory buffer. The XWayland run mapped the process-owned window. Both recorded software-rendered frames and exit 0. The protocol receipts are `wayland-protocol/wayland.receipt.json` and `x11-protocol/x11.receipt.json` under the private evidence directory. macOS, standalone Linux, desktop assistive technology and system keyboard delivery were unverified for these scenarios.
+The consumer drives directed Slint press, release and pointer events against a rendered window. The 37 shared scenarios include arrow movement, disabled-row skips, the unrelated `q` key, selection, current route and the subsequent Enter action. Eight additional Chromium scenarios exercise independently focusable child slots. The native grouped model has a row focus target and a separate removal action. System keyboard delivery, desktop assistive technology, macOS and standalone Linux remain unverified for these scenarios.
+
+On 2026-12-12, pinned S2 1.8.2 in Chromium 141.0.7390.37 matched all 37 shared scenarios on Windows 11, Fedora WSLg Wayland and WSLg XWayland. The Windows consumer with collation disabled also passed all 37 checks with the fallback expectations. All consumers used archive revision `0caf5f12175e66f9ac58a26e832935606bdb3a7d` with SHA-256 `e313e60caf44ca86e8c5a9d6a43bc176840d7c8d258f5958cd04cf149e64fa8a`. Comparator negative controls rejected forced English collation on a Swedish row, a linked row moving on a letter and a TagGroup swallowing a letter.
+
+The final Wayland run configured an `xdg_toplevel` and committed a shared-memory buffer. Both final XWayland runs mapped their own process windows. All three recorded software-rendered frames and exit 0. Their protocol receipts are `wayland-locale-final-protocol/wayland.receipt.json`, `x11-locale-final-protocol-first/x11.receipt.json` and `x11-locale-final-protocol-repeat/x11.receipt.json` under the private evidence directory. Two earlier XWayland runs with yields between directed events each missed a different action. The final fixture runs each directed sequence in one event turn after mapping. The earlier reports are `archive-locale-x11/native.json` and `archive-locale-x11-replay-2/native.json`.
 
 ```powershell
 $shared = 'E:/Dev/chrovelleaf'
-$out = "$shared/.project-local/navigation/printable-keys"
+$out = "$shared/.project-local/navigation/printable-keys/repro"
+$env:CARGO_TARGET_DIR = Join-Path $env:LOCALAPPDATA 'Chrovelleaf/breadcrumb-intrinsic/target'
+$env:CARGO_BUILD_BUILD_DIR = Join-Path $env:LOCALAPPDATA 'Chrovelleaf/side-nav/cargo-target'
+$env:CARGO_PROFILE_DEV_DEBUG = '0'
+$env:SLINT_SCALE_FACTOR = '1'
 node "$shared/tools/quota/quota.mjs" gate $shared
 node reference/navigation-printable.mjs "$shared/reference" "$out/browser"
-# Stage the navigation fixture from the audited crate as for the panel motion check.
+node tools/check-consumer-package.mjs --audit --save-archive "$out/archive"
+tar -xf "$out/archive/chrovelleaf-0.1.0.crate" -C "$out/archive"
+node --input-type=module -e 'import {stageFixture} from "./tools/distribution/consumer.mjs"; stageFixture(process.cwd(), "navigation", process.argv[1], "chrovelleaf-0.1.0");' "$out/archive"
 cargo build -j 2 --locked --manifest-path "$out/archive/fixture/Cargo.toml" --example printable-keys
 & "$shared/tools/with-desktop.ps1" -Program "$env:CARGO_TARGET_DIR/debug/examples/printable-keys.exe" `
   -ArgumentList @("$out/windows")
 node tools/compare-navigation-printable.mjs "$out/browser/browser.json" "$out/windows/native.json"
 ```
 
-Build the same staged example on Fedora with the guarded Wayland and X11 feature builds. Run each with the Linux desktop guard and `tools/linux/smoke.py --require-exit`. Pass the report directory, then `--frameless` for Wayland. Supply the native reports as additional comparator arguments.
+For the collation-disabled comparison, stage a separate copy from the same archive. Add `default-features = false` to both `chrovelleaf` dependency entries in its staged `Cargo.toml`. Resolve from the existing stage lockfile with `cargo metadata --format-version 1 --manifest-path <manifest>` before building with `--locked`. Confirm that `cargo tree -e features -i chrovelleaf --manifest-path <manifest>` omits `menu-locale`, then run the staged example and pass `--no-collation` to the comparator.
+
+Build the default-collation staged example on Fedora with the guarded Wayland and X11 feature builds. Run each with the Linux desktop guard and `tools/linux/smoke.py --require-exit`. Pass the report directory, then `--frameless` for Wayland. Supply the native reports as additional comparator arguments.
 
 ## SideNavPanel motion
 
