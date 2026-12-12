@@ -726,14 +726,14 @@
       "title": "Verify held menu gestures across independent Windows applications",
       "owner": "menus",
       "branch": "codex/menu-cross-process-capture",
-      "pr": null,
+      "pr": 480,
       "needs": [
         "menu-windows-held-capture",
         "menu-deep-drag-release"
       ],
       "status": "in-progress",
       "acceptance": "Compare pointer routing, focus, actions and next-click recovery against the pinned browser and two owned Win32 processes with stock and installed capture integration.",
-      "resume": "The existing peer shares the menu process and UI thread. Begin with the contract and a separate-process stock baseline under the desktop guard."
+      "resume": "Draft PR #480 adds the independently launched peer, browser reference and stock/installed routing comparison. Resume at archived repeat verification and root review."
     },
     {
       "id": "menu-windows-held-capture",
