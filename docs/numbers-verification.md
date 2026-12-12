@@ -412,6 +412,12 @@ All clients imported the public controls from crate revision `fd59920684fe3b3076
 
 On every real window, the original 64 displays, 12 editing tuples and the 12 failures reported in the first review matched the reference. Across all routes the nine supplementary-plane draft/commit cases and the Punjabi AUD sequential re-entry passed. The Win32 archive also passed the 187 currency comparisons, 80 wide-integer cases, 60 RangeSlider track checkpoints, 53 isolated provider checkpoints and the existing input/action fixture.
 
+### Win32 foreground Unicode injection
+
+An independent test sent the same Win32 `SendInput` sequence with `KEYEVENTF_UNICODE` to headed Chromium and a separate archived winit application at `fd599206`. UI Automation confirmed that the foreground control had the Edit role before injection. Seven basic multilingual plane cases matched. For mathbold, Adlam and Brahmi digits, Chromium kept the localized draft and the native editor kept only its decimal separator. Both restored the original `-1234.5` value and localized display with no change callback on commit.
+
+The table above covers events directed to the fixture's Slint window. The foreground discrepancy is tracked separately in #495. The upstream layer responsible for this route remained under investigation when the test was recorded. [Issue 495](https://github.com/recelilious/chrovelleaf/issues/495)
+
 ### Measured build and application costs
 
 The initial expanded candidate `8ae73c1c` contained 616,210 bytes of generated locale source and its audited archive was 962,743 bytes. The previous 14-profile draft contained 90,374 bytes of locale source and its archive was 922,163 bytes. A two-job Win32 development build from each archive, using the same example tar and a warm dependency cache, took 20.2 s and 23.4 s respectively. These whole-build comparisons include the intervening base merges. A fresh generation check for the expanded candidate took 177 s locally.
