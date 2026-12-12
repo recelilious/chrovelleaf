@@ -2377,6 +2377,20 @@
       "resume": "PR #456 records 90 segment offers and the independent UIA and AT-SPI outcomes on the archived consumers. Other action-family acceptance remains under #10."
     },
     {
+      "id": "standalone-segment-selection",
+      "issue": 477,
+      "title": "Expose host-composed segment selection through its native radio group",
+      "owner": "actions",
+      "branch": "codex/standalone-segment-selection",
+      "pr": null,
+      "needs": [
+        "segment-parent-selection"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare actual fresh and retained UIA and AT-SPI member queries with host-controlled selection, including clear, disabled selection and replacement. Preserve activation and grouped behavior.",
+      "resume": "Root reproduced an empty parent result for both A and B in a Windows downstream consumer using the standalone export. Record the contract and independent packaged checks."
+    },
+    {
       "id": "segment-parent-selection",
       "issue": 473,
       "title": "Return the selected SegmentedControl radio from its accessibility parent",
