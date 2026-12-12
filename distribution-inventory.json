@@ -1163,6 +1163,10 @@
       "kind": "slint",
       "origins": [
         "chrovelleaf"
+      ],
+      "references": [
+        "react-aria-collections",
+        "colors-spectrum-styles"
       ]
     },
     "ui/controls/color-tracks.slint": {

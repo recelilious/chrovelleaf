@@ -47,7 +47,7 @@ fn measure(window: &SwatchPickerWindow, plan: &Value) -> Map<String, Value> {
         let mut state = state.borrow_mut();
         state
             .requests
-            .push(json!({ "key": key.as_str(), "observed": [window.get_selected().as_str()] }));
+            .push(json!({ "key": logical_key(key.as_str()), "observed": [logical_key(window.get_selected().as_str())] }));
         if state.allow_change {
             state.accepted = key;
         } else {
@@ -59,14 +59,20 @@ fn measure(window: &SwatchPickerWindow, plan: &Value) -> Map<String, Value> {
         let rtl = direction == "rtl";
         window.set_rtl(rtl);
         for case in plan["cases"].as_array().unwrap() {
-            let selected: SharedString = case["selected"].as_str().unwrap().into();
+            let profile = format!("{}-{direction}", case["name"].as_str().unwrap());
+            let selected: SharedString =
+                format!("{profile}/{}", case["selected"].as_str().unwrap()).into();
             *control.borrow_mut() = Controller {
                 accepted: selected.clone(),
                 allow_change: true,
                 requests: Vec::new(),
             };
             window.set_columns(case["columns"].as_i64().unwrap() as i32);
-            window.set_items(ModelRc::new(VecModel::from(items(case, &plan["colors"]))));
+            window.set_items(ModelRc::new(VecModel::from(items(
+                case,
+                &plan["colors"],
+                &profile,
+            ))));
             window.set_selected(selected);
             window.invoke_focus_before();
             let mut steps = Vec::new();
@@ -74,8 +80,9 @@ fn measure(window: &SwatchPickerWindow, plan: &Value) -> Map<String, Value> {
                 let action = action.as_str().unwrap();
                 match action.split_once(':') {
                     Some(("Set", key)) => {
-                        window.set_selected(key.into());
-                        control.borrow_mut().accepted = key.into();
+                        let key: SharedString = format!("{profile}/{key}").into();
+                        window.set_selected(key.clone());
+                        control.borrow_mut().accepted = key;
                     }
                     Some(("Down", key)) => key_event(native, key_code(key, rtl), true),
                     Some(("Up", key)) => key_event(native, key_code(key, rtl), false),
@@ -95,19 +102,21 @@ fn measure(window: &SwatchPickerWindow, plan: &Value) -> Map<String, Value> {
                     }
                     _ => panic!("unknown fixture action {action}"),
                 }
-                steps.push(json!({ "action": action, "focus": window.get_focus_owner().as_str(), "selected": [window.get_selected().as_str()],
+                steps.push(json!({ "action": action, "focus": logical_key(window.get_focus_owner().as_str()), "selected": [logical_key(window.get_selected().as_str())],
                     "requests": std::mem::take(&mut control.borrow_mut().requests) }));
             }
-            profiles.insert(
-                format!("{}-{direction}", case["name"].as_str().unwrap()),
-                json!({ "steps": steps }),
-            );
+            profiles.insert(profile, json!({ "steps": steps }));
         }
     }
     profiles
 }
 
-fn items(case: &Value, colors: &Value) -> Vec<ColorSwatchItem> {
+// The native runner reuses a window. A profile owns distinct model keys as a fresh page does.
+fn logical_key(key: &str) -> &str {
+    key.split_once('/').map_or(key, |(_, suffix)| suffix)
+}
+
+fn items(case: &Value, colors: &Value, profile: &str) -> Vec<ColorSwatchItem> {
     case["items"]
         .as_str()
         .unwrap()
@@ -122,7 +131,7 @@ fn items(case: &Value, colors: &Value) -> Vec<ColorSwatchItem> {
             let channels = colors[pigment].as_array().unwrap();
             let amount = |index: usize| channels[index].as_f64().unwrap() as f32;
             ColorSwatchItem {
-                key: key.as_str().into(),
+                key: format!("{profile}/{key}").into(),
                 label: key.as_str().into(),
                 value: ColorValue {
                     first: amount(0),
