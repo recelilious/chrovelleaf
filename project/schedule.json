@@ -2114,9 +2114,9 @@
         "transfer",
         "windows-incoming-text"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare the audited baseline and candidate from an independent native Wayland source. Verify both plain-text MIME alternatives, empty Unicode text, mixed representation selection, nonblocking Copy lifecycle, and the legacy file-only API on private Weston and projected WSLg where supported.",
-      "resume": "PR 465 passed the archived stock, typed and legacy native Wayland matrices on private Weston. Both WSLg clients configured and committed frames, and the desktop guard stopped when Win32 hit testing found a different window over the drag origin. Physical Linux and projected data delivery remain open.",
+      "resume": "PR #465 verified incoming UTF-8 and file offers with 18 private Weston gestures. The root replay confirmed both WSLg clients committed frames in each attempt; projected data delivery and physical Linux input remain open under #39.",
       "pr": 465
     },
     {

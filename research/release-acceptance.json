@@ -763,15 +763,17 @@
           "input",
           "accessibility"
         ],
-        "remaining": "Incoming adapters have scoped Win32, X11 and Wayland tests. Incoming system text, non-file URIs, desktop drag announcements and projected Wayland drag breadth remain open. The outgoing X11 results and remaining checks are tracked below.",
-        "check": "Run two clients with Unicode text and URI payloads. Check enter, re-entry, accept/reject, Escape, completion count, payload identity and OS action negotiation. Capture stock and feature-enabled receipts separately.",
+        "observed": "Independent Windows OLE and private Weston clients delivered Unicode text, including an empty string, to an external Slint receiver. On private Weston the host chose between text and local files in a mixed offer. Five accepted gestures finished with Copy and five rejected gestures ended in source cancellation. The legacy file API still received both paths.",
+        "remaining": "Incoming X11 text, projected Wayland data delivery, non-file URIs and desktop drag announcements remain open. The projected Wayland source and destination committed buffers, but another Windows window covered the source when the driver checked the hit point.",
+        "check": "Send text and file offers from independent X11 clients and repeat the projected Wayland transfer with an unobscured source. Check enter, re-entry, accept/reject, Escape, completion count, payload identity and negotiated action. Retain stock and feature-enabled receipts separately.",
         "entries": [
           "DragPreview",
           "DropZone"
         ],
         "issues": [
           39
-        ]
+        ],
+        "source": "docs/transfer.md#local-platform-evidence"
       },
       {
         "id": "transfer-dpi",
