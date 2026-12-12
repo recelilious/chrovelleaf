@@ -1953,9 +1953,9 @@
       "needs": [
         "navigation"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Reproduce focus, selection and activation against pinned S2 with all entries visible, preserve public helper APIs and verify affected default control paths.",
-      "resume": "Draft PR 484 matched 37 shared printable-key, focus and activation scenarios per archive consumer on Windows, WSLg Wayland and WSLg XWayland, including en-US, sv-SE and de-DE. The Windows client with locale collation disabled passed its fallback checks. Eight Chromium-only scenarios distinguish independently focusable child slots. Ready for root review."
+      "resume": "PR #484 verified focused-link and tag key routing, localized row search and host callback compatibility. Root replayed 37 shared cases on Windows and checked both WSLg protocols against pinned Chromium. The feature-disabled fallback is recorded."
     },
     {
       "id": "breadcrumb-intrinsic-overflow",
