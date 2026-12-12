@@ -780,6 +780,8 @@ The final archive also includes the #457 Unicode OLE drop support. A separate Wi
 cargo test -j2 --offline --locked --target x86_64-pc-windows-msvc --lib --test windows-menu-capture-link --features windows-menu-capture,windows-drop-target
 ```
 
+An ordinary external winit/software window returned `NotFound` after `show()` and before entering the event loop. The documented `upgrade_in_event_loop` call installed the guard successfully. The visible window rejected a duplicate, then allowed another install after the original guard was dropped. The client used Slint's stable API and exited zero.
+
 Both options resolved with Slint 1.19.1 and Windows bindings 0.62.2. The combined run passed 38 library tests and one isolated launcher test. The combined consumer checks package import, link and startup. The Windows menu queue cases exercise the menu runtime, and the #457 desktop evidence covers OLE drag delivery.
 
 One initial Windows reversal missed its sampling window. The child was at opacity 0.137 when Escape arrived and was gone 26.9 ms later when the next key arrived. The Chromium reference closed at about 0.39. The external fixture now waits for **Target** focus and an entering opacity of at least 0.35 before Escape in the reopen and exit-hit cases. It still requires a visible, partially transparent child on the next input. The library timing is unchanged.
