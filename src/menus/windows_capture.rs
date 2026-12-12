@@ -47,16 +47,13 @@ pub struct WindowsMenuCapture {
 }
 
 impl WindowsMenuCapture {
-    /// Install with the native handle of the same Slint window after it has been shown.
-    /// A winit host can pass the window borrowed by Slint's WinitWindowAccessor.
+    /// Install for the component's own window after its native handle is available.
     ///
     /// A duplicate install returns [ErrorKind::AlreadyExists]. A window with no native
     /// handle yet returns [ErrorKind::NotFound].
-    pub fn install<C: ComponentHandle + 'static>(
-        component: &C,
-        native_window: &impl HasWindowHandle,
-    ) -> Result<Self> {
-        let raw = native_window
+    pub fn install<C: ComponentHandle + 'static>(component: &C) -> Result<Self> {
+        let handle = component.window().window_handle();
+        let raw = handle
             .window_handle()
             .map_err(|error| Error::new(ErrorKind::NotFound, error.to_string()))?;
         let RawWindowHandle::Win32(handle) = raw.as_raw() else {

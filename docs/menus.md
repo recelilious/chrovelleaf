@@ -4,17 +4,14 @@
 
 Enable the optional `windows-menu-capture` Cargo feature for a Windows application using the Slint winit backend. Install one `chrovelleaf::menus::WindowsMenuCapture` for each displayed window containing command menus. Hold the returned registration on the UI thread until the window closes. The registration uses a weak component handle. A duplicate install reports `AlreadyExists`, and dropping the original registration allows a fresh install.
 
-In a winit application with Slint's `unstable-winit-030` feature, use the native window borrowed from the same displayed component. Call this after the event loop makes the native window available.
+Call this after the event loop makes the component's native window available. The integration gets its Win32 handle from Slint's public window API.
 
 ```rust
 use chrovelleaf::menus::WindowsMenuCapture;
-use slint::{winit_030::WinitWindowAccessor, ComponentHandle};
-use std::io::{Error, ErrorKind, Result};
+use slint::ComponentHandle;
 
-fn menu_capture<C: ComponentHandle + 'static>(ui: &C) -> Result<WindowsMenuCapture> {
-    ui.window()
-        .with_winit_window(|native| WindowsMenuCapture::install(ui, native))
-        .ok_or_else(|| Error::new(ErrorKind::NotFound, "waiting for the winit window"))?
+fn menu_capture<C: ComponentHandle + 'static>(ui: &C) -> std::io::Result<WindowsMenuCapture> {
+    WindowsMenuCapture::install(ui)
 }
 ```
 

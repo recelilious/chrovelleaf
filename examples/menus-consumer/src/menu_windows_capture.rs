@@ -39,6 +39,7 @@ unsafe extern "system" {
     fn SetCapture(window: isize) -> isize;
     fn ReleaseCapture() -> i32;
     fn GetForegroundWindow() -> isize;
+    fn SetForegroundWindow(window: isize) -> i32;
     fn GetCursorPos(point: *mut Point) -> i32;
 }
 
@@ -97,12 +98,6 @@ unsafe extern "system" fn observe_capture(
 const DESTROY_REENTRANTLY: u32 = 0x8195;
 
 #[cfg(feature = "windows-menu-capture-integration")]
-fn install_capture<C: ComponentHandle + 'static>(view: &C) -> std::io::Result<WindowsMenuCapture> {
-    view.window()
-        .with_winit_window(|native| WindowsMenuCapture::install(view, native))
-        .expect("fixture must have a displayed winit window")
-}
-#[cfg(feature = "windows-menu-capture-integration")]
 #[link(name = "user32")]
 unsafe extern "system" {
     fn SendMessageW(window: isize, message: u32, wparam: usize, lparam: isize) -> isize;
@@ -135,7 +130,8 @@ fn exercise_reentrant_destruction(peer: &MenuCapturePeer, window: isize) -> bool
         unsafe { SetWindowSubclass(window, destroy_through_subclass, MONITOR_ID, 0) },
         0
     );
-    let registration = install_capture(peer).expect("attach package integration to the peer");
+    let registration =
+        WindowsMenuCapture::install(peer).expect("attach package integration to the peer");
     let destroyed =
         unsafe { SendMessageW(window, DESTROY_REENTRANTLY, 0, 0) != 0 && IsWindow(window) == 0 };
     drop(registration);
@@ -173,7 +169,9 @@ impl Observer {
         add_panels(&app, &mut state);
         state["callbacks"] = json!(*self.events.borrow());
         state["capture"] = json!(self.owner(unsafe { GetCapture() }));
-        state["foreground"] = json!(self.owner(unsafe { GetForegroundWindow() }));
+        let foreground = unsafe { GetForegroundWindow() };
+        state["foreground"] = json!(self.owner(foreground));
+        state["foregroundHandle"] = json!(foreground);
         state["targets"] = json!({
             "shield": OUTSIDE, "branch": row(&app, "Branch"), "inner": row(&app, "Inner"),
             "leaf": row(&app, "Grand last"), "first": row(&app, "Grand first"),
@@ -298,7 +296,7 @@ pub(crate) fn run(directory: PathBuf, bridge_loss: bool) -> Result<(), PlatformE
             #[cfg(feature = "windows-menu-capture-integration")]
             if bridge_loss {
                 registration.replace(Some(
-                    install_capture(&app).expect("install from the archived package"),
+                    WindowsMenuCapture::install(&app).expect("install from the archived package"),
                 ));
             }
             fs::write(
@@ -338,13 +336,21 @@ pub(crate) fn run(directory: PathBuf, bridge_loss: bool) -> Result<(), PlatformE
             "release-capture" => unsafe {
                 ReleaseCapture();
             },
+            "restore-foreground" => {
+                let foreground = unsafe { GetForegroundWindow() };
+                if trace.handles.get().contains(&foreground) {
+                    let prior = request["window"].as_i64().expect("original foreground handle");
+                    // The foreground fixture process can hand activation back before quitting.
+                    unsafe { SetForegroundWindow(prior as isize); }
+                }
+            }
             #[cfg(feature = "windows-menu-capture-integration")]
             "test-reinstall" => {
                 use std::io::ErrorKind;
-                let duplicate = install_capture(&app).err().map(|e| e.kind())
+                let duplicate = WindowsMenuCapture::install(&app).err().map(|e| e.kind())
                     == Some(ErrorKind::AlreadyExists);
                 drop(registration.take());
-                let reinstalled = install_capture(&app).ok();
+                let reinstalled = WindowsMenuCapture::install(&app).ok();
                 lifecycle = json!({"duplicateRejected":duplicate, "reinstalled":reinstalled.is_some()});
                 registration.replace(reinstalled);
             }

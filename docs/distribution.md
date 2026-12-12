@@ -92,7 +92,7 @@ The optional `windows-drag-source` feature resolves the `windows` bindings at 0.
 
 The optional `windows-drop-target` feature resolves the same bindings and `windows-core` 0.62.2 on Windows for the OLE recipient. Both packages use MIT OR Apache-2.0. [Core bindings package](https://docs.rs/crate/windows-core/0.62.2) · [Windows file-drop example](transfer.md#incoming-windows-files)
 
-The optional `windows-menu-capture` feature resolves Slint 1.19.1 and raw-window-handle 0.6.2 for a Windows host. The integration links Windows system libraries for native subclass registration and uses the host's existing winit window. The inventory lists both package declarations. [Windows menu integration](menus.md#windows-host-capture-integration)
+The optional `windows-menu-capture` feature resolves Slint 1.19.1 and raw-window-handle 0.6.2 for a Windows host. It enables Slint's public raw window handle API and uses the host's existing winit window. The inventory records both package declarations and the forwarded Slint feature. The integration links Windows system libraries for native subclass registration. [Windows menu integration](menus.md#windows-host-capture-integration)
 
 The optional `wayland-file-drop` feature resolves MIT-licensed `wayland-client` 0.31.15 on Linux. The adapter uses system libwayland and the host's native display connection. [Wayland client package](https://docs.rs/crate/wayland-client/0.31.15) · [Wayland drop contract](transfer-contract.md#wayland-incoming-files)
 

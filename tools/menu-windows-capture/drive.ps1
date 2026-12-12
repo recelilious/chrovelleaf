@@ -48,12 +48,12 @@ function Wait-For([string]$Label, [scriptblock]$Observe, [int]$Seconds = 4) {
     throw "Timed out waiting for $Label."
 }
 
-function Request([string]$Operation) {
+function Request([string]$Operation, [long]$Window = 0) {
     $script:next++
     $pending = Join-Path $OutputDirectory 'request.pending'
     $request = Join-Path $OutputDirectory 'request.json'
     $reply = Join-Path $OutputDirectory 'reply.json'
-    ConvertTo-Json -InputObject @{id=$next; operation=$Operation} -Compress | Set-Content -LiteralPath $pending -Encoding utf8NoBOM
+    ConvertTo-Json -InputObject @{id=$next; operation=$Operation; window=$Window} -Compress | Set-Content -LiteralPath $pending -Encoding utf8NoBOM
     Move-Item -LiteralPath $pending -Destination $request
     $null = Wait-For "reply to $Operation" { Test-Path -LiteralPath $reply }
     $answer = Get-Content -LiteralPath $reply -Raw | ConvertFrom-Json -Depth 12
@@ -278,6 +278,13 @@ try {
     if ($heldButton) { try { [Chrovelleaf.LinkPointerInput]::QueueButton($release) } catch { $cleanup.Add($_.Exception.Message) } }
     if ($heldKey) { try { [Chrovelleaf.LinkPointerInput]::QueueKey($heldKey, $true) } catch { $cleanup.Add($_.Exception.Message) } }
     if ($app -and !$app.HasExited) {
+        try {
+            if ($menu -ne [IntPtr]::Zero -and $priorForeground -ne [IntPtr]::Zero -and
+                [Chrovelleaf.FixtureWindow]::GetForegroundWindow() -in @($menu, $peer) -and
+                [Chrovelleaf.LinkPointerInput]::IsWindow($priorForeground)) {
+                $null = Request 'restore-foreground' $priorForeground.ToInt64()
+            }
+        } catch { $cleanup.Add($_.Exception.Message) }
         try {
             # Quit has its own acknowledgement race, so only require an orderly process exit.
             $pending = Join-Path $OutputDirectory 'quit.pending'
