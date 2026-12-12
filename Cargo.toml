@@ -11,6 +11,7 @@ include = [
     "/src/lib.rs",
     "/src/navigation.rs",
     "/src/menus.rs",
+    "/src/menus/windows_capture.rs",
     "/data/menu-search-collation.postcard",
     "/data/menu-search-collation.LICENSE",
     "/src/cards.rs",
@@ -78,6 +79,7 @@ menu-locale = [
 ]
 native-preferences = ["dep:slint", "dep:mundy", "dep:windows-sys"]
 overlay-exit-paint = ["dep:slint"]
+windows-menu-capture = ["dep:slint", "dep:raw-window-handle"]
 file-dialog = ["dep:mime_guess", "dep:raw-window-handle", "dep:rfd"]
 windows-drag-source = ["dep:windows"]
 windows-drop-target = ["dep:windows", "dep:windows-core"]

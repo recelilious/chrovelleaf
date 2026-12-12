@@ -43,7 +43,8 @@ try {
         $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($env:CARGO_TARGET_DIR)
     } else { Join-Path $run 'target' }
     $stage = Join-Path $run 'fixture'
-    & cargo build -j2 --offline --locked --target-dir $target --manifest-path (Join-Path $stage 'Cargo.toml') --features windows-capture-observer
+    $feature = if ($BridgeCaptureLoss) { 'windows-menu-capture-integration' } else { 'windows-capture-observer' }
+    & cargo build -j2 --offline --locked --target-dir $target --manifest-path (Join-Path $stage 'Cargo.toml') --features $feature
     if ($LASTEXITCODE) { throw 'Could not build the packaged Windows capture consumer.' }
     $fixture = Join-Path $run 'menus.exe'
     Copy-Item -LiteralPath (Join-Path $target 'debug/chrovelleaf-menus-consumer.exe') -Destination $fixture

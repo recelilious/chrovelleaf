@@ -109,21 +109,14 @@ export function checkNative(trace, bridged) {
   else assert.ok(releases[0].point[0] >= 640, note('winit captured coordinate outside the 640 px menu window'));
 
   const captureChanges = input.filter(event => event.type === 'capture-changed');
-  const cancelled = input.filter(event => event.type === 'capture-cancelled');
   if (transferred || lost) {
     assert.equal(interruption.capture, capture, note('explicit host capture transition'));
     assert.deepEqual(captureChanges.map(({target, normalRelease, interrupted}) =>
       [target,normalRelease,interrupted]), [[capture,false,true]], note('actual interrupted WM_CAPTURECHANGED'));
-    assert.equal(cancelled.length, bridged ? 1 : 0, note('cancellation forwarded exactly once'));
     assert.ok(input.indexOf(captureChanges[0]) < input.indexOf(releases[0]), note('capture interrupted before release'));
-    if (bridged) {
-      assert.ok(input.indexOf(captureChanges[0]) < input.indexOf(cancelled[0]) &&
-        input.indexOf(cancelled[0]) < input.indexOf(releases[0]), note('interruption forwarded before release'));
-    }
   } else {
     assert.deepEqual(captureChanges.map(({target, normalRelease, interrupted}) =>
       [target,normalRelease,interrupted]), [['none',true,false]], note('capture closes normally inside button up'));
-    assert.equal(cancelled.length, 0, note('normal release was preserved'));
   }
   assert.equal(up.state.focus, want.beforeFocus, note('immediate native focus'));
   assert.deepEqual(up.state.callbacks, want.events, note('native callback order at release'));
@@ -155,6 +148,13 @@ function loadNative(dir, bridged) {
   assert.deepEqual(restore.cleanupErrors, [], 'desktop cleanup errors');
   assert.equal(restore.fixtureExit, 0, 'fixture exit status');
   assert.equal(restore.failure, null, 'driver error');
+  if (bridged) {
+    const lifecycle = json(join(dir, 'lifecycle.json'));
+    assert.deepEqual(lifecycle, {
+      registration: {duplicateRejected:true, reinstalled:true},
+      destruction: {destroyedDuringDispatch:true}
+    }, 'shipped registration lifecycle');
+  }
   const rows = readFileSync(join(dir, 'cases.jsonl'), 'utf8').trim().split(/\r?\n/).map(line => JSON.parse(line));
   const paths = [...plan.browser, ...plan.native];
   const repeats = rows.length / paths.length;
@@ -173,7 +173,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   checkBrowser(json(join(repeat, 'observed.json')));
   const baseline = loadNative(stock, false);
   const observed = loadNative(bridged, true);
-  assert.equal(observed.hash, baseline.hash, 'identical audited stock source archive in both consumer modes');
+  assert.equal(observed.hash, baseline.hash, 'identical audited source archive in both consumer modes');
   assert.deepEqual(observed.fixture, baseline.fixture, 'identical staged fixture files in both consumer modes');
   console.log(`7 pinned Chromium paths in two runs and ${baseline.count + observed.count} Windows queue paths verified`);
 }

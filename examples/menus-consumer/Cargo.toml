@@ -12,6 +12,7 @@ x11 = ["slint/backend-winit-x11"]
 ime-probe = []
 ime-winit-trace = ["ime-probe", "slint/unstable-winit-030"]
 windows-capture-observer = ["slint/unstable-winit-030"]
+windows-menu-capture-integration = ["windows-capture-observer", "chrovelleaf/windows-menu-capture"]
 
 ime-wayland = ["wayland", "dep:i-slint-backend-winit", "dep:wayland-client", "dep:wayland-protocols-misc"]
 

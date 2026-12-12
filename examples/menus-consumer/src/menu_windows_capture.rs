@@ -4,6 +4,8 @@ use crate::{
     install_menu_logic, menu_tab_cycle::menu_state, reopen_focus::FocusOwners, MenuCapturePeer,
     MenuLogic, ReopenFocusWindow,
 };
+#[cfg(feature = "windows-menu-capture-integration")]
+use chrovelleaf::menus::WindowsMenuCapture;
 use serde_json::{json, Value};
 use slint::{
     winit_030::{
@@ -55,7 +57,6 @@ unsafe extern "system" {
 
 struct CaptureMonitor {
     trace: Rc<Observer>,
-    bridge_loss: bool,
     primary_held: Cell<bool>,
     dispatching_release: Cell<bool>,
 }
@@ -88,15 +89,57 @@ unsafe extern "system" fn observe_capture(
             "type":"capture-changed", "target":monitor.trace.owner(lparam),
             "normalRelease":normal_release, "interrupted":interrupted
         }));
-        if interrupted && monitor.bridge_loss {
-            if let Some(app) = monitor.trace.app.upgrade() {
-                app.window()
-                    .dispatch_event(slint::platform::WindowEvent::PointerExited);
-                monitor.trace.write(json!({"type":"capture-cancelled"}));
-            }
-        }
     }
     result
+}
+
+#[cfg(feature = "windows-menu-capture-integration")]
+const DESTROY_REENTRANTLY: u32 = 0x8195;
+
+#[cfg(feature = "windows-menu-capture-integration")]
+fn install_capture<C: ComponentHandle + 'static>(view: &C) -> std::io::Result<WindowsMenuCapture> {
+    view.window()
+        .with_winit_window(|native| WindowsMenuCapture::install(view, native))
+        .expect("fixture must have a displayed winit window")
+}
+#[cfg(feature = "windows-menu-capture-integration")]
+#[link(name = "user32")]
+unsafe extern "system" {
+    fn SendMessageW(window: isize, message: u32, wparam: usize, lparam: isize) -> isize;
+    fn DestroyWindow(window: isize) -> i32;
+    fn IsWindow(window: isize) -> i32;
+}
+
+#[cfg(feature = "windows-menu-capture-integration")]
+unsafe extern "system" fn destroy_through_subclass(
+    window: isize,
+    message: u32,
+    wparam: usize,
+    lparam: isize,
+    _id: usize,
+    _data: usize,
+) -> isize {
+    if message == DESTROY_REENTRANTLY {
+        // SAFETY: SendMessage runs the installed test subclass on this window's
+        // UI thread. The package is the subclass above this test callback.
+        return unsafe { DestroyWindow(window) } as isize;
+    }
+    unsafe { DefSubclassProc(window, message, wparam, lparam) }
+}
+
+#[cfg(feature = "windows-menu-capture-integration")]
+fn exercise_reentrant_destruction(peer: &MenuCapturePeer, window: isize) -> bool {
+    // Install the test receiver before the public integration so destruction
+    // happens reentrantly inside the integration's DefSubclassProc call.
+    assert_ne!(
+        unsafe { SetWindowSubclass(window, destroy_through_subclass, MONITOR_ID, 0) },
+        0
+    );
+    let registration = install_capture(peer).expect("attach package integration to the peer");
+    let destroyed =
+        unsafe { SendMessageW(window, DESTROY_REENTRANTLY, 0, 0) != 0 && IsWindow(window) == 0 };
+    drop(registration);
+    destroyed
 }
 
 struct Observer {
@@ -181,6 +224,10 @@ fn hwnd(window: &Window) -> Option<isize> {
 }
 
 pub(crate) fn run(directory: PathBuf, bridge_loss: bool) -> Result<(), PlatformError> {
+    assert!(
+        !bridge_loss || cfg!(feature = "windows-menu-capture-integration"),
+        "compile the consumer with windows-menu-capture-integration"
+    );
     let app = ReopenFocusWindow::new()?;
     let peer = MenuCapturePeer::new()?;
     install_menu_logic(app.global::<MenuLogic>());
@@ -219,12 +266,13 @@ pub(crate) fn run(directory: PathBuf, bridge_loss: bool) -> Result<(), PlatformE
     app.show()?;
     let monitor = Rc::new(CaptureMonitor {
         trace: trace.clone(),
-        bridge_loss,
         primary_held: Cell::new(false),
         dispatching_release: Cell::new(false),
     });
     let installed = monitor.clone();
     let peer_window = peer.as_weak();
+    #[cfg(feature = "windows-menu-capture-integration")]
+    let registration = RefCell::new(None);
     let timer = Timer::default();
     timer.start(TimerMode::Repeated, Duration::from_millis(10), move || {
         let app = trace.app.upgrade().unwrap();
@@ -247,11 +295,17 @@ pub(crate) fn run(directory: PathBuf, bridge_loss: bool) -> Result<(), PlatformE
                 0,
                 "observe real Win32 capture transitions"
             );
+            #[cfg(feature = "windows-menu-capture-integration")]
+            if bridge_loss {
+                registration.replace(Some(
+                    install_capture(&app).expect("install from the archived package"),
+                ));
+            }
             fs::write(
                 directory.join("ready.json"),
                 json!({
                 "menu":menu_hwnd, "peer":peer_hwnd, "scale":app.window().scale_factor(),
-                "captureLossBridge":installed.bridge_loss
+                "captureLossBridge":bridge_loss
                 })
                 .to_string(),
             )
@@ -264,6 +318,8 @@ pub(crate) fn run(directory: PathBuf, bridge_loss: bool) -> Result<(), PlatformE
         fs::remove_file(&path).unwrap();
         let request: Value = serde_json::from_str(&request).expect("valid fixture request");
         let operation = request["operation"].as_str().unwrap();
+        #[cfg(feature = "windows-menu-capture-integration")]
+        let mut lifecycle = Value::Null;
         match operation {
             "sample" => {}
             "reset" => {
@@ -282,6 +338,21 @@ pub(crate) fn run(directory: PathBuf, bridge_loss: bool) -> Result<(), PlatformE
             "release-capture" => unsafe {
                 ReleaseCapture();
             },
+            #[cfg(feature = "windows-menu-capture-integration")]
+            "test-reinstall" => {
+                use std::io::ErrorKind;
+                let duplicate = install_capture(&app).err().map(|e| e.kind())
+                    == Some(ErrorKind::AlreadyExists);
+                drop(registration.take());
+                let reinstalled = install_capture(&app).ok();
+                lifecycle = json!({"duplicateRejected":duplicate, "reinstalled":reinstalled.is_some()});
+                registration.replace(reinstalled);
+            }
+            #[cfg(feature = "windows-menu-capture-integration")]
+            "test-reentrant-destruction" => {
+                let peer = peer_window.upgrade().unwrap();
+                lifecycle = json!({"destroyedDuringDispatch":exercise_reentrant_destruction(&peer, trace.handles.get()[1])});
+            }
             "quit" => {
                 slint::quit_event_loop().unwrap();
             }
@@ -289,6 +360,10 @@ pub(crate) fn run(directory: PathBuf, bridge_loss: bool) -> Result<(), PlatformE
         }
         let mut response = trace.snapshot();
         response["id"] = request["id"].clone();
+        #[cfg(feature = "windows-menu-capture-integration")]
+        {
+            response["lifecycle"] = lifecycle;
+        }
         trace.write(json!({"type":"request", "operation":operation, "state":response}));
         let next = directory.join("reply.pending");
         fs::write(&next, response.to_string()).unwrap();

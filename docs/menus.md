@@ -1,5 +1,25 @@
 # Menus and pickers in a native consumer
 
+## Windows host capture integration
+
+Enable the optional `windows-menu-capture` Cargo feature for a Windows application using the Slint winit backend. Install one `chrovelleaf::menus::WindowsMenuCapture` for each displayed window containing command menus. Hold the returned registration on the UI thread until the window closes. The registration uses a weak component handle. A duplicate install reports `AlreadyExists`, and dropping the original registration allows a fresh install.
+
+In a winit application with Slint's `unstable-winit-030` feature, use the native window borrowed from the same displayed component. Call this after the event loop makes the native window available.
+
+```rust
+use chrovelleaf::menus::WindowsMenuCapture;
+use slint::{winit_030::WinitWindowAccessor, ComponentHandle};
+use std::io::{Error, ErrorKind, Result};
+
+fn menu_capture<C: ComponentHandle + 'static>(ui: &C) -> Result<WindowsMenuCapture> {
+    ui.window()
+        .with_winit_window(|native| WindowsMenuCapture::install(ui, native))
+        .ok_or_else(|| Error::new(ErrorKind::NotFound, "waiting for the winit window"))?
+}
+```
+
+The integration forwards a real mid-press Win32 capture loss as a Slint pointer exit. Ordinary button-up continues to commit through winit. The stock default leaves host-driven capture interruptions outside the public winit window event stream. With that default, a release returned to a command after explicit capture loss can still activate it. [Capture contract](menus-contract.md#windows-capture-and-cancellation)
+
 Run the example from a checkout containing the menu and overlay exports.
 
 ```powershell

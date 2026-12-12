@@ -21,21 +21,21 @@ function interrupted() {
     input: [
       {type:'down', window:'menu', point:shield},
       {type:'capture-changed', target:'none', normalRelease:false, interrupted:true},
-      {type:'capture-cancelled'},
       {type:'up', window:'menu', point:leaf, state:structuredClone(state)},
       up
     ]
   };
 }
 
-test('requires an actual mid-press capture loss and a single forwarded cancellation', () => {
+test('requires an actual mid-press capture loss before release', () => {
   const trace = interrupted();
   checkNative(trace, true);
   trace.input[1].normalRelease = true;
   assert.throws(() => checkNative(trace, true), /interrupted WM_CAPTURECHANGED/);
   trace.input[1].normalRelease = false;
-  trace.input.splice(2, 1);
-  assert.throws(() => checkNative(trace, true), /forwarded exactly once/);
+  const [transition] = trace.input.splice(1, 1);
+  trace.input.push(transition);
+  assert.throws(() => checkNative(trace, true), /capture interrupted before release/);
 });
 
 test('rejects a spurious command or a substituted release recipient', () => {

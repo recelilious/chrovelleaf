@@ -210,7 +210,7 @@ function Invoke-CaptureCase([string]$Name, [int]$Trial) {
     # A painted exit may still own focus after logical closure. Wait for the
     # logical endpoint and the renderer rather than sampling only button-up.
     $settled = Wait-Settled $Name
-    $eventTypes = @('down','up','after-down','after-up','focus','leave','move','capture-changed','capture-cancelled')
+    $eventTypes = @('down','up','after-down','after-up','focus','leave','move','capture-changed')
     @{ name=$Name; trial=$Trial; ready=$ready; start=$start; screen=@($screen.X,$screen.Y);
         geometricReceiver=$(if($hit -eq $menu){'menu'}elseif($hit -eq $peer){'peer'}else{'outside'});
         before=$before; up=$up; settled=$settled; interruption=$interruption;
@@ -255,10 +255,22 @@ try {
         $point = Screen-Point $menu @(317,25)
         if (![Chrovelleaf.FixtureWindow]::ActivateHitPoint($menu, $point.X, $point.Y)) { throw 'Could not foreground the fixture.' }
     }
+    $lifecycle = @{}
+    if ($BridgeCaptureLoss) {
+        $lifecycle.registration = (Request 'test-reinstall').lifecycle
+        if (!$lifecycle.registration.duplicateRejected -or !$lifecycle.registration.reinstalled) {
+            throw 'Expected duplicate rejection and successful installation after drop.'
+        }
+    }
     for ($trial=1; $trial -le $Repeats; $trial++) {
         foreach ($case in @($plan.browser) + @($plan.native)) {
             Invoke-CaptureCase $case $trial
         }
+    }
+    if ($BridgeCaptureLoss) {
+        $lifecycle.destruction = (Request 'test-reentrant-destruction').lifecycle
+        if (!$lifecycle.destruction.destroyedDuringDispatch) { throw 'The peer was not destroyed from the downstream subclass.' }
+        $lifecycle | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $OutputDirectory 'lifecycle.json') -Encoding utf8NoBOM
     }
 } catch {
     $failure = $_
