@@ -2112,9 +2112,9 @@
       "branch": "codex/x11-incoming-text",
       "pr": 475,
       "needs": ["wayland-incoming-text"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare stock and opt-in external X11 consumers with native XDND sources on Xvfb and WSLg XWayland. Verify selected text and file representations, empty text, precise payloads, refusal, termination, independent clients and bounded reception.",
-      "resume": "Draft PR #475 retains comparative Xvfb and guarded WSLg XWayland receipts for the opt-in XDND proxy. Each host passed 30 typed trials, five stock trials and five legacy direct-to-winit trials. The independent GTK peer also verified Unicode, empty text and local files on private Xvfb. Root review is pending."
+      "resume": "Root reviewed PR #475. An external build from the audited review archive passed Xvfb and WSLg XWayland protocol trials, native shutdown checks and real GTK text, empty text and local-file transfers on Xvfb. Cross-platform drag work continues in #39."
     },
     {
       "issue": 459,
