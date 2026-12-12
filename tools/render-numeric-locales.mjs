@@ -16,6 +16,12 @@ export function renderNumericLocales(data) {
     '}',
     'export struct NumericLocaleVariant { decimal: int, percent: int, currency: int, symbols: int }',
     '',
+    'struct NumericCurrencyPatternMap {',
+    '    fallback: int, set-1: int, pattern-1: int, set-2: int, pattern-2: int, set-3: int, pattern-3: int,',
+    '}',
+    'struct NumericCurrencySymbol { code: int, symbol: string }',
+    'struct NumericCurrencySearch { low: int, high: int, key: int }',
+    '',
     'export global NumericLocaleData {',
   ];
   const emit = (...rows) => lines.push(...rows);
@@ -60,6 +66,14 @@ export function renderNumericLocales(data) {
   }
   lookup('locale', [...matched].map(([tag, index]) => [tag + '-', index])
     .sort(([a], [b]) => b.length - a.length || (a < b ? -1 : 1)), 12);
+  emit('    public pure function posix-locale(locale: int) -> int {');
+  for (const [posix, index] of indices) {
+    const suffix = '-u-va-posix';
+    if (!posix.endsWith(suffix)) continue;
+    const base = indices.get(posix.slice(0, -suffix.length));
+    if (base !== undefined) emit('        if locale == ' + base + ' { return ' + index + '; }');
+  }
+  emit('        return locale;', '    }', '');
   lookup('numbering-system', data.systems.map((name, index) => [name + '-', index]), 8);
 
   emit('    private property <[string]> system-names: [' + data.systems.map(q).join(', ') + '];', '',
@@ -136,24 +150,78 @@ export function renderNumericLocales(data) {
   emit('    ];', '', '    public pure function pattern(index: int) -> NumericLocalePattern {',
     '        return root.patterns[index];', '    }', '');
 
-  function currency(name, type, maps, fallback, rules, value) {
-    indexed(name, [['index', 'int'], ['code', 'string']], type, maps, fallback(maps[0]), (map, index) => {
-      emit('        if index == ' + index + ' {');
-      const buckets = Map.groupBy(Object.entries(rules(map)).flatMap(([result, codes]) => codes.map(code => [code, result])),
-        ([code]) => code[0]);
-      for (const [letter, rules] of [...buckets].sort()) {
-        emit('            if code.starts-with(' + q(letter) + ') {');
-        for (const [result, codes] of Map.groupBy(rules, ([, result]) => result)) {
-          const tests = codes.map(([code]) => 'code == ' + q(code));
-          emit('                if ' + tests.join(' || ') + ' { return ' + value(result) + '; }');
-        }
-        emit('            }');
-      }
-      emit('            return ' + fallback(map) + ';', '        }');
-    });
+  const codeSets = new Map();
+  const mappedCurrencies = data.currencyMaps.map(row => ({
+    fallback: row.fallback,
+    rules: Object.entries(row.rules).map(([pattern, currencies]) => {
+      const list = '|' + currencies.join('|') + '|';
+      if (!codeSets.has(list)) codeSets.set(list, codeSets.size);
+      return {set: codeSets.get(list), pattern: Number(pattern)};
+    })
+  }));
+  if (mappedCurrencies.some(row => row.rules.length > 3)) throw new Error('Too many currency patterns in a profile');
+  emit('    private property <[string]> currency-sets: [');
+  for (const list of codeSets.keys()) emit('        ' + q(list) + ',');
+  emit('    ];', '', '    private property <[NumericCurrencyPatternMap]> currency-patterns: [');
+  for (const {fallback, rules} of mappedCurrencies) {
+    const fields = [...rules, ...Array.from({length: 3 - rules.length}, () => ({set: -1, pattern: 0}))].map(({set, pattern}, i) => 'set-' + (i + 1) + ': ' + set + ', pattern-' + (i + 1) + ': ' + pattern);
+    emit('        { ' + ['fallback: ' + fallback, ...fields].join(', ') + ' },');
   }
-  currency('currency-pattern', 'int', data.currencyMaps, row => row.fallback, row => row.rules, Number);
-  currency('currency-symbol', 'string', data.symbolMaps, () => 'code', row => row, q);
+  emit('    ];', '', '    pure function in-currency-set(set: int, marked: string) -> bool {',
+    '        if set < 0 { return false; }', '        let codes = root.currency-sets[set];',
+    '        return codes.replace-all(marked, "") != codes;', '    }', '',
+    '    public pure function currency-pattern(index: int, code: string) -> int {',
+    '        let rule = root.currency-patterns[index];',
+    '        let marked = "|" + code + "|";',
+    '        if root.in-currency-set(rule.set-1, marked) { return rule.pattern-1; }',
+    '        if root.in-currency-set(rule.set-2, marked) { return rule.pattern-2; }',
+    '        if root.in-currency-set(rule.set-3, marked) { return rule.pattern-3; }',
+    '        return rule.fallback;', '    }', '');
+
+  const encode = code => [...code].map(letter => String(letter.charCodeAt(0) - 64).padStart(2, '0')).join('');
+  const starts = [];
+  const symbols = [];
+  for (const map of data.symbolMaps) {
+    starts.push(symbols.length);
+    const rows = Object.entries(map).flatMap(([symbol, codes]) => codes.map(code => [encode(code), symbol]));
+    if (rows.length > 64) throw new Error('Too many distinct currency symbols in a profile');
+    symbols.push(...rows.sort(([a], [b]) => Number(a) - Number(b)));
+  }
+  starts.push(symbols.length);
+  numbers('symbol-starts', starts);
+  for (const [chunk, batch] of chunks(symbols, 256).entries()) {
+    emit('    private property <[NumericCurrencySymbol]> symbols-' + chunk + ': [');
+    for (const [code, symbol] of batch) emit('        { code: ' + code + ', symbol: ' + q(symbol) + ' },');
+    emit('    ];');
+  }
+  emit('', '    pure function symbol-row(index: int) -> NumericCurrencySymbol {');
+  for (const chunk of chunks(symbols, 256).keys()) {
+    emit('        if index < ' + (chunk + 1) * 256 + ' { return root.symbols-' + chunk + '[index - ' + chunk * 256 + ']; }');
+  }
+  emit('        return {};', '    }', '',
+    '    pure function symbol-step(search: NumericCurrencySearch) -> NumericCurrencySearch {',
+    '        if search.low >= search.high { return search; }',
+    '        let mid = floor((search.low + search.high) / 2);',
+    '        return root.symbol-row(mid).code < search.key ? { low: mid + 1, high: search.high, key: search.key }',
+    '            : { low: search.low, high: mid, key: search.key };',
+    '    }', '',
+    '    pure function symbol-two-steps(search: NumericCurrencySearch) -> NumericCurrencySearch {',
+    '        return root.symbol-step(root.symbol-step(search));', '    }', '',
+    '    pure function currency-key(code: string) -> int {',
+    '        if code.character-count != 3 { return 0; }',
+    '        let encoded = code');
+  const encoding = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(letter => '.replace-all(' + q(letter) + ', ' + q(encode(letter)) + ')');
+  for (const [group, row] of chunks(encoding, 5).entries()) {
+    emit('            ' + row.join('') + (group === Math.ceil(encoding.length / 5) - 1 ? ';' : ''));
+  }
+  emit('        return encoded.character-count == 6 ? encoded.to-float() : 0;', '    }', '',
+    '    public pure function currency-symbol(index: int, code: string) -> string {',
+    '        let end = root.symbol-starts[index + 1];',
+    '        let key = root.currency-key(code);',
+    '        let search: NumericCurrencySearch = { low: root.symbol-starts[index], high: end, key: key };',
+    '        let found = root.symbol-step(root.symbol-two-steps(root.symbol-two-steps(root.symbol-two-steps(search))));',
+    '        return found.low < end && root.symbol-row(found.low).code == key ? root.symbol-row(found.low).symbol : code;',
+    '    }', '');
 
   for (const [name, localize] of [['localized-digits', true], ['ascii-digits', false]]) {
     indexed(name, [['index', 'int'], ['text', 'string']], 'string', data.digits, 'text', (digits, index) => {

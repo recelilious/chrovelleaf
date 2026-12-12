@@ -68,6 +68,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .is_some_and(|arg| arg == "--numeric-regressions")
         {
             range_track::run(Some(destination.join("range-track")), frameless, true)?;
+            locale::run(destination.join("numeric-locales"), frameless, true)?;
             return currency::run(destination.join("number-field"), frameless, true);
         }
         return if mode

@@ -145,6 +145,18 @@ fn record(app: &NumericLocaleProbe, output: &Path) -> Result {
         sample("typed-negative");
         app.invoke_focus_outside();
         sample("blur-negative");
+        // These keyboard cases all enter 1234.5, except the default-percent rows.
+        let entered = if edit_style == NumericFormatStyle::Percent {
+            1.25
+        } else {
+            1234.5
+        };
+        assert_eq!(app.get_model(), value(-entered), "{locale} committed value");
+        assert_eq!(
+            *events.borrow(),
+            [entered.to_string(), (-entered).to_string()],
+            "{locale} commit callbacks"
+        );
     }
     fs::write(output.join("native-locales.tsv"), trace)?;
     Ok(())

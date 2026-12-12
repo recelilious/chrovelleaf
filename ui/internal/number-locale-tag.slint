@@ -1,16 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
 import { NumericLocaleData } from "../generated/numeric-locales.slint";
 
-struct LocaleExtensionWalk { rest: string, in-unicode: bool, system: int }
+export struct NumericLocaleSelection { locale: int, system: int }
+struct LocaleExtensionWalk { rest: string, in-unicode: bool, saw-system: bool, system: int, posix: bool }
 
 export global NumberLocaleTag {
-    public pure function explicit-system(tag: string) -> int {
-        // The ordinary path has no numbering-system key. Avoid scanning it.
-        let marked = tag + "-";
-        if marked.replace-all("-u-", "") == marked || marked.replace-all("-nu-", "") == marked {
-            return -1;
+    public pure function select(tag: string) -> NumericLocaleSelection {
+        let marked = tag.to-lowercase() + "-";
+        let locale = NumericLocaleData.locale(marked);
+        if locale < 0 || marked.replace-all("-u-", "") == marked
+            || (marked.replace-all("-nu-", "") == marked && marked.replace-all("-va-", "") == marked) {
+            return { locale: locale, system: -1 };
         }
-        return root.advance-256({ rest: marked, in-unicode: false, system: -1 }).system;
+        let extension = root.advance-256({ rest: marked, system: -1 });
+        return { locale: extension.posix ? NumericLocaleData.posix-locale(locale) : locale, system: extension.system };
     }
 
     pure function after(text: string, prefix: string) -> string {
@@ -65,22 +68,31 @@ export global NumberLocaleTag {
             || root.drop-character(root.drop-character(next)).starts-with("-");
     }
 
+    pure function advance-with(state: LocaleExtensionWalk, rest: string, active: bool) -> LocaleExtensionWalk {
+        return { rest: rest, in-unicode: active, saw-system: state.saw-system, system: state.system, posix: state.posix };
+    }
+
     pure function advance(state: LocaleExtensionWalk) -> LocaleExtensionWalk {
         if state.rest.is-empty || state.rest == "-" { return state; }
         if !state.rest.starts-with("-") {
-            return { rest: root.drop-character(state.rest), in-unicode: state.in-unicode, system: -1 };
+            return root.advance-with(state, root.drop-character(state.rest), state.in-unicode);
         }
-        if state.rest.starts-with("-x-") { return { system: -1 }; }
-        if state.rest.starts-with("-u-") { return { rest: root.after(state.rest, "-u"), in-unicode: true, system: -1 }; }
-        if state.in-unicode && state.rest.starts-with("-nu-") {
+        if state.rest.starts-with("-x-") { return root.advance-with(state, "", false); }
+        if state.rest.starts-with("-u-") { return root.advance-with(state, root.after(state.rest, "-u"), true); }
+        if state.in-unicode && !state.saw-system && state.rest.starts-with("-nu-") {
             let type = root.after(state.rest, "-nu-");
             let number = NumericLocaleData.numbering-system(type);
-            if number < 0 { return { system: -1 }; }
-            let next = root.after(type, NumericLocaleData.system-name(number));
-            return { system: root.complete-type(next) ? number : -1 };
+            let next = number < 0 ? type : root.after(type, NumericLocaleData.system-name(number));
+            let valid = number >= 0 && root.complete-type(next);
+            return { rest: next, in-unicode: true, saw-system: true, system: valid ? number : -1, posix: state.posix };
+        }
+        if state.in-unicode && state.rest.starts-with("-va-posix-") {
+            let tail = root.after(state.rest, "-va-posix");
+            return { rest: tail, in-unicode: true, saw-system: state.saw-system, system: state.system,
+                posix: state.posix || root.complete-type(tail) };
         }
         let next = root.drop-character(root.after(state.rest, "-"));
-        return { rest: next, in-unicode: state.in-unicode && !next.starts-with("-"), system: -1 };
+        return root.advance-with(state, next, state.in-unicode && !next.starts-with("-"));
     }
 
     pure function advance-2(state: LocaleExtensionWalk) -> LocaleExtensionWalk {

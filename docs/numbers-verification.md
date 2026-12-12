@@ -379,27 +379,23 @@ A separate Fedora AT-SPI process used EditableText.SetTextContents on each named
 
 ## Numeric locale profiles
 
-Issue 495 compares the built-in controls with S2 1.8.2 in Chromium 141.0.7390.37. The locked test mounts NumberField, Slider and RangeSlider for 30 combinations of locale, grouping, numeral system and edit format. It records host-assigned decimal, currency and percent text, signed and mixed ranges, locale-specific digit entry, Enter, independent draft and model state, equivalent re-entry and blur. The native callback probe verifies that the model already equals the new value when the callback is delivered.
+Issue 495 compares NumberField, Slider and RangeSlider with S2 1.8.2 in Chromium 141.0.7390.37. The implementation uses the locked ICU locale resource tree and alias data. Chromium identifies the tags that its NumberFormat supports and supplies 418 distinct resolved locale IDs and 69 decimal numbering systems. Alias and regional resolution, grouping and currency data share the packaged resolver. The original expected values and the generated data are independent of the native fixture. [Data and license](distribution.md)
 
-The generator captures the pinned Chromium Intl parts from the ICU 74.2 build identified in the distribution inventory. Its output includes the default and supported Unicode numbering-system variants for 14 regional profiles. It also includes currency symbols for the pinned browser's enumerated active currencies and historical codes from the existing numeric currency audit. All other codes use the locale's code pattern. The separate minor-unit table continues to supply currency precision. Unicode attribution is included in the package. [Data and license](distribution.md)
+The browser fixture mounts all three S2 controls and records 636 checkpoints across 53 cases. It includes the original 16 locale tags, the ten incorrect-value holdouts, the extended numbering-system tags, a private-use suffix before or after a Unicode extension, and regional and language aliases. It checks host values, locale text, Enter, blur and callback order. The packaged numeric regression entry point also asserts the localized commits and emits a reusable trace under `numeric-locales/`.
+
+A separate 1,840-case oracle uses direct browser Intl calls for the 428 canonical tags supported from the pinned resource inventory. It exercises all 69 supported `nu` values across eight locale and style combinations, and checks POSIX and unrelated Unicode keys. The external native application reads NumberField text, Slider text, RangeSlider text and edited model values and callbacks. It obtains every observed value through the public control API.
 
 ```powershell
 node tools/generate-numeric-locales.mjs --check reference
 node reference/numbers.mjs --locale-only
+node reference/numeric-locale-inventory.mjs capture <oracle-directory>
 node tools/check-consumer-package.mjs --audit --save-archive <archive-directory>
 node tools/check-consumer-package.mjs --fixture numbers --archive <archive> --features fixture --run -- --locale-isolated <native-output>
 node reference/compare-number-locales.mjs <browser-locales.json> <native-output>/native-locales.tsv
+node tools/check-consumer-package.mjs --fixture numbers --archive <archive> --features fixture --run -- --locale-inventory <oracle-directory>/cases.tsv <native.tsv>
+node reference/numeric-locale-inventory.mjs compare <oracle-directory> <native.tsv>
 ```
 
-To repeat against a real window, build the standalone numbers example against the audited archive and run `--locale-capture <native-output> --frameless` under the desktop guard. Select one WSLg client at a time using `--no-default-features --features wayland,fixture` or `--no-default-features --features x11,fixture`. The native probe sends Slint key events to that window. The test exercises Slint editing, layout and rendering within the real window, while physical keys, platform IME, system accessibility writes for the new locale profiles, native Linux outside WSLg and macOS remain untested.
+Build the standalone numbers example against the audited archive and run `--locale-capture <native-output> --frameless` for a real software window. Use the desktop guard. Select one WSLg client using `--no-default-features --features wayland,fixture` or `--no-default-features --features x11,fixture`. The fixture directs Slint key events to its own window. Physical keys, platform IME, external accessibility writes for the expanded locales, native Linux outside WSLg and macOS remain untested.
 
-The original external-archive comparison found 34 differences among 64 displays and five incorrect edit paths among 12. Replaying the same locale, value and input tuples against the new fixtures found zero display or edit differences. The full locale fixture compared 360 checkpoints per run with no differences.
-
-| Native window route | Real software window | Isolated input |
-| --- | --- | --- |
-| Win32 | 360 matched, owned window and clean exit | 360 matched |
-| Fedora 44 WSLg Wayland | 360 matched, projected Wayland socket and compositor frame callback | 360 matched |
-| Fedora 44 WSLg XWayland | 360 matched, mapped window on the projected X server | 360 matched |
-
-The library and example came from separate archives of revision 942135af83e42ee55fbb4ecee02684840c7df337. The audited library archive was 922,163 bytes, including 90,374 bytes of generated locale source before compression. The archived Win32 fixture also passed 187 currency checkpoints, 80 wide-integer cases and the existing input and accessibility-action assertions. Typing the localized decimal separator into the Persian default-percent editor leaves only the numeric digits in the draft, matching the zero-fraction rule from Internationalized Number.
-Chromium 141 Intl applies percent scaling a second time to nonzero endpoints when it formats equal percentages as an approximate range, for example `~-3,800%` for `-0.375…-0.375` in en-US. Native preserves the single-value scale and displays `~-38%`. The comparison covers equal zero and unequal nonzero percent endpoints. The selected profile set, access to arbitrary Intl locales and numbering systems, and retaining a draft's alternate numeral system for subsequent display remain scoped under issue 495. [Issue 495](https://github.com/recelilious/chrovelleaf/issues/495)
+Chromium 141 Intl applies percent scaling twice to some nonzero equal ranges. For example, it displays `~-3,800%` for `-0.375…-0.375` in en-US. Native keeps single-value scaling and displays `~-38%`. The browser comparison covers equal zero and unequal nonzero percent endpoints. Retaining an inferred alternate numeral system in the editor's display without an explicit `nu` override remains under issue 495. [Issue 495](https://github.com/recelilious/chrovelleaf/issues/495)

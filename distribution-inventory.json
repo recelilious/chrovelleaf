@@ -924,7 +924,7 @@
       "kind": "slint",
       "origins": ["chrovelleaf", "unicode-icu-numeric-currency"],
       "references": ["numeric-intl-locales"],
-      "textSha256": "bfb170f1979bd915e85d535e1f0db9f1d3721bf979399830ed685f326772bb52"
+      "textSha256": "d317b0a57a17daf488c6fba4d18a16b6f453f2f74bf73b6519a23b3891bfff40"
     },
     "ui/generated/numeric-currency.slint": {
       "kind": "slint",

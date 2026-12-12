@@ -41,7 +41,7 @@ es-419	1234.5	true
 ar-EG-u-nu-latn-x-demo	1234.5	true
 en-US-u-nu-arab-x-demo	١٢٣٤٫٥	true
 it-Latn-IT-u-ca-gregory-nu-hanidec-x-demo	一二三四,五	true
-es-Latn-MX	1234.5	true
+es-Latn-MX	1234,5	true
 ar-EG-x-u-nu-latn	١٢٣٤٫٥	true
 fr-FR-t-en-us-u-nu-beng-x-test	১২৩৪,৫	true
 en-US-u-nu-arab-extra	1234.5	true

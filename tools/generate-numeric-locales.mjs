@@ -45,13 +45,12 @@ try {
     const profiles = [];
     const digits = systems.map(numberingSystem => Array.from({length: 10}, (_, digit) =>
       new Intl.NumberFormat('en', {numberingSystem, useGrouping: false}).format(digit)));
-    function readStyle(locale, numberingSystem, style, currency) {
-      const base = {style, currency, numberingSystem};
+    function readStyle(tag, style, currency) {
+      const base = {style, currency};
       // Chromium 141 range formatting resolves nu from the tag. A numberingSystem
       // option by itself changes formatToParts but can leave formatRange on default digits.
-      const tag = new Intl.Locale(locale, {numberingSystem}).toString();
       const formatter = new Intl.NumberFormat(tag, {style, currency});
-      const fractions = new Intl.NumberFormat(locale, {...base, minimumFractionDigits: 2, maximumFractionDigits: 2});
+      const fractions = new Intl.NumberFormat(tag, {...base, minimumFractionDigits: 2, maximumFractionDigits: 2});
       const percent = style === 'percent' ? 100 : 1;
       const sample = fractions.formatToParts(12345678.5 / percent);
       const threshold = [4, 5, 6].find(width =>
@@ -59,7 +58,7 @@ try {
       const grouping = new Intl.NumberFormat(tag, {...base, useGrouping: 'always'}).formatToParts(12345678 / percent);
       const integers = grouping.filter(part => part.type === 'integer').map(part => [...part.value].length);
       if (integers.length > 1 && (integers.at(-1) !== 3 || ![2, 3].includes(integers.at(-2)))) {
-        throw new Error('Unknown grouping width for ' + [locale, numberingSystem, style, currency].join('/'));
+        throw new Error('Unknown grouping width for ' + [tag, style, currency].join('/'));
       }
       const affixes = value => {
         const parts = formatter.formatToParts(value);
@@ -100,14 +99,15 @@ try {
       const bySystem = [];
       const currencyVariants = new Map();
       for (const system of systems) {
-        const decimal = readStyle(locale, system, 'decimal')[0];
-        const percent = readStyle(locale, system, 'percent')[0];
-        const signature = JSON.stringify(probes.map(code => readStyle(locale, system, 'currency', code)));
+        const tag = new Intl.Locale(locale, {numberingSystem: system}).toString();
+        const decimal = readStyle(tag, 'decimal')[0];
+        const percent = readStyle(tag, 'percent')[0];
+        const signature = JSON.stringify(probes.map(code => readStyle(tag, 'currency', code)));
         if (!currencyVariants.has(signature)) {
-          const defaultCurrency = readStyle(locale, system, 'currency', 'QQQ')[0];
+          const defaultCurrency = readStyle(tag, 'currency', 'QQQ')[0];
           const rules = {}, symbols = {};
           for (const code of currencies) {
-            const [pattern, symbol] = readStyle(locale, system, 'currency', code);
+            const [pattern, symbol] = readStyle(tag, 'currency', code);
             if (pattern !== defaultCurrency) (rules[pattern] ??= []).push(code);
             if (symbol !== code) (symbols[symbol] ??= []).push(code);
           }

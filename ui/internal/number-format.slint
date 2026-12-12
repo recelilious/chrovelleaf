@@ -190,9 +190,9 @@ export global NumberFormat {
         let integer: string = percent-whole > 0
             ? (percent-whole + (whole >= 100 ? 1 : 0)) + root.zero-fill(whole >= 100 ? 0 : whole, 2)
             : whole;
-        let tag = locale.to-lowercase();
-        let id = NumericLocaleData.locale(tag + "-");
-        let system = root.system(id, id < 0 ? -1 : NumberLocaleTag.explicit-system(tag));
+        let profile = NumberLocaleTag.select(locale);
+        let id = profile.locale;
+        let system = root.system(id, profile.system);
         let variant = NumericLocaleData.variant(id, system);
         let pattern = root.pattern(variant, options);
         let body = options.use-grouping ? root.grouped(integer, pattern) : integer;
@@ -215,9 +215,9 @@ export global NumberFormat {
     }
 
     public pure function range(start: string, end: string, values: NumericRange, options: NumericFormat, locale: string) -> string {
-        let tag = locale.to-lowercase();
-        let id = NumericLocaleData.locale(tag + "-");
-        let system = root.system(id, id < 0 ? -1 : NumberLocaleTag.explicit-system(tag));
+        let profile = NumberLocaleTag.select(locale);
+        let id = profile.locale;
+        let system = root.system(id, profile.system);
         let variant = NumericLocaleData.variant(id, system);
         let pattern = root.pattern(variant, options);
         // Custom number text can contain arbitrary characters. Apply browser affix collapsing
@@ -245,9 +245,9 @@ export global NumberFormat {
     }
 
     public pure function parse(text: string, options: NumericFormat, locale: string) -> NumericParse {
-        let tag = locale.to-lowercase();
-        let id = NumericLocaleData.locale(tag + "-");
-        let explicit = id < 0 ? -1 : NumberLocaleTag.explicit-system(tag);
+        let profile = NumberLocaleTag.select(locale);
+        let id = profile.locale;
+        let explicit = profile.system;
         let default-system = root.system(id, explicit);
         let has-ascii = root.without-ascii-digits(text) != text;
         let system = explicit >= 0 ? explicit : NumericLocaleData.written-system(text, has-ascii ? NumericLocaleData.latin-system : default-system);

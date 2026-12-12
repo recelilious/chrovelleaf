@@ -67,6 +67,9 @@ if (command === 'capture') {
             style === 'decimal' ? new Intl.NumberFormat(locale, {useGrouping: false}).format(1234.5) : undefined);
         }
       }
+      for (const locale of ['en-US-u-nu-arab-va-posix-x-test', 'en-US-u-va-posix-nu-deva', 'en-US-u-rg-inzzzz', 'es-ES-u-rg-mxzzzz']) {
+        record(locale, 'decimal', 'USD', true);
+      }
       return {cases, output, locales: locales.size, systems: systems.length};
     }, candidates);
   } finally {
