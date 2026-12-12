@@ -28,6 +28,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         arg == "--isolated"
             || arg == "--reentrant-outside-focus-isolated"
             || arg == "--currency-isolated"
+            || arg == "--numeric-regressions"
             || arg == "--range-track-isolated"
     }) {
         let destination = args.next().map(Into::into);
@@ -44,6 +45,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             return range_track::run(destination, frameless, true);
         }
         let destination = destination.expect("fixture output directory");
+        if mode
+            .as_deref()
+            .is_some_and(|arg| arg == "--numeric-regressions")
+        {
+            range_track::run(Some(destination.join("range-track")), frameless, true)?;
+            return currency::run(destination.join("number-field"), frameless, true);
+        }
         return if mode
             .as_deref()
             .is_some_and(|arg| arg == "--currency-isolated")

@@ -678,7 +678,7 @@
     ]
   },
   {
-    "name": "Packaged numeric controls and RangeSlider track regression",
+    "name": "Packaged RangeSlider track and NumberField provider regressions",
     "program": "node",
     "args": [
       "tools/check-consumer-package.mjs",
@@ -688,7 +688,8 @@
       "fixture",
       "--run",
       "--",
-      "--range-track-isolated"
+      "--numeric-regressions",
+      "numeric-evidence"
     ]
   },
   {
