@@ -1,0 +1,22 @@
+[
+  ["initial", "observe"],
+  ["arrow", "arrow-b"],
+  ["commit", "key-current"],
+  ["repeat", "key-current"],
+  ["pointer", "pointer-a"],
+  ["host-disabled-item", "host-disabled"],
+  ["disabled-pointer", "pointer-disabled"],
+  ["remove-selected", "remove-c"],
+  ["restore-selected", "restore-c"],
+  ["host-clear", "host-clear"],
+  ["disabled-provider", "provider-c"],
+  ["provider", "provider-b"],
+  ["replace-selected", "replace-b"],
+  ["host-a", "host-a"],
+  ["host-b", "host-b"],
+  ["in-group-focus", "focus-b"],
+  ["rtl", "rtl"],
+  ["rtl-arrow", "rtl-arrow"],
+  ["outside-focus", "outside"],
+  ["disabled-group", "disable"]
+]

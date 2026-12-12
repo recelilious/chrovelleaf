@@ -1,21 +1,25 @@
 # SPDX-License-Identifier: Apache-2.0
 param(
     [Parameter(Mandatory)][string]$Fixture,
-    [Parameter(Mandatory)][string]$OutputDirectory
+    [Parameter(Mandatory)][string]$OutputDirectory,
+    [switch]$Segment
 )
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $env:SLINT_BACKEND = 'winit-software'
 $output = (New-Item -ItemType Directory -Path $OutputDirectory).FullName
-$cases = Get-Content (Join-Path $PSScriptRoot 'toggle-group-selection-cases.json') -Raw | ConvertFrom-Json -NoEnumerate
+$plan = if ($Segment) { 'segment-parent-selection-cases.json' } else { 'toggle-group-selection-cases.json' }
+$cases = Get-Content (Join-Path $PSScriptRoot $plan) -Raw | ConvertFrom-Json -NoEnumerate
 $names = @('Switchable toggles', 'Multiple comparison', 'Segment comparison')
+$subject = if ($Segment) { $names[2] } else { $names[0] }
 $launch = [Diagnostics.ProcessStartInfo]::new((Resolve-Path -LiteralPath $Fixture).Path)
 $launch.UseShellExecute = $false
 $launch.CreateNoWindow = $true
 $launch.RedirectStandardOutput = $true
 $launch.RedirectStandardError = $true
 $launch.ArgumentList.Add($output)
+if ($Segment) { $launch.ArgumentList.Add('--segment') }
 $process = [Diagnostics.Process]::Start($launch)
 $stdout = $process.StandardOutput.ReadToEndAsync()
 $stderr = $process.StandardError.ReadToEndAsync()
@@ -48,8 +52,12 @@ function Read-Group($window, [string]$name) {
     $selection = if ($hasSelection) { $pattern.Current }
     $members = if ($hasSelection) { @($selection.GetSelection()) }
     $groupIdentity = Get-Identity $group
-    $children = foreach ($key in 'A', 'B', 'C') {
-        $child = Resolve-One $group $key
+    $labels = if ($Segment -and $name -eq $subject) { 'A', 'B', 'B revised', 'C' } else { 'A', 'B', 'C' }
+    $children = foreach ($key in $labels) {
+        $matching = @(Find-Named $group $key)
+        if ($matching.Count -gt 1) { throw "Duplicate member $key." }
+        if ($matching.Count -eq 0) { continue }
+        $child = $matching[0]
         $item = $null
         $toggle = $null
         $isRadio = $child.TryGetCurrentPattern($itemPattern, [ref]$item)
@@ -82,6 +90,16 @@ function Read-Group($window, [string]$name) {
     }
 }
 
+function Read-Held($node) {
+    try {
+        $item = $node.GetCurrentPattern($itemPattern)
+        [ordered]@{ name = $node.Current.Name; id = Get-Identity $node; selected = $item.Current.IsSelected;
+            selectionContainer = Get-Identity $item.Current.SelectionContainer }
+    } catch {
+        [ordered]@{ unavailable = $_.Exception.GetBaseException().GetType().Name }
+    }
+}
+
 function Send-Command([int]$sequence, [string]$command) {
     $request = Join-Path $output "command-$sequence"
     $result = Join-Path $output "result-$sequence"
@@ -107,7 +125,7 @@ try {
         if ($process.MainWindowHandle -ne [IntPtr]::Zero) {
             try {
                 $candidate = $automation::FromHandle($process.MainWindowHandle)
-                if (@(Find-Named $candidate $names[0]).Count -eq 1) { $window = $candidate; break }
+                if (@(Find-Named $candidate $subject).Count -eq 1) { $window = $candidate; break }
             } catch [System.Windows.Automation.ElementNotAvailableException], [ArgumentException] {
                 # A renderer window can be replaced during startup.
             }
@@ -115,12 +133,26 @@ try {
         Start-Sleep -Milliseconds 50
     } while ([datetime]::UtcNow -lt $deadline)
     if (!$window -or $window.Current.ProcessId -ne $process.Id) { throw 'UIA could not resolve the fixture window.' }
+    $beforeName = if ($Segment) { 'Before segment' } else { 'Before' }
+    $before = Resolve-One $window $beforeName
+    $before.SetFocus()
+    $focusDeadline = [datetime]::UtcNow.AddSeconds(4)
+    while (!$before.Current.HasKeyboardFocus -and [datetime]::UtcNow -lt $focusDeadline) {
+        Start-Sleep -Milliseconds 30
+    }
+    if (!$before.Current.HasKeyboardFocus) { throw 'UIA could not focus the fixture window.' }
+    if ($Segment) {
+        $heldParent = Resolve-One $window $subject
+        $heldSelection = $heldParent.GetCurrentPattern($groupPattern)
+        $heldB = Resolve-One $heldParent 'B'
+        $heldC = Resolve-One $heldParent 'C'
+    }
     $rows = for ($index = 0; $index -lt $cases.Count; $index++) {
         $phase, $command = $cases[$index]
         $provider = $null
         if ($command -like 'provider-*') {
             $key = $command[-1].ToString().ToUpperInvariant()
-            $node = Resolve-One (Resolve-One $window $names[0]) $key
+            $node = if ($Segment -and $key -eq 'B') { $heldB } else { Resolve-One (Resolve-One $window $subject) $key }
             try { $node.GetCurrentPattern($itemPattern).Select(); $provider = 'returned' }
             catch { $provider = $_.Exception.GetBaseException().GetType().Name }
             Start-Sleep -Milliseconds 140
@@ -130,12 +162,17 @@ try {
         Start-Sleep -Milliseconds 140
         $groups = @($names | ForEach-Object { Read-Group $window $_ })
         $afterFocused = (Resolve-One $window 'After').Current.HasKeyboardFocus
+        $held = if ($Segment) {
+            [ordered]@{ parentId = Get-Identity $heldParent; members = @($heldSelection.Current.GetSelection() |
+                ForEach-Object { $_.Current.Name }); b = Read-Held $heldB; c = Read-Held $heldC }
+        }
         [ordered]@{ phase = $phase; providerAction = $provider; host = $hostState; groups = $groups;
-            afterFocused = $afterFocused }
+            afterFocused = $afterFocused; held = $held }
     }
     $null = Send-Command $cases.Count 'exit'
     if (!$process.WaitForExit(5000) -or $process.ExitCode -ne 0) { throw 'The fixture did not exit cleanly.' }
-    [ordered]@{ provider = 'UIA'; pid = $process.Id; executableSha256 = (Get-FileHash $Fixture).Hash.ToLowerInvariant();
+    [ordered]@{ provider = 'UIA'; profile = if ($Segment) { 'segment' } else { 'toggle' }; pid = $process.Id;
+        executableSha256 = (Get-FileHash $Fixture).Hash.ToLowerInvariant();
         rows = $rows } | ConvertTo-Json -Depth 9 | Set-Content -LiteralPath (Join-Path $output 'uia.json') -Encoding utf8NoBOM
 } finally {
     if (!$process.HasExited) {

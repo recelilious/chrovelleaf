@@ -43,21 +43,42 @@ fn execute(ui: &ToggleSelectionWindow, command: &str) {
             }
         }
         "pointer-a" => click(ui, 0., 0.),
+        "pointer-disabled" if ui.get_segment_probe() => click(ui, 72., 0.),
         "pointer-disabled" => click(ui, 0., 80.),
+        "host-disabled" if ui.get_segment_probe() => ui.set_segment_key("c".into()),
         "host-disabled" => ui.set_single_key("c".into()),
+        "host-clear" if ui.get_segment_probe() => ui.set_segment_key("".into()),
         "host-clear" => ui.set_single_key("".into()),
         "vertical" => ui.set_vertical(true),
         "multi" => ui.set_multi(true),
         "single" => ui.set_multi(false),
         "outside" => ui.invoke_focus_outside(),
         "key-current" => press(ui, ' '),
+        "arrow-b" => {
+            ui.invoke_start_before();
+            for key in [Key::Tab, Key::RightArrow] {
+                press(ui, key.into());
+            }
+        }
         "focus-b" => {
             ui.invoke_start_before();
             press(ui, Key::Tab.into());
             if ui.get_active_key() == "a" {
-                press(ui, Key::DownArrow.into());
+                let forward = if ui.get_segment_probe() {
+                    Key::RightArrow
+                } else {
+                    Key::DownArrow
+                };
+                press(ui, forward.into());
             }
         }
+        "remove-c" => ui.invoke_set_segments(false, false),
+        "restore-c" => ui.invoke_set_segments(true, false),
+        "replace-b" => ui.invoke_set_segments(true, true),
+        "host-a" => ui.set_segment_key("a".into()),
+        "host-b" => ui.set_segment_key("b".into()),
+        "rtl" => ui.set_segment_rtl(true),
+        "rtl-arrow" => press(ui, Key::RightArrow.into()),
         "disable" => ui.set_disabled(true),
         "exit" => slint::quit_event_loop().unwrap(),
         _ => panic!("Unknown command: {command}"),
@@ -65,8 +86,18 @@ fn execute(ui: &ToggleSelectionWindow, command: &str) {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let directory = PathBuf::from(std::env::args_os().nth(1).ok_or("Pass a trace directory")?);
+    let mut args = std::env::args_os().skip(1);
+    let directory = PathBuf::from(args.next().ok_or("Pass a trace directory")?);
+    let segment_probe = match args.next().as_deref().and_then(std::ffi::OsStr::to_str) {
+        None => false,
+        Some("--segment") => true,
+        _ => return Err("Expected an optional --segment flag".into()),
+    };
     let ui = ToggleSelectionWindow::new()?;
+    ui.set_segment_probe(segment_probe);
+    if segment_probe {
+        ui.set_segment_key("a".into());
+    }
     let events = Rc::new(RefCell::new(Vec::new()));
     let changes = events.clone();
     let weak = ui.as_weak();
@@ -88,6 +119,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     });
     let actions = events.clone();
     ui.on_trigger(move |key| actions.borrow_mut().push(format!("activate:{key}")));
+    if segment_probe {
+        let commits = events.clone();
+        let weak = ui.as_weak();
+        ui.on_segment_commit(move |key| {
+            let ui = weak.upgrade().unwrap();
+            commits
+                .borrow_mut()
+                .push(format!("segment:{key}:{}", ui.get_segment_key()));
+        });
+    }
 
     let weak = ui.as_weak();
     let timer = Timer::default();
@@ -106,9 +147,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .iter()
             .map(|key| key.to_string())
             .collect::<Vec<_>>();
+        let chosen = if segment_probe {
+            ui.get_segment_key()
+        } else {
+            ui.get_single_key()
+        };
         let state = format!(
             "{}\t{}\t{}\t{}",
-            ui.get_single_key(),
+            chosen,
             keys.join(","),
             ui.get_active_key(),
             events.take().join(","),

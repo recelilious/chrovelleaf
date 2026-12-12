@@ -7,8 +7,10 @@ import {fileURLToPath} from 'node:url';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const deps = resolve(process.env.ACTIONS_REFERENCE_DIR ?? here);
-const [destination] = process.argv.slice(2);
-assert(destination, 'Usage: node reference/toggle-group-selection-parent.mjs OUTPUT_DIRECTORY');
+const [destination, profile] = process.argv.slice(2);
+assert(destination && (profile === undefined || profile === '--segment'),
+  'Usage: node reference/toggle-group-selection-parent.mjs OUTPUT_DIRECTORY [--segment]');
+const segmentProbe = profile === '--segment';
 const out = resolve(destination);
 const require = createRequire(join(deps, 'package.json'));
 const json = async file => JSON.parse(await readFile(file, 'utf8'));
@@ -32,7 +34,7 @@ const files = new Map(outputFiles.map(file => ['/' + basename(file.path), file.t
 const origin = 'http://toggle-group.test';
 const html = '<!doctype html><html lang="en"><meta charset="utf-8"><link rel="stylesheet" href="/fixture.css">'
   + '<link rel="icon" href="data:,"><div id="app"></div><script type="module" src="/fixture.js"></script>';
-const cases = await json(join(here, '../tools/toggle-group-selection-cases.json'));
+const cases = await json(join(here, '../tools', segmentProbe ? 'segment-parent-selection-cases.json' : 'toggle-group-selection-cases.json'));
 const names = ['Switchable toggles', 'Multiple comparison', 'Segment comparison'];
 
 const browser = await require('playwright').chromium.launch();
@@ -49,25 +51,33 @@ try {
       ? route.fulfill({contentType: url.pathname.endsWith('.css') ? 'text/css' : 'application/javascript', body: files.get(url.pathname)})
       : route.fulfill({status: 404, body: ''});
   });
-  await page.goto(origin);
+  await page.goto(origin + (segmentProbe ? '/?segment' : ''));
   await page.waitForFunction(() => !!window.updateGroup);
   assert.equal(await page.evaluate(() => document.compatMode), 'CSS1Compat');
-  const row = (role, name) => page.getByRole('radiogroup', {name: names[0]}).getByRole(role, {name});
+  const row = (role, name) => page.getByRole('radiogroup', {name: names[segmentProbe ? 2 : 0]}).getByRole(role, {name, exact: true});
   const host = (field, value) => page.evaluate(([field, value]) => window.updateGroup(field, value), [field, value]);
   const rows = [];
   for (const [phase, command] of cases) {
     if (command === 'key-b') {
       await page.locator('#before').focus();
       for (const key of ['Tab', 'ArrowRight', 'Space']) await page.keyboard.press(key);
+    } else if (command === 'arrow-b') {
+      await page.locator('#before-segment').focus();
+      for (const key of ['Tab', 'ArrowRight']) await page.keyboard.press(key);
     } else if (['pointer-a', 'provider-c', 'pointer-disabled', 'provider-b'].includes(command)) {
       const target = row('radio', { 'pointer-a': 'A', 'provider-b': 'B' }[command] ?? 'C');
       const box = await target.boundingBox();
       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    } else if (command === 'focus-b') { await row('radio', 'B').focus(); }
+    } else if (command === 'focus-b') { await row('radio', segmentProbe ? 'B revised' : 'B').focus(); }
     else if (command === 'key-current') { await page.keyboard.press('Space'); }
     else if (command === 'outside') { await page.locator('#after').focus(); }
-    else if (command === 'host-clear') { await host('single', []); }
-    else if (command === 'host-disabled') { await host('single', ['C']); }
+    else if (command === 'host-clear') { await host(segmentProbe ? 'segment' : 'single', segmentProbe ? '' : []); }
+    else if (command === 'host-disabled') { await host(segmentProbe ? 'segment' : 'single', segmentProbe ? 'C' : ['C']); }
+    else if (command === 'remove-c' || command === 'restore-c') { await host('includeC', command === 'restore-c'); }
+    else if (command === 'replace-b') { await host('renameB', true); }
+    else if (command === 'host-a' || command === 'host-b') { await host('segment', command.at(-1).toUpperCase()); }
+    else if (command === 'rtl') { await host('rtl', true); }
+    else if (command === 'rtl-arrow') { await page.keyboard.press('ArrowRight'); }
     else if (command === 'vertical') { await host('orientation', 'vertical'); }
     else if (command === 'multi' || command === 'single') { await host('mode', command === 'multi' ? 'multiple' : 'single'); }
     else if (command === 'disable') { await host('disabled', true); }
@@ -79,11 +89,10 @@ try {
       assert(group && !duplicate);
       const state = props(group);
       const members = group.childIds.map(id => byId.get(id)).filter(node => !node.ignored);
-      assert.deepEqual(members.map(node => node.name.value), ['A', 'B', 'C']);
       return {name, role: group.role.value, orientation: state.orientation, enabled: !state.disabled,
         children: members.map(child => {
           const values = props(child);
-          return {name: child.name.value, role: child.role.value, selected: (values.checked ?? values.pressed) === 'true',
+          return {name: child.name.value, id: child.backendDOMNodeId, role: child.role.value, selected: (values.checked ?? values.pressed) === 'true',
             enabled: !values.disabled, focused: !!values.focused};
         })};
     });
@@ -92,7 +101,8 @@ try {
     rows.push({phase, groups, afterFocused: !!props(after).focused, events: await page.evaluate(() => window.takeGroupEvents())});
   }
   await mkdir(out, {recursive: true});
-  await writeFile(join(out, 'browser.json'), JSON.stringify({browser: browser.version(), spectrum: s2.commit, aria, rows}, null, 2) + '\n');
+  await writeFile(join(out, 'browser.json'), JSON.stringify({browser: browser.version(), spectrum: s2.commit, aria,
+    profile: segmentProbe ? 'segment' : 'toggle', rows}, null, 2) + '\n');
   console.log('Recorded ' + rows.length + ' Chromium accessibility stages.');
 } finally {
   await browser.close();
