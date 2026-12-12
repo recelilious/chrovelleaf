@@ -88,8 +88,8 @@ Run the example with `cargo run --locked --manifest-path examples/actions/Cargo.
 | `CloseButton` | Compared [1][evidence-1] [2][evidence-2] | Compared [3][evidence-3] [2][evidence-2] | Compared [3][evidence-3] [2][evidence-2] | [Action-family layouts and input profiles](#action-family-layouts-and-input-profiles) |
 | `Link` | Compared [1][evidence-1] [2][evidence-2] | Compared [3][evidence-3] [2][evidence-2] | Compared [3][evidence-3] [2][evidence-2] | [Action-family layouts and input profiles](#action-family-layouts-and-input-profiles) |
 | `LinkButton` | Compared [1][evidence-1] [2][evidence-2] | Compared [3][evidence-3] [2][evidence-2] | Compared [3][evidence-3] [2][evidence-2] | [Action-family layouts and input profiles](#action-family-layouts-and-input-profiles) |
-| `SegmentedControl` | Compared [1][evidence-1] [2][evidence-2] [6][evidence-6] [7][evidence-7] [4][evidence-4] | Compared [3][evidence-3] [2][evidence-2] [7][evidence-7] [4][evidence-4] | Compared [3][evidence-3] [2][evidence-2] [6][evidence-6] [7][evidence-7] [4][evidence-4] | [Action-family layouts and input profiles](#action-family-layouts-and-input-profiles), [ActionBar focus and toggle group semantics](#actionbar-focus-and-toggle-group-semantics) |
-| `SegmentedControlItem` | Compared [1][evidence-1] [2][evidence-2] [6][evidence-6] [5][evidence-5] | Compared [3][evidence-3] [2][evidence-2] [5][evidence-5] | Compared [3][evidence-3] [2][evidence-2] [6][evidence-6] [5][evidence-5] | [Action-family layouts and input profiles](#action-family-layouts-and-input-profiles), [ActionBar focus and toggle group semantics](#actionbar-focus-and-toggle-group-semantics) |
+| `SegmentedControl` | Compared [1][evidence-1] [2][evidence-2] [6][evidence-6] [7][evidence-7] [4][evidence-4] | Compared [3][evidence-3] [2][evidence-2] [6][evidence-6] [7][evidence-7] [4][evidence-4] | Compared [3][evidence-3] [2][evidence-2] [6][evidence-6] [7][evidence-7] [4][evidence-4] | [Action-family layouts and input profiles](#action-family-layouts-and-input-profiles), [ActionBar focus and toggle group semantics](#actionbar-focus-and-toggle-group-semantics) |
+| `SegmentedControlItem` | Compared [1][evidence-1] [2][evidence-2] [6][evidence-6] [5][evidence-5] | Compared [3][evidence-3] [2][evidence-2] [6][evidence-6] [5][evidence-5] | Compared [3][evidence-3] [2][evidence-2] [6][evidence-6] [5][evidence-5] | [Action-family layouts and input profiles](#action-family-layouts-and-input-profiles), [ActionBar focus and toggle group semantics](#actionbar-focus-and-toggle-group-semantics) |
 | `ToggleButton` | Compared [1][evidence-1] [2][evidence-2] | Compared [3][evidence-3] [2][evidence-2] | Compared [3][evidence-3] [2][evidence-2] | [Action-family layouts and input profiles](#action-family-layouts-and-input-profiles), [ActionBar focus and toggle group semantics](#actionbar-focus-and-toggle-group-semantics) |
 | `ToggleButtonGroup` | Compared [1][evidence-1] [2][evidence-2] [4][evidence-4] [5][evidence-5] | Compared [3][evidence-3] [2][evidence-2] [4][evidence-4] [5][evidence-5] | Compared [3][evidence-3] [2][evidence-2] [4][evidence-4] [5][evidence-5] | [Action-family layouts and input profiles](#action-family-layouts-and-input-profiles), [ActionBar focus and toggle group semantics](#actionbar-focus-and-toggle-group-semantics) |
 
@@ -97,21 +97,23 @@ Run the example with `cargo run --locked --manifest-path examples/actions/Cargo.
 
 **Recorded evidence** Windows and both WSLg clients verified injected palette roles and fallback, disabled selection, pending states and paired links. Stock consumers on all three clients also verified Link and LinkButton primary activation, release-time modifiers, cancellation outside, disabled controls and the absence of middle and secondary route callbacks. A middle click on an enabled Chromium anchor opened a separate browsing target without calling the React Aria router. Native Link and LinkButton leave middle-click behavior to the host. The Windows system-queue fixture separately verified 80 fast and settled releases outside on Link and LinkButton without activation. ActionButtonGroup, ToggleButtonGroup and SegmentedControl matched directional Tab entry, reentry and the next child key on all three available clients. SegmentedControl also reports repeated enabled commits on all three clients. Windows UIA Select remains a state change, and both AT-SPI click paths commit repeated selected keys.
 
-Live system contrast settings, narrow and coarse layouts, and host-provided context-menu interactions still need separate checks. The examples expose a limited set of keyed slots.
+Live system contrast settings, narrow and coarse layouts in the other action controls, and host-provided context-menu interactions still need separate checks. The examples expose a limited set of keyed slots.
 
-**Reproduce** Compare narrow and coarse action rows under live system contrast settings. Exercise an application-defined context menu separately from the primary route callback.
+**Reproduce** Compare narrow and coarse action rows beyond the segment fixture under live system contrast settings. Exercise an application-defined context menu separately from the primary route callback.
 
 **Areas** visual, input. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](link-pointer-route.md#results) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ### ActionBar focus and toggle group semantics
 
-ActionBar delegates an announcement and restoration policy to the host. Toggle groups share a named grouping role across modes, and the sampled segment motion does not settle interrupted cases.
+**Recorded evidence** Packaged SegmentedControl verified standard and justified item bounds, motion on mount, reversal and retargeting, and the live host reduced-motion setting on Windows and both WSLg clients. The native standalone segment metrics use the browser's grouped item reference because the pinned standalone part requires a shared-element scope.
 
-**Reproduce** Bring up, update and dismiss the bar while the origin is removed, and switch single and multiple selections while sampling focus roles and native speech. Interrupt the segment transition before it settles.
+ActionBar delegates an announcement and restoration policy to the host. Toggle groups share a named grouping role across modes. Physical presentation and system motion settings remain outside the segment replay.
+
+**Reproduce** Bring up, update and dismiss the bar while the origin is removed, and switch single and multiple selections while sampling focus roles and native speech. Compare physical segment presentation and the system motion setting separately.
 
 **Entries** `ActionBar`, `SegmentedControl`, `SegmentedControlItem`, `ToggleButton`, `ToggleButtonGroup`.
 
-**Areas** accessibility, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](actions.md#known-differences) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
+**Areas** accessibility, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](segment-indicator-geometry.md#results) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ### ActionBar accessibility during exit
 

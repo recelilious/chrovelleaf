@@ -51,6 +51,16 @@
         "baselineOrdinaryExecutableSha256": "811dce04e4f6abef3708b42cbb9d4db3449e9ad952022b729d2f8f1fd44d883d",
         "candidateOrdinaryExecutableSha256": "456b572b9f77806c8a149e15c952f10ad40381e1a43e549a52bf8549869fb79f"
       },
+      "linux-wslg-wayland": {
+        "status": "passed",
+        "baselineExecutableSha256": "bfcd759f78c838aee053fc00d70cf89c43c22b0d5d69ad0f31ee6d1fc9392c39",
+        "candidateExecutableSha256": "30804ffc52e6284c32b743b9a66b2d6b272c03724d8b1cda1ba2021e0f04cbc6",
+        "firstCandidateExecutableSha256": "65b69898ca50a17f64811e5ad1ec5706f9d92ec00213dfe29ca4631bf11889d7",
+        "firstCandidateWallClockOffsetMilliseconds": 18,
+        "worstForwardFrameClockError": 1,
+        "worstReturnFrameClockError": 1.071,
+        "window": "Wayland, frameless configured xdg_toplevel committed a wl_shm buffer, winit software, exit 0"
+      },
       "linux-wslg-xwayland": {
         "status": "passed",
         "baselineExecutableSha256": "1fbb3cfc3b7cee4323d5ad1fd1bdc256a63c2e326b2dc62640a007e78b79958c",

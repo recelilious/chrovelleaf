@@ -2342,9 +2342,9 @@
       "branch": "codex/segment-indicator-geometry",
       "pr": 464,
       "needs": ["segment-selection-commit"],
-      "status": "in_progress",
+      "status": "done",
       "acceptance": "Compare pinned browser and archived native item and marker bounds, initial mount, 200 ms easing, reversal and reduced motion across mixed widths, direction and justification. Verify with stock consumers on Win32 and both WSLg clients without changing other action layouts or selection callbacks.",
-      "resume": "Windows and XWayland passed. Replay Wayland with the renderer clock after the isolated wall-clock phase offset. Keep the original quirks-mode and archived baseline evidence."
+      "resume": "PR #464 records the standards-mode width correction and verifies packaged geometry, timing, and interaction on Win32 and both WSLg clients. Broader action acceptance remains under #10."
     },
     {
       "id": "action-group-tab-entry",
