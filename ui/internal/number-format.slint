@@ -284,6 +284,11 @@ export global NumberFormat {
         let valid = !partial && (rest == "" || rest == "." || rest == "+" || rest == "-" || rest == "+." || rest == "-.") && scaled.is-float();
         let numeric = valid ? scaled.to-float() : 0;
         let finite = valid && abs(numeric) <= root.finite-bound;
-        return { valid-partial: allowed-decimal && (partial || finite), has-value: finite, value: finite ? numeric : 0 };
+        // The pinned NumberParser validates these drafts but its non-Unicode numeral
+        // regex cannot parse supplementary-plane digits into a committed value.
+        let supplementary = normalized-digits != text && NumericLocaleData.uses-supplementary-digits(system);
+        let committable = finite && !supplementary;
+        return { valid-partial: allowed-decimal && (partial || finite), has-value: committable,
+            value: committable ? numeric : 0 };
     }
 }

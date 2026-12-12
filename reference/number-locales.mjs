@@ -3,8 +3,8 @@ import {readFile} from 'node:fs/promises';
 
 export const cases = (await readFile(new URL('../examples/numbers/locale-cases.tsv', import.meta.url), 'utf8'))
   .trimEnd().split(/\r?\n/).map((line, id) => {
-    const [locale, input, grouping, editStyle = 'decimal'] = line.split('\t');
-    return {id, locale, input, grouping: grouping === 'true', editStyle};
+    const [locale, input, grouping, editStyle = 'decimal', currency = 'USD'] = line.split('\t');
+    return {id, locale, input, grouping: grouping === 'true', editStyle, currency};
   });
 
 export const displays = [

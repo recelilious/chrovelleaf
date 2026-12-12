@@ -143,7 +143,7 @@ function RangeTrack() {
 
 function LocaleControls({test}) {
   const [value, setValue] = useState(test.value);
-  const formatOptions = {style: test.style, currency: 'USD', ...(test.grouping ? {} : {useGrouping: false})};
+  const formatOptions = {style: test.style, currency: test.currency ?? 'USD', ...(test.grouping ? {} : {useGrouping: false})};
   const slider = {minValue: -2000000, maxValue: 2000000, step: 0.125, formatOptions};
   window.localeValue = () => value;
   return <I18nProvider locale={test.locale}>

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile, writeFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
-import {readLocaleInventory, resolveLocaleInventory, source} from './numeric-locale-source.mjs';
+import {assertNumericLocaleContext, readLocaleInventory, resolveLocaleInventory, source} from './numeric-locale-source.mjs';
 import {renderNumericLocales} from './render-numeric-locales.mjs';
 
 const args = process.argv.slice(2);
@@ -27,7 +27,8 @@ const browser = await chromium.launch();
 let data;
 try {
   assert.equal(browser.version(), source.chromiumVersion);
-  const page = await browser.newPage();
+  const page = await browser.newPage({locale: source.chromiumLocale});
+  await assertNumericLocaleContext(page);
   const {locales, resolved} = await page.evaluate(resolveLocaleInventory, inventory);
   data = await page.evaluate(({locales, historical}) => {
     const systems = Intl.supportedValuesOf('numberingSystem');

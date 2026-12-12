@@ -34,10 +34,17 @@ fn record(app: &NumericLocaleProbe, output: &Path) -> Result {
     });
     let mut trace = String::new();
     for (id, line) in include_str!("../locale-cases.tsv").lines().enumerate() {
-        let (locale, input) = line.split_once('\t').expect("locale and input");
-        let (input, options) = input.split_once('\t').expect("input and grouping");
-        let (grouping, style) = options.split_once('\t').unwrap_or((options, "decimal"));
-        let grouping = grouping.parse()?;
+        let mut columns = line.split('\t');
+        let locale = columns.next().expect("locale");
+        let input = columns.next().expect("input");
+        let grouping = columns.next().expect("grouping").parse()?;
+        let style = columns.next().unwrap_or("decimal");
+        let currency = columns.next().unwrap_or("USD");
+        let draft_only = columns.next() == Some("draft-only");
+        let localized_format = |style| NumericFormat {
+            currency: currency.into(),
+            ..format(style, grouping)
+        };
         let edit_style = match style {
             "decimal" => NumericFormatStyle::Decimal,
             "currency" => NumericFormatStyle::Currency,
@@ -108,14 +115,14 @@ fn record(app: &NumericLocaleProbe, output: &Path) -> Result {
                 0.,
             ),
         ] {
-            app.set_format(format(style, grouping));
+            app.set_format(localized_format(style));
             app.set_model(value(amount));
             app.set_slider_value(amount);
             app.set_range_value(NumericRange { start, end });
             sample(phase);
         }
 
-        app.set_format(format(edit_style, grouping));
+        app.set_format(localized_format(edit_style));
         app.set_model(value(0.5));
         app.set_slider_value(-0.125);
         let (start, end) = if edit_style == NumericFormatStyle::Percent {
@@ -129,6 +136,9 @@ fn record(app: &NumericLocaleProbe, output: &Path) -> Result {
         key(app.window(), Key::Backspace);
         type_text(app.window(), input);
         sample("typed");
+        if draft_only {
+            assert_eq!(app.get_draft(), input, "{locale}/{style} accepted draft");
+        }
         key(app.window(), Key::Return);
         sample("enter");
 
@@ -145,18 +155,29 @@ fn record(app: &NumericLocaleProbe, output: &Path) -> Result {
         sample("typed-negative");
         app.invoke_focus_outside();
         sample("blur-negative");
-        // These keyboard cases all enter 1234.5, except the default-percent rows.
-        let entered = if edit_style == NumericFormatStyle::Percent {
-            1.25
+        if draft_only {
+            assert_eq!(
+                app.get_model(),
+                value(0.5),
+                "{locale}/{style} retained model"
+            );
+            assert!(
+                events.borrow().is_empty(),
+                "{locale}/{style} emitted a change"
+            );
         } else {
-            1234.5
-        };
-        assert_eq!(app.get_model(), value(-entered), "{locale} committed value");
-        assert_eq!(
-            *events.borrow(),
-            [entered.to_string(), (-entered).to_string()],
-            "{locale} commit callbacks"
-        );
+            let entered = if edit_style == NumericFormatStyle::Percent {
+                1.25
+            } else {
+                1234.5
+            };
+            assert_eq!(app.get_model(), value(-entered), "{locale} committed value");
+            assert_eq!(
+                *events.borrow(),
+                [entered.to_string(), (-entered).to_string()],
+                "{locale} commit callbacks"
+            );
+        }
     }
     fs::write(output.join("native-locales.tsv"), trace)?;
     Ok(())
@@ -229,23 +250,30 @@ pub fn inventory(cases: &Path, output: &Path) -> Result {
         update_timers_and_animations();
         let (field, slider, range) = (app.get_draft(), app.get_slider_text(), app.get_range_text());
 
-        let (committed, model, callbacks) = if input == "-" {
-            ("-".into(), "-".to_owned(), "-".to_owned())
+        let (draft, committed, model, callbacks) = if input == "-" {
+            ("-".into(), "-".into(), "-".to_owned(), "-".to_owned())
         } else {
             events.borrow_mut().clear();
             app.invoke_select_amount();
             key(app.window(), Key::Backspace);
             type_text(app.window(), input);
+            let draft = app.get_draft();
             key(app.window(), Key::Return);
+            let callbacks = if events.borrow().is_empty() {
+                "-".to_owned()
+            } else {
+                events.borrow().join(",")
+            };
             (
+                draft,
                 app.get_draft(),
                 app.get_model().value.to_string(),
-                events.borrow().join(","),
+                callbacks,
             )
         };
         writeln!(
             trace,
-            "{id}\t{field}\t{slider}\t{range}\t{committed}\t{model}\t{callbacks}"
+            "{id}\t{field}\t{slider}\t{range}\t{draft}\t{committed}\t{model}\t{callbacks}"
         )?;
     }
     fs::write(output, trace)?;

@@ -162,6 +162,9 @@ test('numeric locale profiles require the pinned browser, their ICU origin and a
   const browser = inventory();
   browser.referenceInputs['numeric-intl-locales'].version = 'unreviewed';
   assert.throws(() => checkProvenance(browser, root), /Missing reviewed numeric locale/);
+  const ambient = inventory();
+  ambient.referenceInputs['numeric-intl-locales'].ambientLocale = 'zh-CN';
+  assert.throws(() => checkProvenance(ambient, root), /Missing reviewed numeric locale/);
   const detached = inventory();
   detached.files[path].origins = ['chrovelleaf'];
   assert.throws(() => checkProvenance(detached, root), /Missing reviewed numeric locale/);

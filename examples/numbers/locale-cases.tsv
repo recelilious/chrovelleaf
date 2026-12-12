@@ -51,3 +51,14 @@ iw-IL	1234.5	true
 en-UK	1234.5	true
 th-TH-u-nu-thai	๑๒๓๔.๕	true
 uk-UA	1234,5	true
+en-u-nu-mathbold	𝟏𝟐𝟑𝟒.𝟓	true	decimal	USD	draft-only
+en-u-nu-mathbold	𝟏𝟐𝟑𝟒.𝟓	true	currency	USD	draft-only
+en-u-nu-mathbold	𝟏𝟐𝟓	true	percent	USD	draft-only
+fr-u-nu-adlm	𞥑𞥒𞥓𞥔,𞥕	true	decimal	USD	draft-only
+fr-u-nu-adlm	𞥑𞥒𞥓𞥔,𞥕	true	currency	USD	draft-only
+fr-u-nu-adlm	𞥑𞥒𞥕	true	percent	USD	draft-only
+en-US-u-nu-brah	𑁧𑁨𑁩𑁪.𑁫	true	decimal	USD	draft-only
+en-US-u-nu-brah	𑁧𑁨𑁩𑁪.𑁫	true	currency	USD	draft-only
+en-US-u-nu-brah	𑁧𑁨𑁫	true	percent	USD	draft-only
+uz-Latn-UZ	1234.5	true	currency	USD
+pa-Guru-IN	1234.5	true	currency	AUD

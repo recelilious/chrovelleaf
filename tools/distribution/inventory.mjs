@@ -69,7 +69,9 @@ export function checkProvenance(inventory, root) {
       !notice.origins.includes(currencyOrigin) || notice.textSha256 !== locks.numericCurrency.licenseTextSha256) {
     throw new Error('Missing reviewed numeric currency data, source or notice.');
   }
-  if (inventory.referenceInputs['numeric-intl-locales']?.version !== locks.numericCurrency.chromiumVersion ||
+  const numericLocaleReference = inventory.referenceInputs['numeric-intl-locales'];
+  if (numericLocaleReference?.version !== locks.numericCurrency.chromiumVersion ||
+      numericLocaleReference.ambientLocale !== locks.numericCurrency.chromiumLocale ||
       numericLocales?.kind !== 'slint' || numericLocales.optional || !numericLocales.origins.includes(currencyOrigin) ||
       !numericLocales.references?.includes('numeric-intl-locales')) {
     throw new Error('Missing reviewed numeric locale data or source.');

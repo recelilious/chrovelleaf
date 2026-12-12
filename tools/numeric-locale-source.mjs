@@ -7,6 +7,11 @@ export const {numericCurrency: source} = JSON.parse(
   await readFile(new URL('../research/upstreams.json', import.meta.url), 'utf8')
 );
 
+export async function assertNumericLocaleContext(page) {
+  const ambient = await page.evaluate(() => [navigator.language, new Intl.NumberFormat().resolvedOptions().locale]);
+  assert.deepEqual(ambient, [source.chromiumLocale, source.chromiumLocale], 'pinned numeric Chromium locale');
+}
+
 const root = source.repository + '/+/' + source.commit + '/source/data/';
 const lockedTree = 'dd9755ac02201ca86738d20e461707b2303cf4fd';
 const metadataPath = 'misc/metadata.txt';

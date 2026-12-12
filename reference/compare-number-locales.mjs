@@ -7,7 +7,8 @@ const files = process.argv.slice(2);
 assert(files.length >= 2, 'Usage: node reference/compare-number-locales.mjs <browser JSON> <native TSV> [...]');
 const reference = JSON.parse(await readFile(files[0], 'utf8'));
 const {s2, numericCurrency} = JSON.parse(await readFile(new URL('../research/upstreams.json', import.meta.url), 'utf8'));
-assert.deepEqual(reference.reference, {version: s2.version, commit: s2.commit, chromium: numericCurrency.chromiumVersion});
+assert.deepEqual(reference.reference, {version: s2.version, commit: s2.commit, chromium: numericCurrency.chromiumVersion,
+  ambientLocale: numericCurrency.chromiumLocale});
 const order = cases.flatMap(({id}) => phases.map(phase => ({id, phase})));
 const ids = rows => rows.map(({id, phase}) => ({id, phase}));
 assert.deepEqual(ids(reference.rows), order, 'Incomplete or out-of-order browser checkpoints');
