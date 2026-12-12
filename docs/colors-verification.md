@@ -65,7 +65,7 @@ Fedora 44, WSL2 kernel 6.6.114.1-microsoft-standard-WSL2, Rust 1.96.0, winit/sof
 
 ## Known differences
 
-- The picker uses host keys and permits a deliberate empty selection. React Aria keys by hexa and defaults to opaque black. The two fixtures intentionally use different second items to distinguish native disabled-item skipping and duplicate-color identity from upstream first-to-second movement. Native vertical grid movement uses the current column and skips unavailable entries in that column. Irregular final-row navigation and typeahead have no parity evidence.
+- The picker uses host keys and permits a deliberate empty selection. React Aria keys by hexa and defaults to opaque black. Incomplete-row navigation and controlled selection are covered in both directions. Disabled items use the direct React Aria item API in the reference. Locale typeahead and perceptual names remain open. [ColorSwatchPicker keyboard verification](swatch-picker-keyboard.md)
 - ColorField and channel stepping use the numeric family primitives. The collections family exports a host-driven vertical ListView; the picker handles its wrapping grid and selection internally with the same key-based model rules. Recheck both dependency heads when integrating the pull request.
 - ColorArea uses continuous HSL and HSB brushes and device-aligned RGB rows. The inset gradient comparison covers all ordered pairs at two sizes and scales. Rounded corners, outlines and forced colors need separate measurements. [ColorArea gradient verification](colorarea-gradient-verification.md)
 - The ColorWheel ring uses a native conic brush. The ramp, wrap seam and ring rims have separate coverage for three diameters at 1× and 2×. [ColorWheel ramp verification](colorwheel-ramp-verification.md)

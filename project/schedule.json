@@ -2318,6 +2318,7 @@
       "title": "Verify and match ColorSwatchPicker keyboard navigation on incomplete rows",
       "owner": "colors",
       "branch": "codex/swatch-picker-final-row",
+      "pr": 440,
       "needs": ["colors"],
       "status": "in-progress",
       "acceptance": "Compare keyboard focus, controlled selection and event timing on incomplete rows in LTR and RTL. Record duplicate and disabled item boundaries. Verify the external archive on Windows and both WSLg transports.",
