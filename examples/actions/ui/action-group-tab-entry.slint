@@ -16,6 +16,7 @@ export component ActionTabWindow inherits Window {
     in property <[ActionItem]> items;
     in-out property <string> selection;
     in property <[string]> multiple;
+    in property <bool> programmatic-entry;
     callback record(string, string, bool);
     out property <string> focused: before.has-focus ? "before" : after.has-focus ? "after" : active-key;
     private property <string> active-key;
@@ -33,7 +34,10 @@ export component ActionTabWindow inherits Window {
         Text { text: "before"; }
     }
     if root.mounted && root.kind == 0: ActionButtonGroup {
-        x: 24px; y: 50px;
+        x: 24px; y: 50px; width: 216px;
+        justified: true;
+        private property <bool> requested-programmatic-focus: root.programmatic-entry;
+        changed requested-programmatic-focus => { if self.requested-programmatic-focus { self.focus(); } }
         accessible-name: "action fixture";
         orientation: root.vertical ? ActionOrientation.vertical : ActionOrientation.horizontal;
         right-to-left: root.rtl;
@@ -43,7 +47,10 @@ export component ActionTabWindow inherits Window {
         activated(key) => { root.record("press", key, true); }
     }
     if root.mounted && (root.kind == 1 || root.kind == 2): ToggleButtonGroup {
-        x: 24px; y: 50px;
+        x: 24px; y: 50px; width: 216px;
+        justified: true;
+        private property <bool> requested-programmatic-focus: root.programmatic-entry;
+        changed requested-programmatic-focus => { if self.requested-programmatic-focus { self.focus(); } }
         accessible-name: "toggle fixture";
         selection-mode: root.kind == 1 ? ActionSelectionMode.single : ActionSelectionMode.multiple;
         orientation: root.vertical ? ActionOrientation.vertical : ActionOrientation.horizontal;
@@ -57,7 +64,10 @@ export component ActionTabWindow inherits Window {
         activated(key) => { root.record("press", key, true); }
     }
     if root.mounted && root.kind == 3: SegmentedControl {
-        x: 24px; y: 50px;
+        x: 24px; y: 50px; width: 216px;
+        justified: true;
+        private property <bool> requested-programmatic-focus: root.programmatic-entry;
+        changed requested-programmatic-focus => { if self.requested-programmatic-focus { self.focus(); } }
         accessible-name: "segment fixture";
         right-to-left: root.rtl;
         enabled: root.group-enabled;

@@ -90,10 +90,59 @@ try {
       }
     }
   }
+  const mutations = [];
+  for (const kind of ['action', 'single', 'multiple', 'segment']) {
+    for (const rtl of [false, true]) {
+      for (const change of ['disable', 'remove']) {
+        for (const outside of [false, true]) {
+          const settings = {kind, rtl, vertical: false, disabled: false, selected: ''};
+          const rows = items('standard');
+          await page.evaluate(({settings, rows}) => window.resetSample(settings, rows), {settings, rows});
+          await sample();
+          await page.locator('#before').focus();
+          await page.keyboard.press('Tab');
+          await page.keyboard.press(rtl ? 'ArrowLeft' : 'ArrowRight');
+          const focused = await sample();
+          if (outside) await page.keyboard.press('Tab');
+          const beforeMutation = await sample();
+          const updated = change === 'disable' ? rows.map(row => ({...row, disabled: row.key === 'b'}))
+            : rows.filter(row => row.key !== 'b');
+          await page.evaluate(updated => window.updateSample(updated), updated);
+          const afterMutation = await sample();
+          if (outside) await page.keyboard.press('Shift+Tab');
+          const entry = await sample();
+          await page.keyboard.press(outside === rtl ? 'ArrowRight' : 'ArrowLeft');
+          const arrow = await sample();
+          mutations.push({kind, rtl, change, outside, focused, beforeMutation, afterMutation, entry, arrow});
+        }
+      }
+    }
+  }
+  const pointer = [];
+  for (const kind of ['action', 'single', 'multiple', 'segment']) {
+    for (const rtl of [false, true]) {
+      const settings = {kind, rtl, vertical: false, disabled: false, selected: ''};
+      const rows = items('standard');
+      await page.evaluate(({settings, rows}) => window.resetSample(settings, rows), {settings, rows});
+      await sample();
+      const middle = page.locator('#group').getByText('b', {exact: true});
+      await middle.focus();
+      const programmatic = await sample();
+      await middle.click();
+      const clicked = await sample();
+      await page.keyboard.press('Tab');
+      const exit = await sample();
+      await page.keyboard.press('Shift+Tab');
+      const entry = await sample();
+      pointer.push({kind, rtl, programmatic, clicked, exit, entry});
+    }
+  }
+  assert.equal(pointer.length, 8);
+  assert.equal(mutations.length, 32);
   assert.deepEqual(errors, []);
   assert.equal(cases.length, 168);
   await mkdir(out, {recursive: true});
-  await writeFile(join(out, 'browser.json'), JSON.stringify({engine: browser.version(), pins: {s2: s2.commit, aria}, cases}, null, 2) + '\n');
+  await writeFile(join(out, 'browser.json'), JSON.stringify({engine: browser.version(), pins: {s2: s2.commit, aria}, cases, mutations, pointer}, null, 2) + '\n');
   console.log(`Recorded ${cases.length} pinned Chromium focus cases.`);
 } finally {
   await browser.close();

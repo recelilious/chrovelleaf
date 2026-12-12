@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
-use slint::platform::{update_timers_and_animations, Key, WindowEvent};
-use slint::{ComponentHandle, LogicalSize, Model, ModelRc, SharedString, VecModel};
+use slint::platform::{update_timers_and_animations, Key, PointerEventButton, WindowEvent};
+use slint::{
+    ComponentHandle, LogicalPosition, LogicalSize, Model, ModelRc, SharedString, VecModel,
+};
 use std::{cell::RefCell, error::Error, rc::Rc, time::Duration};
 
 slint::include_modules!();
@@ -74,6 +76,38 @@ fn layout(ui: &ActionTabWindow) {
     update_timers_and_animations();
 }
 
+struct Case<'a> {
+    kind: i32,
+    rtl: bool,
+    vertical: bool,
+    profile: &'a str,
+    reverse: bool,
+}
+
+impl Case<'_> {
+    fn mount(&self, ui: &ActionTabWindow, events: &RefCell<Vec<String>>) {
+        ui.invoke_start_at_after(self.reverse);
+        ui.set_mounted(false);
+        layout(ui);
+        ui.set_kind(self.kind);
+        ui.set_rtl(self.rtl);
+        ui.set_vertical(self.vertical);
+        ui.set_group_enabled(self.profile != "disabled");
+        ui.set_programmatic_entry(false);
+        ui.set_items(model(items(self.profile)));
+        let selected = self.profile == "selected";
+        ui.set_selection(if selected && self.kind != 2 { "b" } else { "" }.into());
+        ui.set_multiple(model(if selected && self.kind == 2 {
+            vec!["b".into()]
+        } else {
+            vec![]
+        }));
+        events.take();
+        ui.set_mounted(true);
+        layout(ui);
+    }
+}
+
 fn run(ui: &ActionTabWindow, events: &RefCell<Vec<String>>) {
     ui.window()
         .dispatch_event(WindowEvent::WindowActiveChanged(true));
@@ -96,24 +130,14 @@ fn run(ui: &ActionTabWindow, events: &RefCell<Vec<String>>) {
                     if kind == 0 { "pending" } else { "selected" },
                 ] {
                     for reverse in [false, true] {
-                        ui.invoke_start_at_after(reverse);
-                        ui.set_mounted(false);
-                        layout(ui);
-                        ui.set_kind(kind);
-                        ui.set_rtl(rtl);
-                        ui.set_vertical(vertical);
-                        ui.set_group_enabled(profile != "disabled");
-                        ui.set_items(model(items(profile)));
-                        let selected = profile == "selected";
-                        ui.set_selection(if selected && kind != 2 { "b" } else { "" }.into());
-                        ui.set_multiple(model(if selected && kind == 2 {
-                            vec!["b".into()]
-                        } else {
-                            vec![]
-                        }));
-                        events.take();
-                        ui.set_mounted(true);
-                        layout(ui);
+                        Case {
+                            kind,
+                            rtl,
+                            vertical,
+                            profile,
+                            reverse,
+                        }
+                        .mount(ui, events);
                         let id = format!("{control}/{rtl}/{vertical}/{profile}/{reverse}");
                         let stage = |name| print_stage(ui, events, &format!("{id}/{name}"), kind);
                         stage("initial");
@@ -138,6 +162,97 @@ fn run(ui: &ActionTabWindow, events: &RefCell<Vec<String>>) {
                     }
                 }
             }
+        }
+    }
+    run_mutations(ui, events);
+    run_pointer(ui, events);
+}
+
+fn run_mutations(ui: &ActionTabWindow, events: &RefCell<Vec<String>>) {
+    for (kind, control) in ["action", "single", "multiple", "segment"]
+        .into_iter()
+        .enumerate()
+    {
+        let kind = kind as i32;
+        for rtl in [false, true] {
+            for change in ["disable", "remove"] {
+                for outside in [false, true] {
+                    Case {
+                        kind,
+                        rtl,
+                        vertical: false,
+                        profile: "standard",
+                        reverse: false,
+                    }
+                    .mount(ui, events);
+                    events.take();
+                    let id = format!("mutation/{control}/{rtl}/{change}/{outside}");
+                    let stage = |name| print_stage(ui, events, &format!("{id}/{name}"), kind);
+                    let forward = if rtl { Key::LeftArrow } else { Key::RightArrow };
+                    let backward = if rtl { Key::RightArrow } else { Key::LeftArrow };
+                    press(ui, Key::Tab, false);
+                    press(ui, forward, false);
+                    stage("focused");
+                    if outside {
+                        press(ui, Key::Tab, false);
+                    }
+                    stage("beforeMutation");
+                    let mut updated = items("standard");
+                    if change == "disable" {
+                        updated[1].disabled = true;
+                    } else {
+                        updated.remove(1);
+                    }
+                    ui.set_items(model(updated));
+                    layout(ui);
+                    stage("afterMutation");
+                    if outside {
+                        press(ui, Key::Tab, true);
+                    }
+                    stage("entry");
+                    press(ui, if outside { backward } else { forward }, false);
+                    stage("arrow");
+                }
+            }
+        }
+    }
+}
+
+fn run_pointer(ui: &ActionTabWindow, events: &RefCell<Vec<String>>) {
+    for (kind, control) in ["action", "single", "multiple", "segment"]
+        .into_iter()
+        .enumerate()
+    {
+        let kind = kind as i32;
+        for rtl in [false, true] {
+            Case {
+                kind,
+                rtl,
+                vertical: false,
+                profile: "standard",
+                reverse: false,
+            }
+            .mount(ui, events);
+            events.take();
+            let stage =
+                |name| print_stage(ui, events, &format!("other/{control}/{rtl}/{name}"), kind);
+            ui.set_programmatic_entry(true);
+            layout(ui);
+            stage("programmatic");
+            let position = LogicalPosition::new(132., 65.);
+            let button = PointerEventButton::Left;
+            ui.window()
+                .dispatch_event(WindowEvent::PointerMoved { position });
+            ui.window()
+                .dispatch_event(WindowEvent::PointerPressed { position, button });
+            ui.window()
+                .dispatch_event(WindowEvent::PointerReleased { position, button });
+            update_timers_and_animations();
+            stage("pointer");
+            press(ui, Key::Tab, false);
+            stage("exit");
+            press(ui, Key::Tab, true);
+            stage("return");
         }
     }
 }
@@ -187,7 +302,9 @@ fn main() -> Result<(), Box<dyn Error>> {
             ui.get_frameless()
         );
         run(&ui, &events);
-        println!("fixture: recorded 168 action-group focus cases");
+        println!(
+            "fixture: recorded 168 action-group focus cases, 32 mutations and 8 pointer cases"
+        );
         slint::quit_event_loop().unwrap();
     });
     Ok(ui.run()?)
