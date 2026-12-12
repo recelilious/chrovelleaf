@@ -359,6 +359,37 @@ node reference/compare-range-track.mjs <browser-range-track.json> <native-range-
 
 The comparison requires all 49 horizontal checkpoints in order and checks the additional 11 vertical checkpoints against the native extension contract. The three real windows and the three isolated runs each passed all 60 checkpoints with the audited library archive from `66307162a7ab42107231c3dce437cd16c8f3e9a3` and the separately archived fixture from `ae3d02b28d8a9691096e66ef0708309a09b35838`. The fixture revision leaves the window visible long enough to record the software frame. Win32 used an owned window, Wayland recorded a compositor frame callback, and XWayland recorded a mapped window on the projected server. Each used Slint 1.19.1 and software rendering. The native fixtures direct pointer events to their own windows. System pointer delivery, physical input, touch, native Linux outside WSLg and macOS remain outside this check.
 
+## Numeric grouping modes
+
+The #500 fixture mounted the three S2 1.8.2 controls under the S2 Provider in Chromium 141.0.7390.37, with the application locale set per case and en-US as the browser locale. It compared omitted grouping, explicit `auto`, `always`, `min2`, `true` and `false`, plus the native legacy boolean-off route. The range and scalar thumbs shared a step of 1/256 so their displayed percent magnitudes agreed after snapping. The 814 cases use both signs at displayed magnitudes 999, 1000, 9999 and 10000. They include Indian secondary groups, currency rounding and affix collapse, a POSIX profile, French spaces, Swiss apostrophes and Arabic numerals. NumberField traces include sequential input, Enter, blur and live host changes with both identical and changed committed text. Each checkpoint reads the editor text, stored value, callback sequence, focus, scalar label and range label separately.
+
+The external fixture at `1885eb02` built against the audited 183-member archive at `396d7372f98b1cc5537ad3245ebd6f8b1498abe5`, SHA-256 `fcf0a78eb7d3e6f66bedd6cf0f84ee03488ff83cb6676b8a100c68a8e5ff03e0`. All 1,072 checkpoints matched on each route. The native callback controls also passed for custom NumberField format and parse, Slider format, RangeSlider format, and default range composition with custom endpoints that match the effective built-in formatter. The consumer compiles an existing five-field Rust `NumericFormat` literal. It imports controls and the new enum through `@chrovelleaf`.
+
+| Route | Display and input evidence |
+| --- | --- |
+| Windows 11 build 26200 | Win32 winit/software window at scale 1. The archived numeric regression suite also passed, including 60 RangeSlider track and thumb checkpoints. |
+| Fedora 44 WSLg Wayland | Frameless winit/software window at scale 1 on `wayland-0`. The compositor acknowledged a configured toplevel's shared-memory frame. |
+| Fedora 44 WSLg XWayland | Decorated winit/software window at scale 1 on the projected X display. The server advertised XWAYLAND and the window was viewable. |
+
+All native routes use Slint 1.19.1 and Rust 1.96.0. The native keyboard sequence targets the fixture's Slint window. Pixel parity, physical keys, system IME, accessibility-provider delivery, native Linux outside WSLg and macOS remain untested for this change. The existing nonzero percent approximation difference described under [numeric locale profiles](#numeric-locale-profiles) still applies.
+
+Set `NUMBERS_REFERENCE_DIR` to the reference installation when reusing dependencies from the main checkout. The following commands capture the browser and exercise an external Windows fixture. Use a fresh directory under the main checkout's ignored `.project-local` for each run.
+
+```powershell
+$output = "$env:CHROVELLEAF_PROJECT/.project-local/numeric-grouping"
+$env:NUMBERS_REFERENCE_OUTPUT = $output
+$env:SLINT_SCALE_FACTOR = '1'
+node reference/numbers.mjs --grouping-only
+node tools/check-consumer-package.mjs --audit --save-archive "$output/archive"
+$archive = "$output/archive/chrovelleaf-0.1.0.crate"
+& ./tools/with-desktop.ps1 -Program node -ArgumentList @('tools/check-consumer-package.mjs',
+    '--fixture', 'numbers', '--features', 'fixture', '--archive', $archive, '--run', '--',
+    '--grouping-capture', "$output/grouping-cases.tsv", "$output/native")
+node reference/compare-number-grouping.mjs "$output/browser-grouping.json" "$output/native/native-grouping-win32.tsv"
+```
+
+For WSLg, launch through `tools/with-linux.ps1 -Desktop` with Linux paths. The package checker accepts `--wslg --require-exit --wslg-logs <new-directory>` in place of `--run`, with the same arguments after `--` and `--frameless` for WSLg decorations. When building the archive consumer separately, run each executable with `tools/linux/smoke.py --require-exit --require-live-frame` and pass `--frameless` only on Wayland. Compare `native-grouping-wayland.tsv` and `native-grouping-x11.tsv` with the same browser JSON. The recipe and test sources stay outside the Cargo package.
+
 ## NumberField accessibility value writes
 
 For an editable NumberField, setting the accessible value focuses the editor and follows the same partial-text validation as editing. The draft retains the accepted text, including an incomplete minus. A rejected replacement leaves the previous draft intact. The application value and change callback wait for Enter or blur. Committing a retained formatted draft can change the model when the displayed precision rounded the initial value.
