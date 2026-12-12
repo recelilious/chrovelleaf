@@ -416,7 +416,7 @@ On every real window, the original 64 displays, 12 editing tuples and the 12 fai
 
 An independent test sent the same Win32 `SendInput` sequence with `KEYEVENTF_UNICODE` to headed Chromium and a separate archived winit application at `fd599206`. UI Automation confirmed that the foreground control had the Edit role before injection. Seven basic multilingual plane cases matched. For mathbold, Adlam and Brahmi digits, Chromium kept the localized draft and the native editor kept only its decimal separator. Both restored the original `-1234.5` value and localized display with no change callback on commit.
 
-The table above covers events directed to the fixture's Slint window. The foreground discrepancy is tracked separately in #495. The upstream layer responsible for this route remained under investigation when the test was recorded. [Issue 495](https://github.com/recelilious/chrovelleaf/issues/495)
+A plain Slint 1.19.1 TextInput reproduced the same three missing-digit drafts under the same Win32 packet sequence. The headed Chromium run matched the Playwright capture in all ten cases. The table above covers events directed to the fixture’s Slint window. The Windows input-layer investigation and any remedy are tracked in #501. [Windows Unicode packet follow-up](https://github.com/recelilious/chrovelleaf/issues/501)
 
 ### Measured build and application costs
 
