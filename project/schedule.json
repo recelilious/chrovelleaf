@@ -1631,6 +1631,20 @@
       "resume": "PR #493 verified all seven root track presses, 49 horizontal S2 checkpoints and 11 native vertical checks on Windows and both WSLg clients."
     },
     {
+      "id": "numberfield-provider-drafts",
+      "issue": 496,
+      "title": "Edit decimal and percent NumberField drafts through accessibility",
+      "owner": "root",
+      "branch": "codex/numberfield-provider-drafts",
+      "pr": null,
+      "needs": [
+        "numeric-currency-units"
+      ],
+      "status": "in-progress",
+      "acceptance": "Match pinned NumberField provider focus, drafts, and callback timing for decimal and percent input from sibling and editor focus. Revalidate currency controls and distinguish external UIA from testing actions.",
+      "resume": "Reproduced at 3b0b4414 in an external Windows application and Chromium. See #496."
+    },
+    {
       "id": "numberfield-focus-modality",
       "issue": 221,
       "title": "Match NumberField focus indication across editor and stepper input",

@@ -340,3 +340,11 @@ node reference/compare-range-track.mjs <browser-range-track.json> <native-range-
 ```
 
 The comparison requires all 49 horizontal checkpoints in order and checks the additional 11 vertical checkpoints against the native extension contract. The three real windows and the three isolated runs each passed all 60 checkpoints with the audited library archive from `66307162a7ab42107231c3dce437cd16c8f3e9a3` and the separately archived fixture from `ae3d02b28d8a9691096e66ef0708309a09b35838`. The fixture revision leaves the window visible long enough to record the software frame. Win32 used an owned window, Wayland recorded a compositor frame callback, and XWayland recorded a mapped window on the projected server. Each used Slint 1.19.1 and software rendering. The native fixtures direct pointer events to their own windows. System pointer delivery, physical input, touch, native Linux outside WSLg and macOS remain outside this check.
+
+## NumberField accessibility value writes
+
+For an editable NumberField, setting the accessible value focuses the editor and follows the same partial-text validation as editing. The draft retains the accepted text, including an incomplete minus. A rejected replacement leaves the previous draft intact. The application value and change callback wait for Enter or blur. Committing a retained formatted draft can change the model when the displayed precision rounded the initial value.
+
+With en-US and an initial value of 1.125, a decimal write of `7.125` keeps 1.125 until blur, then emits 7.125. With default percentage precision, `7` commits 0.07 on blur. A replacement of `7.125` is rejected, retains `113%`, and commits 1.13 on blur. The same rules apply when the editor already has focus and when a sibling has focus. Preserve read-only and disabled behavior.
+
+The upstream paths are `packages/react-aria/src/numberfield/useNumberField.ts` (change and blur), `packages/react-stately/src/numberfield/useNumberFieldState.ts` (draft and commit) and `packages/@internationalized/number/src/NumberParser.ts` (decimal separator at zero maximum fraction digits). The reference used S2 1.8.2, Chromium 141.0.7390.37, Windows UI Automation ValuePattern and the en-US locale. [Provider observations](https://github.com/recelilious/chrovelleaf/issues/496)
