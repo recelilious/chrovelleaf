@@ -2377,6 +2377,21 @@
       "resume": "PR #456 records 90 segment offers and the independent UIA and AT-SPI outcomes on the archived consumers. Other action-family acceptance remains under #10."
     },
     {
+      "id": "segment-parent-selection",
+      "issue": 473,
+      "title": "Return the selected SegmentedControl radio from its accessibility parent",
+      "owner": "actions",
+      "branch": "codex/segment-parent-selection",
+      "pr": null,
+      "needs": [
+        "toggle-group-selection-parent",
+        "segment-indicator-geometry"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare actual selected members, grouping and input on stock Windows and both WSLg clients. Preserve focused navigation, repeated commits, silent host updates, geometry and the positive ToggleButtonGroup control.",
+      "resume": "Root directly queried the stock Windows group before and after selecting B. Both calls returned an empty list while the corresponding child alone was checked."
+    },
+    {
       "id": "toggle-group-selection-parent",
       "issue": 467,
       "title": "Expose the selected item through the single ToggleButtonGroup accessibility parent",
