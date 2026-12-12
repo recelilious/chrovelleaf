@@ -160,6 +160,7 @@ try {
           await radio.focus();
           assert(await radio.evaluate(item => item === document.activeElement));
           await page.keyboard.down(input);
+          await page.keyboard.down(input); // Playwright marks a second down as a repeated key.
         }
         const down = await sample();
         if (input === 'click') await page.mouse.up();
@@ -171,6 +172,12 @@ try {
       const box = await disabled.boundingBox();
       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
       const disabledPointer = await sample();
+      const outside = await locate('a').boundingBox();
+      await page.mouse.move(outside.x + outside.width / 2, outside.y + outside.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(380, 200);
+      await page.mouse.up();
+      const cancelled = await sample();
       const beforeDisabledFocus = await disabled.evaluate(item => {
         item.focus();
         return item === document.activeElement;
@@ -179,7 +186,7 @@ try {
       const programmatic = ['accept', 'reject', 'read-only'].includes(policy)
         ? await page.evaluate(() => { window.setHostSelection('b'); return window.readSample(); })
         : null;
-      segmentCommits.push({policy, input, initial, commits, disabledPointer, programmatic});
+      segmentCommits.push({policy, input, initial, commits, disabledPointer, cancelled, programmatic});
     }
   }
   assert.equal(segmentCommits.length, 15);

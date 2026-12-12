@@ -4,7 +4,7 @@ use slint::platform::{update_timers_and_animations, Key, PointerEventButton, Win
 use slint::{
     ComponentHandle, LogicalPosition, LogicalSize, Model, ModelRc, SharedString, VecModel,
 };
-use std::{cell::RefCell, error::Error, rc::Rc, time::Duration};
+use std::{cell::RefCell, error::Error, fs::File, io::Write, rc::Rc, time::Duration};
 
 slint::include_modules!();
 
@@ -81,7 +81,7 @@ fn mount(ui: &ActionTabWindow, events: &RefCell<Events>, policy: Policy, kind: i
             })
             .collect(),
     ));
-    ui.set_selection(policy.initial().into());
+    ui.set_selection(if kind == 0 { "" } else { policy.initial() }.into());
     ui.set_multiple(model(Vec::new()));
     events.replace(Events::new(policy));
     ui.set_mounted(true);
@@ -188,6 +188,10 @@ fn run(ui: &ActionTabWindow, events: &RefCell<Events>) {
                         Key::Return
                     };
                     key(ui, input, true);
+                    ui.window().dispatch_event(WindowEvent::KeyPressRepeated {
+                        text: char::from(input).into(),
+                    });
+                    update_timers_and_animations();
                     stage(&format!("down-{index}"));
                     key(ui, input, false);
                 }
@@ -196,6 +200,16 @@ fn run(ui: &ActionTabWindow, events: &RefCell<Events>) {
             pointer(ui, 204., true);
             pointer(ui, 204., false);
             stage("disabled");
+            pointer(ui, 60., true);
+            let outside = LogicalPosition::new(380., 200.);
+            ui.window()
+                .dispatch_event(WindowEvent::PointerMoved { position: outside });
+            ui.window().dispatch_event(WindowEvent::PointerReleased {
+                position: outside,
+                button: PointerEventButton::Left,
+            });
+            update_timers_and_animations();
+            stage("cancelled");
             if policy.controlled() {
                 ui.set_selection("b".into());
                 events.borrow_mut().host_value = "b".into();
@@ -222,8 +236,9 @@ fn run(ui: &ActionTabWindow, events: &RefCell<Events>) {
     }
 }
 
-fn observe(ui: &ActionTabWindow, events: Rc<RefCell<Events>>, accessibility: bool) {
+fn observe(ui: &ActionTabWindow, events: Rc<RefCell<Events>>, accessibility: Option<File>) {
     let weak = ui.as_weak();
+    let accessibility = RefCell::new(accessibility);
     ui.on_record(move |event, row, on| {
         let ui = weak.unwrap();
         let mut events = events.borrow_mut();
@@ -254,8 +269,9 @@ fn observe(ui: &ActionTabWindow, events: Rc<RefCell<Events>>, accessibility: boo
                         Policy::Accept => events.host_value = reported.clone(),
                         _ => {}
                     }
-                    if accessibility {
-                        println!("accessible:\t{reported}\t{}", ui.get_selection());
+                    if let Some(output) = accessibility.borrow_mut().as_mut() {
+                        writeln!(output, "{reported}\t{}", ui.get_selection())
+                            .expect("write accessible commit receipt");
                     }
                     if events.policy == Policy::ReadOnly {
                         return;
@@ -275,7 +291,13 @@ fn main() -> Result<(), Box<dyn Error>> {
         report_panic(info);
         std::process::exit(1);
     }));
-    let accessibility = std::env::args().nth(1).as_deref() == Some("--accessibility");
+    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    let accessibility = match args.as_slice() {
+        [] => None,
+        [flag, path] if flag == "--accessibility" => Some(File::create(path)?),
+        _ => return Err("Usage: segment-selection-commit [--accessibility TRACE]".into()),
+    };
+    let run_accessibility = accessibility.is_some();
     let ui = ActionTabWindow::new()?;
     ui.set_frameless(cfg!(target_os = "linux"));
     ui.window().set_size(LogicalSize::new(410., 320.));
@@ -289,7 +311,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             ui.window().scale_factor(),
             ui.get_frameless()
         );
-        if accessibility {
+        if run_accessibility {
             mount(&ui, &events, Policy::Accept, 3, false);
             println!("fixture: segment accessibility ready");
         } else {
