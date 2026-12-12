@@ -4,6 +4,14 @@
 
 For the published build, start with the [Preview 7 downloads and checksums](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.7). The development archives below are identified by their own commits and hashes.
 
+## Windows keyboard check for Preview 7
+
+Two external applications used the [first-window guide](build.md#build-the-first-window) verbatim. One resolved its build dependency to the public Git commit `4afdc7c9214517cb6abaaea8842981c584c1fdcb`. The other used the extracted Preview 7 source crate with SHA-256 `d57d3dbb4520e15d6d9bfbecf24e449068bee079ba668a46f92c4075fc240ee7`. Both used Slint 1.19.1 and the winit software renderer.
+
+On Windows 11, each executable ran twice with `-FocusWithTab`. UI Automation observed an enabled, initially unfocused **Save** button. A Tab message sent to the example window moved focus to it. Space changed its label to **Saved** while its runtime ID and keyboard focus held. Each executable also passed the UI Automation focus mode and a separate foreground run that sent Tab and Space through Windows Forms SendKeys after checking the foreground HWND before each input.
+
+Three altered applications checked the probe. An initially focused button failed the Tab precondition. A button excluded from Tab navigation timed out waiting for focus. A button whose callback left the label unchanged timed out waiting for **Saved**. The input in these runs was simulated and the window contained one focusable control.
+
 ## Stock application at 2f588d9
 
 [This revision](https://github.com/recelilious/chrovelleaf/tree/2f588d911955c28a6dae6c52a6d5807d35f352da) includes the [interrupted submenu focus fix](menus-verification.md#focus-after-an-interrupted-child-action). The packaged README links to the three [official Adobe repositories](../README.md#adobe-spectrum-2-sources). Check those links against the source locks and the [distribution credits](distribution.md) with `node --test tools/distribution/distribution.test.mjs`. This local check compares link targets and revisions. It does not contact GitHub.

@@ -112,11 +112,11 @@ For an automated check, run `cargo build --locked` in the example after its firs
 ```powershell
 $example = 'C:\dev\spectrum-example\target\debug\spectrum-example.exe'
 ./tools/with-desktop.ps1 -Program pwsh.exe -ArgumentList @(
-    '-NoProfile', '-File', './tools/check-first-window.ps1', '-Fixture', $example
+    '-NoProfile', '-File', './tools/check-first-window.ps1', '-Fixture', $example, '-FocusWithTab'
 )
 ```
 
-The [Windows probe](https://github.com/recelilious/chrovelleaf/blob/main/tools/check-first-window.ps1) opens its own window, focuses **Save** through UI Automation and sends Space directly to that window. It checks that the same button now reads **Saved**, then closes the example. To check Tab navigation, use the manual steps above.
+The probe opens the example and sends Tab and Space directly to its window. UI Automation checks that Tab focuses **Save** and that the same button retains focus when its label changes to **Saved**. Omit `-FocusWithTab` to set focus through UI Automation before testing Space. [Windows probe](https://github.com/recelilious/chrovelleaf/blob/main/tools/check-first-window.ps1)
 
 ## Choose a Linux window protocol
 
