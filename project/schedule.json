@@ -1510,7 +1510,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare the real pinned Chromium and archived stock and extended native menus through the same deep keyboard traversal with NVDA. Verify focus, submitted speech, branch state and action identity.",
-      "resume": "Start with the five-descendant fixture, pin the upstream keyboard contract and reuse the fixture-scoped portable NVDA observer."
+      "pr": 515,
+      "resume": "Draft PR #515 has three Windows NVDA profiles passing 27 steps against the 64ed5655 native archive. Review the documented provider row identity reuse and closing speech differences. Keep #33 open for broader reader and platform coverage."
     },
     {
       "id": "picker-async-pagination",
