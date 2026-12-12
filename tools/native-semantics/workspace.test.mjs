@@ -20,12 +20,13 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
   const scratch = mkdtempSync(join(tmpdir(), 'extended-external-'));
   t.after(() => rmSync(scratch, {recursive: true, force: true}));
   const options = {cwd: scratch, encoding: 'utf8'};
-  const release = join(scratch, 'release');
-  const prepared = join(scratch, 'prepared sources');
+  const release = join(scratch, '发布 bundle');
+  const prepared = join(scratch, 'préparé 构建');
   mkdirSync(release);
-  const listing = execFileSync('tar', ['-tf', resolve(bundle)], options).trim().split(/\r?\n/);
+  const archive = readFileSync(bundle);
+  const listing = execFileSync('tar', ['-tf', '-'], {...options, input: archive}).trim().split(/\r?\n/);
   assert.deepEqual(listing.sort(), [...bundledFiles, 'bundle.json'].sort());
-  execFileSync('tar', ['-xf', resolve(bundle), '-C', release], options);
+  execFileSync('tar', ['-xf', '-'], {...options, cwd: release, input: archive});
   const linkedRelease = join(scratch, 'linked release');
   symlinkSync(release, linkedRelease, 'junction');
   const cli = join(linkedRelease, 'tools', 'native-semantics', 'workspace.mjs');
