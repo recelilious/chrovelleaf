@@ -375,4 +375,13 @@ node reference/compare-number-locales.mjs <browser-locales.json> <native-output>
 
 To repeat against a real window, build the standalone numbers example against the audited archive and run `--locale-capture <native-output> --frameless` under the desktop guard. Select one WSLg client at a time using `--no-default-features --features wayland,fixture` or `--no-default-features --features x11,fixture`. The native probe sends Slint key events to that window. The test exercises Slint editing, layout and rendering within the real window, while physical keys, platform IME, system accessibility writes for the new locale profiles, native Linux outside WSLg and macOS remain untested.
 
+The original external-archive comparison found 34 differences among 64 displays and five incorrect edit paths among 12. Replaying the same locale, value and input tuples against the new fixtures found zero display or edit differences. The full locale fixture compared 360 checkpoints per run with no differences.
+
+| Native window route | Real software window | Isolated input |
+| --- | --- | --- |
+| Win32 | 360 matched, owned window and clean exit | 360 matched |
+| Fedora 44 WSLg Wayland | 360 matched, projected Wayland socket and compositor frame callback | 360 matched |
+| Fedora 44 WSLg XWayland | 360 matched, mapped window on the projected X server | 360 matched |
+
+The library and example came from separate archives of revision 942135af83e42ee55fbb4ecee02684840c7df337. The audited library archive was 922,163 bytes, including 90,374 bytes of generated locale source before compression. The archived Win32 fixture also passed 187 currency checkpoints, 80 wide-integer cases and the existing input and accessibility-action assertions. Typing the localized decimal separator into the Persian default-percent editor leaves only the numeric digits in the draft, matching the zero-fraction rule from Internationalized Number.
 Chromium 141 Intl applies percent scaling a second time to nonzero endpoints when it formats equal percentages as an approximate range, for example `~-3,800%` for `-0.375…-0.375` in en-US. Native preserves the single-value scale and displays `~-38%`. The comparison covers equal zero and unequal nonzero percent endpoints. The selected profile set, access to arbitrary Intl locales and numbering systems, and retaining a draft's alternate numeral system for subsequent display remain scoped under issue 495. [Issue 495](https://github.com/recelilious/chrovelleaf/issues/495)
