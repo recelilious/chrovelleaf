@@ -356,6 +356,14 @@
       "kind": "rust",
       "origins": ["chrovelleaf"]
     },
+    "src/transfer/x11_drop.rs": {
+      "kind": "rust",
+      "origins": ["chrovelleaf"]
+    },
+    "src/transfer/local_uri.rs": {
+      "kind": "rust",
+      "origins": ["chrovelleaf"]
+    },
     "ui/button.slint": {
       "kind": "slint",
       "origins": [
@@ -1999,6 +2007,9 @@
       {"name": "icu_provider_blob", "version": "2.4.0", "target": null, "license": "Unicode-3.0"}
     ],
     "x11-drag-source": [
+      {"name": "x11rb", "version": "0.13.2", "target": "cfg(target_os = \"linux\")", "license": "MIT OR Apache-2.0"}
+    ],
+    "x11-drop-target": [
       {"name": "x11rb", "version": "0.13.2", "target": "cfg(target_os = \"linux\")", "license": "MIT OR Apache-2.0"}
     ],
     "windows-drop-target": [

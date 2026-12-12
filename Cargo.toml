@@ -31,6 +31,8 @@ include = [
     "/src/transfer/wayland_drop.rs",
     "/src/transfer/wayland_drag.rs",
     "/src/transfer/x11_drag.rs",
+    "/src/transfer/x11_drop.rs",
+    "/src/transfer/local_uri.rs",
     "/ui/**/*.slint",
     "/ui/generated/popover-arrow-shadow/*.png",
     "/ui/generated/licenses/react-spectrum-s2.LICENSE",
@@ -86,6 +88,7 @@ windows-drop-target = ["dep:windows", "dep:windows-core"]
 wayland-file-drop = ["dep:wayland-client"]
 wayland-drag-source = ["dep:rustix", "dep:wayland-client"]
 x11-drag-source = ["dep:x11rb"]
+x11-drop-target = ["dep:x11rb"]
 date-locale = ["dep:jiff", "dep:jiff-tzdb"]
 
 [dependencies]
