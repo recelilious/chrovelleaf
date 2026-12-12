@@ -9,6 +9,7 @@ param(
     [switch]$FocusOnly,
     [switch]$SourceOnly,
     [switch]$TargetOnly,
+    [ValidateSet('Baseline','Candidate')][string]$TextTargetStage,
     [ValidateSet(1,2)][int]$TargetScale = 1
 )
 $ErrorActionPreference = 'Stop'
@@ -590,12 +591,145 @@ function Test-PreciseTarget($File) {
     } finally { $env:SLINT_SCALE_FACTOR = $previousScale }
 }
 
+function Test-TextTarget($File) {
+    $candidate = $TextTargetStage -eq 'Candidate'
+    $cases = if (!$candidate) {
+        @(@{name='text-file-only'; offer='Text'; points=@('left'); effect='None'})
+    } else {
+        @(
+            @{name='text-cross'; offer='Text'; points=@('left','inner','right'); effect='Copy'; data='text'},
+            @{name='text-cancel'; offer='Text'; points=@('left'); effect='None'; cancel=$true},
+            @{name='text-outside'; offer='Text'; points=@('left','outside'); effect='None'},
+            @{name='mixed-text'; offer='Mixed'; points=@('left'); effect='Copy'; data='text'},
+            @{name='mixed-files'; offer='Mixed'; points=@('left','right'); effect='Copy'; data='files'},
+            @{name='text-disabled'; offer='Text'; points=@('left','right'); effect='None'; disabled=$true},
+            @{name='files-in-text-mode'; offer='Files'; points=@('left','right'); effect='Copy'; data='files'}
+        )
+    }
+    $coordinates = @{
+        left=@{zone=0; x=60; y=60; local='40,35'}; inner=@{zone=0; x=80; y=65; local='60,40'};
+        right=@{zone=1; x=210; y=70; local='45,45'}; outside=@{zone=-1; x=330; y=80}
+    }
+    $text = "OLE $([char]0x6587) $([char]::ConvertFromUtf32(0x1F9EA)) e$([char]0x0301)`r`nsecond line"
+    $hex = [BitConverter]::ToString([Text.Encoding]::UTF8.GetBytes($text)).Replace('-', '').ToLowerInvariant()
+    $peer = Join-Path $PSScriptRoot 'transfer-ole-source.ps1'
+    $previousScale = $env:SLINT_SCALE_FACTOR
+    $traces = [System.Collections.Generic.List[object]]::new()
+    try {
+        $env:SLINT_SCALE_FACTOR = [string]$TargetScale
+        foreach ($case in $cases) {
+            $name = $case.name
+            $targetLog = Join-Path $Output "$name-target.log"
+            $sourceLog = Join-Path $Output "$name-source.log"
+            $arguments = @('--windows-drop-target')
+            if ($candidate) { $arguments += '--accept-text' }
+            if ($case.disabled) { $arguments += '--disable-right' }
+            $receiver = Start-Process $Executable -ArgumentList $arguments -PassThru -WindowStyle Hidden `
+                -RedirectStandardOutput $targetLog -RedirectStandardError (Join-Path $Output "$name-target-errors.log")
+            $sender = $target = $source = $null
+            try {
+                $target = Wait-For 'precise OLE target' { Top-Window 'Chrovelleaf Windows File Drop' $receiver.Id }
+                Wait-Log $targetLog "target-ready:scale=$TargetScale"
+                $targetHandle = [IntPtr]$target.Current.NativeWindowHandle
+                if (![TransferInput]::SetWindowPos($targetHandle, [IntPtr]::new(-1), 120, 180, 0, 0, 0x11)) {
+                    throw 'Could not position the drop target.'
+                }
+                $dpi = [TransferInput]::GetDpiForWindow($targetHandle)
+                if (!$dpi) { throw 'Could not read the Win32 window DPI.' }
+                $directory = ((Lines $targetLog) -match '^target-fixtures:' | Select-Object -First 1).Substring('target-fixtures:'.Length)
+                $paths = @((Join-Path $directory $File), (Join-Path $directory 'Second.txt'))
+                $initialHashes = @(Get-FileHash -Algorithm SHA256 -LiteralPath $paths | ForEach-Object { $_.Hash.ToLowerInvariant() })
+                $command = '-NoProfile -ExecutionPolicy Bypass -Sta -File "{0}" -Directory "{1}" -Offer {2}' -f $peer, $directory, $case.offer
+                $sender = Start-Process powershell.exe -ArgumentList $command -PassThru -WindowStyle Hidden `
+                    -RedirectStandardOutput $sourceLog -RedirectStandardError (Join-Path $Output "$name-source-errors.log")
+                $source = Wait-For 'independent OLE source' { Top-Window 'Chrovelleaf OLE Source' $sender.Id }
+                $sourceHandle = [IntPtr]$source.Current.NativeWindowHandle
+                Wait-Log $sourceLog 'ole-source-ready'
+                Wait-Log $sourceLog "ole-source-process:$($sender.Id):$($case.offer)"
+                if ($case.offer -ne 'Files') { Wait-Log $sourceLog "ole-source-text:$hex" }
+                $sourcePoint = [TransferInput]::ClientPoint($sourceHandle, 120, 65)
+                if (![TransferInput]::MoveOnto($sourceHandle, $sourcePoint.x, $sourcePoint.y)) { throw 'OLE source is obscured.' }
+
+                $expected = [System.Collections.Generic.List[string]]::new()
+                $route = [System.Collections.Generic.List[object]]::new()
+                $hover = -1
+                [TransferInput]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+                try {
+                    Wait-Log $sourceLog 'ole-source-mousedown'
+                    foreach ($stop in $case.points) {
+                        $where = $coordinates[$stop]
+                        $zone = $where.zone
+                        $physical = @{x=$where.x * $TargetScale; y=$where.y * $TargetScale}
+                        $point = [TransferInput]::ClientPoint($targetHandle, $physical.x, $physical.y)
+                        if (![TransferInput]::MoveOnto($targetHandle, $point.x, $point.y)) { throw "$name $stop is obscured." }
+                        $eligible = $candidate -and $zone -ge 0 -and !($case.disabled -and $zone -eq 1) -and !($case.offer -eq 'Files' -and $zone -eq 0)
+                        $position = '{0},{1}:{2},{3}:{4}' -f $physical.x,$physical.y,$where.x,$where.y,$where.local
+                        if ($hover -ge 0 -and (!$eligible -or $zone -ne $hover)) {
+                            $expected.Add("target-exit:$hover")
+                            Wait-Log $targetLog "target-exit:$hover"
+                            $hover = -1
+                        }
+                        if ($eligible) {
+                            $kind = if ($zone -eq $hover) {'motion'} else {'enter'}
+                            $expected.Add("target-${kind}:${zone}:$position")
+                            Wait-Log $targetLog "target-${kind}:${zone}:$position"
+                            Wait-Log $sourceLog "ole-source-feedback:Copy:$($point.x),$($point.y)"
+                            $hover = $zone
+                        } else {
+                            Wait-Log $sourceLog "ole-source-feedback:None:$($point.x),$($point.y)"
+                        }
+                        $route.Add(@{location=$stop; screen=@($point.x,$point.y); eligible=$eligible})
+                    }
+                    if ($case.cancel) {
+                        Key 0x1b
+                        Wait-Log $sourceLog 'ole-source-result:None'
+                        $expected.Add("target-exit:$hover")
+                        $hover = -1
+                    }
+                    $cursor = [System.Windows.Forms.Cursor]::Position
+                    if ($cursor.X -ne $point.x -or $cursor.Y -ne $point.y) { throw 'The pointer left the intended release point.' }
+                } finally { [TransferInput]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero) }
+
+                Wait-Log $sourceLog "ole-source-result:$($case.effect)"
+                if ($case.effect -eq 'Copy') {
+                    $expected.Add("target-release:${zone}:$position")
+                    $expected.Add($(if ($case.data -eq 'text') { "target-drop:${zone}:Copy:Text:$hex" }
+                                     else { "target-drop:${zone}:Copy:$File|Second.txt" }))
+                    $expected.Add("target-exit:$zone")
+                }
+                foreach ($line in $expected) { Wait-Log $targetLog $line }
+                $events = @((Lines $targetLog) -match '^target-(enter|motion|exit|release|drop):')
+                if (($events -join "`n") -cne ($expected -join "`n")) { throw "Unexpected target sequence for $name - $events" }
+                if (@((Lines $sourceLog) -match '^ole-source-result:').Count -ne 1) { throw "Unexpected source result count for $name" }
+                $finalHashes = @(Get-FileHash -Algorithm SHA256 -LiteralPath $paths | ForEach-Object { $_.Hash.ToLowerInvariant() })
+                if (($initialHashes -join ',') -cne ($finalHashes -join ',')) { throw 'Fixture source bytes changed.' }
+
+                $traces.Add(@{name=$name; offer=$case.offer; source_pid=$sender.Id; target_pid=$receiver.Id;
+                    source_hwnd=$sourceHandle.ToInt64(); target_hwnd=$targetHandle.ToInt64(); win32_dpi=$dpi;
+                    slint_scale=$TargetScale; route=$route.ToArray(); cancel=[bool]$case.cancel;
+                    disabled=[bool]$case.disabled; source_effect=$case.effect; target_events=$events;
+                    source_files_before=$initialHashes; source_files_after=$finalHashes})
+                Write-Output "Native OLE $name passed at Win32 DPI $dpi, Slint scale $TargetScale."
+            } finally {
+                if ($sender) { Stop-App $sender $source $null }
+                Stop-App $receiver $target $null
+            }
+        }
+        [ordered]@{stage=$TextTargetStage; binary_sha256=(Get-FileHash -Algorithm SHA256 -LiteralPath $Executable).Hash.ToLowerInvariant();
+            cases=$traces.ToArray()} | ConvertTo-Json -Depth 8 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $Output 'text-target-receipt.json')
+    } finally { $env:SLINT_SCALE_FACTOR = $previousScale }
+}
+
 [IO.Directory]::CreateDirectory($Output) | Out-Null
 $env:TRANSFER_FIXTURE_DIR = $Output
 $file = 'Sample ' + [char]0x6587 + '.txt'
 $folder = 'Sample folder ' + [char]0x6587
 $chooseButton = 'Choose files' + [char]0x2026
 try {
+    if ($TextTargetStage) {
+        Test-TextTarget $file
+        return
+    }
     if ($TargetOnly) {
         Test-PreciseTarget $file
         return

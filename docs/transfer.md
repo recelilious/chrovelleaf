@@ -75,6 +75,30 @@ foreach ($scale in 1, 2) {
 }
 ```
 
+### Incoming Windows Unicode text
+
+With the same `windows-drop-target` feature, add `--accept-text` to the example. The left DropZone accepts `text/plain`. The right DropZone prefers files in a mixed offer and accepts Unicode text when the offer supplies text alone. The receiving host gets the Unicode string as `TransferKind.text` data. The sample writes its exact UTF-8 bytes as hex so that the trace includes line endings and combining marks.
+
+```powershell
+cargo run --locked --manifest-path examples/transfer/Cargo.toml --features windows-drop-target -- --windows-drop-target --accept-text
+# Run the independent source in a separate terminal.
+powershell.exe -NoProfile -Sta -File tools/transfer-ole-source.ps1 -Directory $env:TEMP -Offer Text
+```
+
+Use `WindowsDropTarget::attach` for this API. As with `WindowsFileDrop`, turn off the toolkit's OLE registration and retain the HWND until the adapter is dropped. The hit test receives `OfferedFormats` and returns the eligible zone's `TargetHit` and selected `DropFormat`. Reject any location whose zone is disabled or has no compatible representation. On `TargetEvent::Drop`, consume the owned `DropPayload::Text` or `DropPayload::Paths` and return whether the host accepted the drop. The adapter reports Copy after the callback accepts. The existing `WindowsFileDrop` API continues to offer paths only. [Windows Unicode text contract](transfer-contract.md#incoming-unicode-text-on-windows)
+
+To run the archived comparison, use separate ignored output directories for the merged file-only baseline and the text-enabled candidate. The archive staging recipe under [Outgoing X11 drag](#outgoing-x11-drag) also works on Windows. Use `--features windows-drop-target`, save `archive-audit.json`, and retain each resulting executable as `chrovelleaf-transfer.exe` next to the `.crate`. Run these checks in the desktop guard with a fresh `text-run` directory for each stage and a fresh `legacy-run` for the candidate.
+
+```powershell
+$check = @('-NoProfile','-ExecutionPolicy','Bypass','-File','tools/check-transfer-windows.ps1')
+& ./tools/with-desktop.ps1 -Program powershell.exe -ArgumentList ($check + @('-Executable', "$baseline/chrovelleaf-transfer.exe", '-Output', "$baseline/text-run", '-TextTargetStage', 'Baseline'))
+& ./tools/with-desktop.ps1 -Program powershell.exe -ArgumentList ($check + @('-Executable', "$candidate/chrovelleaf-transfer.exe", '-Output', "$candidate/text-run", '-TextTargetStage', 'Candidate'))
+& ./tools/with-desktop.ps1 -Program powershell.exe -ArgumentList ($check + @('-Executable', "$candidate/chrovelleaf-transfer.exe", '-Output', "$candidate/legacy-run", '-TargetOnly'))
+node tools/compare-windows-incoming-text.mjs $baseline $candidate
+```
+
+The replay checks the archive and binary hashes, the source and target identities, coordinates and callback ordering from the two raw logs, and the final source effect. It checks an exact text payload with a surrogate pair, a combining mark, a CJK character and CRLF. It also checks that mixed offers select the expected representation and that the legacy file-only API still delivers both private paths. The fixture uses a real OLE loop with desktop-guarded scripted input.
+
 ### WSLg
 
 On Fedora WSLg, build the example once for each backend, as in the [WSLg guide](https://github.com/recelilious/chrovelleaf/blob/20205c5a343c07cc048b2b54988c4d20e45e5a24/docs/linux-wslg.md). File chooser builds use `wayland-devel` with the RFD default features. A desktop portal or Zenity supplies the Linux picker. Set `TRANSFER_OUTPUT` to the ignored Linux-visible artifacts directory. Run the following from Fedora. For any foreground-dependent run, invoke the Linux command through the Windows desktop lock.
