@@ -293,6 +293,30 @@ Pass the probe's `winit-modality.log` as the optional third argument to the comp
 ## Known differences
 
 - Pressed Slider and RangeSlider thumb edges account for all four interactive pixel differences. Chromium uses a CSS perspective transform with subpixel sampling. The native software renderer uses contracted geometry and produces a solid stroke at the probe point. The rest of each thumb's pressed color follows the captured reference.
-- The native number formatter covers the locales and options listed in the contract. It uses Slint floats, supports at most six displayed fractional digits, and groups whole values below one trillion. The built-in range formatter uses a compact en dash for decimal ranges, uses a locale-specific approximate sign for coincident labels and shares a trailing percent or currency symbol in the supported suffix locales. Hosts can supply format and parse callbacks for other conventions and use the explicit value and name properties for form integration.
+- The native number formatter covers the locales and options listed in the contract. It uses Slint floats, supports at most six displayed fractional digits, and groups whole values below one trillion. The built-in range formatter uses a compact en dash for decimal ranges, uses a locale-specific approximate sign for coincident labels, and applies the locale's percent and currency affixes. Hosts can supply format and parse callbacks for other conventions and use the explicit value and name properties for form integration.
 - The reference uses localized slider value text and NumberField live announcements. Slint uses a numeric slider value with optional localized description, and a native editor with separate step buttons. The [disabled stepper checks](#disabled-stepper-platform-accessibility) cover external UI Automation and AT-SPI focus, state and activation. Speech remains untested.
 - Physical mouse and keyboard devices, system IME candidate positioning, native Linux, macOS, coarse-pointer behavior, forced colors and display presentation latency remain untested. The vertical slider is a native extension verified with window-directed events.
+## Currency precision
+
+The initial en-US probe for issue 482 used the exact binary value 1.125. The older archived consumer differed from S2 for 8 of 11 displayed currencies. Its sequential edit probe entered `7.125` and differed for 9 of 11 currencies after inspecting the draft, committed text and value callback. JPY already displayed `¥1` for a host assignment of 1.125. During sequential editing, S2 rejected the decimal key and committed 7125. A full clipboard paste of `-2.375` in the same field committed −2 immediately. [Issue and baseline](https://github.com/recelilious/chrovelleaf/issues/482)
+
+Generate the Slint data from the browser selected by the repository's reference lock. The generator checks all three-letter uppercase codes in en-US, de-DE, fr-FR and ar-EG. It records standard digits, currency affixes and whether a positive range shares its affix. It checks the signed patterns against Chromium. Chromium 141.0.7390.37 pins ICU 74.2 at `1b2e3e8a421efae36141a7b932b41e315b089af8`. The packaged Unicode V3 notice is the data license from that revision. The generator and Playwright remain development tools. [Chromium dependency pin](https://chromium.googlesource.com/chromium/src/+/refs/tags/141.0.7390.37/DEPS) · [ECMA-402 digit options](https://tc39.es/ecma402/2025/#sec-setnfdigitoptions)
+
+```powershell
+node tools/generate-numeric-currency.mjs --check reference
+node reference/numbers.mjs --currency-only
+node reference/compare-number-currency.mjs <browser-currency.json> <native-output>
+node reference/compare-number-currency.mjs <browser-currency.json> <real-window-output> --window
+```
+
+The comparator requires all 23 cases in order. It checks exact NumberField text, the independent model value and callback sequence, Slider text, and RangeSlider text for positive, negative, mixed-sign and nearby endpoints. It converts the browser's numeric expectation to the public Slint float precision before comparison. Each native run also exercises custom NumberField formatting and parsing, callback ordering, custom Slider formatting and the custom range formatter. The currency fixtures cover host writes and typed Enter and blur paths. The isolated clipboard checks cover immediate full replacement, partial replacement, invalid replacement and recommitting the formatted value.
+
+Build `examples/numbers` as a separate consumer of the audited crate with `--features fixture`. The WSLg clients select one backend at a time with `--no-default-features --features wayland,fixture` or `x11,fixture`. Run `--currency-isolated <output>` for the private Slint test clipboard. Run `--currency-capture <output> --frameless` for the software window and use the desktop guard. The window fixture directs input to its own window. It omits clipboard access to preserve the desktop clipboard.
+
+| Environment | Software window | Isolated clipboard fixture |
+| --- | --- | --- |
+| Win32 | 138 checkpoints, zero differences | 187 checkpoints, zero differences |
+| Fedora 44 WSLg Wayland | 138 checkpoints, zero differences | 187 checkpoints, zero differences |
+| Fedora 44 WSLg XWayland | 138 checkpoints, zero differences | 187 checkpoints, zero differences |
+
+The source revision for the audited package and separately archived fixture is `8e83953a214b69dd2e9f880f7be5698f3fcfdf85`. Two Chromium runs produced identical 187-checkpoint captures. The three platform receipts identify each executable, live software window and successful exit. The WSLg receipts also record the projected socket, Wayland compositor frame callback or mapped XWayland window. The ordinary Win32 numeric behavior and accessibility-action fixture passed. Desktop clipboard transport, physical input, native Linux outside WSLg and macOS remain untested.
