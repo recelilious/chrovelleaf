@@ -1,0 +1,43 @@
+# Picker clock validation feedback verification
+
+The single popup clock and each range clock render their own bound error below the labeled editor. The text follows the clock's existing default-deferred or explicit ARIA validation mode. The picker anchor retains the host's `error-message` override, which also remains available as the popover's `validation-message` for its calendar. A deferred repair keeps its message and segment description until the changed blur. Closing discards the popup's deferred state. [Public contract](dates-contract.md#picker-clock-validation-feedback)
+
+## Pinned reference
+
+The mounted reference uses S2 1.8.2 at `064154814f6de5cd96968947b982431f8e6ff605`, React Aria 3.53.1 and React Aria Components 1.22.1 at `740c6c5c4a717ca8c82fc4d15d199f6166cd42dc`, and React Stately 3.51.0 at `1abc52dd5ad238143f168912963ff3ad932547a4`. Chromium 141.0.7390.37 runs at 720 × 650, DPR 1, light appearance and reduced motion with February 28, 2024 fixed in America/New_York. The two dates remain selectable on the calendar. The tests cross their full clock bounds by one second.
+
+The comparator requires all eight locale, picker and validation-mode profiles and all twelve phases of each profile. It checks minimum and maximum, correction while focused, changed blur, the range sibling, Escape, reopening, the host error and callback payloads and order. Chromium DOM and its accessibility tree establish role, name, invalidity and the shared visible error target on every segment. The native capture checks painted focus and error pixels with exact controlled values. UI Automation and AT-SPI check the external segment's role, name, description and the provider's validity and relationship properties. The comparator rejects removed phases, premature text, stale text and an extended relation to the wrong endpoint.
+
+The packaged English, French, Japanese and Arabic templates come from React Stately's `dist/private/intl/datepicker/{en-US,fr-FR,ja-JP,ar-AE}.mjs`. The npm archive SHA-256 was `705c7a204a1af495f2e4c5d9afc25bb1da8e31ecb37233064677a52a6102faf3`. Its Apache-2.0 license matches the bundled React Spectrum license. The optional Rust formatter uses short names and GMT/UTC patterns generated from the project's CLDR 48.2.0 snapshot at `bb334e8d6250c9363e957e131bf7e6d08ec72f91`. `node tools/generate-date-clock-zones.mjs --check` reproduces the 22,763-byte file with normalized SHA-256 `9070a200bc5d22c819414e6a5f1cb908edd742da0b29eab8e3d6f8d2874c0c8a`. The distribution inventory records both origins and licenses. The optional provider preparation checks the AccessKit archive identities and notices separately.
+
+## Reproduction
+
+Capture the pinned reference with `node reference/capture-dates.mjs <browser-dir> --picker-clock-feedback`. Install the browser and locked npm dependencies as in the [bounds guide](picker-date-time-bounds-verification.md#reproduction).
+
+Retain one stock package with `node tools/check-consumer-package.mjs --audit --save-archive <archive-directory>`. Stage the stock dates consumer with `node tools/stage-packaged-dates.mjs <crate> <stock-stage>` and the optional one with `node tools/native-semantics/prepare.mjs extended <crate> <extended-stage> --dates`. Build their `fixture/Cargo.toml` and `consumer/Cargo.toml` with `cargo build --offline --features fixture`. Stock can use `--locked` from the first build. Extended mode first resolves pinned path overrides and then accepts `--locked`. For Fedora, build each route separately with `--no-default-features --features fixture,wayland` or `fixture,x11` and save each binary before building the next route.
+
+On Windows, build the existing provider observer with the VS developer shell from the repository root:
+
+```powershell
+cl.exe /nologo /std:c++20 /EHsc /utf-8 tools/native-semantics/uia.cpp /Fe:<probe.exe> ole32.lib oleaut32.lib user32.lib uiautomationcore.lib
+```
+
+Run `tools/check-picker-clock-feedback-uia.ps1 -Client <client.exe> -Probe <probe.exe> -OutputDirectory <provider-dir> -Profiles <comma-separated-profiles>` through `tools/with-desktop.ps1`. The observer can click a verified blank part of its own fixture window once to activate it. The edits themselves go directly to the application window.
+
+On WSLg, use `tools/with-linux.ps1 -Desktop` and run `python3 tools/linux/picker-clock-feedback-atspi.py wayland|x11 <client> <provider-dir>/<profile> <profile>` for each profile. The observer uses a private accessibility bus. For Wayland, set `WAYLAND_DEBUG=client` to retain frame and shared-memory buffer evidence. For XWayland, check `xdpyinfo -queryExtensions` for the XWAYLAND extension and capture the client's projected socket separately with `strace -D -ff -e trace=connect`. Tracing connections separately avoids perturbing startup of the AT-SPI observer.
+
+The profiles are the combinations of `en-GB` or `fr-FR`, `single` or `range`, and `native` or `aria`, joined with periods. Compare each set with `node reference/compare-picker-clock-feedback.mjs <browser-dir>/picker-clock-feedback.json <provider-dir> uia|atspi stock|extended <report.json>`.
+
+Run the same stock binary with `--picker-validation-timing`, `--picker-bounds` and `--picker-clock-viewport` and their previous Chromium comparators. The viewport fixture now crosses each clock's bound under the existing 68, 163 and 190 px limits and checks that error and repair leave the active segment pointer-reachable. The independent host also calls the archived Rust formatter for 36 locale and zone holdouts. Compare their initial, invalid and repaired zoned values and exact messages with `node reference/compare-picker-clock-feedback.mjs --format <browser-dir>/picker-clock-feedback.json <viewport-dir>/picker-clock-format.json <report.json>`. [Timing](picker-validation-timing-verification.md#reproduction) · [Bounds](picker-date-time-bounds-verification.md#reproduction) · [Viewport](picker-clock-viewport-verification.md#reproduction)
+
+## Observed scope and differences
+
+The 185-member package from `cfca2c596ab1a5fc25bb3dc194d9ecdeac11d4e0` measured 975,152 bytes, with SHA-256 `9e83527c94c5ff9f21c07ef22861a7547da19dfa133aa43fdeda841a512281b0`. The Windows external baseline from `480d3c91e2db7b769faccbbc3a66310ccf9ccb3e` used archive SHA-256 `0e651342875d956b5c455dad7ef9de923df834977ce806049c69617ca889a068` and showed a generic accessible description. UI Automation reported an unsupported validity property and no visible error node or relation. Both candidate configurations paint the bound error and expose it as text and a segment description. The optional provider relates the segments to the visible error and exposes UIA's `IsDataValidForForm` or AT-SPI's `invalid-entry`.
+
+| External client | Stock feedback phases | Extended feedback phases | Stock timing / bounds / viewport | Locale and zone holdouts |
+| --- | ---: | ---: | ---: | ---: |
+| Windows winit / UI Automation | 96 | 96 | 120 / 39 / 6 | 36 |
+
+Chromium includes a selected-time status with the field error in its accessible description. Native providers expose the bound error description and the segment value separately. The same bound sentence can wrap at a different word inside a range field. The native host retains the default English Slint segment names across editor profiles. In the mixed profiles, the packaged formatter follows the separately configured validation language, as Chromium's message follows the browser language independently of the Provider locale. Short names paired in both seasons include New York's EST and EDT, London's GMT and BST, Tokyo's JST and Kolkata's IST. Havana and Adelaide use localized GMT offsets, including Adelaide's half hour. The native fallback without the Rust adapter uses the Slint translation and stored IANA identifier.
+
+Receipts are under the main checkout's ignored `.project-local/picker-clock-validation-feedback` directory. Reader speech, touch, mixed DPI and platforms outside Windows and WSLg remain untested.

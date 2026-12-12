@@ -319,15 +319,15 @@ Popup error layout differs. Native read-only guards block the Alt+Down edit allo
 
 ### Date picker error presentation and accessible feedback
 
-**Recorded evidence** Windows and both WSLg clients each matched 120 validation states and 39 bounds states. Six matched-anchor profiles verified keyboard reveal, error reflow, reopening, scrolling and pointer edits. The constrained views measured 68, 163 and 190 pixels in both clients.
+**Recorded evidence** The external package pairs English and French popup error states with Chromium in both validation modes. The Windows host matched 96 stock and 96 extended provider phases, 36 locale and zone holdouts, 120 timing states, 39 bounds states and six viewport profiles. The constrained views exercise 68, 163 and 190 pixel limits.
 
-With room for the complete range popup, the native error layout was one pixel shorter than Chromium. The clocks can settle at different scroll positions. Native clocks expose a generic translated error through an accessible description. The browser presents a localized message and a segment-level invalid state.
+Stock Slint exposes the bound error as text and a segment description. Typed invalidity and the description relation are available through the optional provider. The browser also describes the selected time. Native segment names depend on the Slint translation catalog. Reader speech and multi-scale error layout remain untested.
 
-**Reproduce** Check the clock error text and segment announcements with UI Automation and AT-SPI, including correction and reopening. Repeat the matched-anchor profiles across scale factors and locales.
+**Reproduce** Repeat the paired keyboard and pointer traces with a native screen reader in each provider mode and repeat the constrained viewport profiles at multiple scale factors.
 
 **Entries** `DatePicker`, `DateRangePicker`.
 
-**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](picker-clock-viewport-verification.md#comparable-scenarios) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
+**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](picker-clock-validation-feedback-verification.md#observed-scope-and-differences) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ## Disclosure, accordion and tabs
 
