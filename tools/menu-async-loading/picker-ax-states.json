@@ -1,0 +1,8 @@
+{
+  "initial": {"progress": "Loading…", "description": "Choose a destination Loading…", "focus": "Destination"},
+  "pending": {"progress": "Loading more…", "description": "Choose a destination", "focus": "Beta"},
+  "closed-pending": {"description": "Choose a destination", "focus": "Destination"},
+  "reopened-pending": {"progress": "Loading more…", "description": "Choose a destination", "focus": "Beta"},
+  "final-page": {"description": "Choose a destination", "focus": "Beta"},
+  "selected": {"description": "Choose a destination", "focus": "Destination"}
+}

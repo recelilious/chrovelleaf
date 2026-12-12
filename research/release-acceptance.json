@@ -518,14 +518,15 @@
       },
       {
         "id": "menu-async-model",
-        "title": "Editable menu loading and long result lists",
+        "title": "Picker and editable menu loading",
         "areas": [
           "input",
           "performance",
           "accessibility"
         ],
-        "remaining": "The scoped editable menu comparison covers independently resolved requests, hidden pagination, empty and completed states, named loading indicators and stable keys on Windows and both WSLg protocols. The release archive comparison observed one source pass on model publication and query changes. The editable viewport bounds realized delegates, and the full filtered model is still materialized. Physical frame presentation, spinner phase and native accessibility notification timing remain open.",
-        "check": "Use the editable viewport workload and change queries during pending requests. Record physical frame presentation and compare loading animation and notification timing.",
+        "observed": "The ordinary Picker retained selection and focus during pagination on Windows and both WSLg protocols. Closing and reopening the list preserved the pending fetch. Results that arrived while closed appeared on reopening. Each native accessibility provider exposed the named progress indicator in the relevant loading states. The editable menu comparison also covers independent requests, hidden pagination, empty results and stable keys.",
+        "remaining": "The native reduced-motion indicator stays still while the pinned browser indicator continues animating. The editable viewport bounds realized delegates but still materializes the full filtered model. Physical frame presentation, spinner phase and accessibility notification timing remain open.",
+        "check": "Replay the ordinary Picker and editable viewport workloads, including query changes during pending requests. Measure physical frame presentation, indicator motion and notification timing.",
         "entries": [
           "Autocomplete",
           "ComboBox",
@@ -536,7 +537,7 @@
           "PickerSection",
           "Menu"
         ],
-        "source": "docs/menus-verification.md#editable-menu-loading-comparison",
+        "source": "docs/menus-verification.md#ordinary-picker-loading-and-pagination",
         "issues": [
           33
         ]

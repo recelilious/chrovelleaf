@@ -1464,6 +1464,18 @@
       "pr": 198
     },
     {
+      "id": "picker-async-pagination",
+      "issue": 461,
+      "title": "Load subsequent pages and report loading in a native Picker",
+      "owner": "menus",
+      "branch": "codex/picker-async-pagination",
+      "needs": ["menus", "menu-async-loading"],
+      "status": "done",
+      "acceptance": "Compare initial loading, viewport-driven continuation, host fetches, focus and selection in the pinned Picker and a packaged Slint consumer. Verify Windows, WSLg Wayland and XWayland behavior and provider observations.",
+      "pr": 466,
+      "resume": "PR #466 verified ordinary Picker paging and six provider states on Windows and both WSLg clients against two pinned browser runs. Physical frame timing, the reduced-motion indicator difference and AT notification timing remain under #33."
+    },
+    {
       "id": "combined-overlay-semantics",
       "issue": 193,
       "title": "Combine general Popover hit testing with the standard native accessibility setup",
