@@ -35,6 +35,14 @@ The segment layout continues to use the existing numeric widths and padding. Pun
 
 A normalized edit updates displayed date, time and accessibility values from the host callback's returned fields. There is no ambient system-locale or local-time-zone lookup, runtime JavaScript, operating-system database dependency, or live data update.
 
+## Picker clock validation messages
+
+`ClockValidationFormatter::for_tag` uses the seven date locale profiles and accepts the same Unicode extensions. It formats the bound with the validation locale's digits, hour cycle and day periods, using the visible clock precision. English (US and UK), French, Japanese and Arabic templates come from the pinned React Stately messages. Hindi and Thai use the reference's English message fallback and retain the locale's clock formatting. The application selects this language independently of the editor profile.
+
+A zoned bound supplies its stored offset to preserve the bound instant, including either side of an overlap. The formatter converts that instant to the explicit editor display zone or the bound's own named zone. It uses that zone's short standard or daylight CLDR name, then the active meta-zone name, then a localized short GMT or UTC offset. An unzoned bound stays a civil clock time. Its explicit display zone can provide a label for that clock. Hidden zones leave the conversion available and suppress the name. Unknown zones or invalid wall fields return an error. No system settings or JavaScript are needed at runtime.
+
+The generator uses `timeZoneNames.json` for the seven CLDR profiles, `supplemental/metaZones.json` for history and `cldr-bcp47/bcp47/timezone.json` for identifier aliases. Reproduce with `node tools/generate-date-clock-zones.mjs --check`. The table is limited to short standard and daylight names. Full Intl pattern negotiation, all Unicode extension combinations, historical subminute offset text and zone names for unsupported locales are outside the formatter's coverage. [Clock verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/picker-clock-validation-feedback-verification.md)
+
 ## Source and evidence
 
 - Locale data is generated from CLDR JSON 48.2.0 at `bb334e8d6250c9363e957e131bf7e6d08ec72f91`. Use `cldr-dates-full/main/*/ca-gregorian.json`, `cldr-cal-buddhist-full/main/th/ca-buddhist.json`, `cldr-cal-indian-full/main/hi/ca-indian.json`, `cldr-numbers-full/main/*/numbers.json`, `cldr-misc-full/main/*/layout.json` and `cldr-core/supplemental/{weekData,timeData,numberingSystems}.json`. The checked subset and the original Unicode-3.0 notice travel with the archive. [Pinned CLDR JSON](https://github.com/unicode-org/cldr-json/tree/bb334e8d6250c9363e957e131bf7e6d08ec72f91/cldr-json)

@@ -1,9 +1,16 @@
 use super::picker_bounds::time;
 use super::popup_times::timestamp;
 use super::{capture, center, geometry, key, pointer, settle, ElementHandle, Key};
-use crate::{DateGranularity, DatePickerValidationMode, DateRange, PickerViewportExample};
+use crate::{
+    DateCalendar, DateGranularity, DateHourCycle, DateLocale, DateOrder, DatePickerValidationMode,
+    DateRange, DateValueKind, PickerViewportExample,
+};
+use chrovelleaf::date_locale::{
+    Calendar, ClockBound, ClockPrecision, ClockValidationFormatter, ClockValidationOptions,
+    DateOrder as LocaleOrder, HourCycle, LocaleProfile, WallTime,
+};
 use serde_json::{json, Value};
-use slint::{ComponentHandle, Timer, TimerMode};
+use slint::{ComponentHandle, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::{
     fs,
     path::PathBuf,
@@ -83,6 +90,82 @@ fn edit(app: &PickerViewportExample, start: bool, up: bool) {
     key(app.window(), if up { Key::UpArrow } else { Key::DownArrow });
 }
 
+pub(super) fn use_editor_locale(app: &PickerViewportExample, tag: &str) {
+    let profile = LocaleProfile::for_tag(tag).expect("supported editor locale");
+    let labels = |values: &[&str]| {
+        ModelRc::new(VecModel::from(
+            values
+                .iter()
+                .map(|value| SharedString::from(*value))
+                .collect::<Vec<_>>(),
+        ))
+    };
+    app.set_editor_locale(DateLocale {
+        calendar: match profile.calendar {
+            Calendar::Gregorian => DateCalendar::Gregorian,
+            Calendar::Buddhist => DateCalendar::Buddhist,
+            Calendar::Indian => DateCalendar::Indian,
+        },
+        order: match profile.order {
+            LocaleOrder::DayMonthYear => DateOrder::DayMonthYear,
+            LocaleOrder::MonthDayYear => DateOrder::MonthDayYear,
+            LocaleOrder::YearMonthDay => DateOrder::YearMonthDay,
+        },
+        hour_cycle: match profile.hour_cycle {
+            HourCycle::H12 => DateHourCycle::H12,
+            HourCycle::H23 => DateHourCycle::H24,
+        },
+        first_weekday: i32::from(profile.first_weekday),
+        rtl: profile.rtl,
+        date_separator: profile.date_separator.into(),
+        time_separator: profile.time_separator.into(),
+        am: profile.am.into(),
+        pm: profile.pm.into(),
+        months: labels(&profile.months),
+        weekdays: labels(&profile.weekdays),
+        digit_characters: labels(&profile.digits),
+    });
+}
+
+pub(super) fn use_validation_locale(app: &PickerViewportExample, tag: &str) {
+    let formatter = ClockValidationFormatter::for_tag(tag).expect("supported validation locale");
+    let weak = app.as_weak();
+    app.on_translate_clock_bound(move |bound, minimum, display_zone| {
+        let app = weak.unwrap();
+        let precision = match app.get_precision() {
+            DateGranularity::Hour => ClockPrecision::Hour,
+            DateGranularity::Minute => ClockPrecision::Minute,
+            DateGranularity::Second => ClockPrecision::Second,
+            DateGranularity::Day => return Default::default(),
+        };
+        let wall = WallTime {
+            year: bound.date.year,
+            month: bound.date.month,
+            day: bound.date.day,
+            hour: bound.time.hour,
+            minute: bound.time.minute,
+            second: bound.time.second,
+        };
+        formatter
+            .format_bound(
+                ClockBound {
+                    wall,
+                    zone: (bound.kind == DateValueKind::Zoned)
+                        .then_some((bound.time_zone.as_str(), bound.offset_minutes)),
+                },
+                ClockValidationOptions {
+                    precision,
+                    display_zone: (!display_zone.is_empty()).then_some(display_zone.as_str()),
+                    hide_time_zone: app.get_hide_clock_zone(),
+                    ..Default::default()
+                },
+                minimum,
+            )
+            .unwrap_or_default()
+            .into()
+    });
+}
+
 pub fn run(output: PathBuf, profile: &str) -> Result<(), slint::PlatformError> {
     let (locale, rest) = profile.split_once('.').expect("locale.kind.mode");
     let (kind, mode) = rest.split_once('.').expect("kind.mode");
@@ -91,7 +174,8 @@ pub fn run(output: PathBuf, profile: &str) -> Result<(), slint::PlatformError> {
     let app = PickerViewportExample::new()?;
     app.set_provider_probe(true);
     app.set_range(range);
-    app.set_french_clock_feedback(locale == "fr-FR");
+    use_editor_locale(&app, locale);
+    use_validation_locale(&app, locale);
     app.set_precision(DateGranularity::Second);
     app.set_validation_mode(if mode == "aria" {
         DatePickerValidationMode::Aria

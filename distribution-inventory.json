@@ -292,6 +292,17 @@
         "chrovelleaf"
       ]
     },
+    "src/date_locale/clock_validation.rs": {
+      "kind": "rust",
+      "origins": ["chrovelleaf", "react-stately-datepicker-validation"],
+      "references": ["react-stately-datepicker-validation-messages"]
+    },
+    "src/date_locale/clock_zone_data.rs": {
+      "kind": "derived-locale-data",
+      "origins": ["chrovelleaf", "unicode-cldr"],
+      "references": ["unicode-cldr-clock-zone-names"],
+      "textSha256": "9070a200bc5d22c819414e6a5f1cb908edd742da0b29eab8e3d6f8d2874c0c8a"
+    },
     "src/date_locale/data.rs": {
       "kind": "derived-locale-data",
       "origins": [
@@ -2034,13 +2045,26 @@
         "dist/private/Calendar.css in the npm archive"
       ]
     },
+    "unicode-cldr-clock-zone-names": {
+      "repository": "https://github.com/unicode-org/cldr-json",
+      "commit": "bb334e8d6250c9363e957e131bf7e6d08ec72f91",
+      "version": "48.2.0",
+      "sources": [
+        "cldr-json/cldr-dates-full/main/{en,en-GB,fr,ja,ar-EG,hi,th}/timeZoneNames.json",
+        "cldr-json/cldr-core/supplemental/metaZones.json",
+        "cldr-json/cldr-bcp47/bcp47/timezone.json"
+      ]
+    },
     "react-stately-datepicker-validation-messages": {
       "repository": "https://github.com/adobe/react-spectrum",
       "commit": "1abc52dd5ad238143f168912963ff3ad932547a4",
       "version": "3.51.0",
       "sources": [
         "dist/private/intl/datepicker/en-US.mjs in the react-stately npm archive",
-        "dist/private/intl/datepicker/fr-FR.mjs in the react-stately npm archive (external verification fixture)"
+        "dist/private/intl/datepicker/fr-FR.mjs in the react-stately npm archive",
+        "dist/private/intl/datepicker/ja-JP.mjs in the react-stately npm archive",
+        "dist/private/intl/datepicker/ar-AE.mjs in the react-stately npm archive",
+        "dist/private/datepicker/utils.mjs in the react-stately npm archive"
       ]
     },
     "react-stately-date-segments": {

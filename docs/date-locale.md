@@ -24,6 +24,12 @@ Set the input's `DateValue.kind` to `zoned`, provide a named IANA zone such as `
 
 Before returning the edited `DateValue`, use `resolved.offset_minutes()?` to check that the exact offset fits its whole-minute property. The example keeps the previously committed value on an error and shows the error on the field. You can bind a different resolver at any time. The adapter exposes `TZDB_VERSION` so the application can record which zone data it uses.
 
+## Format picker clock validation
+
+Create a `chrovelleaf::date_locale::ClockValidationFormatter` with the validation language tag. This can differ from the locale mapped to the picker segments. Use the same profile tag syntax as `LocaleProfile::for_tag`. Connect the popover's `format-clock-validation-message(bound, formatted, minimum, display-zone)` callback to your Rust host. Convert the callback's `DateValue` into a `ClockBound` with ISO wall fields. For a zoned value, include its IANA identifier and saved UTC offset in minutes. Pass the editor's display zone, precision and whether to hide the zone through `ClockValidationOptions`. Omit the hour-cycle override to follow the validation locale.
+
+Call `formatter.format_bound(bound, options, minimum)` and return the resulting Slint string. An empty callback result selects Slint's translated fallback. It uses the editor locale and displays the IANA identifier for a visible zone. The Rust formatter uses the selected validation language independently and can return short names such as EST or EDT at the bound instant. A custom callback can choose another formatter or message. [External Rust host example](https://github.com/recelilious/chrovelleaf/tree/main/examples/dates-consumer/src/fixture)
+
 ## Run the example
 
 ```powershell

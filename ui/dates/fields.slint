@@ -143,8 +143,10 @@ export component DateFieldFrame inherits Rectangle {
         accessible-role: none;
     }
 
-    if root.expose-field-help && root.field-help != "": Rectangle {
+    // Keep the semantic item in the clock's tree so blur updates its existing node.
+    if root.expose-field-help: Rectangle {
         x: help.x; y: help.y; width: help.width; height: help.height;
+        visible: root.field-help != "";
         accessible-role: text;
         accessible-label: root.field-help;
     }

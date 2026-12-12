@@ -98,25 +98,44 @@ export async function capturePickerClockFeedback(open, output) {
 
 export async function capturePickerClockFormatHoldouts(open) {
   const captures = {};
-  for (const [name, locale, browserLocale, start, expected] of [
-    ['separate-message-locale', 'en-GB', 'fr-FR', min, 'La valeur doit être 9:30:20 ou ultérieure.'],
-    ['zoned-day-period', 'en-US', 'en-US', `${min}-05:00[America/New_York]`, 'Value must be 9:30:20 AM EST or later.'],
+  const locales = ['en-US', 'en-GB', 'fr-FR', 'ja-JP', 'ar-EG', 'hi-IN', 'th-TH'];
+  const newYork = [...locales.map(locale => [locale, locale]), ['en-GB', 'fr-FR'], ['ar-EG', 'en-US']]
+    .map(([locale, browserLocale]) => [locale, browserLocale, 'America/New_York', '-05:00', '-04:00']);
+  for (const [locale, browserLocale, zone, winter, summer] of [...newYork,
+    ['en-GB', 'en-GB', 'Europe/London', '+00:00', '+01:00'],
+    ['fr-FR', 'fr-FR', 'Europe/Paris', '+01:00', '+02:00'],
+    ['ja-JP', 'ja-JP', 'Asia/Tokyo', '+09:00', '+09:00'],
+    ['hi-IN', 'hi-IN', 'Asia/Kolkata', '+05:30', '+05:30'],
+    ['en-US', 'en-US', 'America/Havana', '-05:00', '-04:00'],
+    ['th-TH', 'th-TH', 'Asia/Bangkok', '+07:00', '+07:00'],
+    ['ar-EG', 'ar-EG', 'Africa/Cairo', '+02:00', '+03:00'],
+    ['ar-EG', 'ar-EG', 'UTC', '+00:00', '+00:00'],
+    ['en-US', 'en-US', 'Australia/Adelaide', '+10:30', '+09:30'],
   ]) {
-    const {page, context} = await open({locale, browserLocale, popupTime: {
-      kind: 'single', start, min: start, granularity: 'second', validation: 'aria', 'clock-feedback': '',
-    }});
-    try {
-      const session = await context.newCDPSession(page);
-      await page.locator(trigger).click();
-      await page.locator(`${dialog} [data-type="second"][contenteditable]`).focus();
-      await page.keyboard.press('ArrowDown');
-      const state = await capture(page, session);
-      const [clock] = state.clocks;
-      const error = clock[0].describedBy.find(node => node.visible && node.slot === 'errorMessage')?.text;
-      assert.equal(error?.replace(/\s+/g, ' '), expected, name);
-      assert.ok(state.accessibility.some(node => node.name === 'second, Time' && node.focused && node.description.includes(error)), name);
-      captures[name] = {locale, browserLocale: await page.evaluate(() => navigator.language), state};
-    } finally { await context.close(); }
+    for (const [season, wall, offset] of [['winter', min, winter], ['summer', '2024-07-28T09:30:20', summer]]) {
+      const start = `${wall}${offset}[${zone}]`;
+      const name = `${locale}.${browserLocale}.${season}.${zone}`;
+      const {page, context} = await open({locale, browserLocale, popupTime: {
+        kind: 'single', start, min: start, granularity: 'second', validation: 'aria', 'clock-feedback': '',
+      }});
+      try {
+        const session = await context.newCDPSession(page);
+        await page.locator(trigger).click();
+        await page.locator(`${dialog} [data-type="second"][contenteditable]`).focus();
+        const initial = await capture(page, session);
+        await page.keyboard.press('ArrowDown');
+        const state = await capture(page, session);
+        const [clock] = state.clocks;
+        const error = clock[0].describedBy.find(node => node.visible && node.slot === 'errorMessage')?.text;
+        assert.ok(error, name);
+        assert.ok(state.accessibility.some(node => node.focused && node.invalid === 'true' && node.description.includes(error)), name);
+        await page.keyboard.press('ArrowUp');
+        const repaired = await capture(page, session);
+        assert.ok(repaired.clocks[0].every(segment => !segment.invalid), name);
+        captures[name] = {locale, browserLocale: await page.evaluate(() => navigator.language),
+          initial: initial.value, invalid: state.value, repaired: repaired.value, message: error, state};
+      } finally { await context.close(); }
+    }
   }
   return captures;
 }

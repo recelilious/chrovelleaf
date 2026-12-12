@@ -4,7 +4,7 @@ use std::{fmt, sync::LazyLock};
 /// Version of the IANA zone data used on all platforms.
 pub const TZDB_VERSION: &str = jiff_tzdb::VERSION;
 
-static DATABASE: LazyLock<TimeZoneDatabase> = LazyLock::new(TimeZoneDatabase::bundled);
+pub(super) static DATABASE: LazyLock<TimeZoneDatabase> = LazyLock::new(TimeZoneDatabase::bundled);
 
 /// ISO local wall-clock fields to the second, using the controls' integer types.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -15,6 +15,26 @@ pub struct WallTime {
     pub hour: i32,
     pub minute: i32,
     pub second: i32,
+}
+
+impl WallTime {
+    pub(super) fn date_time(self) -> Result<DateTime, WallTimeError> {
+        use WallTimeError::InvalidWallTime;
+        if !(1..=9999).contains(&self.year) {
+            return Err(InvalidWallTime);
+        }
+        let small = |part| i8::try_from(part).map_err(|_| InvalidWallTime);
+        DateTime::new(
+            self.year as i16,
+            small(self.month)?,
+            small(self.day)?,
+            small(self.hour)?,
+            small(self.minute)?,
+            small(self.second)?,
+            0,
+        )
+        .map_err(|_| InvalidWallTime)
+    }
 }
 
 /// How to resolve wall times during a gap or an overlap.
@@ -82,22 +102,9 @@ pub fn resolve_wall_time(
     policy: Disambiguation,
 ) -> Result<ResolvedWallTime, WallTimeError> {
     use jiff::tz::AmbiguousOffset;
-    use WallTimeError::{InvalidWallTime, OutsideSupportedRange};
+    use WallTimeError::OutsideSupportedRange;
 
-    if !(1..=9999).contains(&wall.year) {
-        return Err(InvalidWallTime);
-    }
-    let small = |part| i8::try_from(part).map_err(|_| InvalidWallTime);
-    let date_time = DateTime::new(
-        wall.year as i16,
-        small(wall.month)?,
-        small(wall.day)?,
-        small(wall.hour)?,
-        small(wall.minute)?,
-        small(wall.second)?,
-        0,
-    )
-    .map_err(|_| InvalidWallTime)?;
+    let date_time = wall.date_time()?;
     let zone = DATABASE.get(zone).map_err(|_| WallTimeError::UnknownZone)?;
     let ambiguous = zone.to_ambiguous_zoned_datetime(date_time);
     let zoned = match policy {

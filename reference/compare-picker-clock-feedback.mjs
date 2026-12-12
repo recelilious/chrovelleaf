@@ -125,12 +125,15 @@ export function verifyClockFeedback(browser, readNative, readExternal, platform,
           const typed = mode === 'extended' && Boolean(message);
           assert.equal(row.states.includes('invalid-entry'), typed, `${check} typed invalidity`);
           assert.deepEqual(row.relationship, typed ? [message] : [], `${check} provider described-by`);
-          if (platform === 'uia') assert.equal(row.validity, typed ? 'invalid' : 'unsupported', check);
+          if (platform === 'uia') {
+            const validity = mode === 'stock' ? 'unsupported' : typed ? 'invalid' : 'valid';
+            assert.equal(row.validity, validity, check);
+          }
         }
         assert.equal(targetIds.size, Number(Boolean(message)), `${location} shared field error target`);
       }
       const observed = rows.filter(row => row.states.includes('focused')).map(row => row.name);
-      if (observed.length) assert.deepEqual(observed,
+      assert.deepEqual(observed,
         fields.filter((_, i) => owners[i]).map(field => `${field}, Second`), `${location} provider focus`);
       results.push({profile, phase, providerClockFocus: observed});
     }
@@ -138,13 +141,74 @@ export function verifyClockFeedback(browser, readNative, readExternal, platform,
   return {platform, mode, passed: results.length, providerClockFocus: results.filter(row => row.providerClockFocus.length).length, results};
 }
 
+function verifyRejectedClockFeedback(browser, readNative, readExternal, platform, mode) {
+  const altered = structuredClone(browser);
+  delete altered.traces['fr-FR.single.native'].upperBlurred;
+  assert.throws(() => verifyClockFeedback(altered, readNative, readExternal, platform, mode),
+    /fr-FR\.single\.native/);
+  for (const [step, message, matching] of [
+    [2, bounds['en-GB'][0], /startEdited.*native description/],
+    [5, bounds['en-GB'][0], /repairBlurred.*native description/],
+  ]) {
+    const changedProvider = profile => {
+      const rows = readExternal(profile);
+      if (profile === 'en-GB.range.native') rows[step][2].description = message;
+      return rows;
+    };
+    assert.throws(() => verifyClockFeedback(browser, readNative, changedProvider, platform, mode), matching);
+  }
+  if (mode === 'extended') {
+    const wrongTarget = profile => {
+      const rows = readExternal(profile);
+      if (profile === 'fr-FR.range.aria') rows[6][5].relationship = [bounds['fr-FR'][0]];
+      return rows;
+    };
+    assert.throws(() => verifyClockFeedback(browser, readNative, wrongTarget, platform, mode),
+      /upperEdited.*provider described-by/);
+  }
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (process.argv[2] === '--format') {
+    const [browserPath, nativePath, reportPath, ...extra] = process.argv.slice(3);
+    assert.ok(browserPath && nativePath && reportPath && !extra.length,
+      'Usage: node reference/compare-picker-clock-feedback.mjs --format BROWSER_JSON NATIVE_FORMAT_JSON REPORT');
+    const browser = readJSON(browserPath);
+    const native = readJSON(nativePath);
+    assert.equal(browser.browser, '141.0.7390.37');
+    assert.equal(browser.upstream.commit, '064154814f6de5cd96968947b982431f8e6ff605');
+    assert.equal(Object.keys(browser.formatHoldouts).length, 36);
+    sameKeys(native.cases, Object.keys(browser.formatHoldouts), 'complete locale and zone holdout set');
+    const results = Object.entries(browser.formatHoldouts).map(([key, reference]) => {
+      const actual = native.cases[key];
+      for (const name of ['initial', 'invalid', 'repaired', 'message']) {
+        assert.equal(actual[name], reference[name], `${key} ${name}`);
+      }
+      return {key, ...actual};
+    });
+    assert.equal(native['hidden-zone'], 'Value must be 9:30:20 AM or later.');
+    writeFileSync(reportPath, JSON.stringify({passed: results.length, results}, null, 2) + '\n');
+    console.log(`${results.length} locale and zone holdouts passed`);
+    process.exit(0);
+  }
   const [browser, directory, platform, mode, output, ...extra] = process.argv.slice(2);
   assert.ok(browser && directory && ['uia', 'atspi'].includes(platform) && ['stock', 'extended'].includes(mode) && output && !extra.length,
     'Usage: node reference/compare-picker-clock-feedback.mjs BROWSER_JSON NATIVE_DIR uia|atspi stock|extended REPORT');
-  const report = verifyClockFeedback(readJSON(browser),
-    (profile, step) => readJSON(join(directory, profile, `phase-${step}.json`)),
-    profile => readProvider(join(directory, profile), platform), platform, mode);
+  const reference = readJSON(browser);
+  const phase = (profile, step) => readJSON(join(directory, profile, `phase-${step}.json`));
+  const external = profile => readProvider(join(directory, profile), platform);
+  const report = verifyClockFeedback(reference, phase, external, platform, mode);
+  if (platform === 'uia') {
+    for (const profile of profiles) {
+      const focus = readFileSync(join(directory, profile, 'focus.tsv'), 'utf8').trimEnd().split(/\r?\n/)
+        .map(line => line.split('\t'));
+      assert.equal(focus.length, phases.length, `${profile} foreground phase count`);
+      assert.ok(focus.every(([step, foreground], i) => Number(step) === i + 1 && foreground === '1'), profile);
+      assert.deepEqual(focus[10], ['11', '1', 'Calendar'], `${profile} UIA restored trigger`);
+    }
+  }
+  verifyRejectedClockFeedback(reference, phase, external, platform, mode);
+  report.rejectedMutations = mode === 'extended' ? 4 : 3;
   writeFileSync(output, JSON.stringify(report, null, 2) + '\n');
   console.log(`${report.passed} phases passed (${report.providerClockFocus} with provider clock focus) for ${platform} ${mode}`);
 }

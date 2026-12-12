@@ -6,12 +6,13 @@ publish = false
 
 [features]
 default = ["winit"]
-fixture = ["dep:i-slint-backend-testing", "dep:png", "dep:serde_json"]
+fixture = ["dep:chrovelleaf", "dep:i-slint-backend-testing", "dep:png", "dep:serde_json"]
 winit = ["slint/backend-winit"]
 wayland = ["slint/backend-winit-wayland"]
 x11 = ["slint/backend-winit-x11"]
 
 [dependencies]
+chrovelleaf = { path = "../..", features = ["date-locale"], optional = true }
 slint = { version = "=1.19.1", default-features = false, features = [
     "accessibility", "compat-1-2", "renderer-software", "software-renderer-systemfonts", "std",
     "software-renderer-path",

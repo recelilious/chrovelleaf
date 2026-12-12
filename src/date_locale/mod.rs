@@ -3,9 +3,14 @@
 //! The application maps a [LocaleProfile] to its Slint-generated `DateLocale`
 //! and calls [resolve_wall_time] from its existing `resolve-zoned-value` handler.
 
+mod clock_validation;
+mod clock_zone_data;
 mod data;
 mod time_zone;
 
+pub use clock_validation::{
+    ClockBound, ClockPrecision, ClockValidationFormatter, ClockValidationOptions,
+};
 pub use time_zone::{
     resolve_wall_time, Disambiguation, ResolvedWallTime, WallTime, WallTimeError, TZDB_VERSION,
 };

@@ -410,7 +410,7 @@ component PopupTimeField inherits DateFieldFrame {
     in property <DatePickerBounds> clock-bounds;
     in property <DatePickerTimeSettings> time-settings;
     in property <DatePickerValidationMode> validation-mode;
-    pure callback format-clock-validation-message(DateValue, string, bool) -> string;
+    pure callback format-clock-validation-message(DateValue, string, bool, string) -> string;
     callback time-edited(DateValue);
     callback focus-entered();
     callback reveal-requested(OverlayAnchor, OverlayAnchor);
@@ -452,7 +452,7 @@ component PopupTimeField inherits DateFieldFrame {
         let zone = !root.time-settings.hide-time-zone && bound.kind == DateValueKind.zoned && bound.time-zone != ""
             ? " " + bound.time-zone : "";
         let formatted = DateMath.digits(hour, false, root.locale) + minutes + seconds + period + zone;
-        let localized = root.format-clock-validation-message(bound, formatted, minimum);
+        let localized = root.format-clock-validation-message(bound, formatted, minimum, root.clock-value.time-zone);
         // English messages from React Stately 3.51.0, dist/private/intl/datepicker/en-US.mjs (Apache-2.0).
         return localized != "" ? localized
             : minimum ? @tr("Value must be {} or later.", formatted) : @tr("Value must be {} or earlier.", formatted);
@@ -495,7 +495,7 @@ component DatePopover inherits Popover {
     in property <DatePickerBounds> value-bounds;
     in property <DatePickerValidationMode> validation-mode;
     in property <string> validation-message;
-    pure callback format-clock-validation-message(DateValue, string, bool) -> string;
+    pure callback format-clock-validation-message(DateValue, string, bool, string) -> string;
     callback reveal-focused-clock();
     out property <DatePickerBounds> clock-bounds: DatePickerValidation.clock-bounds(root.value-bounds);
     out property <bool> invalid-with-bounds: root.settings.invalid && (DatePickerValidation.has-date(root.value-bounds.min-value)
@@ -573,7 +573,7 @@ export component DatePickerPopover inherits DatePopover {
             value: root.time-value; placeholder-value: root.placeholder-value;
             today: root.settings.today; clock-bounds: root.clock-bounds;
             validation-mode: root.validation-mode;
-            format-clock-validation-message(value, bound, minimum) => { return root.format-clock-validation-message(value, bound, minimum); }
+            format-clock-validation-message(value, bound, minimum, zone) => { return root.format-clock-validation-message(value, bound, minimum, zone); }
             time-settings: root.time-settings; locale: root.settings.locale; enabled: root.time-enabled;
             read-only: root.time-settings.read-only; dark: root.dark; reduced-motion: root.reduced-motion;
             reveal-requested(field, input) => { root.reveal-clock(field, input); }
@@ -647,7 +647,7 @@ export component DateRangePickerPopover inherits DatePopover {
             value: root.time-value.start; placeholder-value: root.placeholder-value.start;
             today: root.settings.today; clock-bounds: root.clock-bounds;
             validation-mode: root.validation-mode;
-            format-clock-validation-message(value, bound, minimum) => { return root.format-clock-validation-message(value, bound, minimum); }
+            format-clock-validation-message(value, bound, minimum, zone) => { return root.format-clock-validation-message(value, bound, minimum, zone); }
             time-settings: root.time-settings; locale: root.settings.locale; enabled: root.time-enabled;
             read-only: root.time-settings.read-only; dark: root.dark; reduced-motion: root.reduced-motion;
             reveal-requested(field, input) => { root.reveal-clock(field, input); }
@@ -662,7 +662,7 @@ export component DateRangePickerPopover inherits DatePopover {
             value: root.time-value.end; placeholder-value: root.placeholder-value.end;
             today: root.settings.today; clock-bounds: root.clock-bounds;
             validation-mode: root.validation-mode;
-            format-clock-validation-message(value, bound, minimum) => { return root.format-clock-validation-message(value, bound, minimum); }
+            format-clock-validation-message(value, bound, minimum, zone) => { return root.format-clock-validation-message(value, bound, minimum, zone); }
             time-settings: root.time-settings; locale: root.settings.locale; enabled: root.time-enabled;
             read-only: root.time-settings.read-only; dark: root.dark; reduced-motion: root.reduced-motion;
             reveal-requested(field, input) => { root.reveal-clock(field, input); }

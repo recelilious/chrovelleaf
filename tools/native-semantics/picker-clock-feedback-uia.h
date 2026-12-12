@@ -14,17 +14,39 @@ std::string picker_feedback_utf8(const std::wstring& text) {
     return value;
 }
 
+void activate_picker_window(HWND window) {
+    if (GetForegroundWindow() == window) return;
+    SetForegroundWindow(window);
+    if (GetForegroundWindow() == window) return;
+    require(SetWindowPos(window, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE),
+        "expose picker surface for activation");
+    POINT saved{};
+    POINT blank{12, 12};
+    const bool located = GetCursorPos(&saved) && ClientToScreen(window, &blank) && WindowFromPoint(blank) == window;
+    bool clicked = false;
+    if (located && SetCursorPos(blank.x, blank.y)) {
+        if (WindowFromPoint(blank) == window) {
+            INPUT click[2]{};
+            click[0].type = click[1].type = INPUT_MOUSE;
+            click[0].mi.dwFlags = MOUSEEVENTF_LEFTDOWN;
+            click[1].mi.dwFlags = MOUSEEVENTF_LEFTUP;
+            clicked = SendInput(2, click, sizeof(INPUT)) == 2;
+            const auto until = GetTickCount64() + 500;
+            while (clicked && GetForegroundWindow() != window && GetTickCount64() < until) Sleep(10);
+        }
+        SetCursorPos(saved.x, saved.y);
+    }
+    SetWindowPos(window, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE);
+    require(clicked, "activate picker by clicking its verified blank client area");
+    wait_for_form([&] { return GetForegroundWindow() == window; }, "picker did not become foreground");
+}
+
 void probe_picker_clock_feedback(IUIAutomation* uia, DWORD pid, const std::filesystem::path& directory, bool range) {
     const auto window = wait_for_tree(uia, pid, L"Picker clock viewport", L"Probe ready");
     FixtureWindow surface{pid, L"Picker clock viewport"};
     EnumWindows(select_window, reinterpret_cast<LPARAM>(&surface));
     require(surface.handle != nullptr, "locate picker window for focus probe");
-    const DWORD foreground_thread = GetWindowThreadProcessId(GetForegroundWindow(), nullptr);
-    const DWORD our_thread = GetCurrentThreadId();
-    const bool attached = foreground_thread && foreground_thread != our_thread
-        && AttachThreadInput(our_thread, foreground_thread, TRUE);
-    SetForegroundWindow(surface.handle);
-    if (attached) AttachThreadInput(our_thread, foreground_thread, FALSE);
+    activate_picker_window(surface.handle);
     std::ofstream focus_report(directory / "focus.tsv", std::ios::binary);
     const auto find = [&](const std::wstring& name) {
         auto condition = text_condition(uia, UIA_NamePropertyId, name.c_str());
