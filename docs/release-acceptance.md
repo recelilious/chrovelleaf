@@ -549,7 +549,7 @@ Run the example with `cargo run --locked --manifest-path examples/navigation/Car
 
 ### Navigation width, routing and semantic roles
 
-**Recorded evidence** Packaged Breadcrumbs compared 252 inline width samples per client, mirrored separators, disabled behavior and live resize. Windows and both WSLg protocols each matched 88 same-font RTL samples and 40 keyboard boundary scenarios. A height-only resize restored the Chromium suffix in all four held-font startup cases at 600 px. The native layout and measurements stayed stable through local font registration and height-only resize.
+**Recorded evidence** Packaged Breadcrumbs compared 252 inline width samples per client, mirrored separators, disabled behavior and live resize. Windows and both WSLg protocols each matched 88 same-font RTL samples and 40 keyboard boundary scenarios. A height-only resize restored the Chromium suffix in all four held-font startup cases at 600 px. The native layout and measurements stayed stable through local font registration and height-only resize. The same platforms matched 28 printable-key, focus and activation scenarios for SideNav and TagGroup.
 
 The browser can move the current crumb into the folder when an unrelated document font finishes loading. The native public contract exposes layout and font settings without the browser's font-ready event. The native tree uses available roles and a host navigation policy.
 

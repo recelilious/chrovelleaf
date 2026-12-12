@@ -1148,7 +1148,8 @@ add({
     theme: spectrum('#isSelected', 'Uses selected border and elevation with separate hover, disabled and focus treatments.')
   }),
   SideNav: {
-    verification: navigationVerification(false, sideNavMotionEvidence),
+    verification: navigationVerification(false, [...sideNavMotionEvidence,
+      'Compared printable-key isolation on linked focus, en-US prefix search on the route-less row, disabled skips and the next route activation.']),
     states: states('isInSideNavPanel isCollapsed isSelected'),
     interaction: action('#NavigationTree', 'Builds a navigation tree of sections and items and adapts its presentation when housed inside a collapsed panel.'),
     uses: ['SideNavItem', 'SideNavSection', 'SideNavHeader', 'SideNavPanel'],
@@ -1362,7 +1363,8 @@ add({
     theme: context('#TabPanelProps', 'The selected panel applies its supplied content styles.')
   }),
   TagGroup: {
-    verification: navigationVerification(),
+    verification: navigationVerification(false, [
+      'Compared printable keys reaching the host without moving row focus, then verified selection or route activation, arrows and disabled skips.']),
     size: 'TagGroupProps.size',
     options: opts('TagGroupProps.isEmphasized TagGroupProps.maxRows'),
     states: states('isCollapsed isEmpty isInvalid allowsRemoving'),

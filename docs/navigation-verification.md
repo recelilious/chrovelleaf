@@ -80,6 +80,38 @@ On 2026-12-02, the Fedora 44 Wayland and XWayland clients passed the full five-p
 
 The Wayland clients connected through `/run/user/1000/wayland-0` to `/mnt/wslg/runtime-dir/wayland-0`. All five profiles recorded a configured `xdg_toplevel`, committed `wl_shm` buffer and compositor frame callback. The wide profile produced the callback on its targeted retry. A previous single-process run ended with Weston signal 11. The X server advertised `XWAYLAND` and the X11 client connected through `/tmp/.X11-unix/X0` and reported a software rendering frame.
 
+## SideNav and TagGroup printable keys
+
+The pinned Chromium probe focuses a public SideNav link from Tab and pointer entry, a route-less row from Tab, and an action button inside a row. It separately focuses a single-selection tag from Tab and pointer entry, a linked tag, a removable tag row, and the browser remove button. The input is directed to a real rendered control. The probe reads the actual focused DOM node and stable row key, selected keys, current route, activation callbacks and letters that reach the host.
+
+| Starting focus | Lowercase `e` with Alpha, Éclair and Eagle visible | Following Enter |
+| --- | --- | --- |
+| SideNav child link on Alpha | Keeps Alpha and stays inside the linked row | Routes to Alpha once |
+| SideNav route-less Alpha row | Searches its row text value and focuses Éclair. With Éclair disabled, focuses Eagle | Routes to the focused link once |
+| Browser action button inside the SideNav row | Retains the button | The button keeps its own action behavior |
+| Plain or linked TagGroup row on Alpha | Keeps Alpha and passes the key to the host | Selects or deselects Alpha for a plain tag, or routes to Alpha for a link |
+| Browser tag remove button | Retains the button | Requests removal of Alpha once |
+
+The SideNav tab-navigation row handler blocks keys from its children at the row boundary. A key on the row itself can reach collection typeahead, which uses a search collator. The default TagGroup delegate supplies no collator and returns no typeahead match. The native linked path consumes the printable letter without moving focus, the route-less row uses the installed search callback, and TagGroup leaves the key available to its host. With the default collation feature, native row search matches en-US base sensitivity. When that feature is disabled, the fallback is Unicode lowercase prefix matching. [Keyboard contract and pinned sources](navigation-contract.md#side-navigation)
+
+The consumer drives directed Slint press, release and pointer events against the rendered UI. It compares 28 shared scenarios, covering arrow movement and disabled-row skips, the unrelated `q` key, and selection, current route and the subsequent Enter action. Eight browser-only scenarios cover independently focusable child slots. The native grouped model has a row focus target and a separate removal action.
+
+On 2026-12-12, pinned S2 1.8.2 in Chromium 141.0.7390.37 matched all 28 shared scenarios on Windows 11, Fedora WSLg Wayland and WSLg XWayland. All three consumers used archive `6f89291d` with SHA-256 `841365a9554eeaa99f6ee200b8385740302e1d3ed151380dab64c27260eb5e6a`. The comparator rejected a report with the old Eagle focus on either of the two faulty paths. The Wayland run configured an `xdg_toplevel` and committed a shared-memory buffer. The XWayland run mapped the process-owned window. Both recorded software-rendered frames and exit 0. The protocol receipts are `wayland-protocol/wayland.receipt.json` and `x11-protocol/x11.receipt.json` under the private evidence directory. macOS, standalone Linux, desktop assistive technology and system keyboard delivery were unverified for these scenarios.
+
+```powershell
+$shared = 'E:/Dev/chrovelleaf'
+$out = "$shared/.project-local/navigation/printable-keys"
+node "$shared/tools/quota/quota.mjs" gate $shared
+node reference/navigation-printable.mjs "$shared/reference" "$out/browser"
+# Stage the navigation fixture from the audited crate as for the panel motion check.
+cargo build -j 2 --locked --manifest-path "$out/archive/fixture/Cargo.toml" --example printable-keys
+& "$shared/tools/with-desktop.ps1" -Program "$env:CARGO_TARGET_DIR/debug/examples/printable-keys.exe" `
+  -ArgumentList @("$out/windows")
+node tools/compare-navigation-printable.mjs "$out/browser/browser.json" "$out/windows/native.json"
+```
+
+Build the same staged example on Fedora with the guarded Wayland and X11 feature builds. Run each with the Linux desktop guard and `tools/linux/smoke.py --require-exit`. Pass the report directory, then `--frameless` for Wayland. Supply the native reports as additional comparator arguments.
+
 ## SideNavPanel motion
 
 The fixture uses a 232 × 300 logical pixel panel in a 640 × 560 window at scale 1. It records light and dark themes, each with normal and reduced motion. Each profile exercises collapse, expansion, reversal during width interpolation and reversal during row reveal. The native window also checks that Enter can reverse the panel again without refocusing the footer, the selected route survives the transitions, a click through moving rows emits no route, and a settled click routes to Settings once. [Source and motion contract](navigation-contract.md#panel-transition)
@@ -262,7 +294,7 @@ node tools/compare-breadcrumb-mount.mjs "$out/browser-mount/mount.json" "$out/na
 - Native named navigation, tree, list, list item, text and button roles carry available semantic properties. Slint 1.19.1 has no link, treegrid row, menu item or current-page role in this surface. Direct fixture input and screenshots do not verify assistive technology or announcements.
 - Native paths draw the breadcrumb chevron, overflow folder and panel glyph. The tag remove mark reuses the licensed Spectrum cross from the [artwork package](artwork-contract.md). Font rasterization, geometric glyphs, popup surface and spacing contribute to per-state pixel differences.
 - The browser composites captured old and new row images. Native moves the live rows and interpolates labels, chevrons and rail selection paint. The browser can briefly hold the rail during its reduced-motion root view transition handshake. Native updates its width and content together.
-- Typeahead uses Unicode lowercase prefix matching and an input buffer. Locale collation, web browser routing modifiers, richer React tag slots and automatic browser link defaults require application behavior or an additional native integration. The host may supply translated accessible, action and empty labels.
+- SideNav row search uses en-US with the default collation feature. Other host locales, web browser routing modifiers, richer React tag slots and automatic browser link defaults require application behavior or an additional native integration. The host may supply translated accessible, action and empty labels.
 - The example exercises the standalone `SideNavSection` and `SideNavItemLink` through the public import. The comparison profiles use the model, which produces section headers and actionable rows directly.
 
 macOS, native Wayland, native X11 and physical input or presentation timing require separate evidence.
