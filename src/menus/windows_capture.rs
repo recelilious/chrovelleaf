@@ -86,7 +86,7 @@ impl WindowsMenuCapture {
         let state = Rc::new(State {
             window,
             active: Cell::new(true),
-            native_reference: Cell::new(true),
+            native_reference: Cell::new(ptr::null()),
             primary_held: Cell::new(false),
             in_primary_release: Cell::new(false),
             cancel: Box::new(move || {
@@ -98,6 +98,7 @@ impl WindowsMenuCapture {
             }),
         });
         let native = Rc::into_raw(state.clone());
+        state.native_reference.set(native);
         // SAFETY: The callback and subclass reference share the owning UI thread.
         // One strong reference is reserved for Windows until detach or destruction.
         if unsafe { SetWindowSubclass(window, window_proc, SUBCLASS_ID, native as usize) } == 0 {
@@ -117,7 +118,7 @@ impl Drop for WindowsMenuCapture {
 struct State {
     window: isize,
     active: Cell<bool>,
-    native_reference: Cell<bool>,
+    native_reference: Cell<*const State>,
     primary_held: Cell<bool>,
     in_primary_release: Cell<bool>,
     cancel: Box<dyn Fn()>,
@@ -126,7 +127,7 @@ struct State {
 impl State {
     fn detach(&self) {
         self.active.set(false);
-        if self.native_reference.get()
+        if !self.native_reference.get().is_null()
             && unsafe { RemoveWindowSubclass(self.window, window_proc, SUBCLASS_ID) } != 0
         {
             self.release_native_reference();
@@ -134,10 +135,11 @@ impl State {
     }
 
     fn release_native_reference(&self) {
-        if self.native_reference.replace(false) {
-            // SAFETY: Only the successful transition from true releases the reference
-            // reserved at installation. The current caller also owns a strong reference.
-            unsafe { drop(Rc::from_raw(self)) };
+        let pointer = self.native_reference.replace(ptr::null());
+        if !pointer.is_null() {
+            // SAFETY: This is the original pointer from Rc::into_raw. Clearing it
+            // first releases the native reference once, including on reentrant destruction.
+            unsafe { drop(Rc::from_raw(pointer)) };
         }
     }
 }
