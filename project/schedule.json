@@ -2278,11 +2278,11 @@
       "title": "Verify Link and LinkButton pointer routing and host disposition",
       "owner": "actions",
       "branch": "codex/link-pointer-route",
-      "pr": null,
+      "pr": 441,
       "needs": ["link-presentation-parity"],
       "status": "in-progress",
       "acceptance": "Compare S2 and native ordinary and standalone links with and without href, then verify primary, modifier, middle, secondary and release-outside behavior using a local route logger and an audited stock package on Windows and WSLg.",
-      "resume": "Use the same package for both WSLg protocols. Preserve Chromium default navigation and native host observations as separate evidence."
+      "resume": "The draft records 126 Chromium cases and 72 identical native traces per client. Keep the host-specific menu and live contrast checks in the family acceptance row."
     },
     {
       "id": "action-system-palette",

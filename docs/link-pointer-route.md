@@ -6,7 +6,7 @@ Spectrum 2 1.8.2 `Link` passes its press handler to the React Aria Components Li
 
 ## Results
 
-The test package is stock Slint 1.19.1 from `8d7267eafd8adf255e6b75d9187767458ef08bcf`. The audited Cargo archive contains 173 members, with SHA-256 `19d11abc6632f833abfa81ca4adec13fce34845793efa51ba0ddd885eabda6a1`. The comparison required no implementation change. The [injected-palette replay](action-system-palette.md#reproduction) remains the evidence for system-color rendering and fallback.
+The stock test package was built from Chrovelleaf revision `8d7267eafd8adf255e6b75d9187767458ef08bcf`. The consumer uses Slint 1.19.1. The audited Cargo archive contains 173 members, with SHA-256 `19d11abc6632f833abfa81ca4adec13fce34845793efa51ba0ddd885eabda6a1`. The comparison required no implementation change. The [injected-palette replay](action-system-palette.md#reproduction) remains the evidence for system-color rendering and fallback.
 
 | Gesture | Pinned Chromium 141.0.7390.37 on Windows | Stock native host callbacks |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ Run `node reference/link-pointer.mjs <output-directory>` with the locked depende
 Audit the frozen Cargo archive with `node tools/check-consumer-package.mjs --audit --archive <archive>`. Unpack it into a scratch workspace. Run the staging command from this checkout. The scratch directory must already contain the extracted `chrovelleaf-0.1.0` directory.
 
 ```sh
-node --input-type=module -e "import {stageFixture} from './tools/distribution/consumer.mjs'; stageFixture(process.cwd(), 'actions', process.argv[1], 'chrovelleaf-0.1.0');" <scratch>
+node --input-type=module -e "import {stageFixture} from './tools/distribution/consumer.mjs'; stageFixture(process.cwd(), 'actions', process.argv[1], 'chrovelleaf-0.1.0');" "/path/to/scratch"
 ```
 
 Build the staged `link-pointer` example with `--offline --locked --example link-pointer` using default features on Windows. On Fedora build each protocol separately with `--no-default-features --features wayland` or `--no-default-features --features x11`. Keep the resulting binaries separate. Run `SLINT_BACKEND=winit-software` with the desktop guard on Windows. For each WSLg protocol run `tools/linux/smoke.py --require-exit --logs <new-directory> <protocol> -- <binary>` through `tools/with-linux.ps1 -Desktop`. Build through the ordinary Fedora session slot before acquiring the desktop lock. Each native log prints one ordered host callback trace per case. Failed assertions exit the fixture with a nonzero status.
