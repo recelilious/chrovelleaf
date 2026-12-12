@@ -1652,11 +1652,12 @@
       "branch": "codex/numberfield-provider-drafts",
       "pr": 497,
       "needs": [
-        "numeric-currency-units"
+        "numeric-currency-units",
+        "numeric-wide-integers"
       ],
       "status": "in-progress",
       "acceptance": "Match pinned NumberField provider focus, drafts, and callback timing for decimal and percent input from sibling and editor focus. Revalidate currency controls and distinguish external UIA from testing actions.",
-      "resume": "Windows external UIA, the ordinary packaged fixture and 44 isolated checkpoints passed at 095a08a3. Recheck large final values after #489. See #497."
+      "resume": "All 33 external Windows provider cases and 80 wide cases passed at 24779e91. Await #491 and queued projected Linux provider evidence. See #497."
     },
     {
       "id": "numberfield-focus-modality",
