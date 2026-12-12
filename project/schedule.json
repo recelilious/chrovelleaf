@@ -1667,6 +1667,21 @@
       "resume": "Accepted in #499 on Windows and both WSLg protocols. Each route matched 768 S2 checkpoints in both window and isolated runs and 1,851 independent numeric cases. Explicit grouping modes continue in #500 and the separate stock Windows Unicode packet path in #501. Native Linux desktops and macOS remain unverified."
     },
     {
+      "id": "mixed-input-acceptance-index",
+      "issue": 508,
+      "title": "Index mixed-window performance and Windows input evidence",
+      "owner": "root",
+      "branch": "codex/mixed-input-acceptance-index",
+      "pr": 509,
+      "needs": [
+        "mixed-window-performance",
+        "windows-unicode-packets"
+      ],
+      "status": "done",
+      "acceptance": "Regenerate the release acceptance index from its source, link measured endpoints and scope keyboard and provider results to the verified imports and targets.",
+      "resume": "PR 509 regenerated the index and verified identical per-target evidence for all 137 imports. The Windows measurements cover two 96 DPI displays. Physical mixed-DPI and optical checks remain open."
+    },
+    {
       "id": "mixed-window-performance",
       "issue": 503,
       "title": "Measure mixed native controls on two high-refresh Windows displays",
