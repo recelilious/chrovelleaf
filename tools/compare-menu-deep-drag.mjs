@@ -17,7 +17,7 @@ const finitePoint = point => Array.isArray(point) && point.length === 2 && point
 const inside = ([x, y], [left, top, width, height]) =>
   x >= left && x < left + width && y >= top && y < top + height;
 
-export function expected(path) {
+function expected(path) {
   const growth = path.endsWith('-grow');
   const opener = path === 'opener-grow';
   const ancestor = path.endsWith('ancestor');
@@ -55,7 +55,7 @@ const events = (want, phase) => {
   return recorded;
 };
 
-export function checkTrace(trace, layout, path, browser) {
+export function checkTrace(trace, layout, path, browser, hostFocus = false) {
   const want = expected(path);
   const {marks, input} = trace;
   keys(marks, phases);
@@ -68,6 +68,7 @@ export function checkTrace(trace, layout, path, browser) {
   const releases = input.filter(event => event.type === 'pointerup');
   const [release] = releases;
   assert.deepEqual(releases.map(event => event.point), [trace.end], 'one real release at the destination');
+  assert.ok(release.ms >= before.ms && release.ms <= marks.up.ms, 'release between captured states');
   if (browser) {
     assert.equal(release.hit, want.delivered, 'actual Chromium release receiver');
     assert.equal(release.buttons, 0);
@@ -108,11 +109,17 @@ export function checkTrace(trace, layout, path, browser) {
       `${phase} ordered callbacks`);
     assert.equal(mark.open, levels.startsWith('1'), `${phase} root state`);
   }
-  const stableFocus = want.stableFocus === 'body' && !browser ? 'window' : want.stableFocus;
+  const stableFocus = hostFocus ? 'after' : want.stableFocus === 'body' && !browser ? 'window' : want.stableFocus;
+  if (path.endsWith('-grow')) {
+    assert.equal(marks.root.focus, 'Branch', 'held focus on the root branch');
+    assert.equal(marks.child.focus, 'Inner', 'held focus on the child branch');
+  }
   assert.equal(before.focus, want.movingFocus, 'focus before release');
-  assert.equal(marks.up.focus, want.movingFocus, 'focus immediately after release');
+  assert.equal(marks.up.focus, hostFocus ? 'after' : want.movingFocus, 'focus immediately after release');
   assert.equal(marks.settled.focus, stableFocus, 'focus after settled exit');
-  if (!want.stays) assert.deepEqual(marks.settled.paint, [null,null,null], 'closed panels actually stopped painting');
+  if (hostFocus) assert.equal(marks.frame.focus, 'after', 'host keeps focus during exit');
+  assert.deepEqual(marks.settled.paint, marks.settled.levels.map(open => open ? 1 : null),
+    'settled panes agree with actual paint');
 }
 
 export function verify(report, browser) {
@@ -137,6 +144,9 @@ export function verify(report, browser) {
       }
     }
   }
+  if (!browser && !differences.length) {
+    checkTrace(report.hostTransfer, 'right', 'shield-grow', false, true);
+  }
   return differences;
 }
 
@@ -149,7 +159,7 @@ async function main([ref, ...native]) {
       console.error(`${directory}: ${differences.length} mismatched paths\n${differences.join('\n')}`);
       process.exitCode = 1;
     } else {
-      console.log(`${directory}: ${plan.layouts.length * plan.paths.length} held-drag paths passed`);
+      console.log(`${directory}: ${plan.layouts.length * plan.paths.length} held-drag paths passed${index ? ', plus one native host transfer' : ''}`);
     }
   }
 }
