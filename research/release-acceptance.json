@@ -662,9 +662,9 @@
           "input",
           "accessibility"
         ],
-        "observed": "Stock Windows UI Automation and both WSLg AT-SPI clients each matched 6,912 swatch image, picker list and option names across 48 states, including every dictionary locale, regional fallback and live locale and host-label updates. The archived clients also repeated the 24 keyboard profiles for incomplete rows, disabled options, focus entry and controlled selection.",
-        "remaining": "Native keys distinguish equal colors and permit empty selection. S2 uses a shared color key, defaults to opaque black and exposes no disabled item prop. Locale typeahead, localized field parsing, arbitrary numbering-system extensions and assistive-technology output remain open.",
-        "check": "Compare locale typeahead, localized field parsing, accessible actions outside the swatch provider matrix and speech output with the pinned components and platform assistive technologies.",
+        "observed": "All three reviewed archive clients matched 147 typeahead transitions across 19 profiles and repeated the 24 navigation profiles. The typeahead comparison covered accented and compatibility forms and verified locale distinctions. Windows UI Automation and both WSLg AT-SPI clients each matched 6,912 swatch and picker names across 48 states.",
+        "remaining": "Native keys distinguish equal colors and permit empty selection. S2 uses a shared color key, defaults to opaque black and exposes no disabled item prop. General typeahead collation, IME composition, localized field parsing, arbitrary numbering-system extensions and assistive-technology output remain open.",
+        "check": "Compare broader collation and IME composition, localized field parsing, accessible actions outside the swatch provider matrix and speech output with the pinned components and platform assistive technologies.",
         "entries": [
           "ColorField",
           "ColorSwatch",
@@ -673,7 +673,7 @@
           "ColorSlider",
           "ColorWheel"
         ],
-        "source": "docs/swatch-names-verification.md"
+        "source": "docs/swatch-picker-typeahead.md"
       }
     ],
     "dates": [

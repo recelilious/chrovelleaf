@@ -706,6 +706,21 @@
       "resume": "PR #444 verifies three-level held drag and host focus transfer across 30 paths in both motion settings on Windows and both WSLg clients. The native reduced-motion exit clears paint immediately. Cross-window and physical input coverage remains under #33."
     },
     {
+      "id": "windows-menu-link-ci",
+      "issue": 462,
+      "title": "Run the manifest-free Windows menu capture link test in local CI",
+      "owner": "root",
+      "branch": "codex/windows-menu-link-ci",
+      "needs": [
+        "menu-windows-held-capture",
+        "windows-incoming-text"
+      ],
+      "status": "done",
+      "pr": 463,
+      "acceptance": "Launch the isolated test with menu capture and the OLE drop target enabled in local Windows CI; preserve the standalone drop-target check and skip the Windows test on Fedora.",
+      "resume": "The exact Windows command passed on the development host. Fedora replayed the same plan entry as other-platform. Seven CI runner tests passed; the other 103 local checks were preserved."
+    },
+    {
       "id": "menu-windows-held-capture",
       "issue": 449,
       "title": "Verify held command menu drags through the Windows mouse queue and capture",
@@ -2433,6 +2448,18 @@
       "status": "done",
       "acceptance": "Compare names for every pinned dictionary locale, verify archived UI Automation and AT-SPI names after host updates, and preserve keyed picker navigation.",
       "resume": "Draft PR 450 records 6,912 matching names and 24 passing keyboard profiles on each of Windows, frameless WSLg Wayland and WSLg XWayland. The independent 720-name Windows review replay also passed."
+    },
+    {
+      "id": "swatch-picker-typeahead",
+      "issue": 455,
+      "title": "Match localized typeahead in the native ColorSwatchPicker",
+      "owner": "colors",
+      "branch": "codex/swatch-picker-typeahead",
+      "pr": 458,
+      "needs": ["swatch-accessible-names", "swatch-picker-final-row"],
+      "status": "done",
+      "acceptance": "Compare actual typeahead focus, timeout, labels, locale updates and selection against pinned Chromium. Replay stock archive clients on Windows and both WSLg transports.",
+      "resume": "Draft PR 458 records 147 matching typeahead transitions and 24 passing navigation profiles on each reviewed archive client. Windows also matched the seven independent collation profiles and 6,912 provider names."
     }
   ],
   "reviews": [
