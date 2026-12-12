@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {ActionButton, Provider, SideNav, SideNavItem, SideNavItemContent, SideNavItemLink, TagGroup, Tag, Text} from '@react-spectrum/s2';
 import '@react-spectrum/s2/page.css';
@@ -11,7 +11,6 @@ window.printableProbe = {events, keys};
 const labels = [['a', 'Alpha'], ['accent', 'Éclair'], ['plain', 'Eagle']];
 const side = kind.startsWith('side');
 const disabledKeys = query.has('disabled') ? ['accent'] : [];
-const route = target => events.push(['route', target]);
 const linked = (key, label) => <SideNavItem key={key} id={key} href={'#' + key} textValue={label}>
   <SideNavItemContent><SideNavItemLink><Text>{label}</Text></SideNavItemLink></SideNavItemContent>
 </SideNavItem>;
@@ -22,10 +21,16 @@ const rows = labels.map(([key, label]) => key === 'a' && kind !== 'side-link'
     </SideNavItem>
   : linked(key, label));
 
-createRoot(document.getElementById('app')).render(
+function AuditedNavigation() {
+  const [current, setCurrent] = useState('');
+  const route = target => {
+    events.push(['route', target]);
+    if (side) setCurrent(target);
+  };
+  return (
   <Provider locale="en-US" router={{navigate: route}}>
     <div onKeyDown={event => keys.push([event.key, event.defaultPrevented])}>
-      {side ? <SideNav aria-label="Places" disabledKeys={disabledKeys}
+      {side ? <SideNav aria-label="Places" disabledKeys={disabledKeys} selectedRoute={current}
         onExpandedChange={keys => events.push(['expanded', [...keys]])}>{rows}</SideNav>
         : <TagGroup aria-label="Labels" selectionMode="single" disabledKeys={disabledKeys}
           onSelectionChange={keys => events.push(['selected', [...keys]])}
@@ -35,4 +40,7 @@ createRoot(document.getElementById('app')).render(
         </TagGroup>}
     </div>
   </Provider>
-);
+  );
+}
+
+createRoot(document.getElementById('app')).render(<AuditedNavigation />);

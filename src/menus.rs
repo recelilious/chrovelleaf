@@ -88,7 +88,7 @@ pub fn visible_rows_in_locale(
 }
 
 #[cfg(feature = "menu-locale")]
-fn contains_matcher(query: &str, locale: &str) -> impl Fn(&str) -> bool {
+fn search_collator(locale: &str) -> icu_collator::Collator {
     use icu_collator::{
         options::{AlternateHandling, CollatorOptions, Strength},
         preferences::CollationType,
@@ -96,7 +96,6 @@ fn contains_matcher(query: &str, locale: &str) -> impl Fn(&str) -> bool {
     };
     use icu_locale_core::{locale, Locale};
     use icu_locale_fallback::LocaleFallbacker;
-    use icu_normalizer::ComposingNormalizer;
     use icu_provider_adapters::fallback::LocaleFallbackProvider;
     use icu_provider_blob::BlobDataProvider;
 
@@ -114,11 +113,16 @@ fn contains_matcher(query: &str, locale: &str) -> impl Fn(&str) -> bool {
     let mut options = CollatorOptions::default();
     options.strength = Some(Strength::Primary);
     options.alternate_handling = Some(AlternateHandling::NonIgnorable);
-    let collator = SEARCH_DATA.with(|provider| {
+    SEARCH_DATA.with(|provider| {
         Collator::try_new_with_buffer_provider(provider, preferences, options)
             .expect("packaged ICU search data includes the root fallback")
-    });
-    let nfc = ComposingNormalizer::new_nfc();
+    })
+}
+
+#[cfg(feature = "menu-locale")]
+fn contains_matcher(query: &str, locale: &str) -> impl Fn(&str) -> bool {
+    let collator = search_collator(locale);
+    let nfc = icu_normalizer::ComposingNormalizer::new_nfc();
     let query: Vec<_> = nfc.normalize(query).encode_utf16().collect();
     move |text| {
         let collator = collator.as_borrowed();
@@ -137,6 +141,25 @@ fn contains_matcher(query: &str, locale: &str) -> impl Fn(&str) -> bool {
 fn contains_matcher(query: &str, _locale: &str) -> impl Fn(&str) -> bool {
     let query = query.to_lowercase();
     move |text| text.to_lowercase().contains(&query)
+}
+
+#[cfg(feature = "menu-locale")]
+pub(crate) fn prefix_matcher(query: &str, locale: &str) -> impl Fn(&str) -> bool {
+    let collator = search_collator(locale);
+    let query: Vec<_> = query.encode_utf16().collect();
+    move |text| {
+        let prefix: Vec<_> = text.encode_utf16().take(query.len()).collect();
+        collator
+            .as_borrowed()
+            .compare_utf16(&prefix, &query)
+            .is_eq()
+    }
+}
+
+#[cfg(not(feature = "menu-locale"))]
+pub(crate) fn prefix_matcher(query: &str, _locale: &str) -> impl Fn(&str) -> bool {
+    let query = query.to_lowercase();
+    move |text| text.to_lowercase().starts_with(&query)
 }
 
 pub fn visible_rows_by(

@@ -45,7 +45,8 @@ try {
   await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   const cases = {};
   for (const [kind, entry] of [['side-link', 'Tab'], ['side-link', 'pointer'], ['side-row', 'Tab'],
-    ['side-child', 'child'], ['tag', 'Tab'], ['tag', 'pointer'], ['tag-link', 'Tab'], ['tag-removable', 'child']]) {
+    ['side-child', 'child'], ['tag', 'Tab'], ['tag', 'pointer'], ['tag-link', 'Tab'],
+    ['tag-removable', 'Tab'], ['tag-removable', 'child']]) {
     const page = await context.newPage();
     for (const [name, steps] of [
       ['printable', ['q', 'e', 'Enter']],
@@ -59,7 +60,9 @@ try {
       const snapshot = () => page.evaluate(() => {
         const element = document.activeElement;
         const focusedRow = element.closest('[role=row]');
+        const visible = [...document.querySelectorAll('[role=row][data-key]')].filter(row => row.getClientRects().length);
         return {focus: focusedRow?.dataset.key ?? null, node: element === focusedRow ? 'row' : element.tagName,
+          visible: visible.map(row => row.dataset.key),
           current: document.querySelector('[aria-current=page]')?.closest('[role=row]')?.dataset.key ?? null,
           selected: [...document.querySelectorAll('[role=row][aria-selected=true]')].map(row => row.dataset.key),
           events: window.printableProbe.events, hostKeys: window.printableProbe.keys};
