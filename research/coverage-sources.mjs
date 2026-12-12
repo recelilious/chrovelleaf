@@ -188,7 +188,8 @@ const numericVerification = observation => Object.fromEntries(Object.entries({
   'linux-wslg-xwayland': 'wslg-xwayland'
 }).map(([target, section]) => [target, {
   status: 'compared',
-  evidence: [`docs/numbers-verification.md#${section}`, 'docs/numbers-verification.md#known-differences', observation]
+  evidence: [`docs/numbers-verification.md#${section}`, 'docs/numbers-verification.md#known-differences',
+    'docs/numbers-verification.md#external-archive-acceptance', observation]
 }]));
 
 const contentVerification = (windows, wslg, observation, windowsOnly) => ({

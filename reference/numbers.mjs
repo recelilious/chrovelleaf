@@ -872,6 +872,13 @@ try {
     const reference = {version: s2.version, commit: s2.commit, chromium: browser.version()};
     await writeFile(join(output, 'browser-range-track.json'), JSON.stringify({reference, rows}, null, 2) + '\n');
     console.log(`Captured ${rows.length} RangeSlider track and thumb checkpoints in Chromium ${browser.version()}`);
+  } else if (process.argv.includes('--grouping-only')) {
+    const {captureGrouping} = await import('./number-grouping.mjs');
+    const reference = {version: s2.version, commit: s2.commit, chromium: browser.version(), ambientLocale: numericCurrency.chromiumLocale};
+    const {rows, manifest} = await captureGrouping(makePage);
+    await writeFile(join(output, 'grouping-cases.tsv'), manifest);
+    await writeFile(join(output, 'browser-grouping.json'), JSON.stringify({reference, rows}, null, 2) + '\n');
+    console.log(`Captured ${rows.length} grouping checkpoints in Chromium ${browser.version()}`);
   } else if (process.argv.includes('--locale-only')) {
     const {captureLocales} = await import('./number-locales.mjs');
     const reference = {version: s2.version, commit: s2.commit, chromium: browser.version(), ambientLocale: numericCurrency.chromiumLocale};

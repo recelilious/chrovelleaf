@@ -1,5 +1,5 @@
 import { NumberTokens } from "../generated/number-tokens.slint";
-import { NumberFormat, NumericFormat, NumericFormatStyle, NumericLabelPosition, NumericParse, NumericValue } from "../internal/number-format.slint";
+import { NumberFormat, NumericFormat, NumericFormatStyle, NumericGroupingMode, NumericLabelPosition, NumericParse, NumericValue } from "../internal/number-format.slint";
 import { SpectrumGlyph, SpectrumGlyphKind, SpectrumGlyphSize } from "../internal/glyph.slint";
 import { ChrovelleafTheme } from "../theme.slint";
 import { ControlSize } from "../types.slint";
@@ -239,14 +239,15 @@ export component NumberField inherits Rectangle {
     in property <NumericLabelPosition> label-position: NumericLabelPosition.top;
     in property <string> locale: "en-US";
     in property <NumericFormat> format-options: NumberFormat.defaults;
+    in property <NumericGroupingMode> grouping-mode: NumericGroupingMode.legacy;
     out property <bool> has-focus: editor.has-focus;
     out property <string> draft-text: editor.text;
     out property <bool> value-invalid: root.invalid || (root.validated && root.validation-failed);
     callback changed(NumericValue);
     pure callback format-number(float) -> string;
     pure callback parse-number(string) -> NumericParse;
-    format-number(amount) => { NumberFormat.format(amount, root.format-options, root.locale) }
-    parse-number(text) => { NumberFormat.parse(text, root.format-options, root.locale) }
+    format-number(amount) => { NumberFormat.format-with-grouping(amount, root.format-options, root.locale, root.grouping-mode) }
+    parse-number(text) => { NumberFormat.parse-with-grouping(text, root.format-options, root.locale, root.grouping-mode) }
 
     forward-focus: editor;
     public function focus-editor() { if root.enabled { editor.focus(); } }
@@ -355,6 +356,7 @@ export component NumberField inherits Rectangle {
     changed value => { root.sync-editor(); }
     changed locale => { root.sync-editor(); }
     changed format-options => { root.sync-editor(); }
+    changed grouping-mode => { root.sync-editor(); }
     changed has-focus => {
         if !root.has-focus {
             root.tracking-key-edit = false;
