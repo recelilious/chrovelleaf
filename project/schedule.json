@@ -2382,11 +2382,11 @@
       "title": "Verify repeated commits in the general packaged action self-test",
       "owner": "root",
       "branch": "codex/segment-selftest",
-      "pr": null,
+      "pr": 470,
       "needs": ["segment-selection-commit"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Run the exact packaged action consumer check. Require a callback on the second enabled commit and no callback on the immediately following programmatic selection.",
-      "resume": "The Windows full plan at 95e0313e found an outdated expectation after the measured repeat-commit change."
+      "resume": "PR #470 passed the complete archived general action self-test locally on Windows and Fedora. The focused browser/native comparison also replayed 90 proposals on each available client. The original signed Windows failure at 95e0313e remains in history."
     },
     {
       "id": "segment-indicator-geometry",
