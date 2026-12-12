@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {arch, platform, release} from 'node:os';
@@ -13,6 +12,7 @@ import {placementProfiles} from './divider-placement.mjs';
 import {captureDividers} from './dividers.mjs';
 import {capturePressScenarios} from './press.mjs';
 import {browserOptions, themes, viewport} from './profiles.mjs';
+import {listenLoopback} from './listen-loopback.mjs';
 
 const fixtureDir = fileURLToPath(new URL('.', import.meta.url));
 const output = join(fixtureDir, 'artifacts');
@@ -72,9 +72,7 @@ const server = createServer((request, response) => {
   }
 });
 await mkdir(output, {recursive: true});
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
-const origin = `http://127.0.0.1:${server.address().port}`;
+const origin = await listenLoopback(server);
 const browserArgs = ['--force-color-profile=srgb', '--disable-gpu'];
 let browser;
 

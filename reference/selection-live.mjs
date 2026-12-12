@@ -9,6 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import {switchSchedule, switchScheduleTsv} from './selection-live-schedule.mjs';
+import {listenLoopback} from './listen-loopback.mjs';
 
 const [outputArg, app, capture] = process.argv.slice(2);
 const referenceOnly = app === '--reference-only';
@@ -46,9 +47,7 @@ const server = createServer((request, response) => {
   else response.writeHead(404).end();
 });
 await mkdir(output, {recursive: true});
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
-const origin = `http://127.0.0.1:${server.address().port}`;
+const origin = await listenLoopback(server);
 const url = rtl => `${origin}/?live&dir=${rtl ? 'rtl' : 'ltr'}`;
 const rgb = step => [0, 4, 8].map(shift => 12 + ((step >> shift) & 15) * 16);
 const browserArgs = ['--force-color-profile=srgb', '--disable-gpu'];

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {basename, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
+import {listenLoopback} from './listen-loopback.mjs';
 
 assert(process.argv[2], 'Pass the private capture directory.');
 const output = resolve(process.argv[2]);
@@ -37,9 +37,7 @@ const server = createServer((request, response) => {
     response.writeHead(404).end();
   }
 });
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
-const origin = `http://127.0.0.1:${server.address().port}`;
+const origin = await listenLoopback(server);
 
 function readFrame(time) {
   const rect = node => {

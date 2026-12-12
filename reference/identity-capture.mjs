@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
+import {listenLoopback} from './listen-loopback.mjs';
 
 const readJson = async name => JSON.parse(await readFile(new URL(name, import.meta.url), 'utf8'));
 const {s2} = await readJson('../research/upstreams.json');
@@ -43,9 +43,7 @@ const server = createServer((request, response) => {
 });
 const output = resolve(process.argv[2] ?? fileURLToPath(new URL('./artifacts/identity', import.meta.url)));
 await mkdir(output, {recursive: true});
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
-const origin = 'http://127.0.0.1:' + server.address().port;
+const origin = await listenLoopback(server);
 const viewport = {width: 740, height: 550};
 const selector = name => '[data-case="' + name + '"]';
 let browser;

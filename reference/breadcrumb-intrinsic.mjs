@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {createRequire} from 'node:module';
 import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {listenLoopback} from './listen-loopback.mjs';
 
 const reference = fileURLToPath(new URL('.', import.meta.url));
 const [dependencyDir, outputDir, mode, fontFile, ...options] = process.argv.slice(2);
@@ -79,9 +79,7 @@ const server = createServer((request, response) => {
   } else response.writeHead(404).end();
 });
 await mkdir(output, {recursive: true});
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
-const origin = 'http://127.0.0.1:' + server.address().port;
+const origin = await listenLoopback(server);
 
 async function settle(page) {
   await page.evaluate(async () => {

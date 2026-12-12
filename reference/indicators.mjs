@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {basename, join, resolve} from 'node:path';
@@ -7,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import {captureProgressLifecycle} from './progress-lifecycle.mjs';
+import {listenLoopback} from './listen-loopback.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const output = resolve(process.argv[2] ?? join(root, 'artifacts', 'indicators'));
@@ -37,9 +37,7 @@ const server = createServer((request, response) => {
     response.writeHead(404).end();
   }
 });
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
-const origin = `http://127.0.0.1:${server.address().port}`;
+const origin = await listenLoopback(server);
 const profiles = forced ? {
   forced: {colorScheme: 'light', forcedColors: 'active'},
   'forced-coarse': {colorScheme: 'light', forcedColors: 'active', hasTouch: true}

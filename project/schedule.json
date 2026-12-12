@@ -300,6 +300,20 @@
       "resume": "Merged. Re-run documented local checks for changes."
     },
     {
+      "id": "reference-loopback-ports",
+      "issue": 510,
+      "title": "Bind local Chromium reference fixtures to usable loopback ports",
+      "owner": "reference",
+      "branch": "codex/reference-loopback-ports",
+      "needs": [
+        "reference"
+      ],
+      "status": "done",
+      "pr": 512,
+      "acceptance": "Bind Chromium-facing loopback fixtures to available high ports, handle collisions and test real reference startup on Windows and Fedora. Keep the browser restrictions and packaged sources intact.",
+      "resume": "PR #512 passed the real row-height, overlay and Button styles reference captures on Windows and Fedora. Root checked 12 contending Chromium origins and compared the fresh ListView capture to retained native measurements."
+    },
+    {
       "id": "divider",
       "issue": 9,
       "title": "Implement and verify the public native Divider",

@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {basename, join} from 'node:path';
@@ -8,6 +7,7 @@ import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import {PNG} from 'pngjs';
 import {resizeTrace} from './tables-resize.mjs';
+import {listenLoopback} from './listen-loopback.mjs';
 
 const [output, mode] = process.argv.slice(2);
 assert(output && (!mode || mode === '--resize-only'),
@@ -44,9 +44,7 @@ const server = createServer((request, response) => {
     response.writeHead(200, {'Content-Type': name.endsWith('.css') ? 'text/css' : 'text/javascript'}).end(assets.get(name));
   } else response.writeHead(404).end();
 });
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
-const origin = 'http://127.0.0.1:' + server.address().port;
+const origin = await listenLoopback(server);
 let browser;
 
 async function open(theme, coarse, query = '') {

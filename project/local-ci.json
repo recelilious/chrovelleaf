@@ -121,6 +121,11 @@
     ]
   },
   {
+    "name": "Browser reference loopback listener",
+    "program": "node",
+    "args": ["--test", "reference/listen-loopback.test.mjs"]
+  },
+  {
     "name": "ListView reference trace and bounded model access",
     "platform": "win32",
     "program": "node",

@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {basename, join, resolve} from 'node:path';
@@ -7,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import {PNG} from 'pngjs';
+import {listenLoopback} from './listen-loopback.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const output = resolve(process.argv[2] ?? join(root, 'artifacts/tabs-overflow'));
@@ -29,8 +29,7 @@ const server = createServer((request, response) => {
   if (!asset) return response.writeHead(404).end();
   response.writeHead(200, {'Content-Type': url.pathname.endsWith('.css') ? 'text/css' : 'text/javascript'}).end(asset);
 });
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
+const origin = await listenLoopback(server);
 
 async function settle(page) {
   await page.evaluate(async () => {
@@ -279,7 +278,6 @@ let browser;
 try {
   await mkdir(output, {recursive: true});
   browser = await chromium.launch({args: ['--force-color-profile=srgb']});
-  const origin = 'http://127.0.0.1:' + server.address().port;
   async function init(profile) {
     const page = await browser.newPage({viewport: {width: 640, height: 400}, deviceScaleFactor: 1, reducedMotion: 'reduce'});
     await page.goto(origin + profile);
