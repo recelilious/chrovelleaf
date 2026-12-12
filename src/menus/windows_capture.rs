@@ -20,7 +20,7 @@ const WM_CAPTURECHANGED: u32 = 0x0215;
 
 // The system Common Controls v5 DLL exports GetWindowSubclass only by ordinal.
 // Import it directly so standalone hosts can start without a v6 application manifest.
-#[link(name = "comctl32.dll", kind = "raw-dylib")]
+#[link(name = "comctl32", kind = "raw-dylib")]
 unsafe extern "system" {
     #[link_ordinal(411)]
     fn GetWindowSubclass(window: isize, proc: WindowProc, id: usize, data: *mut usize) -> i32;
