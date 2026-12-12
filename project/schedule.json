@@ -1662,9 +1662,9 @@
         "performance",
         "numeric-grouping-modes"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare real input, frame and idle observations from a reproducible external winit consumer on the two available refresh rates. Verify control state, monitor identity and observation completeness.",
-      "resume": "Draft PR #506 is ready for root review. The audited external release consumer passed three observed-quiet pairs and three concurrent-load pairs at 144.001 Hz and 164.999 Hz, both 96 DPI. Each arm in each cohort delivered 1,200 wheel events and matched all 36 keyboard changes to desktop images. Three earlier baseline cohorts each had four qualifying trials and remain archived. The report separates redraw, DXGI desktop, idle resources and same-DPI startup relocation."
+      "resume": "Accepted for #506. The audited external Windows release consumer passed three observed-quiet pairs and three concurrent-load pairs at 144.001 Hz and 164.999 Hz, both 96 DPI, using winit and software rendering. Each arm in each cohort delivered 1,200 wheel events and matched all 36 keyboard changes to DXGI desktop images. Three earlier baseline cohorts each had four qualifying trials and remain archived. Startup relocation stayed at the same DPI. Active migration, mixed DPI and physical display timing were untested."
     },
     {
       "id": "numeric-currency-units",
