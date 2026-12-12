@@ -1622,13 +1622,13 @@
       "title": "Resolve reviewed extended runtime dependencies for external Cargo locks",
       "owner": "consumer",
       "branch": "codex/extended-locked-resolution",
-      "pr": null,
+      "pr": 488,
       "needs": [
         "extended-workspace-distribution"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Recover the supported graph from fresh and newer compatible application locks on Windows and Linux, verify the patched nodes and preserve unrelated workspace dependencies.",
-      "resume": "Root reproduced skipped AccessKit patches and strict graph rejection after ordinary Cargo fetch in a new downstream. Diagnose resolution and verify a repeatable adoption workflow."
+      "resume": "PR #488 verified initial Cargo resolution, strict graph verification and offline repeats for external applications on Windows and Fedora. Root reproduced the independent same-name path dependency case."
     },
     {
       "id": "extended-workspace-distribution",
