@@ -852,6 +852,8 @@ node tools/check-consumer-package.mjs --audit --save-archive "$out/package"
 node tools/compare-menu-cross-process.mjs "$out/chromium" "$out/chromium-repeat" "$out/stock" "$out/installed"
 ```
 
+The compared runtime was the audited `d8a27e07` archive with SHA-256 `be72d1f705639b646f23cf29203ceec57b5ac224dc3a9e4c499585d7017aff9c`. Both standalone configurations used identical staged fixture files and ran two repetitions of eight paths. Across the two interruption-and-return paths, stock emitted four stale actions and the installed registration emitted zero. Releases over the peer after capture loss produced no native up in either fixture during the bounded 220 ms observation after both queues acknowledged a state sample. Both processes exited zero and the desktop was restored in each run. The cross-process finding required no change to the packaged capture runtime.
+
 Each process and build receipt remains local. The comparator requires both sets of OS routing events, two repetitions of each path in each capture mode, archive and executable digests, independent-click recovery, and successful restoration of cursor, foreground, input state and DPI context. Physical devices, other window systems and other Windows display scales remain outside this measurement.
 
 ## Known differences

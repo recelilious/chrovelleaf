@@ -733,7 +733,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare pointer routing, focus, actions and next-click recovery against the pinned browser and two owned Win32 processes with stock and installed capture integration.",
-      "resume": "Draft PR #480 adds the independently launched peer, browser reference and stock/installed routing comparison. Resume at archived repeat verification and root review."
+      "resume": "Draft PR #480 passed two pinned Chromium runs and 32 Windows cases from the audited d8a27e07 archive. The shipped installation blocks both capture-loss return paths and the default behavior is recorded. Resume at root review and integration."
     },
     {
       "id": "menu-windows-held-capture",
