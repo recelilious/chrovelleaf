@@ -12,9 +12,12 @@ export global ColorName {
     }
 
     public pure function swatch(value: ColorValue, locale: string) -> string {
+        return value.alpha <= 0 ? SwatchNameData.words(locale).transparent : root.search(value, locale);
+    }
+
+    public pure function search(value: ColorValue, locale: string) -> string {
         let words = SwatchNameData.words(locale);
         let rgb = ColorModel.convert(value, ColorSpace.rgb);
-        if rgb.alpha <= 0 { return words.transparent; }
         let lab = root.oklch(rgb, value.space != ColorSpace.rgb);
         if lab.lightness > 0.999 { return words.white; }
         if lab.lightness < 0.001 { return words.black; }
@@ -33,6 +36,10 @@ export global ColorName {
         // The reversed template puts optional lightness just before the comma.
         let prefix = words.reversed && light == "" ? " " + words.alpha-prefix : words.alpha-prefix;
         return opaque + prefix + SwatchNameData.percent(locale, amount) + words.alpha-suffix;
+    }
+
+    public pure function fold-search(text: string, locale: string) -> string {
+        return SwatchNameData.search-fold(locale, text);
     }
 
     pure function join(left: string, right: string) -> string {

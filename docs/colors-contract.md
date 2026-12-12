@@ -63,6 +63,8 @@ Inline arrows follow collection order across rows in the writing direction. Up a
 
 Default list and item names use `settings.locale`. A nonempty `name` on the picker and a nonempty `label` on an item supply the complete accessible name for the corresponding node. Recomputing names after a locale or host-label change preserves key identity and selection. Validate duplicate colors, preselection and host override, wrapping/reflow, model reorder, disabled navigation and access, RTL, pointer-outside cancellation, keyboard focus and selection outline.
 
+Printable keyboard input searches the localized derived color name. Match from the focused option through the end and wrap to the start. A match moves focus alone. The prefix expires after one second of inactivity and an ordinary miss clears it. Space appends while a search is active, and activation otherwise follows the existing key rules. [Typeahead contract and evidence](https://github.com/recelilious/chrovelleaf/blob/main/docs/swatch-picker-typeahead.md)
+
 ## ColorWheel and shared handle
 
 The native ring uses Slint's conic brush on a path with a clear circular hole. Its pinned S2 ramp has thirteen opaque color stops at 30° intervals and interpolates encoded sRGB channels between adjacent stops. The equal red endpoints meet at 3 o'clock. Each logical wheel retains its 24 px track through scaling and resizing.

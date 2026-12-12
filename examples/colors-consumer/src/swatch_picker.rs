@@ -18,20 +18,24 @@ pub fn run(plan: &Path, output: &Path, frameless: bool) -> Result<(), slint::Pla
     window.set_frameless(frameless);
     let handle = window.as_weak();
     slint::Timer::single_shot(Duration::from_millis(180), move || {
-        let window = handle.upgrade().unwrap();
-        let profiles = measure(frameless, &plan);
-        fs::create_dir_all(&output).unwrap();
-        let trace = json!({ "platform": std::env::consts::OS, "scale": window.window().scale_factor(), "profiles": profiles });
-        fs::write(
-            output.join("native.json"),
-            serde_json::to_vec_pretty(&trace).unwrap(),
-        )
-        .unwrap();
-        println!(
-            "fixture: swatch picker captured {} profiles",
-            profiles.len()
-        );
-        slint::quit_event_loop().unwrap();
+        // Run outside the startup timer callback so scoped waits can service timers.
+        slint::invoke_from_event_loop(move || {
+            let window = handle.upgrade().unwrap();
+            let profiles = measure(frameless, &plan);
+            fs::create_dir_all(&output).unwrap();
+            let trace = json!({ "platform": std::env::consts::OS, "scale": window.window().scale_factor(), "profiles": profiles });
+            fs::write(
+                output.join("native.json"),
+                serde_json::to_vec_pretty(&trace).unwrap(),
+            )
+            .unwrap();
+            println!(
+                "fixture: swatch picker captured {} profiles",
+                profiles.len()
+            );
+            slint::quit_event_loop().unwrap();
+        })
+        .expect("queue the picker fixture outside timer dispatch");
     });
     window.run()
 }
