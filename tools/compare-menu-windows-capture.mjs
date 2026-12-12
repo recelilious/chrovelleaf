@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+import {readFileSync, readdirSync} from 'node:fs';
+import {join, relative} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 const json = path => JSON.parse(readFileSync(path, 'utf8'));
+const digest = path => createHash('sha256').update(readFileSync(path)).digest('hex');
 const plan = json(new URL('../examples/menus-consumer/src/menu-windows-capture-cases.json', import.meta.url));
 const {s2} = json(new URL('../research/upstreams.json', import.meta.url));
 const retained = [true, true, true];
@@ -22,6 +24,13 @@ const browserTargets = {
   'reverse-outside': ['BODY', '']
 };
 const intended = {leaf:'leaf', ancestor:'ancestor', disabled:'disabled', branch:'inner', 'lost-return':'leaf'};
+
+function fixtureFiles(directory) {
+  const files = readdirSync(directory, {recursive: true, withFileTypes: true})
+    .filter(entry => entry.isFile())
+    .map(entry => join(entry.parentPath, entry.name));
+  return files.sort().map(path => [relative(directory, path), digest(path)]);
+}
 
 function expectation(name, bridged) {
   const action = name === 'leaf' || (name === 'lost-return' && !bridged) ? 'grand-last' :
@@ -128,12 +137,18 @@ function loadNative(dir, bridged) {
   const ready = json(join(dir, 'ready.json'));
   const restore = json(join(dir, 'restoration.json'));
   const build = json(join(dir, 'build-receipt.json'));
+  const audit = json(join(dir, 'archive-audit.json'));
   assert.notEqual(ready.menu, ready.peer, 'distinct Win32 windows');
   assert.equal(ready.scale, 1, 'scale-1 desktop');
   assert.equal(ready.captureLossBridge, bridged);
   assert.equal(build.captureLossBridge, bridged);
-  assert.match(build.archiveSha256, /^[0-9a-f]{64}$/);
-  assert.match(build.executableSha256, /^[0-9a-f]{64}$/);
+  assert.match(audit.archive, /^chrovelleaf-[0-9A-Za-z.-]+\.crate$/, 'audited archive file');
+  assert.equal(build.archiveSha256, audit.sha256, 'built archive matches audit');
+  assert.equal(build.archiveSha256, digest(join(dir, audit.archive)), 'retained archive hash');
+  assert.equal(build.executableSha256, digest(join(dir, 'menus.exe')), 'retained executable hash');
+  assert.equal(build.cargoLockSha256, digest(join(dir, 'fixture', 'Cargo.lock')), 'retained lockfile hash');
+  assert.equal(build.sourceRevision, audit.sourceRevision, 'audited source revision');
+  assert.match(build.fixtureRevision, /^[0-9a-f]{40}$/, 'fixture checkout revision');
   for (const field of ['cursorRestored', 'foregroundRestored', 'dpiContextRestored', 'inputsReleased']) {
     assert.equal(restore[field], true, field);
   }
@@ -148,7 +163,7 @@ function loadNative(dir, bridged) {
     exactValues(rows.filter(row => row.trial === trial).map(row => row.name), paths, 'native paths for trial ' + trial);
   }
   for (const row of rows) checkNative(row, bridged);
-  return {hash: build.archiveSha256, count: rows.length};
+  return {hash: build.archiveSha256, fixture: fixtureFiles(join(dir, 'fixture')), count: rows.length};
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -159,5 +174,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const baseline = loadNative(stock, false);
   const observed = loadNative(bridged, true);
   assert.equal(observed.hash, baseline.hash, 'identical audited stock source archive in both consumer modes');
+  assert.deepEqual(observed.fixture, baseline.fixture, 'identical staged fixture files in both consumer modes');
   console.log(`7 pinned Chromium paths in two runs and ${baseline.count + observed.count} Windows queue paths verified`);
 }
