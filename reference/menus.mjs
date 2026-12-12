@@ -189,8 +189,10 @@ try {
     report.outside = await menuOutside(browser, origin);
   } else if (process.argv[4] === '--child-release') {
     report.childRelease = await menuChildRelease(browser, origin);
-  } else if (process.argv[4] === '--deep-drag') {
-    report.deepDrag = await menuDeepDrag(browser, origin);
+  } else if (['--deep-drag', '--deep-drag-reduced'].includes(process.argv[4])) {
+    const reduced = process.argv[4] === '--deep-drag-reduced';
+    report.deepDrag = await menuDeepDrag(browser, origin, reduced);
+    report.deepDragMotion = reduced ? 'reduce' : 'no-preference';
   } else if (process.argv[4] === '--escape-focus') {
     report.escapeFocus = await menuEscapeFocus(browser, origin);
   } else if (process.argv[4] === '--layout') {

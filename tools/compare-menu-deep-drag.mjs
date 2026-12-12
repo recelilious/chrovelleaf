@@ -55,7 +55,7 @@ const events = (want, phase) => {
   return recorded;
 };
 
-export function checkTrace(trace, layout, path, browser, hostFocus = false) {
+export function checkTrace(trace, layout, path, {browser, hostFocus = false, reduced = false}) {
   const want = expected(path);
   const {marks, input} = trace;
   keys(marks, phases);
@@ -63,13 +63,17 @@ export function checkTrace(trace, layout, path, browser, hostFocus = false) {
   assert.equal(trace.targetLabel, want.target, 'intended release row');
   assert.ok(finitePoint(trace.start) && finitePoint(trace.end), 'gesture geometry');
   const before = marks['before-up'];
-  assert.deepEqual(input.filter(event => event.type === 'pointerdown').map(event => event.point),
-    [trace.start], 'one real press at the initial point');
+  const presses = input.filter(event => event.type === 'pointerdown');
+  const [press] = presses;
+  assert.deepEqual(presses.map(event => event.point), [trace.start], 'one real press at the initial point');
+  assert.ok(press.ms >= marks.ready.ms && press.ms <= marks.down.ms, 'press between captured states');
   const releases = input.filter(event => event.type === 'pointerup');
   const [release] = releases;
   assert.deepEqual(releases.map(event => event.point), [trace.end], 'one real release at the destination');
   assert.ok(release.ms >= before.ms && release.ms <= marks.up.ms, 'release between captured states');
   if (browser) {
+    assert.equal(press.hit, path.startsWith('reverse') ? 'Grand last' : path === 'root-to-leaf' ? 'Alpha' : '',
+      'actual Chromium press receiver');
     assert.equal(release.hit, want.delivered, 'actual Chromium release receiver');
     assert.equal(release.buttons, 0);
     assert.ok(input.some(event => event.type === 'pointermove' && event.buttons === 1 && finitePoint(event.point)),
@@ -84,6 +88,15 @@ export function checkTrace(trace, layout, path, browser, hostFocus = false) {
   assert.ok(layout === 'right' ? x[0] < x[1] && x[1] < x[2]
     : layout === 'left' ? x[0] > x[1] && x[1] > x[2]
       : x[0] > x[1] && x[1] < x[2], 'three-pane direction / collision flip');
+  if (path.startsWith('reverse')) assert.ok(inside(trace.start, bounds[2]), 'press starts in the grandchild');
+  else if (path === 'root-to-leaf') assert.ok(inside(trace.start, bounds[0]), 'press starts in the root');
+  else if (path === 'opener-grow') {
+    const {x} = plan.layouts.find(entry => entry.id === layout);
+    assert.ok(inside(trace.start, [x, 48, 120, 32]), 'press starts on the trigger');
+  } else assert.ok(bounds.every(rect => !inside(trace.start, rect)), 'press starts on the underlay');
+  const pane = want.target === 'Alpha' ? 0 : want.target === 'Inner' ? 1 : want.target === null ? -1 : 2;
+  if (pane < 0) assert.ok(bounds.every(rect => !inside(trace.end, rect)), 'release ends outside the stack');
+  else assert.ok(inside(trace.end, bounds[pane]), 'release ends at the intended pane');
   const windows = path.startsWith('reverse') ? [2, 1, 0] : [0, 1, 2];
   for (const event of input) {
     assert.ok(Number.isFinite(event.ms) && event.ms >= 0 && finitePoint(event.point), 'pointer event sample');
@@ -115,14 +128,30 @@ export function checkTrace(trace, layout, path, browser, hostFocus = false) {
     assert.equal(marks.child.focus, 'Inner', 'held focus on the child branch');
   }
   assert.equal(before.focus, want.movingFocus, 'focus before release');
-  assert.equal(marks.up.focus, hostFocus ? 'after' : want.movingFocus, 'focus immediately after release');
+  const immediateFocus = hostFocus || (reduced && !browser && !want.stays) ? stableFocus : want.movingFocus;
+  assert.equal(marks.up.focus, immediateFocus, 'focus immediately after release');
   assert.equal(marks.settled.focus, stableFocus, 'focus after settled exit');
   if (hostFocus) assert.equal(marks.frame.focus, 'after', 'host keeps focus during exit');
+  if (reduced && !browser) {
+    for (const mark of [marks.up, marks.frame]) {
+      assert.deepEqual(mark.paint, mark.levels.map(open => open ? 1 : null), 'native reduced motion snaps paint');
+      assert.equal(mark.focus, immediateFocus, 'focus after native snap');
+    }
+  }
+  if (reduced && browser && !want.stays) {
+    for (const mark of [marks.up, marks.frame]) {
+      assert.ok(mark.paint[0] > 0 && mark.paint[0] <= 1, 'pinned Chromium still paints its exit');
+      assert.equal(mark.focus, want.movingFocus, 'pinned Chromium retains exit focus');
+    }
+  }
   assert.deepEqual(marks.settled.paint, marks.settled.levels.map(open => open ? 1 : null),
     'settled panes agree with actual paint');
 }
 
-export function verify(report, browser) {
+export function verify(report, browser, reduced) {
+  if (reduced || Object.hasOwn(report, 'deepDragMotion')) {
+    assert.equal(report.deepDragMotion, reduced ? 'reduce' : 'no-preference', 'recorded motion setting');
+  }
   if (browser) {
     assert.deepEqual(report.upstream, s2, 'locked Spectrum release');
     assert.equal(report.browser, '141.0.7390.37', 'locked Chromium');
@@ -138,23 +167,25 @@ export function verify(report, browser) {
     keys(matrix[id], plan.paths);
     for (const path of plan.paths) {
       try {
-        checkTrace(matrix[id][path], id, path, browser);
+        checkTrace(matrix[id][path], id, path, {browser, reduced});
       } catch (error) {
         differences.push(`${id}/${path}: ${error.message}`);
       }
     }
   }
   if (!browser && !differences.length) {
-    checkTrace(report.hostTransfer, 'right', 'shield-grow', false, true);
+    checkTrace(report.hostTransfer, 'right', 'shield-grow', {browser: false, reduced, hostFocus: true});
   }
   return differences;
 }
 
-async function main([ref, ...native]) {
-  assert.ok(ref, 'usage: compare-menu-deep-drag.mjs CHROMIUM [NATIVE ...]');
+async function main(args) {
+  const reduced = args[0] === '--reduced-motion';
+  const [ref, ...native] = reduced ? args.slice(1) : args;
+  assert.ok(ref, 'usage: compare-menu-deep-drag.mjs [--reduced-motion] CHROMIUM [NATIVE ...]');
   for (const [index, directory] of [ref, ...native].entries()) {
     const report = JSON.parse(await readFile(join(directory, 'observed.json')));
-    const differences = verify(report, index === 0);
+    const differences = verify(report, index === 0, reduced);
     if (differences.length) {
       console.error(`${directory}: ${differences.length} mismatched paths\n${differences.join('\n')}`);
       process.exitCode = 1;

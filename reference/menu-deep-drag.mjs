@@ -6,10 +6,12 @@ import {capture} from './menu-escape-focus.mjs';
 const plan = JSON.parse(await readFile(new URL('../examples/menus-consumer/src/menu-deep-drag-cases.json', import.meta.url)));
 const outside = [317, 25];
 
-async function run(page, origin, layout, path) {
+async function run(page, origin, layout, path, reduced) {
   await page.goto(`${origin}/?tab-cycle=press&shape=deep-drag&escape-focus=outside&trigger-x=${layout.x}${layout.rtl ? '&rtl' : ''}`);
   const trigger = page.locator('#tab-trigger');
   await trigger.waitFor();
+  assert.equal(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches),
+    reduced, 'Chromium motion media query');
   await page.evaluate(capture);
   await page.evaluate(() => {
     const labels = ['Commands', 'Branch', 'Inner'];
@@ -126,15 +128,16 @@ async function run(page, origin, layout, path) {
   return {marks, start, end, targetLabel, ...evidence};
 }
 
-export async function menuDeepDrag(browser, origin) {
-  const page = await browser.newPage({viewport:{width:640,height:420}});
+export async function menuDeepDrag(browser, origin, reduced) {
+  const page = await browser.newPage({viewport:{width:640,height:420},
+    reducedMotion: reduced ? 'reduce' : 'no-preference'});
   page.setDefaultTimeout(4000);
   try {
     const matrix = {};
     for (const layout of plan.layouts) {
       matrix[layout.id] = {};
       for (const path of plan.paths) {
-        const trace = await run(page, origin, layout, path).catch(error => {
+        const trace = await run(page, origin, layout, path, reduced).catch(error => {
           throw new Error(`${layout.id}/${path}`, {cause:error});
         });
         matrix[layout.id][path] = trace;

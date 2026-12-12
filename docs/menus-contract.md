@@ -135,6 +135,8 @@ In Chromium 141.0.7390.37 at 640 × 420 with motion enabled, a held mouse pointe
 
 When the browser delivers the release to the already expanded Inner branch, it leaves the stack open without invoking a command. Measure the actual release target alongside its coordinates. The pointer safety corridor can temporarily make a point inside the branch target the underlay. The branch check waits for the hit to return to Inner before releasing.
 
+The pinned S2 `src/Popover.tsx:149–156` applies a 200 ms opacity and translate transition even with Chromium's reduced-motion media query enabled. React Aria Components `dist/private/Popover.mjs:58` retains the outgoing popover while React Aria `dist/private/utils/animation.mjs:75–98` observes the CSS transition. The native `reduced-motion` override hides the menu at logical close and resolves focus at that point. It preserves focus already taken by a host callback. Targets, callback order, surviving levels and settled focus are the same under both motion settings.
+
 ### Escape and root focus restoration
 
 For a new Wayland window, distinguish directed fixture input from compositor-delivered input. Compare the same press and early Escape at startup and after the first acknowledged frame on the configured top-level surface. Preserve key order, the close callback, focus during exit and the first hidden sample in both cases. Determine order from the shared client trace. A compositor frame callback is not a physical presentation timestamp. Do not infer a user-visible transition duration from an interval that crosses initial window mapping.

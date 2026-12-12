@@ -259,7 +259,7 @@ pub(crate) fn run(
     startup: bool,
     outside: bool,
     releases: bool,
-    deep: bool,
+    deep: Option<bool>,
 ) -> Result<(), PlatformError> {
     let app = ReopenFocusWindow::new()?;
     app.set_frameless(frameless);
@@ -326,7 +326,9 @@ pub(crate) fn run(
             frames: Vec::new(),
             keys: Vec::new(),
         };
-        if deep {
+        if let Some(reduced) = deep {
+            app.set_reduced(reduced);
+            report["deepDragMotion"] = json!(if app.get_reduced() { "reduce" } else { "no-preference" });
             deep_drag::run(fresh_probe, &directory, &mut report).await;
             slint::quit_event_loop().unwrap();
             return;

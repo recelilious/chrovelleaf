@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {checkTrace} from './compare-menu-deep-drag.mjs';
+import {checkTrace, verify} from './compare-menu-deep-drag.mjs';
+
+const chromium = {browser: true};
 
 function enabledLeaf() {
   const expected = [['open', true], ['action', 'grand-last'], ['open', false]];
@@ -21,7 +23,7 @@ function enabledLeaf() {
   return {
     marks, start: [317,25], end: [454,272], targetLabel: 'Grand last', host: [],
     input: [
-      {type:'pointerdown', buttons:1, point:[317,25], ms:2},
+      {type:'pointerdown', buttons:1, point:[317,25], hit:'', ms:2},
       {type:'pointermove', buttons:1, point:[114,176], ms:3},
       {type:'pointermove', buttons:1, point:[284,208], ms:4},
       {type:'pointermove', buttons:1, point:[454,272], ms:5},
@@ -31,7 +33,7 @@ function enabledLeaf() {
 }
 
 test('rejects a retargeted, missing, duplicated or reordered command', () => {
-  checkTrace(enabledLeaf(), 'right', 'leaf', true);
+  checkTrace(enabledLeaf(), 'right', 'leaf', chromium);
   for (const callbacks of [
     [['open', true], ['action', 'alpha'], ['open', false]],
     [['open', true], ['open', false]],
@@ -40,21 +42,46 @@ test('rejects a retargeted, missing, duplicated or reordered command', () => {
   ]) {
     const trace = enabledLeaf();
     trace.marks.up.events = callbacks;
-    assert.throws(() => checkTrace(trace, 'right', 'leaf', true), /ordered callbacks/);
+    assert.throws(() => checkTrace(trace, 'right', 'leaf', chromium), /ordered callbacks/);
   }
 });
 
 test('rejects substituted focus, a blocked release and a skipped pane', () => {
   const trace = enabledLeaf();
   trace.marks.settled.focus = 'Grand last';
-  assert.throws(() => checkTrace(trace, 'right', 'leaf', true), /settled exit/);
+  assert.throws(() => checkTrace(trace, 'right', 'leaf', chromium), /settled exit/);
   trace.marks.settled.focus = 'trigger';
   trace.marks.settled.paint[1] = 0.25;
-  assert.throws(() => checkTrace(trace, 'right', 'leaf', true), /actual paint/);
+  assert.throws(() => checkTrace(trace, 'right', 'leaf', chromium), /actual paint/);
   trace.marks.settled.paint[1] = null;
   trace.input.at(-1).hit = '';
-  assert.throws(() => checkTrace(trace, 'right', 'leaf', true), /release receiver/);
+  assert.throws(() => checkTrace(trace, 'right', 'leaf', chromium), /release receiver/);
   trace.input.at(-1).hit = 'Grand last';
   trace.input.splice(2, 1);
-  assert.throws(() => checkTrace(trace, 'right', 'leaf', true), /traversed pane/);
+  assert.throws(() => checkTrace(trace, 'right', 'leaf', chromium), /traversed pane/);
+});
+
+test('reduced motion records the settings and checks distinct browser and native exit timing', () => {
+  assert.throws(() => verify({}, true, true), /recorded motion setting/);
+  assert.throws(() => verify({deepDragMotion: 'reduce'}, false, false), /recorded motion setting/);
+  const browser = enabledLeaf();
+  checkTrace(browser, 'right', 'leaf', {browser: true, reduced: true});
+  browser.marks.frame.paint = [null,null,null];
+  assert.throws(() => checkTrace(browser, 'right', 'leaf', {browser: true, reduced: true}),
+    /still paints its exit/);
+
+  const native = enabledLeaf();
+  for (const mark of Object.values(native.marks)) {
+    mark.bounds = mark.bounds.map(box => [box.x,box.y,box.width,box.height]);
+  }
+  for (const mark of [native.marks.up, native.marks.frame]) {
+    mark.focus = 'trigger';
+    mark.paint = [null,null,null];
+  }
+  checkTrace(native, 'right', 'leaf', {browser: false, reduced: true});
+  assert.throws(() => checkTrace(native, 'right', 'leaf', {browser: false}),
+    /focus immediately after release/);
+  native.marks.frame.paint[0] = 0.9;
+  assert.throws(() => checkTrace(native, 'right', 'leaf', {browser: false, reduced: true}),
+    /reduced motion snaps paint/);
 });
