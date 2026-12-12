@@ -7,6 +7,7 @@ param(
     [switch]$ObserveUia,
     [switch]$DeepMenu,
     [switch]$MenuBrowseMode,
+    [switch]$MenuRetainedUia,
     [switch]$FormValidation,
     [switch]$FormEvents,
     [ValidateSet('stock','extended')][string]$FormMode = 'stock',

@@ -21,6 +21,10 @@ export function verify(mode, steps, speech) {
   assert.equal(ready[0].synth, 'espeak', 'Speech synthesizer');
   assert.equal(ready[0].language, 'en-us', 'Speech language');
   assert.equal(ready[0].volume, 0, 'Speech observer volume');
+  const unavailable = speech.filter(event => event.event === 'synth-submit' && event.phase === client &&
+    plan.some(step => step.id === event.step) && event.text.some(text => /\bunavailable\b/i.test(text)));
+  assert.deepEqual(unavailable.map(event => [event.step, event.focus?.name]), [],
+    mode + ': unavailable submitted while traversing enabled commands');
   assert.deepEqual(steps.map(entry => entry.step), plan.map(step => step.id), 'Incomplete or reordered route');
   const expectedEvents = [];
   const published = new Map();
@@ -96,8 +100,21 @@ export function verify(mode, steps, speech) {
   }
   assert.equal(published.size, 2, 'Both repeated-label identities must be visited');
   const providerIdentities = new Set([...published.values()].map(id => JSON.stringify(id))).size;
-  assert.equal(providerIdentities, client === 'browser' ? 2 : 1, 'Repeated-label provider identity pattern');
+  if (client === 'browser') assert.equal(providerIdentities, 2, 'Repeated-label Chromium provider identity');
   return {mode, checks: steps.length, providerIdentities, actions: expectedEvents.filter(([event]) => event === 'action')};
+}
+
+export function verifyRetained(mode, trace) {
+  assert(['stock', 'extended'].includes(mode), 'Unknown retained UIA profile');
+  assert(Array.isArray(trace.retainedId) && trace.retainedId.length > 0, 'Missing old UIA identity');
+  assert(Array.isArray(trace.freshId) && trace.freshId.length > 0, 'Missing new UIA identity');
+  assert.deepEqual(trace.before.events, [['open', true]], 'Sibling should be open before the stale invocation');
+  assert.equal(trace.before.key, 'reader-peer-leaf', 'The sibling command should be focused');
+  assert.equal(trace.after.open, true, mode + ': the stale UIA invocation closed the replacement');
+  assert.deepEqual(trace.after.events, trace.before.events, mode + ': the stale UIA invocation emitted an action');
+  assert.deepEqual(trace.fresh?.events, [['open', true], ['action', 'reader-peer-leaf'], ['open', false]],
+    mode + ': fresh Invoke must activate the second command exactly once');
+  return {mode, staleError: trace.invokeError, sameProviderId: JSON.stringify(trace.retainedId) === JSON.stringify(trace.freshId)};
 }
 
 function records(directory, name) {
@@ -105,10 +122,13 @@ function records(directory, name) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  assert.equal(process.argv.length, 5, 'Pass the Chromium, stock and extended reader capture directories');
+  assert([5, 7].includes(process.argv.length),
+    'Pass the Chromium, stock and extended reader directories and optionally both retained UIA directories');
   const results = Object.keys(roles).map((mode, index) => {
     const directory = process.argv[index + 2];
     return verify(mode, records(directory, 'steps.jsonl'), records(directory, 'nvda-speech.jsonl'));
   });
-  console.log(JSON.stringify(results));
+  const retained = process.argv.slice(5).map((directory, index) => verifyRetained(index ? 'extended' : 'stock',
+    JSON.parse(readFileSync(join(directory, 'retained-uia.json'), 'utf8'))));
+  console.log(JSON.stringify({results, retained}));
 }

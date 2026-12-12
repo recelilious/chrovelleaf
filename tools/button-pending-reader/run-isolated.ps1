@@ -7,6 +7,7 @@ param(
     [switch]$ObserveUia,
     [switch]$DeepMenu,
     [switch]$MenuBrowseMode,
+    [switch]$MenuRetainedUia,
     [switch]$FormValidation,
     [switch]$FormEvents,
     [ValidateSet('stock','extended')][string]$FormMode = 'stock',
@@ -119,6 +120,10 @@ if ($DeepMenu) {
     if ($Mode -eq 'both' -or $ObserveUia -or $FormValidation) { throw 'Select one deep Menu fixture per reader session.' }
     $command += ' -DeepMenu'
     if ($MenuBrowseMode) { $command += ' -MenuBrowseMode' }
+    if ($MenuRetainedUia) {
+        if ($Mode -ne 'native') { throw 'Retained UIA invokes require a native Menu fixture.' }
+        $command += ' -MenuRetainedUia'
+    }
     if ($Mode -eq 'browser') {
         $dependencies = (Resolve-Path -LiteralPath $ReferenceDependencies).Path
         $command += ' -ReferenceDependencies "{0}"' -f $dependencies

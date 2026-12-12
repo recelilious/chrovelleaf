@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {verify} from './compare.mjs';
+import {verify, verifyRetained} from './compare.mjs';
 
 const plan = JSON.parse(readFileSync(new URL('../../examples/menus-consumer/src/menu-depth-reader-cases.json', import.meta.url)));
 
@@ -67,4 +67,21 @@ test('rejects a missing speech submission for the independently identified focus
   const {steps, speech} = stockRoute();
   const omitted = speech.filter(event => event.event !== 'synth-submit' || event.step !== 'alternate');
   assert.throws(() => verify('stock', steps, omitted), /name submitted to the synth/);
+});
+
+test('rejects a false intermediate unavailable announcement even when settled focus is correct', () => {
+  const {steps, speech} = stockRoute();
+  speech.push({event:'synth-submit', phase:'native', step:'commit-primary', text:['unavailable'], focus:{name:'Done'}});
+  assert.throws(() => verify('stock', steps, speech), /unavailable submitted/);
+});
+
+test('rejects an old UIA reference that activates the sibling or suppresses a normal fresh invoke', () => {
+  const trace = {retainedId:[1], freshId:[2], invokeError:'ElementNotAvailableException',
+    before:{open:true, key:'reader-peer-leaf', events:[['open', true]]},
+    after:{open:true, events:[['open', true]]},
+    fresh:{events:[['open', true], ['action', 'reader-peer-leaf'], ['open', false]]}};
+  assert.equal(verifyRetained('stock', trace).sameProviderId, false);
+  const activated = {...trace, after:{open:false, events:trace.fresh.events}};
+  assert.throws(() => verifyRetained('extended', activated), /stale UIA invocation closed/);
+  assert.throws(() => verifyRetained('stock', {...trace, fresh:null}), /fresh Invoke/);
 });
