@@ -854,7 +854,7 @@
       "references": [
         "spectrum-action-styles"
       ],
-      "textSha256": "0408dec665042ca681ef1ebef5966a3dc812fb1f71066aa06f0a257ea4fedcc2"
+      "textSha256": "96d6ca43cbea527465876d2f38b8c4a4e1ccf093852e0a5b829f8a80bd39751f"
     },
     "docs/numbers-contract.md": {
       "kind": "documentation",
@@ -1056,6 +1056,10 @@
         "chrovelleaf"
       ]
     },
+    "src/menus/windows_capture.rs": {
+      "kind": "rust",
+      "origins": ["chrovelleaf"]
+    },
     "data/menu-search-collation.postcard": {
       "kind": "binary-data",
       "origins": ["unicode-cldr-menu-search", "unicode-icu-menu-search"],
@@ -1236,15 +1240,16 @@
         "react-stately-swatch-names",
         "unicode-cldr-swatch-percent"
       ],
-      "references": ["swatch-name-dictionaries", "swatch-percent-patterns"],
-      "textSha256": "43151239167ffd96356f8ef6e4b010c138ec78b0c2c21aab46644b633f4a690a"
+      "references": ["swatch-name-dictionaries", "swatch-percent-patterns", "swatch-search-collation"],
+      "textSha256": "5b63dcddcbd2b9ab2738918e233da597aa95f5b3dff3e15e1064cf3ef7058ca6"
     },
     "ui/generated/colors-swatch-search.slint": {
       "kind": "slint",
       "origins": [
         "chrovelleaf"
       ],
-      "textSha256": "aa3241c7af5d66f6cca664deb25737ed7151334244057155bc2f579de19dca7e"
+      "references": ["react-aria-swatch-typeahead"],
+      "textSha256": "62694e832f94d61c5ba84adbb83b35fde1195e0fa9fc71c0c1405791ad8455ad"
     },
     "ui/generated/colors-tokens.slint": {
       "kind": "derived-design-data",
@@ -1887,6 +1892,22 @@
       "version": "141.0.7390.37",
       "sources": ["Headless Chromium Intl.NumberFormat percent patterns and decimal digits"]
     },
+    "swatch-search-collation": {
+      "repository": "https://chromium.googlesource.com/chromium/src",
+      "version": "141.0.7390.37",
+      "sources": ["Headless Chromium Intl.Collator single-character base-sensitivity search equivalences"]
+    },
+    "react-aria-swatch-typeahead": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "version": "3.53.1",
+      "commit": "740c6c5c4a717ca8c82fc4d15d199f6166cd42dc",
+      "sources": [
+        "react-aria@3.53.1:package/dist/private/selection/useTypeSelect.mjs",
+        "react-aria@3.53.1:package/dist/private/selection/ListKeyboardDelegate.mjs",
+        "react-aria-components@1.22.1:package/dist/private/ColorSwatchPicker.mjs",
+        "react-aria-components@1.22.1:package/dist/private/ListBox.mjs"
+      ]
+    },
     "colors-spectrum-styles": {
       "repository": "https://github.com/adobe/react-spectrum",
       "commit": "064154814f6de5cd96968947b982431f8e6ff605",
@@ -1960,6 +1981,10 @@
   },
   "defaultRuntimeFeatures": ["menu-locale"],
   "runtimeFeatures": {
+    "windows-menu-capture": [
+      {"name": "raw-window-handle", "version": "0.6.2", "target": null, "license": "MIT OR Apache-2.0 OR Zlib"},
+      {"name": "slint", "version": "1.19.1", "target": "cfg(any(target_os = \"windows\", target_os = \"macos\", target_os = \"linux\"))", "license": "GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0", "dependencyFeatures": ["raw-window-handle-06"]}
+    ],
     "wayland-drag-source": [
       {"name": "rustix", "version": "1.1.6", "target": "cfg(target_os = \"linux\")", "license": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT"},
       {"name": "wayland-client", "version": "0.31.15", "target": "cfg(target_os = \"linux\")", "license": "MIT"}

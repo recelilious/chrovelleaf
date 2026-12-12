@@ -6,6 +6,8 @@ Run `node tools/local-ci.mjs` from the repository root with Node 24 and tar inst
 
 For a reviewed, pushed commit run `node tools/local-ci.mjs --report`. Windows publishes the `local/verification` commit status and Linux publishes `local/verification/linux`. The runner checks that the reviewed commit remains clean at case boundaries and publishes success after the entire suite is complete. A closed project quota gate stops execution at the next boundary. Windows checks its packaged native drag source and drop target. Fedora checks the receive-only Wayland profile, then builds the packaged consumer with both Wayland transfer directions enabled. Separate X11 library and packaged-consumer checks cover the outgoing X11 source.
 
+Windows CI launches an isolated executable with the menu capture and OLE drop target features enabled. It checks that a consumer can load the Win32 imports without a Common Controls v6 application manifest. [Windows menu capture verification](menus-verification.md#windows-mouse-queue-and-capture)
+
 The local plan runs picker viewport and menu pointer, motion and focus comparator tests on both hosts. They exercise the evidence checks with synthetic inputs. For new platform observations, use the [picker viewport procedure](picker-clock-viewport-verification.md#reproduction) and [menu routing procedure](menus-verification.md#animated-submenu-routing-comparison).
 
 ## Run the public consumer without a desktop

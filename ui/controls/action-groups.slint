@@ -4,6 +4,7 @@ import { ChrovelleafTheme } from "../theme.slint";
 import { StaticColor } from "../types.slint";
 import { SpectrumTokens } from "../generated/tokens.slint";
 import { SpectrumActionStyles } from "../generated/action-styles.slint";
+import { ButtonMotion } from "../internal/button-motion.slint";
 
 export struct ActionItem {
     key: string,
@@ -80,6 +81,7 @@ component ActionCell inherits Rectangle {
     in property <bool> last;
     in property <string> focus-key;
     in property <int> focus-version;
+    in property <length> indicator-offset;
     out property <bool> focused: normal.focused || radio.focused;
     private property <bool> is-radio: styling.kind == ActionGroupKind.single || styling.kind == ActionGroupKind.segments;
     private property <length> natural-width: normal.preferred-width;
@@ -97,7 +99,7 @@ component ActionCell inherits Rectangle {
 
     function update-indicator() {
         if (styling.kind == ActionGroupKind.segments && selected) {
-            indicator-bounds(item.key, self.x, self.width, enabled);
+            indicator-bounds(item.key, self.x + indicator-offset, self.width, enabled);
         }
     }
 
@@ -107,6 +109,7 @@ component ActionCell inherits Rectangle {
     }
     changed x => { update-indicator(); }
     changed width => { update-indicator(); }
+    changed indicator-offset => { update-indicator(); }
     changed selected => { update-indicator(); }
     changed enabled => { update-indicator(); }
     changed focus-version => { focus-if-requested(); }
@@ -229,12 +232,23 @@ component ActionGroup inherits FocusScope {
     private property <length> marker-width;
     private property <string> marker-key;
     private property <bool> marker-enabled;
+    private property <bool> marker-moving;
+    private property <bool> has-selected-segment: selected-segment.result >= 0;
+    private property <length> marker-from-x;
+    private property <length> marker-from-width;
+    private property <duration> marker-start;
+    private property <float> marker-progress: marker-moving && !reduced-motion
+        ? clamp((animation-tick() - marker-start) / SpectrumActionStyles.indicator-duration, 0, 1) : 1;
+    private property <float> marker-eased: marker-progress <= 0 || marker-progress >= 1
+        ? marker-progress : ButtonMotion.ease(marker-progress, 0, 0, 0.4, 1);
+    private property <length> displayed-marker-x: marker-from-x + (marker-x - marker-from-x) * marker-eased;
+    private property <length> displayed-marker-width: marker-from-width + (marker-width - marker-from-width) * marker-eased;
     private property <color> system-marker: ActionSystemPaint.segment-marker(marker-enabled);
     private property <bool> system-segment-tray: segments && ChrovelleafTheme.forced-colors
         && ChrovelleafTheme.canvas.alpha > 0 && ChrovelleafTheme.button-text.alpha > 0
         && (disabled-unselected.preferred-width == 0px || ChrovelleafTheme.gray-text.alpha > 0);
     private property <bool> marker-shown: marker-key != "" && marker-key == current-selection
-        && marker-index.result >= 0 && marker-width > 0px;
+        && has-selected-segment && marker-width > 0px;
     private property <length> spacing: segments ? SpectrumActionStyles.segment-gap
         : density == ActionDensity.compact ? SpectrumActionStyles.compact-gap
         : (size == ActionSize.xs || size == ActionSize.s) ? SpectrumActionStyles.regular-small-gap
@@ -248,7 +262,10 @@ component ActionGroup inherits FocusScope {
     private property <int> tab-index: remembered-present ? remembered-index : first-eligible.result;
 
     remembered := ActionIndex { items: root.items; key: root.last-key; }
-    marker-index := ActionIndex { items: root.items; key: root.marker-key; }
+    selected-segment := ActionIndex {
+        items: root.segments ? root.items : [];
+        key: root.segments ? root.current-selection : "";
+    }
     disabled-unselected := VerticalLayout {
         visible: false;
         for item in root.segments ? root.items : []: Rectangle {
@@ -310,11 +327,27 @@ component ActionGroup inherits FocusScope {
         }
     }
     function update-marker(key: string, left: length, width: length, enabled: bool) {
-        if (key == current-selection) {
+        if (key == current-selection && width > 0px) {
+            if (key != marker-key) {
+                // React Aria hands the sampled rectangle to a new marker.
+                // A return to an earlier key also takes the full duration.
+                marker-from-x = displayed-marker-x;
+                marker-from-width = displayed-marker-width;
+                marker-start = animation-tick();
+                marker-moving = marker-key != "" && !reduced-motion;
+                marker-key = key;
+            }
             marker-x = left;
             marker-width = width;
-            marker-key = key;
             marker-enabled = enabled;
+        }
+    }
+    changed marker-progress => { if (marker-progress >= 1) { marker-moving = false; } }
+    changed reduced-motion => { if (reduced-motion) { marker-moving = false; } }
+    changed has-selected-segment => {
+        if (!has-selected-segment) {
+            marker-key = "";
+            marker-moving = false;
         }
     }
 
@@ -356,20 +389,16 @@ component ActionGroup inherits FocusScope {
         height: root.height;
         Rectangle {
             visible: root.marker-shown;
-            x: root.marker-x;
-            width: root.marker-width;
+            x: root.displayed-marker-x;
+            width: root.displayed-marker-width;
             height: parent.height;
             border-width: 2px;
-            border-radius: root.coarse-input ? 12.5px : 10px;
+            border-radius: SpectrumActionStyles.indicator-radius;
             background: root.system-marker.alpha > 0 ? root.system-marker
                 : SpectrumActionStyles.palettes[root.dark ? 1 : 0].selected-text;
             border-color: root.system-marker.alpha > 0 ? root.system-marker
                 : root.marker-enabled ? SpectrumActionStyles.palettes[root.dark ? 1 : 0].segment-line
-                : SpectrumActionStyles.palettes[root.dark ? 1 : 0].disabled;
-            animate x, width {
-                duration: root.reduced-motion ? 0ms : SpectrumActionStyles.indicator-duration;
-                easing: cubic-bezier(0, 0, 0.4, 1);
-            }
+                : SpectrumActionStyles.palettes[root.dark ? 1 : 0].segment-disabled-line;
         }
     }
 
@@ -384,7 +413,9 @@ component ActionGroup inherits FocusScope {
     row := HorizontalLayout {
         visible: !root.vertical;
         spacing: root.spacing;
-        width: root.width;
+        // When the tray is narrower than its items, retain the inline-start edge.
+        x: root.segments && root.right-to-left ? root.width - self.width : 0px;
+        width: root.segments ? max(root.width, self.min-width) : root.width;
         height: root.height;
         // A count model retains the existing focus scopes when the host replaces its items model.
         for index in root.items.length: ActionCell {
@@ -399,6 +430,7 @@ component ActionGroup inherits FocusScope {
             tab-stop: root.remembered-present && logical-index == root.remembered-index;
             focus-key: root.requested-focus;
             focus-version: root.focus-version;
+            indicator-offset: row.x;
             activated(key, selected) => { root.choose(key, selected); }
             focus-notice(key, active) => { root.note-focus(key, active); }
             indicator-bounds(key, left, width, enabled) => { root.update-marker(key, left, width, enabled); }
