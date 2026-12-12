@@ -156,6 +156,11 @@ class Peer:
         self.send("XdndPosition", 0, packed, self.started, self.atom(action))
         return self.wait_message("XdndStatus")
 
+    def geometry(self):
+        origin = self.root.translate_coords(self.host, 0, 0)
+        rect = self.host.get_geometry()
+        return {"origin": [origin.x, origin.y], "size": [rect.width, rect.height]}
+
     def release(self, duplicate=False):
         dropped = self.timestamp()
         self.send("XdndDrop", 0, dropped)
@@ -242,6 +247,21 @@ class Peer:
         assert self.owner("XdndSelection") == X.NONE
 
 
+def await_geometry(peer):
+    previous = peer.geometry()
+    since = time.monotonic()
+
+    def stable():
+        nonlocal previous, since
+        current = peer.geometry()
+        if current != previous:
+            previous = current
+            since = time.monotonic()
+        return time.monotonic() - since >= .30
+
+    until(stable, "stable destination X11 geometry")
+
+
 def typed_case(peer, lines, name, types, wire=b"", *, expected=None, representation=None,
                points=((35, 42),), accepts=None, action=COPY, mode="direct", finish=False,
                cancel=False, version=5, duplicate=False, gate=None, callback=False):
@@ -249,7 +269,10 @@ def typed_case(peer, lines, name, types, wire=b"", *, expected=None, representat
     peer.begin(types, wire, mode, version)
     statuses = [peer.position(point, action) for point in points]
     flags = [bool(status[1] & 1) for status in statuses]
-    assert flags == (accepts if accepts is not None else [True] * len(points)), (name, statuses)
+    assert flags == (accepts if accepts is not None else [True] * len(points)), {
+        "case": name, "statuses": statuses, "positions": peer.positions, "host": peer.host.id,
+        "receiver": peer.recipient.id, "geometry": peer.geometry(), "trace": lines()[initial:],
+    }
     for value, accepted in zip(statuses, flags):
         assert value[4] == (peer.atom(COPY) if accepted else X.NONE)
     if gate:
@@ -440,6 +463,7 @@ def exercise(env, out, binary, label, files, variant="default", scale=1):
             assert source.host.id != source.window.id and client.pid != os.getpid()
             assert (source.recipient.id != host.id) == bool(args)
             assert source.owner("XdndSelection") == X.NONE, "another client is using the drag selection"
+            await_geometry(source)
             clip = source.owner("CLIPBOARD")
             primary = source.owner("PRIMARY")
             if args:
