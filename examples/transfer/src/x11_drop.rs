@@ -92,10 +92,11 @@ pub fn run(disable_right: bool, disable_after_enter: bool) -> Result<(), Box<dyn
 
     let weak = target.as_weak();
     let failure = error.clone();
+    let polling = receiver.clone();
     let timer = Timer::default();
     timer.start(TimerMode::Repeated, Duration::from_millis(12), move || {
         let Some(target) = weak.upgrade() else { return };
-        let mut receiver = receiver.borrow_mut();
+        let mut receiver = polling.borrow_mut();
         let Some(recipient) = receiver.as_mut() else {
             return;
         };
@@ -112,7 +113,7 @@ pub fn run(disable_right: bool, disable_after_enter: bool) -> Result<(), Box<dyn
 
     let result = slint::run_event_loop();
     drop(timer);
-    drop(receiver);
+    receiver.borrow_mut().take();
     result?;
     if let Some(error) = error.borrow_mut().take() {
         return Err(error);
