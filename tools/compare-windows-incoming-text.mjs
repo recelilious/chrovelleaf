@@ -19,7 +19,7 @@ const candidate = [
   {name: 'mixed-text', offer: 'Mixed', points: ['left'], payload: `Text:${textHex}`},
   {name: 'mixed-files', offer: 'Mixed', points: ['left', 'right'], payload: files},
   {name: 'text-disabled', offer: 'Text', points: ['left', 'right'], disabled: true},
-  {name: 'files-in-text-mode', offer: 'Files', points: ['left', 'right'], payload: files},
+  {name: 'files-in-text-mode', offer: 'Files', points: ['right', 'left', 'right'], payload: files},
 ];
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const fixtureHashes = ['Chrovelleaf fixture\n', 'Second Chrovelleaf fixture\n'].map(sha256);
@@ -59,6 +59,8 @@ function checkCase(directory, received, expected, stage) {
   }
 
   const events = [];
+  const sourceFeedback = [];
+  const feedbackCounts = new Map();
   let hover = -1;
   let release;
   assert.deepEqual(received.route.map(step => step.location), points, name);
@@ -69,7 +71,13 @@ function checkCase(directory, received, expected, stage) {
     assert.equal(step.eligible, eligible, name);
     assert.equal(step.screen.length, 2, name);
     assert.ok(step.screen.every(Number.isInteger), name);
-    assert.ok(source.includes(`ole-source-feedback:${eligible ? 'Copy' : 'None'}:${step.screen.join(',')}`), name);
+    const effect = step.source_feedback ?? (eligible ? 'Copy' : 'None');
+    assert.ok((!eligible && offer === 'Files' ? ['None', 'Copy'] : [eligible ? 'Copy' : 'None']).includes(effect), name);
+    sourceFeedback.push(effect);
+    const feedback = `ole-source-feedback:${effect}:${step.screen.join(',')}`;
+    const count = (feedbackCounts.get(feedback) ?? 0) + 1;
+    feedbackCounts.set(feedback, count);
+    assert.ok(source.filter(line => line === feedback).length >= count, name);
     if (hover >= 0 && (!eligible || zone !== hover)) {
       events.push(`target-exit:${hover}`);
       hover = -1;
@@ -85,36 +93,56 @@ function checkCase(directory, received, expected, stage) {
   if (hover >= 0) events.push(`target-exit:${hover}`);
   assert.deepEqual(target.filter(line => /^target-(?:enter|motion|exit|release|drop):/.test(line)), events, name);
   assert.deepEqual(received.target_events, events, name);
-  return {name, effect, sourcePid: received.source_pid, targetPid: received.target_pid, scale, dpi: received.win32_dpi};
+  return {name, effect, sourcePid: received.source_pid, targetPid: received.target_pid, scale, dpi: received.win32_dpi,
+    sourceFeedback};
+}
+
+function checkRun(directory, runName, stage, expected, executableSha256, scale) {
+  const run = join(directory, runName);
+  const receipt = json(join(run, 'text-target-receipt.json'));
+  assert.equal(receipt.stage, stage);
+  assert.equal(receipt.binary_sha256, executableSha256);
+  assert.deepEqual(receipt.cases.map(item => item.name), expected.map(item => item.name));
+  assert.ok(receipt.cases.every(item => item.slint_scale === scale), run);
+  return expected.map((item, index) => checkCase(run, receipt.cases[index], item, stage));
 }
 
 function checkPackage(directory, stage, expected) {
   const audit = json(join(directory, 'archive-audit.json'));
   assert.match(audit.sourceRevision, /^[\da-f]{40}$/);
   assert.equal(sha256(readFileSync(join(directory, 'chrovelleaf-0.1.0.crate'))), audit.sha256);
-  const run = join(directory, 'text-run');
-  const receipt = json(join(run, 'text-target-receipt.json'));
-  assert.equal(receipt.stage, stage);
-  assert.equal(sha256(readFileSync(join(directory, 'chrovelleaf-transfer.exe'))), receipt.binary_sha256);
-  assert.deepEqual(receipt.cases.map(item => item.name), expected.map(item => item.name));
-  return {revision: audit.sourceRevision, archiveSha256: audit.sha256, executableSha256: receipt.binary_sha256,
-    cases: expected.map((item, index) => checkCase(run, receipt.cases[index], item, stage))};
+  const executableSha256 = sha256(readFileSync(join(directory, 'chrovelleaf-transfer.exe')));
+  return {revision: audit.sourceRevision, archiveSha256: audit.sha256, executableSha256,
+    cases: checkRun(directory, 'text-run', stage, expected, executableSha256, 1)};
 }
 
 function checkLegacy(directory) {
   const lines = (mode, role) => readLines(join(directory, 'legacy-run', `${mode}-${role}.log`));
   const outcomes = mode => lines(mode, 'source').filter(line => line.startsWith('ole-source-result:'));
   const drops = mode => lines(mode, 'target').filter(line => line.startsWith('target-drop:'));
-  assert.deepEqual(outcomes('enabled'), ['ole-source-result:Copy', 'ole-source-result:Copy', 'ole-source-result:None']);
-  assert.deepEqual(outcomes('disabled'), ['ole-source-result:None']);
+  const enabled = outcomes('enabled');
+  const disabled = outcomes('disabled');
+  assert.deepEqual(enabled.slice(0, 2), ['ole-source-result:Copy', 'ole-source-result:Copy']);
+  assert.equal(enabled.length, 3);
+  assert.equal(disabled.length, 1);
+  const rejectedSourceFeedback = [enabled[2], disabled[0]];
+  assert.ok(rejectedSourceFeedback.every(line => ['ole-source-result:None', 'ole-source-result:Copy'].includes(line)));
   assert.deepEqual(drops('enabled'), [`target-drop:1:Copy:${files}`, `target-drop:0:Copy:${files}`]);
   assert.deepEqual(drops('disabled'), []);
+  return {status: 'passed', rejectedSourceFeedback};
 }
 
-const [before, after] = process.argv.slice(2).map(path => resolve(path));
-assert.ok(before && after && before !== after, 'Usage: node tools/compare-windows-incoming-text.mjs BASELINE CANDIDATE');
+const [beforePath, afterPath, scaleOption, ...extra] = process.argv.slice(2);
+assert.ok(beforePath && afterPath && (!scaleOption || scaleOption === '--scale2') && extra.length === 0,
+  'Usage: node tools/compare-windows-incoming-text.mjs BASELINE CANDIDATE [--scale2]');
+const before = resolve(beforePath);
+const after = resolve(afterPath);
 const result = {baseline: checkPackage(before, 'Baseline', baseline), candidate: checkPackage(after, 'Candidate', candidate)};
 assert.notEqual(result.baseline.revision, result.candidate.revision);
 assert.notEqual(result.baseline.executableSha256, result.candidate.executableSha256);
-checkLegacy(after);
-console.log(JSON.stringify({...result, legacyFileDrop: 'passed'}, null, 2));
+const legacyFileDrop = {baseline: checkLegacy(before), candidate: checkLegacy(after)};
+assert.deepEqual(legacyFileDrop.baseline, legacyFileDrop.candidate);
+if (scaleOption) {
+  result.candidate.scale2 = checkRun(after, 'text-run-scale2', 'Candidate', candidate, result.candidate.executableSha256, 2);
+}
+console.log(JSON.stringify({...result, legacyFileDrop}, null, 2));

@@ -603,7 +603,7 @@ function Test-TextTarget($File) {
             @{name='mixed-text'; offer='Mixed'; points=@('left'); effect='Copy'; data='text'},
             @{name='mixed-files'; offer='Mixed'; points=@('left','right'); effect='Copy'; data='files'},
             @{name='text-disabled'; offer='Text'; points=@('left','right'); effect='None'; disabled=$true},
-            @{name='files-in-text-mode'; offer='Files'; points=@('left','right'); effect='Copy'; data='files'}
+            @{name='files-in-text-mode'; offer='Files'; points=@('right','left','right'); effect='Copy'; data='files'}
         )
     }
     $coordinates = @{
@@ -652,7 +652,13 @@ function Test-TextTarget($File) {
 
                 $expected = [System.Collections.Generic.List[string]]::new()
                 $route = [System.Collections.Generic.List[object]]::new()
+                $feedbackCounts = @{}
                 $hover = -1
+                $addEvent = {
+                    param([string]$line)
+                    $expected.Add($line)
+                    Wait-Log $targetLog $line @($expected | Where-Object { $_ -ceq $line }).Count
+                }
                 [TransferInput]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
                 try {
                     Wait-Log $sourceLog 'ole-source-mousedown'
@@ -665,20 +671,30 @@ function Test-TextTarget($File) {
                         $eligible = $candidate -and $zone -ge 0 -and !($case.disabled -and $zone -eq 1) -and !($case.offer -eq 'Files' -and $zone -eq 0)
                         $position = '{0},{1}:{2},{3}:{4}' -f $physical.x,$physical.y,$where.x,$where.y,$where.local
                         if ($hover -ge 0 -and (!$eligible -or $zone -ne $hover)) {
-                            $expected.Add("target-exit:$hover")
-                            Wait-Log $targetLog "target-exit:$hover"
+                            & $addEvent "target-exit:$hover"
                             $hover = -1
                         }
                         if ($eligible) {
                             $kind = if ($zone -eq $hover) {'motion'} else {'enter'}
-                            $expected.Add("target-${kind}:${zone}:$position")
-                            Wait-Log $targetLog "target-${kind}:${zone}:$position"
-                            Wait-Log $sourceLog "ole-source-feedback:Copy:$($point.x),$($point.y)"
+                            & $addEvent "target-${kind}:${zone}:$position"
+                            $effect = 'Copy'
                             $hover = $zone
                         } else {
-                            Wait-Log $sourceLog "ole-source-feedback:None:$($point.x),$($point.y)"
+                            $effect = 'None'
                         }
-                        $route.Add(@{location=$stop; screen=@($point.x,$point.y); eligible=$eligible})
+                        $observedEffect = Wait-For "$name $stop source feedback" {
+                            # The WinForms FileDrop source can report Copy after the target has cleared hover.
+                            $effects = if (!$eligible -and $case.offer -eq 'Files') { @('None','Copy') } else { @($effect) }
+                            foreach ($reported in $effects) {
+                                $line = "ole-source-feedback:${reported}:$($point.x),$($point.y)"
+                                if (@((Lines $sourceLog) -ceq $line).Count -gt [int]$feedbackCounts[$line]) {
+                                    return $reported
+                                }
+                            }
+                        }
+                        $feedback = "ole-source-feedback:${observedEffect}:$($point.x),$($point.y)"
+                        $feedbackCounts[$feedback]++
+                        $route.Add(@{location=$stop; screen=@($point.x,$point.y); eligible=$eligible; source_feedback=$observedEffect})
                     }
                     if ($case.cancel) {
                         Key 0x1b
