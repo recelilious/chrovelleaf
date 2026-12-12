@@ -2110,11 +2110,11 @@
       "title": "Receive external UTF-8 text offers in an X11 Slint application",
       "owner": "transfer",
       "branch": "codex/x11-incoming-text",
-      "pr": null,
+      "pr": 475,
       "needs": ["wayland-incoming-text"],
       "status": "in-progress",
       "acceptance": "Compare stock and opt-in external X11 consumers with native XDND sources on Xvfb and WSLg XWayland. Verify selected text and file representations, empty text, precise payloads, refusal, termination, independent clients and bounded reception.",
-      "resume": "Root measured refusal of all three UTF-8 targets with successful native file delivery in the same stock client. Verify the contract and winit integration before implementing the receiver."
+      "resume": "Draft PR #475 retains comparative Xvfb and guarded WSLg XWayland receipts for the opt-in XDND proxy. Each host passed 30 typed trials, five stock trials and five legacy direct-to-winit trials. The independent GTK peer also verified Unicode, empty text and local files on private Xvfb. Root review is pending."
     },
     {
       "issue": 459,

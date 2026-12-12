@@ -256,6 +256,12 @@ python3 -B tools/linux/check-x11-incoming.py xvfb "$stock" "$candidate" "$stock_
 
 Use `xvfb` for an isolated X.Org server and `wslg` inside the shared desktop guard for the projected WSLg XWayland socket. The independent Python-Xlib peer sends native XDND messages and serves actual X selections on its own connection. The fixture records archive and executable identities, process and window IDs, the coordinates, selected atoms, operations, terminal replies and cleanup. The test covers X11 protocol traffic between native clients. Physical pointer input and the compositor's Wayland-to-X11 bridge are outside its scope.
 
+Use the GTK 3 peer to reproduce the native pointer gestures separately. This check starts its own Xvfb, uses XTEST to move and release the pointer, and needs GTK 3 with Python GObject bindings, Python-Xlib, `xvfb-run`, `xauth` and `xdpyinfo`. It verifies stock and typed results for Unicode, empty text and a mixed text and file offer. Use a fresh caller-owned directory for its logs and receipts.
+
+```sh
+python3 -B tools/linux/check-x11-incoming-gtk.py "$stock" "$candidate" "$gtk_output"
+```
+
 ## Local platform evidence
 
 The private X.Org Xvfb 21.1.26 trial on Fedora 44 used an isolated X display and a separate Python-Xlib source. The Slint 1.19.1 and winit 0.30.13 software applications came from the stock archive at `2f6bbd13` and candidate archive at `f9592b4f`. The candidate archive SHA-256 was `52170d17ac6cb49dfcdfdbf4aaad897436345b378a9c873c83e909a9368e6e85`. Its external example used the lifecycle fix at `f08870bf` and produced executable SHA-256 `4e4c93771a51bce720de9242084596e883c02d073d75c59def246cdba1610644`. The stock executable SHA-256 was `a97a09352ff1d8b28268bb8e37d0a1e1c41d3638671d78eb958e2c9f705da262`.
