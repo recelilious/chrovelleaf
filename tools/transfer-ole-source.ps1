@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Directory,[ValidateSet('Files','Text','Mixed')][string]$Offer = 'Files')
+param([Parameter(Mandatory)][string]$Directory,[ValidateSet('Files','Text','EmptyText','Mixed')][string]$Offer = 'Files')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type @'
@@ -25,12 +25,15 @@ $surface.Dock = 'Fill'
 $form.Controls.Add($surface)
 $file = 'Sample ' + [char]0x6587 + '.txt'
 $paths = [string[]]@((Join-Path $Directory $file), (Join-Path $Directory 'Second.txt'))
-if ($Offer -ne 'Text') {
+$offersFiles = $Offer -in @('Files','Mixed')
+$offersText = $Offer -ne 'Files'
+if ($offersFiles) {
     foreach ($path in $paths) {
         if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Fixture file is missing: $path" }
     }
 }
 $text = "OLE $([char]0x6587) $([char]::ConvertFromUtf32(0x1F9EA)) e$([char]0x0301)`r`nsecond line"
+if ($Offer -eq 'EmptyText') { $text = '' }
 $lastFeedback = @{}
 $surface.Add_GiveFeedback({
     param($sender, $eventArgs)
@@ -46,11 +49,15 @@ $surface.Add_MouseDown({
     if ($eventArgs.Button -ne 'Left') { return }
     [Console]::WriteLine('ole-source-mousedown')
     $payload = [System.Windows.Forms.DataObject]::new()
-    if ($Offer -ne 'Text') {
+    if ($offersFiles) {
         $payload.SetData([System.Windows.Forms.DataFormats]::FileDrop, $paths)
     }
-    if ($Offer -ne 'Files') {
+    if ($offersText) {
         $payload.SetData([System.Windows.Forms.DataFormats]::UnicodeText, $false, $text)
+        if (!$payload.GetDataPresent([System.Windows.Forms.DataFormats]::UnicodeText, $false)) {
+            throw 'The source did not advertise UnicodeText.'
+        }
+        [Console]::WriteLine('ole-source-format:UnicodeText')
     }
     $lastFeedback.Clear()
     $effect = $sender.DoDragDrop($payload, [System.Windows.Forms.DragDropEffects]::Copy)
@@ -61,7 +68,7 @@ $show.Interval = 200
 $show.Add_Tick({
     $show.Stop()
     [void][OleFixtureWindow]::ShowWindow($form.Handle, 4)
-    if ($Offer -ne 'Files') {
+    if ($offersText) {
         $hex = [BitConverter]::ToString([Text.Encoding]::UTF8.GetBytes($text)).Replace('-', '').ToLowerInvariant()
         [Console]::WriteLine("ole-source-text:$hex")
     }

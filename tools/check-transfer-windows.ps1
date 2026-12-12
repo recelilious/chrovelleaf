@@ -594,10 +594,14 @@ function Test-PreciseTarget($File) {
 function Test-TextTarget($File) {
     $candidate = $TextTargetStage -eq 'Candidate'
     $cases = if (!$candidate) {
-        @(@{name='text-file-only'; offer='Text'; points=@('left'); effect='None'})
+        @(
+            @{name='text-file-only'; offer='Text'; points=@('left'); effect='None'},
+            @{name='empty-text-file-only'; offer='EmptyText'; points=@('left'); effect='None'}
+        )
     } else {
         @(
             @{name='text-cross'; offer='Text'; points=@('left','inner','right'); effect='Copy'; data='text'},
+            @{name='empty-text'; offer='EmptyText'; points=@('left'); effect='Copy'; data='text'},
             @{name='text-cancel'; offer='Text'; points=@('left'); effect='None'; cancel=$true},
             @{name='text-outside'; offer='Text'; points=@('left','outside'); effect='None'},
             @{name='mixed-text'; offer='Mixed'; points=@('left'); effect='Copy'; data='text'},
@@ -619,6 +623,7 @@ function Test-TextTarget($File) {
         $env:SLINT_SCALE_FACTOR = [string]$TargetScale
         foreach ($case in $cases) {
             $name = $case.name
+            $offeredHex = if ($case.offer -eq 'EmptyText') { '' } else { $hex }
             $targetLog = Join-Path $Output "$name-target.log"
             $sourceLog = Join-Path $Output "$name-source.log"
             $arguments = @('--windows-drop-target')
@@ -646,7 +651,7 @@ function Test-TextTarget($File) {
                 $sourceHandle = [IntPtr]$source.Current.NativeWindowHandle
                 Wait-Log $sourceLog 'ole-source-ready'
                 Wait-Log $sourceLog "ole-source-process:$($sender.Id):$($case.offer)"
-                if ($case.offer -ne 'Files') { Wait-Log $sourceLog "ole-source-text:$hex" }
+                if ($case.offer -ne 'Files') { Wait-Log $sourceLog "ole-source-text:$offeredHex" }
                 $sourcePoint = [TransferInput]::ClientPoint($sourceHandle, 120, 65)
                 if (![TransferInput]::MoveOnto($sourceHandle, $sourcePoint.x, $sourcePoint.y)) { throw 'OLE source is obscured.' }
 
@@ -662,6 +667,7 @@ function Test-TextTarget($File) {
                 [TransferInput]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
                 try {
                     Wait-Log $sourceLog 'ole-source-mousedown'
+                    if ($case.offer -ne 'Files') { Wait-Log $sourceLog 'ole-source-format:UnicodeText' }
                     foreach ($stop in $case.points) {
                         $where = $coordinates[$stop]
                         $zone = $where.zone
@@ -709,7 +715,7 @@ function Test-TextTarget($File) {
                 Wait-Log $sourceLog "ole-source-result:$($case.effect)"
                 if ($case.effect -eq 'Copy') {
                     $expected.Add("target-release:${zone}:$position")
-                    $expected.Add($(if ($case.data -eq 'text') { "target-drop:${zone}:Copy:Text:$hex" }
+                    $expected.Add($(if ($case.data -eq 'text') { "target-drop:${zone}:Copy:Text:$offeredHex" }
                                      else { "target-drop:${zone}:Copy:$File|Second.txt" }))
                     $expected.Add("target-exit:$zone")
                 }

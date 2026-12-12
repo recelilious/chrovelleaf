@@ -96,7 +96,7 @@ pub struct TargetHit {
     pub format: DropFormat,
 }
 
-/// Data owned by the receiver. `Text` is Unicode plain text (`text/plain`).
+/// Data owned by the receiver. `Text` is Unicode plain text (`text/plain`) and can be empty.
 #[derive(Debug, PartialEq)]
 pub enum DropPayload {
     Paths(Vec<PathBuf>),
@@ -521,9 +521,6 @@ fn text_units(bytes: usize) -> Option<usize> {
 
 fn decode_text(units: &[u16]) -> Option<String> {
     let end = units.iter().position(|&unit| unit == 0)?;
-    if end == 0 {
-        return None;
-    }
     String::from_utf16(&units[..end]).ok()
 }
 
@@ -564,7 +561,10 @@ mod tests {
         assert_eq!(decode_text(&units).as_deref(), Some(expected));
         units.truncate(units.len() - 2);
         assert_eq!(decode_text(&units), None);
-        assert_eq!(decode_text(&[0, 65]), None);
+        assert_eq!(decode_text(&[]), None);
+        assert_eq!(decode_text(&[0]).as_deref(), Some(""));
+        assert_eq!(decode_text(&[0, 65]).as_deref(), Some(""));
+        assert_eq!(decode_text(&[32, 0]).as_deref(), Some(" "));
         assert_eq!(decode_text(&[0xd800, 0]), None);
         assert_eq!(decode_text(&[0xdc00, 0]), None);
         assert_eq!(decode_text(&[0xd800, 65, 0]), None);
@@ -587,6 +587,13 @@ mod tests {
     #[test]
     fn unicode_text_reads_only_a_valid_hglobal() {
         assert_eq!(read_text_medium(&STGMEDIUM::default()), None);
+        assert_eq!(
+            read_text_medium(&STGMEDIUM {
+                tymed: TYMED_HGLOBAL.0 as u32,
+                ..Default::default()
+            }),
+            None
+        );
         let decode = |units: &[u16], bytes| unsafe {
             let memory = GlobalAlloc(GMEM_MOVEABLE, bytes).unwrap();
             let medium = Medium(STGMEDIUM {
@@ -608,6 +615,7 @@ mod tests {
             read_text_medium(&medium.0)
         };
         assert_eq!(decode(&[65, 0, 0xd800], 32).as_deref(), Some("A"));
+        assert_eq!(decode(&[0], 2).as_deref(), Some(""));
         assert_eq!(decode(&[65], 32), None);
         assert_eq!(decode(&[0xd800, 0], 32), None);
         assert_eq!(decode(&[65, 0], MAX_TEXT_BYTES + 2), None);

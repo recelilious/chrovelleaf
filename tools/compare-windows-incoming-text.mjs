@@ -11,9 +11,13 @@ const positions = {
   right: {zone: 1, x: 210, y: 70, local: '45,45'},
   outside: {zone: -1, x: 330, y: 80},
 };
-const baseline = [{name: 'text-file-only', offer: 'Text', points: ['left']}];
+const baseline = [
+  {name: 'text-file-only', offer: 'Text', points: ['left']},
+  {name: 'empty-text-file-only', offer: 'EmptyText', points: ['left']},
+];
 const candidate = [
   {name: 'text-cross', offer: 'Text', points: ['left', 'inner', 'right'], payload: `Text:${textHex}`},
+  {name: 'empty-text', offer: 'EmptyText', points: ['left'], payload: 'Text:'},
   {name: 'text-cancel', offer: 'Text', points: ['left'], cancel: true},
   {name: 'text-outside', offer: 'Text', points: ['left', 'outside']},
   {name: 'mixed-text', offer: 'Mixed', points: ['left'], payload: `Text:${textHex}`},
@@ -49,7 +53,9 @@ function checkCase(directory, received, expected, stage) {
   assert.deepEqual(source.filter(line => line.startsWith('ole-source-process:')),
     [`ole-source-process:${received.source_pid}:${offer}`], name);
   assert.deepEqual(source.filter(line => line.startsWith('ole-source-text:')),
-    offer === 'Files' ? [] : [`ole-source-text:${textHex}`], name);
+    offer === 'Files' ? [] : [`ole-source-text:${offer === 'EmptyText' ? '' : textHex}`], name);
+  assert.deepEqual(source.filter(line => line.startsWith('ole-source-format:')),
+    offer === 'Files' ? [] : ['ole-source-format:UnicodeText'], name);
   assert.deepEqual(source.filter(line => /^ole-source-(?:mousedown|result:)/.test(line)),
     ['ole-source-mousedown', `ole-source-result:${effect}`], name);
   assert.deepEqual(target.filter(line => line.startsWith('target-ready:')), [`target-ready:scale=${scale}`], name);
