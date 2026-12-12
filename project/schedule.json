@@ -2344,9 +2344,9 @@
       "branch": "codex/swatch-accessible-names",
       "pr": 450,
       "needs": ["colors", "swatch-picker-final-row"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare names for every pinned dictionary locale, verify archived UI Automation and AT-SPI names after host updates, and preserve keyed picker navigation.",
-      "resume": "Draft PR 450 compares the pinned browser and stock providers. Replay the reviewed archive with the Persian and Bengali numeric fallback cases."
+      "resume": "Draft PR 450 records 6,912 matching names and 24 passing keyboard profiles on each of Windows, frameless WSLg Wayland and WSLg XWayland. The independent 720-name Windows review replay also passed."
     }
   ],
   "reviews": [

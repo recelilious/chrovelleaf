@@ -34,6 +34,22 @@ The same Windows archive separately passed the [24-profile keyed navigation matr
 
 An independent review replay found eight mismatches in a separate 720-name Windows matrix. The first revision used English-format percentages when the locale had no corresponding color dictionary. Chromium uses `vibrant red, ۵۸٪ transparent` for `fa-IR` and `vibrant red, ৫৮% transparent` for `bn-BD` for the 42%-opaque red sample. With both locales added, the Windows client from the unmodified integrated archive disagreed on 6,244 of 6,336 names in the expanded fixture. For `ps-AF`, `ne-NP` and `my-MM`, pinned headless Chromium returns Latin digits where development-host Node 24.19.0 returns localized digits. The generator reads the percent patterns and digits from Chromium so stock native clients use the former.
 
+## Reviewed archive
+
+The reviewed 175-file archive at `c2cc7eb812d0fd3e02cff4c24edee388a76df61c` has SHA-256 `9b124d90bcc25c186dce309525c385fc48b9df9ff2ba717d3dd897663f11b13b`. Its fresh and retained audits agreed at `f68d9e1071dc2e18f1e6e4993bcac10f72d6438e993f3d6217f32cb9b149eb78` with LF line endings. The normalized fixture plan SHA-256 is `358fe1169e07ddfde6743c068c6e53c376d97c1c6b4a4940e0d188141ad5355d`. The pinned Chromium AX name trace SHA-256 is `dbdf37eb19a59f1076dd981568ca939bd8c56316f4992a8343937ecb63b0d629`.
+
+The Windows 11 stock UI Automation client matched all 6,912 names across 48 states. The same archived binary separately matched all 720 names from the independent review, including the previously failing Persian and Bengali percentages. The targeted keyboard replay preserved all 24 existing profiles and produced the comparison SHA-256 `0cb2932d71af2c2b541a8a1a782901c32d5426cde2770ea1814424e0e007a702`.
+
+Both Fedora Linux 44 clients matched all 6,912 names through stock AT-SPI 2.60.6 under WSL2 kernel 6.6.114.1-microsoft-standard-WSL2. The 2026-12-12 runs covered all 34 dictionary locales, 12 fallback or regional cases and two live changes with Rust 1.96.0, Slint 1.19.1, winit/software and 1× scaling. The picker option stayed selected throughout each run. Both clients also replayed the 24 keyboard profiles and produced the same comparison JSON as Windows.
+
+Each WSLg protocol used a separately built executable. The Wayland software-frame receipt confirms a configured frameless toplevel with a shared-memory buffer. The XWayland receipt confirms a viewable window on the XWayland server. Those receipts are frame-only observations. Separate launches of the same binaries supplied the provider name traces and the targeted keyboard captures under the desktop guard.
+
+| Client | Provider name trace SHA-256 | Frame-only receipt JSON SHA-256 |
+| --- | --- | --- |
+| Windows UI Automation | `968842fbbef1c1c985b444af366758036b76fc92cfac7ce69de21f2874aba9ab` | |
+| WSLg Wayland AT-SPI, frameless | `0c9f48c7c299e634ef14c5dc307eef6077589c508169b999e821ce1017442a52` | `c3cfe82ae0b856c971d6e3d72d7c6d47b8ff3c2bd5d9ee25649cb5abe2f60492` |
+| WSLg XWayland AT-SPI | `747ed0f2e4380b88f29d52bad894c66e48ee5d2bd349e079f3fd34b7c8eee248` | `234747820d945cb3204f718ed37a813487ebfa996657de41a05bf04ec42b935a` |
+
 ## Reproduce
 
 Use the development host's pinned browser dependencies and the main checkout's ignored evidence directory. Build the fixture against the extracted crate using `tools/distribution/consumer.mjs#stageFixture`, which rewrites the build dependency to the archived path. Capture the unmodified archive with the same fixture and omit `--verify` to report baseline differences.
@@ -64,11 +80,11 @@ node reference/compare-swatch-names.mjs "$out/repro-browser" "$out/repro-windows
 On Fedora use the project's guarded Linux launcher to build the two feature configurations of the extracted fixture with `--no-default-features --features wayland` and `--no-default-features --features x11`. Keep the executables distinct. Under `-Desktop`, run the following with each protocol and the matching executable. The checker starts a private AT-SPI bus and uses a frameless window on Wayland.
 
 ```bash
-/usr/bin/python3 -B tools/linux/swatch-names-atspi.py <wayland|x11> <executable> reference/swatch-names-cases.json <output>
+SLINT_SCALE_FACTOR=1 /usr/bin/python3 -B tools/linux/swatch-names-atspi.py <wayland|x11> <executable> reference/swatch-names-cases.json <output>
 ```
 
 Run `node reference/compare-swatch-names.mjs <browser output> <provider output> --verify` for each provider. The checker compares actual names and provider-specific roles and confirms the selected item persists. The keyboard verification uses separate targeted input captures.
 
 ## Limits
 
-The provider tests inspect accessible names, roles and selection. The native percent patterns follow the locale data in pinned headless Chromium. Other browser and ICU builds, arbitrary Unicode numbering-system extensions, screen-reader speech, braille, locale typeahead, macOS and native Linux outside WSLg require separate verification. The browser's combined `aria-label` and DOM ID references have no separate native swatch property. This fixture uses eligible options for provider assertions. The distinct disabled and empty-key cases remain in the keyed navigation matrix.
+The provider tests inspect accessible names, roles and selection. The native percent patterns follow the locale data in pinned headless Chromium. Other browser and ICU builds, arbitrary Unicode numbering-system extensions, screen-reader speech, braille, locale typeahead, decorated WSLg Wayland, macOS and native Linux outside WSLg require separate verification. The browser's combined `aria-label` and DOM ID references have no separate native swatch property. This fixture uses eligible options for provider assertions. The distinct disabled and empty-key cases remain in the keyed navigation matrix.

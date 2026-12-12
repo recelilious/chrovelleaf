@@ -33,7 +33,8 @@ const css = build.outputFiles.find(file => file.path.endsWith('.css'));
 const html = '<!doctype html><meta charset="utf-8"><div id="app"></div><link rel="stylesheet" href="/app.css"><script src="/app.js"></script>';
 const browser = await require('playwright').chromium.launch({headless: true});
 try {
-  const page = await browser.newPage({viewport: {width: 920, height: 4096}, deviceScaleFactor: 1});
+  assert.equal(browser.version(), '141.0.7390.37');
+  const page = await browser.newPage({locale: 'en-US', viewport: {width: 920, height: 4096}, deviceScaleFactor: 1});
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
     if (url.hostname !== 'swatches.test') return route.abort();
