@@ -1636,13 +1636,13 @@
       "title": "Edit decimal and percent NumberField drafts through accessibility",
       "owner": "root",
       "branch": "codex/numberfield-provider-drafts",
-      "pr": null,
+      "pr": 497,
       "needs": [
         "numeric-currency-units"
       ],
       "status": "in-progress",
       "acceptance": "Match pinned NumberField provider focus, drafts, and callback timing for decimal and percent input from sibling and editor focus. Revalidate currency controls and distinguish external UIA from testing actions.",
-      "resume": "Reproduced at 3b0b4414 in an external Windows application and Chromium. See #496."
+      "resume": "Windows external UIA, the ordinary packaged fixture and 44 isolated checkpoints passed at 095a08a3. Recheck large final values after #489. See #497."
     },
     {
       "id": "numberfield-focus-modality",
