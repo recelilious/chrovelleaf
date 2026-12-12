@@ -39,7 +39,9 @@ fn main() -> Result<(), Box<dyn Error>> {
             args.iter().any(|arg| arg == "--accept-text"),
         );
         #[cfg(not(all(windows, feature = "windows-drop-target")))]
-        return Err("Windows drop targets require Windows and --features windows-drop-target".into());
+        return Err(
+            "Windows drop targets require Windows and --features windows-drop-target".into(),
+        );
     }
     slint::BackendSelector::new()
         .backend_name("winit".into())
@@ -60,9 +62,19 @@ fn main() -> Result<(), Box<dyn Error>> {
         #[cfg(not(all(target_os = "linux", feature = "wayland-drag-source")))]
         return Err("Wayland dragging requires Linux and --features wayland-drag-source".into());
     }
-    if args.first().is_some_and(|arg| arg == "--wayland-file-drop") {
+    if args
+        .first()
+        .is_some_and(|arg| arg == "--wayland-file-drop" || arg == "--wayland-drop-target")
+    {
         #[cfg(all(target_os = "linux", feature = "wayland-file-drop"))]
-        return wayland_drop::run();
+        return if args[0] == "--wayland-drop-target" {
+            wayland_drop::run_typed(
+                args.iter().any(|arg| arg == "--disable-right"),
+                args.iter().any(|arg| arg == "--reject-sample"),
+            )
+        } else {
+            wayland_drop::run()
+        };
         #[cfg(not(all(target_os = "linux", feature = "wayland-file-drop")))]
         return Err("Wayland file drops require Linux and --features wayland-file-drop".into());
     }

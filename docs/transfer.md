@@ -215,6 +215,27 @@ Run `cargo run --locked --manifest-path examples/transfer/Cargo.toml --no-defaul
 
 For a repeatable local check, build the feature-enabled example and run `python3 -B tools/linux/check-wayland-file-drop.py <absolute-executable> <new-output-dir>`. The script requires Fedora's Weston X11 backend, Xvfb, Xauth, Xdotool, bubblewrap, Python Xlib, and GTK 3 with PyGObject and Cairo. It creates a private nested Weston/Pixman display, sends input only to its private Xvfb server and uses two distinct native Wayland client processes. Fixture files and input stay in the private session. The logs record the negotiated Wayland events and the native `DropZone` callbacks.
 
+### Incoming Wayland UTF-8 text
+
+Run the same example with `--wayland-drop-target` to receive text or paths. Drop UTF-8 text from a native Wayland application. The left zone accepts plain text and prefers `text/plain;charset=utf-8` when both text names are offered. The right zone chooses files when available and otherwise uses the same text rule. The example emits the text bytes as hex, including line endings and the valid empty string. `--disable-right` disables the second zone. [Wayland Unicode text contract](transfer-contract.md#incoming-utf-8-text-on-wayland)
+
+```sh
+cargo run --locked --manifest-path examples/transfer/Cargo.toml \
+  --no-default-features --features wayland,wayland-file-drop -- --wayland-drop-target
+```
+
+Attach `WaylandDropTarget` to the live `wl_display` and `wl_surface` of the consumer. Call `poll` on its UI thread while the toolkit continues dispatching its own queue. Use the `OfferedFormats` argument to choose one `DropFormat` and return a `TargetHit` only for an eligible location. The `TargetEvent::Drop` callback receives one owned `DropPayload`. Return `true` after the application accepts it and clears its hover. Return `false` to clear hover without sending `wl_data_offer.finish`. `WaylandFileDrop` remains the file-only adapter.
+
+Use the [archive staging recipe](#outgoing-x11-drag) twice with `--no-default-features --features wayland,wayland-file-drop`. Retain each `archive-audit.json`, `.crate`, and independently built `chrovelleaf-transfer` in its own ignored evidence directory. Use Fedora's ordinary project launcher for private Weston input and add `-Desktop` to the project launcher for the projected WSLg commands. Use fresh output directories.
+
+```sh
+python3 -B tools/linux/check-wayland-text-drop.py weston baseline "$baseline/chrovelleaf-transfer" "$baseline/weston-baseline"
+python3 -B tools/linux/check-wayland-text-drop.py weston candidate "$candidate/chrovelleaf-transfer" "$candidate/weston-candidate"
+python3 -B tools/linux/check-wayland-text-drop.py weston legacy "$candidate/chrovelleaf-transfer" "$candidate/weston-legacy"
+```
+
+Repeat on the guarded desktop with `wslg` as the endpoint and in the output names. Replay the binary and archive hashes, native source and destination identities, source terminal events and exact callback and payload logs with `python3 -B tools/linux/compare-wayland-text-drop.py "$baseline" "$candidate"`. Private Weston runs must be complete. The replay distinguishes an incomplete WSLg attempt from a completed projected transfer and retains the observed failure evidence. The projected input fixture uses title-matched Win32 hits and leaves each RAIL window at its compositor-assigned position.
+
 Run `python3 -B tools/linux/check-transfer-chooser.py <wayland|x11> <output> <binary> --mode <cancel|file|directory>` using the foreground Linux desktop wrapper. The test starts a private D-Bus session, enables accessibility there and acts only on the named GTK picker. It checks one `restore-focus` callback before the native outcome, then waits up to three seconds for the parent to regain winit focus and for AT-SPI to report the trigger as focused.
 
 ## Local platform evidence
