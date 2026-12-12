@@ -731,9 +731,9 @@
         "menu-windows-held-capture",
         "menu-deep-drag-release"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare pointer routing, focus, actions and next-click recovery against the pinned browser and two owned Win32 processes with stock and installed capture integration.",
-      "resume": "Draft PR #480 passed two pinned Chromium runs and 32 Windows cases from the audited d8a27e07 archive. The shipped installation blocks both capture-loss return paths and the default behavior is recorded. Resume at root review and integration."
+      "resume": "PR #480 records six pinned Chromium paths and 32 Windows cases across independent applications. Root repeated both default and installed paths from the reviewed archive. The installed Windows capture integration suppresses stale actions after capture loss and foreground return."
     },
     {
       "id": "menu-windows-held-capture",
