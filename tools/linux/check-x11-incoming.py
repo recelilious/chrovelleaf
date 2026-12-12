@@ -9,6 +9,7 @@ from pathlib import Path
 import select
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 from urllib.parse import unquote_to_bytes
@@ -31,6 +32,14 @@ LIMIT = 256 * 1024
 def sha256(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def archive_identity(path):
+    with tarfile.open(path, "r:gz") as archive:
+        [member] = [item for item in archive.getmembers() if item.name.endswith("/.cargo_vcs_info.json")]
+        with archive.extractfile(member) as metadata:
+            revision = json.load(metadata)["git"]["sha1"]
+    return {"sha256": sha256(path), "revision": revision}
 
 
 def until(condition, name, timeout=8):
@@ -459,9 +468,9 @@ def compare(args, env, server, endpoint, socket, server_pid=None):
         receipt = {
             "server": server, "vendorVersion": version, "serverPid": server_pid,
             "endpoint": str(endpoint), "socket": str(socket), "display": env["DISPLAY"],
-            "archiveSha256": {
-                "stock": sha256(args.stock_archive),
-                "candidate": sha256(args.candidate_archive),
+            "archives": {
+                "stock": archive_identity(args.stock_archive),
+                "candidate": archive_identity(args.candidate_archive),
             },
             "stock": exercise(env, args.output, args.stock, "stock", wire),
             "candidate": exercise(env, args.output, args.candidate, "candidate", wire),
