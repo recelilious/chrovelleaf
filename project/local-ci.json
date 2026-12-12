@@ -433,6 +433,12 @@
     "args": ["test", "--locked", "--lib", "--features", "windows-drop-target"]
   },
   {
+    "name": "Manifest-free Windows menu capture link",
+    "platform": "win32",
+    "program": "cargo",
+    "args": ["test", "--locked", "--test", "windows-menu-capture-link", "--features", "windows-menu-capture,windows-drop-target"]
+  },
+  {
     "name": "Packaged Windows drop target consumer",
     "platform": "win32",
     "program": "node",

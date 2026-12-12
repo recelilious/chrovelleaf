@@ -706,6 +706,21 @@
       "resume": "PR #444 verifies three-level held drag and host focus transfer across 30 paths in both motion settings on Windows and both WSLg clients. The native reduced-motion exit clears paint immediately. Cross-window and physical input coverage remains under #33."
     },
     {
+      "id": "windows-menu-link-ci",
+      "issue": 462,
+      "title": "Run the manifest-free Windows menu capture link test in local CI",
+      "owner": "root",
+      "branch": "codex/windows-menu-link-ci",
+      "needs": [
+        "menu-windows-held-capture",
+        "windows-incoming-text"
+      ],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Launch the isolated test with menu capture and the OLE drop target enabled in local Windows CI; preserve the standalone drop-target check and skip the Windows test on Fedora.",
+      "resume": "Run the isolated test and verify platform selection before integration."
+    },
+    {
       "id": "menu-windows-held-capture",
       "issue": 449,
       "title": "Verify held command menu drags through the Windows mouse queue and capture",
