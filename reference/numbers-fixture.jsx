@@ -124,7 +124,24 @@ function Behavior({focusTest}) {
   </section>;
 }
 
+function RangeTrack() {
+  const [test, setTest] = useState({id: 'initial', axis: 'ltr', initial: [25, 75], minimum: 0, maximum: 100, step: 1});
+  window.setRangeTrackCase = setTest;
+  window.rangeTrackEvents = [];
+  const record = (type, value) => window.rangeTrackEvents.push([type, value.start, value.end]);
+  return <section id="behavior" data-case={test.id}>
+    <I18nProvider locale={test.axis === 'rtl' ? 'ar-EG' : 'en-US'}>
+      <div dir={test.axis}>
+        <RangeSlider key={test.id} label="Interval" UNSAFE_style={{width: 400}}
+          minValue={test.minimum} maxValue={test.maximum} step={test.step}
+          defaultValue={{start: test.initial[0], end: test.initial[1]}}
+          onChange={value => record('change', value)} onChangeEnd={value => record('end', value)}/>
+      </div>
+    </I18nProvider>
+  </section>;
+}
+
 createRoot(document.getElementById('app')).render(location.search === '?matrix' ? <Matrix/>
   : location.search === '?regression' ? <Regression/> : location.search === '?stepper-repeat' ? <StepperRepeat/>
   : location.search === '?currency' ? <Currency/>
-  : <Behavior focusTest={location.search === '?focus'}/>);
+  : location.search === '?range-track' ? <RangeTrack/> : <Behavior focusTest={location.search === '?focus'}/>);
