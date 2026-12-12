@@ -1,0 +1,61 @@
+import { NumberField, NumericValue, TextArea, TextField } from "@chrovelleaf";
+
+export component UnicodePacketWindow inherits Window {
+    title: "Chrovelleaf Unicode packets " + root.window-name;
+    width: 540px;
+    height: 360px;
+    in property <string> window-name;
+    in-out property <string> single;
+    in-out property <string> multiline;
+    in-out property <string> plain;
+    in-out property <string> readonly-text;
+    in-out property <NumericValue> model;
+    in property <string> locale;
+    out property <string> draft: number.draft-text;
+    out property <string> editor: first.has-focus ? "single" : second.has-focus ? "multiline"
+        : raw.has-focus ? "plain" : locked.has-focus ? "readonly" : number.has-focus ? "number" : "";
+    callback applied(string, string);
+    callback number-changed(NumericValue);
+
+    public function focus-editor(editor: string, select: bool) {
+        if editor == "single" { first.focus(); if select { first.select-all(); } }
+        if editor == "multiline" { second.focus(); if select { second.select-all(); } }
+        if editor == "plain" { raw.focus(); if select { raw.select-all(); } }
+        if editor == "readonly" { locked.focus(); if select { locked.select-all(); } }
+        if editor == "number" { number.focus-editor(); if select { number.select-all(); } }
+    }
+
+    VerticalLayout {
+        padding: 14px;
+        spacing: 8px;
+        first := TextField {
+            label: "Single";
+            text <=> root.single;
+            edited(value) => { root.applied("single", value); }
+            accepted(value) => { root.applied("accepted", value); }
+        }
+        second := TextArea {
+            label: "Multiline";
+            text <=> root.multiline;
+            edited(value) => { root.applied("multiline", value); }
+        }
+        raw := TextInput {
+            height: 28px;
+            accessible-label: "Plain";
+            text <=> root.plain;
+            edited => { root.applied("plain", self.text); }
+        }
+        locked := TextField {
+            label: "Readonly";
+            read-only: true;
+            text <=> root.readonly-text;
+            edited(value) => { root.applied("readonly", value); }
+        }
+        number := NumberField {
+            label: "Number";
+            locale: root.locale;
+            value <=> root.model;
+            changed(value) => { root.number-changed(value); }
+        }
+    }
+}

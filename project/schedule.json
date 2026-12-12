@@ -1623,6 +1623,21 @@
       "resume": "Accepted in #498. The stock Windows consumer passed in a private window station, with separate GTK clipboard tests on X11 and Wayland and fixture-supplied WSLg window checks. Projected system clipboard and macOS remain unverified."
     },
     {
+      "id": "windows-unicode-packets",
+      "issue": 501,
+      "title": "Preserve supplementary text on the Windows Unicode keyboard packet path",
+      "owner": "text-fields",
+      "branch": "codex/windows-unicode-packets",
+      "pr": 504,
+      "needs": [
+        "text-fields",
+        "numeric-control-locale"
+      ],
+      "status": "done",
+      "acceptance": "Trace matching Win32 SendInput packets in pinned S2 and stock winit. Verify supplementary text, selection, focus and commit behavior in external Windows consumers using the opt-in prepared winit source, including with the Divider placement extension. Verify reproducible preparation, the Cargo dependency graph and safe installer retry.",
+      "resume": "PR 504 implementation at 2788da79 reproduced the three stock losses and passed one direct winit trace, 15 editor cases and a private clipboard check per Windows build. Microsoft Pinyin passed four editor positions at 96 DPI on dc0c088f. Standalone preparation and retry passed on Windows and Fedora. The independent receipt records the combined Divider and packet runtime and the prepared source checks at https://github.com/recelilious/chrovelleaf/pull/504#issuecomment-7650853831. Unflagged consumers retain registry winit. The keyboard packet evidence covers Win32 SendInput. Physical keyboard typing, other Windows IMEs, Linux and macOS keyboard delivery remain unverified."
+    },
+    {
       "id": "numeric-grouping-modes",
       "issue": 500,
       "title": "Expose numeric grouping modes across all three controls",

@@ -7,13 +7,14 @@ import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 import {bundleGuide} from './bundle-guide.mjs';
-import {cachedRegistryArchives, prepareSources, registrySources} from './sources.mjs';
-import {bundledCrate, bundledFiles, bundleName, digest, format, treeDigest} from './workspace.mjs';
+import {cachedRegistryArchives, prepareSources, registrySources, windowsPacketWinit} from './sources.mjs';
+import {bundledCrate, bundleFiles, bundleName, digest, format, treeDigest} from './workspace.mjs';
 
-const {values: {'divider-placement': dividerPlacement}, positionals: [archiveArg, outputArg, candidateArg, ...extra]}
-  = parseArgs({allowPositionals: true, options: {'divider-placement': {type: 'boolean'}}});
+const {values: {'divider-placement': dividerPlacement, 'windows-unicode-packets': windowsUnicodePackets},
+  positionals: [archiveArg, outputArg, candidateArg, ...extra]} = parseArgs({allowPositionals: true,
+  options: {'divider-placement': {type: 'boolean'}, 'windows-unicode-packets': {type: 'boolean'}}});
 assert(archiveArg && outputArg && !extra.length,
-  `Usage: node tools/native-semantics/bundle.mjs ARCHIVED_CRATE ${bundleName} [CANDIDATE_CHECKOUT] [--divider-placement]`);
+  `Usage: node tools/native-semantics/bundle.mjs ARCHIVED_CRATE ${bundleName} [CANDIDATE_CHECKOUT] [--divider-placement] [--windows-unicode-packets]`);
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const archive = resolve(archiveArg);
 const output = resolve(outputArg);
@@ -30,7 +31,7 @@ assert.equal(report.archive, bundledCrate, 'Unexpected Chrovelleaf package');
 assert.equal(report.sourceRevision, sourceRevision, 'The archive and source checkout revisions differ');
 const sourceBytes = readFileSync(archive);
 assert.equal(report.sha256, digest(sourceBytes), 'The source archive changed during the audit');
-const registry = cachedRegistryArchives(join(checkout, 'examples', 'consumer', 'Cargo.lock'), dividerPlacement);
+const registry = cachedRegistryArchives(join(checkout, 'examples', 'consumer', 'Cargo.lock'), dividerPlacement, windowsUnicodePackets);
 
 const scratch = mkdtempSync(join(tmpdir(), 'chrovelleaf-bundle-'));
 try {
@@ -40,9 +41,10 @@ try {
   mkdirSync(prepared);
   const packaged = join(bundle, bundledCrate);
   writeFileSync(packaged, sourceBytes);
-  prepareSources({archive: packaged, destination: prepared, registry, requirePointer: true, dividerPlacement});
-  const sources = registrySources(dividerPlacement);
+  prepareSources({archive: packaged, destination: prepared, registry, requirePointer: true, dividerPlacement, windowsUnicodePackets});
+  const sources = registrySources(dividerPlacement, windowsUnicodePackets);
   const compiler = sources.find(source => source.name === 'i-slint-compiler').stem;
+  const bundledFiles = bundleFiles(windowsUnicodePackets);
   const files = Object.fromEntries(bundledFiles.map(file => {
     const path = join(bundle, file);
     let source;
@@ -52,6 +54,8 @@ try {
       source = Buffer.from(bundleGuide(toolRevision, path => git(root, ['show', toolRevision + ':' + path]).toString('utf8')));
     } else if (file.startsWith('licenses/slint/')) {
       source = readFileSync(join(prepared, 'vendor', compiler, 'LICENSES', basename(file)));
+    } else if (file === 'licenses/winit/LICENSE') {
+      source = readFileSync(join(prepared, 'vendor', windowsPacketWinit.stem, 'LICENSE'));
     } else {
       source = git(root, ['show', toolRevision + ':' + file]);
     }
@@ -60,7 +64,7 @@ try {
     return [file, digest(source)];
   }));
   const manifest = {format, sourceRevision, toolRevision, preparedSha256: treeDigest(prepared), sources, files,
-    ...(dividerPlacement ? {dividerPlacement: true} : {})};
+    ...(dividerPlacement ? {dividerPlacement: true} : {}), ...(windowsUnicodePackets ? {windowsUnicodePackets: true} : {})};
   writeFileSync(join(bundle, 'bundle.json'), JSON.stringify(manifest, null, 2) + '\n');
   const packed = join(scratch, bundleName);
   const manifestPath = join(root, 'tools', 'native-semantics', 'bundle-archive', 'Cargo.toml');

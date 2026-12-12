@@ -22,7 +22,14 @@ const software = registryPin('i-slint-renderer-software', {
   version: '1.19.1', commit: upstream['i-slint-core'].commit,
   sha256: '5ec483856c0dc16a6ad3d9048162231db2e018a389625967ce975ad8025d9b33',
 });
-export const registrySources = dividerPlacement => dividerPlacement ? [...sources, software] : sources;
+export const windowsPacketWinit = registryPin('winit', {
+  version: '0.30.13', commit: 'e9809ef54b18499bb4f2cac945719ecc2a61061b',
+  sha256: 'a6755fa58a9f8350bd1e472d4c3fcc25f824ec358933bba33306d0b63df5978d',
+});
+export const windowsPacketWinitLicenseSha256 = '6dc0e068dcf3a5bc8e054205b85b7720e1d49265bbc64bf515d2cf79197df69a';
+export const registrySources = (dividerPlacement, windowsUnicodePackets) => [
+  ...sources, ...(dividerPlacement ? [software] : []), ...(windowsUnicodePackets ? [windowsPacketWinit] : []),
+];
 
 export function verifyRegistryArchive(input) {
   assert.equal(sha256(readFileSync(input.archive)), input.sha256, `Archive checksum mismatch for ${input.stem}`);
@@ -43,11 +50,11 @@ export function verifyPreparedAccessKitNotices(destination) {
   });
 }
 
-export function cachedRegistryArchives(lockfile, dividerPlacement = false) {
+export function cachedRegistryArchives(lockfile, dividerPlacement = false, windowsUnicodePackets = false) {
   const cache = join(process.env.CARGO_HOME || join(homedir(), '.cargo'), 'registry', 'cache');
   const registries = readdirSync(cache, {withFileTypes: true}).filter(entry => entry.isDirectory());
   const locked = readFileSync(lockfile, 'utf8').replaceAll('\r\n', '\n').split('[[package]]\n');
-  return registrySources(dividerPlacement).map(input => {
+  return registrySources(dividerPlacement, windowsUnicodePackets).map(input => {
     assert(locked.some(entry => entry.startsWith(`name = "${input.name}"\nversion = "${input.version}"\n`)
       && entry.includes(`checksum = "${input.sha256}"\n`)), 'Consumer lock no longer matches ' + input.stem);
     const archive = registries.map(entry => join(cache, entry.name, input.file)).find(existsSync);
@@ -76,9 +83,11 @@ function writeNotice(path, revision, changes) {
 }
 
 export function prepareSources({archive, destination, registry, requirePointer = false, requireActionBar = false,
-  dividerPlacement = false}) {
+  dividerPlacement = false, windowsUnicodePackets = false}) {
   assert(!dividerPlacement || registry?.some(input => input.name === software.name),
     'Divider placement needs the extended sources and the pinned software renderer');
+  assert(Boolean(registry?.some(input => input.name === windowsPacketWinit.name)) === Boolean(windowsUnicodePackets),
+    'The Windows Unicode packet selection and pinned winit source must agree');
   for (const input of registry ?? []) verifyRegistryArchive(input);
   extract(archive, destination);
   const chrovelleaf = join(destination, chrovelleafDirectory);
@@ -94,6 +103,10 @@ export function prepareSources({archive, destination, registry, requirePointer =
     assert.equal(vcs.git.sha1, input.commit, 'Source revision mismatch for ' + input.stem);
     if (input.name === software.name) {
       assert.equal(vcs.path_in_vcs, 'internal/renderers/software');
+      continue;
+    }
+    if (input.name === windowsPacketWinit.name) {
+      applyWindowsUnicodePackets(directory);
       continue;
     }
     const {changes} = upstream[input.name];
@@ -133,6 +146,24 @@ export function prepareSources({archive, destination, registry, requirePointer =
   if (dividerPlacement) {
     applyDividerPlacement(destination, revision);
   }
+}
+
+export function applyWindowsUnicodePackets(directory) {
+  const {stem, commit} = windowsPacketWinit;
+  const vcs = JSON.parse(readFileSync(join(directory, '.cargo_vcs_info.json'), 'utf8'));
+  assert.equal(vcs.git.sha1, commit, 'Winit source revision');
+  assert.equal(sha256(readFileSync(join(directory, 'LICENSE'))), windowsPacketWinitLicenseSha256, 'Winit notice digest');
+  const patch = readFileSync(new URL(`../windows-unicode-packets/${stem}.patch`, import.meta.url), 'utf8')
+    .replaceAll('\r\n', '\n');
+  const options = {cwd: directory, input: patch, stdio: ['pipe', 'inherit', 'inherit'],
+    env: {...process.env, GIT_CEILING_DIRECTORIES: dirname(directory)}};
+  execFileSync('git', ['-c', 'core.autocrlf=false', 'apply', '--check', '-'], options);
+  execFileSync('git', ['-c', 'core.autocrlf=false', 'apply', '-'], options);
+  writeFileSync(join(directory, 'CHROVELLEAF-PATCH.md'), '# Windows Unicode keyboard packets\n\n'
+    + `Original winit revision: ${commit}. Apache-2.0. See LICENSE.\n\n`
+    + 'Chrovelleaf modified the Windows event loop, keyboard decoder, window and window state to assemble '
+    + 'supplementary Unicode packets inside one focused editor.\n');
+  return sha256(patch);
 }
 
 function applyDividerPlacement(destination, revision) {

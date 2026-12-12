@@ -1,0 +1,169 @@
+diff --git a/src/platform_impl/windows/event_loop.rs b/src/platform_impl/windows/event_loop.rs
+index 6d60c1c..b4a85dd 100644
+--- a/src/platform_impl/windows/event_loop.rs
++++ b/src/platform_impl/windows/event_loop.rs
+@@ -32,7 +32,7 @@ use windows_sys::Win32::System::Threading::{
+ use windows_sys::Win32::UI::Controls::{HOVER_DEFAULT, WM_MOUSELEAVE};
+ use windows_sys::Win32::UI::Input::Ime::{GCS_COMPSTR, GCS_RESULTSTR, ISC_SHOWUICOMPOSITIONWINDOW};
+ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+-    ReleaseCapture, SetCapture, TrackMouseEvent, TME_LEAVE, TRACKMOUSEEVENT,
++    ReleaseCapture, SetCapture, TrackMouseEvent, TME_LEAVE, TRACKMOUSEEVENT, VK_PACKET,
+ };
+ use windows_sys::Win32::UI::Input::Pointer::{
+     POINTER_FLAG_DOWN, POINTER_FLAG_UP, POINTER_FLAG_UPDATE,
+@@ -53,7 +53,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
+     WMSZ_BOTTOM, WMSZ_BOTTOMLEFT, WMSZ_BOTTOMRIGHT, WMSZ_LEFT, WMSZ_RIGHT, WMSZ_TOP, WMSZ_TOPLEFT,
+     WMSZ_TOPRIGHT, WM_CAPTURECHANGED, WM_CLOSE, WM_CREATE, WM_DESTROY, WM_DPICHANGED,
+     WM_ENTERSIZEMOVE, WM_EXITSIZEMOVE, WM_GETMINMAXINFO, WM_IME_COMPOSITION, WM_IME_ENDCOMPOSITION,
+-    WM_IME_SETCONTEXT, WM_IME_STARTCOMPOSITION, WM_INPUT, WM_INPUT_DEVICE_CHANGE, WM_KEYDOWN,
++    WM_IME_SETCONTEXT, WM_IME_STARTCOMPOSITION, WM_INPUT, WM_INPUTLANGCHANGE, WM_INPUT_DEVICE_CHANGE, WM_KEYDOWN,
+     WM_KEYUP, WM_KILLFOCUS, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP,
+     WM_MENUCHAR, WM_MOUSEHWHEEL, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCACTIVATE, WM_NCCALCSIZE,
+     WM_NCCREATE, WM_NCDESTROY, WM_NCLBUTTONDOWN, WM_PAINT, WM_POINTERDOWN, WM_POINTERUP,
+@@ -1137,8 +1137,19 @@ unsafe fn public_window_callback_inner(
+ 
+     let keyboard_callback = || {
+         use crate::event::WindowEvent::KeyboardInput;
+-        let events =
+-            userdata.key_event_builder.process_message(window, msg, wparam, lparam, &mut result);
++        let interrupts_packet = match msg {
++            WM_SETFOCUS | WM_KILLFOCUS | WM_INPUTLANGCHANGE | WM_IME_STARTCOMPOSITION
++            | WM_IME_COMPOSITION | WM_IME_ENDCOMPOSITION | WM_LBUTTONDOWN | WM_RBUTTONDOWN
++            | WM_MBUTTONDOWN | WM_XBUTTONDOWN | WM_NCLBUTTONDOWN | WM_POINTERDOWN | WM_TOUCH => true,
++            WM_KEYDOWN | WM_SYSKEYDOWN | WM_KEYUP | WM_SYSKEYUP => wparam != WPARAM::from(VK_PACKET),
++            _ => false,
++        };
++        if interrupts_packet {
++            userdata.window_state_lock().pending_unicode_packet = None;
++        }
++        let events = userdata.key_event_builder.process_message(
++            window, msg, wparam, lparam, &mut result, &userdata.window_state,
++        );
+         for event in events {
+             userdata.send_event(Event::WindowEvent {
+                 window_id: RootWindowId(WindowId(window)),
+diff --git a/src/platform_impl/windows/keyboard.rs b/src/platform_impl/windows/keyboard.rs
+index 9c10949..51aaf72 100644
+--- a/src/platform_impl/windows/keyboard.rs
++++ b/src/platform_impl/windows/keyboard.rs
+@@ -14,7 +14,7 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+     VK_CONTROL, VK_DECIMAL, VK_DELETE, VK_DIVIDE, VK_DOWN, VK_END, VK_F4, VK_HOME, VK_INSERT,
+     VK_LCONTROL, VK_LEFT, VK_LMENU, VK_LSHIFT, VK_LWIN, VK_MENU, VK_MULTIPLY, VK_NEXT, VK_NUMLOCK,
+     VK_NUMPAD0, VK_NUMPAD1, VK_NUMPAD2, VK_NUMPAD3, VK_NUMPAD4, VK_NUMPAD5, VK_NUMPAD6, VK_NUMPAD7,
+-    VK_NUMPAD8, VK_NUMPAD9, VK_PRIOR, VK_RCONTROL, VK_RETURN, VK_RIGHT, VK_RMENU, VK_RSHIFT,
++    VK_NUMPAD8, VK_NUMPAD9, VK_PACKET, VK_PRIOR, VK_RCONTROL, VK_RETURN, VK_RIGHT, VK_RMENU, VK_RSHIFT,
+     VK_RWIN, VK_SCROLL, VK_SHIFT, VK_SUBTRACT, VK_UP,
+ };
+ use windows_sys::Win32::UI::TextServices::HKL;
+@@ -33,6 +33,7 @@ use crate::platform_impl::platform::event_loop::ProcResult;
+ use crate::platform_impl::platform::keyboard_layout::{
+     Layout, LayoutCache, WindowsModifiers, LAYOUT_CACHE,
+ };
++use crate::platform_impl::platform::window_state::WindowState;
+ use crate::platform_impl::platform::{loword, primarylangid, KeyEventExtra};
+ 
+ pub type ExScancode = u16;
+@@ -82,6 +83,7 @@ impl KeyEventBuilder {
+         wparam: WPARAM,
+         lparam: LPARAM,
+         result: &mut ProcResult,
++        window_state: &Mutex<WindowState>,
+     ) -> Vec<MessageAsKeyEvent> {
+         enum MatchResult {
+             Nothing,
+@@ -145,6 +147,9 @@ impl KeyEventBuilder {
+                         }
+                     }
+                     if let Some(event_info) = finished_event_info {
++                        if event_info.vkey == VK_PACKET {
++                            window_state.lock().unwrap().pending_unicode_packet = None;
++                        }
+                         let ev = event_info.finalize();
+                         return MatchResult::MessagesToDispatch(self.pending.complete_pending(
+                             pending_token,
+@@ -168,6 +173,7 @@ impl KeyEventBuilder {
+                 WM_CHAR | WM_SYSCHAR => {
+                     let mut event_info = self.event_info.lock().unwrap();
+                     if event_info.is_none() {
++                        window_state.lock().unwrap().pending_unicode_packet = None;
+                         trace!(
+                             "Received a CHAR message but no `event_info` was available. The \
+                              message is probably IME, returning."
+@@ -224,6 +230,14 @@ impl KeyEventBuilder {
+                                 return MatchResult::TokenToRemove(pending_token);
+                             },
+                         };
++                        if event_info.vkey == VK_PACKET {
++                            // TranslateMessage supplies one UTF-16 unit per packet key press.
++                            // Join the units before making either public KeyEvent text field.
++                            join_unicode_packet(
++                                &mut window_state.lock().unwrap().pending_unicode_packet,
++                                &mut event_info.utf16parts,
++                            );
++                        }
+                         let mut layouts = LAYOUT_CACHE.lock().unwrap();
+                         // It's okay to call `ToUnicode` here, because at this point the dead key
+                         // is already consumed by the character.
+@@ -457,6 +471,24 @@ impl KeyEventBuilder {
+     }
+ }
+ 
++fn join_unicode_packet(pending: &mut Option<u16>, units: &mut Vec<u16>) {
++    let leading = pending.take();
++    match units.as_slice() {
++        [unit @ 0xd800..=0xdbff] => {
++            *pending = Some(*unit);
++            units.clear();
++        },
++        [0xdc00..=0xdfff] => {
++            if let Some(leading) = leading {
++                units.insert(0, leading);
++            } else {
++                units.clear();
++            }
++        },
++        _ => (),
++    }
++}
++
+ enum PartialText {
+     // Unicode
+     System(Vec<u16>),
+diff --git a/src/platform_impl/windows/window.rs b/src/platform_impl/windows/window.rs
+index 228c6f0..16f1e97 100644
+--- a/src/platform_impl/windows/window.rs
++++ b/src/platform_impl/windows/window.rs
+@@ -923,7 +923,12 @@ impl Window {
+         let window = self.window;
+         let state = self.window_state.clone();
+         self.thread_executor.execute_in_thread(move || unsafe {
+-            state.lock().unwrap().ime_allowed = allowed;
++            {
++                let mut state = state.lock().unwrap();
++                state.ime_allowed = allowed;
++                // The focused editor can change while the native window stays focused.
++                state.pending_unicode_packet = None;
++            }
+             ImeContext::set_ime_allowed(window, allowed);
+         })
+     }
+diff --git a/src/platform_impl/windows/window_state.rs b/src/platform_impl/windows/window_state.rs
+index 8e24a4f..dce9daa 100644
+--- a/src/platform_impl/windows/window_state.rs
++++ b/src/platform_impl/windows/window_state.rs
+@@ -45,6 +45,7 @@ pub(crate) struct WindowState {
+ 
+     pub ime_state: ImeState,
+     pub ime_allowed: bool,
++    pub pending_unicode_packet: Option<u16>,
+ 
+     // Used by WM_NCACTIVATE, WM_SETFOCUS and WM_KILLFOCUS
+     pub is_active: bool,
+@@ -169,6 +170,7 @@ impl WindowState {
+ 
+             ime_state: ImeState::Disabled,
+             ime_allowed: false,
++            pending_unicode_packet: None,
+ 
+             is_active: false,
+             is_focused: false,
