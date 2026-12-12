@@ -44,17 +44,21 @@ try {
   const context = await browser.newContext({reducedMotion: 'reduce', locale: 'en-US'});
   await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   const cases = {};
-  for (const [kind, entry] of [['side-link', 'Tab'], ['side-link', 'pointer'], ['side-row', 'Tab'],
+  const pairs = [['side-link', 'Tab'], ['side-link', 'pointer'], ['side-row', 'Tab'],
     ['side-child', 'child'], ['tag', 'Tab'], ['tag', 'pointer'], ['tag-link', 'Tab'],
-    ['tag-removable', 'Tab'], ['tag-removable', 'child']]) {
+    ['tag-removable', 'Tab'], ['tag-removable', 'child']];
+  const locales = ['en-US', 'sv-SE', 'de-DE'];
+  for (const [kind, entry, locale] of [...pairs,
+    ...locales.flatMap(locale => ['side-row', 'side-link', 'tag'].map(kind => [kind, 'Tab', locale]))]) {
     const page = await context.newPage();
-    for (const [name, steps] of [
+    const scenarios = locale ? [[`locale-${locale}`, ['a', 'Enter']]] : [
       ['printable', ['q', 'e', 'Enter']],
       ['arrow', [kind.startsWith('side') ? 'ArrowDown' : 'ArrowRight', 'Enter']],
       ['disabled', [kind.startsWith('side') ? 'ArrowDown' : 'ArrowRight', 'Enter']],
       ['disabled-printable', ['e', 'Enter']],
-    ]) {
-      await page.goto(`${origin}/?kind=${kind}${name.startsWith('disabled') ? '&disabled' : ''}`);
+    ];
+    for (const [name, steps] of scenarios) {
+      await page.goto(`${origin}/?kind=${kind}${name.startsWith('disabled') ? '&disabled' : ''}${locale ? '&locale=' + locale : ''}`);
       const row = page.locator('[role=row][data-key=a]');
       await row.waitFor();
       const snapshot = () => page.evaluate(() => {

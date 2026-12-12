@@ -336,7 +336,7 @@ export component SideNav inherits NavigationStyle {
                 // A routed item represents the browser row's focused child link.
                 if (current.target != "") { return accept; }
                 let query = root.search + event.text;
-                let next = NavigationModel.search-side(root.placements, here, query);
+                let next = NavigationModel.search-side-in-locale(root.placements, here, query, root.settings.locale);
                 if (next < 0) {
                     root.search = "";
                     return reject;

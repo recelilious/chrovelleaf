@@ -12,6 +12,7 @@ export component NavigationPrintKeys inherits Window {
     no-frame: frameless;
     in property <bool> side;
     in property <bool> removable;
+    in property <string> locale: "en-US";
     in property <[SideNavData]> rows;
     in property <[TagData]> tags;
     in property <[TagMeasure]> measured;
@@ -22,7 +23,7 @@ export component NavigationPrintKeys inherits Window {
     private property <string> current;
     private property <[string]> selection;
     private property <[string]> expanded;
-    private property <ContentSettings> environment: { locale: "en-US", reduced-motion: true, font-family: "Arial" };
+    private property <ContentSettings> environment: { locale: root.locale, reduced-motion: true, font-family: "Arial" };
     callback routed(string);
     callback selected([string]);
     callback opened([string]);
@@ -37,7 +38,7 @@ export component NavigationPrintKeys inherits Window {
         focus-on-tab-navigation: false;
         focus-on-click: false;
         key-pressed(event) => {
-            if (event.text == "e" || event.text == "q") { root.host-key(event.text); }
+            if (event.text == "a" || event.text == "e" || event.text == "q") { root.host-key(event.text); }
             return reject;
         }
         nav := SideNav {

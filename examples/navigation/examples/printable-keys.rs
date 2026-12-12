@@ -12,6 +12,8 @@ use std::{
 include!(concat!(env!("OUT_DIR"), "/printable-keys.rs"));
 
 const ROWS: [(&str, &str); 3] = [("a", "Alpha"), ("accent", "Éclair"), ("plain", "Eagle")];
+const LOCALE_ROWS: [(&str, &str); 3] = [("a", "Beta"), ("accent", "Älg"), ("plain", "Atlas")];
+const LOCALES: [&str; 3] = ["en-US", "sv-SE", "de-DE"];
 
 async fn wait(ms: u64) {
     let mut queued = false;
@@ -59,13 +61,18 @@ async fn capture(kind: &str, entry: &str, case: &str, frameless: bool, keep_fram
     let ui = NavigationPrintKeys::new().unwrap();
     let side = kind.starts_with("side");
     let disabled = case.starts_with("disabled");
+    let locale = case.strip_prefix("locale-");
+    let rows = if locale.is_some() { LOCALE_ROWS } else { ROWS };
     ui.set_frameless(frameless);
     ui.set_side(side);
     ui.set_removable(kind == "tag-removable");
+    if let Some(locale) = locale {
+        ui.set_locale(locale.into());
+    }
     chrovelleaf::install_navigation_model!(ui.global::<NavigationModel>());
     if side {
         let mut model = Vec::new();
-        for (key, label) in ROWS {
+        for (key, label) in rows {
             let branch = kind == "side-row" && key == "a";
             model.push(SideNavData {
                 key: key.into(),
@@ -109,7 +116,7 @@ async fn capture(kind: &str, entry: &str, case: &str, frameless: bool, keep_fram
             }
         });
         ui.set_tags(ModelRc::new(VecModel::from(
-            ROWS.map(|(key, label)| TagData {
+            rows.map(|(key, label)| TagData {
                 key: key.into(),
                 label: label.into(),
                 disabled: key == "accent" && disabled,
@@ -171,9 +178,10 @@ async fn capture(kind: &str, entry: &str, case: &str, frameless: bool, keep_fram
     } else {
         ("ArrowRight", Key::RightArrow)
     };
-    let steps: Vec<(&str, SharedString)> = match case {
-        "printable" => vec![("q", "q".into()), ("e", "e".into())],
-        "disabled-printable" => vec![("e", "e".into())],
+    let steps: Vec<(&str, SharedString)> = match (case, locale) {
+        (_, Some(_)) => vec![("a", "a".into())],
+        ("printable", _) => vec![("q", "q".into()), ("e", "e".into())],
+        ("disabled-printable", _) => vec![("e", "e".into())],
         _ => vec![(arrow.0, arrow.1.into())],
     };
     for (name, text) in steps
@@ -194,6 +202,53 @@ async fn capture(kind: &str, entry: &str, case: &str, frameless: bool, keep_fram
     }
     ui.hide().unwrap();
     json!({"before": before, "after": after})
+}
+
+fn legacy_callbacks() -> Value {
+    let rows = ModelRc::new(VecModel::from(
+        LOCALE_ROWS
+            .map(|(key, label)| SideNavPlacement {
+                entry: NavigationEntry {
+                    key: key.into(),
+                    label: label.into(),
+                    disabled: false,
+                },
+                ..Default::default()
+            })
+            .to_vec(),
+    ));
+    let default_ui = NavigationPrintKeys::new().unwrap();
+    let defaults = default_ui.global::<NavigationModel>();
+    chrovelleaf::install_navigation_model!(default_ui.global::<NavigationModel>());
+    let default_swedish =
+        defaults.invoke_search_side_in_locale(rows.clone(), 0, "a".into(), "sv-SE".into());
+    let legacy = defaults.invoke_search_side(rows.clone(), 0, "a".into());
+    let mut overrides = Vec::new();
+    for before in [true, false] {
+        let ui = NavigationPrintKeys::new().unwrap();
+        let install_override = || {
+            ui.global::<NavigationModel>()
+                .on_search_side(|rows, start, query| {
+                    assert_eq!(start, 0);
+                    assert_eq!(query, "a");
+                    assert_eq!(rows.row_data(1).unwrap().entry.label, "Älg");
+                    1
+                })
+        };
+        if before {
+            install_override();
+        }
+        chrovelleaf::install_navigation_model!(ui.global::<NavigationModel>());
+        if !before {
+            install_override();
+        }
+        let model = ui.global::<NavigationModel>();
+        let scoped =
+            model.invoke_search_side_in_locale(rows.clone(), 0, "a".into(), "sv-SE".into());
+        let direct = model.invoke_search_side(rows.clone(), 0, "a".into());
+        overrides.push(json!({"scoped": scoped, "direct": direct}));
+    }
+    json!({"defaultSwedish": default_swedish, "legacy": legacy, "overrides": overrides})
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -224,7 +279,14 @@ fn main() -> Result<(), Box<dyn Error>> {
                     capture(kind, entry, case, frameless, first).await;
             }
         }
-        let report = json!({"platform": std::env::consts::OS, "cases": profiles});
+        for locale in LOCALES {
+            for kind in ["side-row", "side-link", "tag"] {
+                let case = format!("locale-{locale}");
+                profiles[format!("{kind}/Tab/{case}")] =
+                    capture(kind, "Tab", &case, frameless, false).await;
+            }
+        }
+        let report = json!({"platform": std::env::consts::OS, "cases": profiles, "legacyCallbacks": legacy_callbacks()});
         fs::create_dir_all(&output).unwrap();
         fs::write(
             output.join("native.json"),

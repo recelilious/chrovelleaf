@@ -146,10 +146,15 @@ pub fn search(entries: &[Entry], from: i32, text: &str) -> i32 {
 
 #[doc(hidden)]
 pub fn search_side_row(entries: &[Entry], from: i32, text: &str) -> i32 {
+    search_side_row_in_locale(entries, from, text, "en-US")
+}
+
+#[doc(hidden)]
+pub fn search_side_row_in_locale(entries: &[Entry], from: i32, text: &str, locale: &str) -> i32 {
     if text.is_empty() {
         return -1;
     }
-    let matches = crate::menus::prefix_matcher(text, "en-US");
+    let matches = crate::menus::prefix_matcher(text, locale);
     let start = (from.max(0) as usize).min(entries.len());
     (start..entries.len())
         .chain(0..start)
@@ -448,6 +453,32 @@ mod tests {
     }
 
     #[test]
+    fn row_search_uses_the_calling_controls_locale() {
+        let entries = ["Beta", "Älg", "Atlas"].map(|label| Entry {
+            key: label.into(),
+            label: label.into(),
+            disabled: false,
+        });
+        #[cfg(feature = "menu-locale")]
+        for locale in ["en-US", "", "invalid_locale!"] {
+            assert_eq!(
+                search_side_row_in_locale(&entries, 0, "a", locale),
+                1,
+                "{locale}"
+            );
+        }
+        #[cfg(not(feature = "menu-locale"))]
+        assert_eq!(search_side_row_in_locale(&entries, 0, "a", "en-US"), 2);
+        for locale in ["sv-SE", "de-DE"] {
+            assert_eq!(
+                search_side_row_in_locale(&entries, 0, "a", locale),
+                2,
+                "{locale}"
+            );
+        }
+    }
+
+    #[test]
     fn tag_limit_reserves_space_and_expanded_navigation_follows_model_order() {
         let options = TagOptions {
             width: 180.,
@@ -614,7 +645,7 @@ macro_rules! install_navigation_model {
             };
             index.map_or(-1, |index| index as i32)
         });
-        model.on_search_side(|items, from, text| {
+        model.on_default_search_side(|items, from, text, locale| {
             let entries: Vec<_> = items
                 .iter()
                 .map(|row| navigation::Entry {
@@ -623,7 +654,7 @@ macro_rules! install_navigation_model {
                     disabled: row.entry.disabled,
                 })
                 .collect();
-            navigation::search_side_row(&entries, from, &text)
+            navigation::search_side_row_in_locale(&entries, from, &text, &locale)
         });
         model.on_toggle_key(move |keys, key| {
             to_model(navigation::toggle_key(
