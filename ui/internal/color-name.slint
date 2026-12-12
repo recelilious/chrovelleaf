@@ -1,0 +1,93 @@
+// The OKLCH naming rules adapt React Stately Color.mjs (copyright Adobe, Apache-2.0).
+// See ../generated/licenses/react-spectrum-s2.LICENSE.
+import { ColorModel, ColorSpace, ColorValue } from "color-model.slint";
+import { SwatchNameData } from "../generated/colors-swatch-names.slint";
+
+struct NameColor { lightness: float, chroma: float, hue: float }
+struct NameHue { index: int, lightness: float }
+
+export global ColorName {
+    public pure function picker(locale: string) -> string {
+        return SwatchNameData.words(locale).picker;
+    }
+
+    public pure function swatch(value: ColorValue, locale: string) -> string {
+        let words = SwatchNameData.words(locale);
+        let rgb = ColorModel.convert(value, ColorSpace.rgb);
+        if rgb.alpha <= 0 { return words.transparent; }
+        let lab = root.oklch(rgb, value.space != ColorSpace.rgb);
+        if lab.lightness > 0.999 { return words.white; }
+        if lab.lightness < 0.001 { return words.black; }
+        let name-hue = root.hue(lab);
+        let lightness = name-hue.lightness;
+        let light = words.lightness[lightness < 0.3 ? 0 : lightness < 0.55 ? 1
+            : lightness < 0.7 ? 2 : lightness < 0.85 ? 3 : 4];
+        let chroma = words.chroma[lab.chroma <= 0.1 && lab.chroma >= 0.001 ? (lightness >= 0.7 ? 1 : 2)
+            : lab.chroma >= 0.15 ? 3 : 0];
+        let hue = words.hues[name-hue.index];
+        let opaque = words.commas ? light + ", " + chroma + ", " + hue
+            : words.reversed ? root.join(root.join(hue, chroma), light)
+            : root.join(root.join(light, chroma), hue);
+        if rgb.alpha >= 1 { return opaque; }
+        let amount = clamp(round(100 - 100 * rgb.alpha), 0, 100);
+        // The reversed template puts optional lightness just before the comma.
+        let prefix = words.reversed && light == "" ? " " + words.alpha-prefix : words.alpha-prefix;
+        return opaque + prefix + SwatchNameData.percent(locale, amount) + words.alpha-suffix;
+    }
+
+    pure function join(left: string, right: string) -> string {
+        if left == "" { return right; }
+        if right == "" { return left; }
+        return left + " " + right;
+    }
+
+    pure function hue(value: NameColor) -> NameHue {
+        let l = value.lightness;
+        let h = value.hue;
+        if value.chroma < 0.001 { return { index: 0, lightness: l }; }
+        if h >= 48 && h < 94 {
+            return {
+                index: root.halfway(h, 48, 94, l < 0.68 ? 7 : 5),
+                lightness: l < 0.68 ? l : l - 0.68 + 0.55,
+            };
+        }
+        let index = h < 15 ? root.halfway(h, 0, 15, 1)
+            : h < 48 ? root.halfway(h, 15, 48, 3)
+            : h < 135 ? (l < 0.85 ? 10 : root.halfway(h, 94, 135, 9))
+            : h < 175 ? root.halfway(h, 135, 175, 11)
+            : h < 264 ? root.halfway(h, 175, 264, 13)
+            : h < 284 ? root.halfway(h, 264, 284, 15)
+            : h < 320 ? root.halfway(h, 284, 320, 17)
+            : h < 349 ? root.halfway(h, 320, 349, 19) : 1;
+        return { index: index, lightness: l };
+    }
+
+    pure function halfway(hue: float, start: float, end: float, base: int) -> int {
+        return hue > start + (end - start) / 2 ? base + 1 : base;
+    }
+
+    pure function linear(value: float) -> float {
+        return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+    }
+
+    pure function oklch(rgb: ColorValue, rounded: bool) -> NameColor {
+        let r = root.linear((rounded ? round(rgb.first) : rgb.first) / 255);
+        let g = root.linear((rounded ? round(rgb.second) : rgb.second) / 255);
+        let b = root.linear((rounded ? round(rgb.third) : rgb.third) / 255);
+        let x = r * 506752 / 1228815 + g * 87881 / 245763 + b * 12673 / 70218;
+        let y = r * 87098 / 409605 + g * 175762 / 245763 + b * 12673 / 175545;
+        let z = r * 7918 / 409605 + g * 87881 / 737289 + b * 1001167 / 1053270;
+        let long = Math.pow(x * 0.819022437996703 + y * 0.3619062600528904 - z * 0.1288737815209879, 0.3333333333333333);
+        let medium = Math.pow(x * 0.0329836539323885 + y * 0.9292868615863434 + z * 0.0361446663506424, 0.3333333333333333);
+        let short = Math.pow(x * 0.0481771893596242 + y * 0.2642395317527308 + z * 0.6335478284694309, 0.3333333333333333);
+        let lightness = long * 0.210454268309314 + medium * 0.7936177747023054 - short * 0.0040720430116193;
+        let a = long * 1.9779985324311684 - medium * 2.42859224204858 + short * 0.450593709617411;
+        let b-axis = long * 0.0259040424655478 + medium * 0.7827717124575296 - short * 0.8086757549230774;
+        let degrees = Math.atan2(b-axis, a) / 1deg;
+        return {
+            lightness: lightness,
+            chroma: Math.sqrt(a * a + b-axis * b-axis),
+            hue: degrees < 0 ? degrees + 360 : degrees,
+        };
+    }
+}

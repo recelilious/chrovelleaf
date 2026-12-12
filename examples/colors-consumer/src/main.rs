@@ -3,6 +3,7 @@ use std::{env, path::PathBuf, time::Duration};
 
 mod area_gradients;
 mod fixture;
+mod swatch_names;
 mod swatch_picker;
 mod wheel_ramp;
 
@@ -16,6 +17,12 @@ fn main() -> Result<(), slint::PlatformError> {
     }
     if env::var_os("SLINT_BACKEND").is_none() {
         env::set_var("SLINT_BACKEND", "winit-software");
+    }
+    if arguments.peek().is_some_and(|arg| arg == "--swatch-names") {
+        arguments.next();
+        let plan = PathBuf::from(arguments.next().expect("swatch name case plan"));
+        let request = PathBuf::from(arguments.next().expect("swatch name stage file"));
+        return swatch_names::run(&plan, &request, frameless);
     }
     if arguments.peek().is_some_and(|arg| arg == "--swatch-picker") {
         arguments.next();

@@ -1,9 +1,57 @@
 import {
-    ChrovelleafTheme, ColorArea, ColorChannel, ColorField, ColorModel, ColorSlider,
-    ColorSpace, ColorSwatch, ColorSwatchItem, ColorSwatchPicker, ColorValue, ColorWheel,
+    ChrovelleafTheme, ColorArea, ColorChannel, ColorField, ColorModel, ColorSlider, ContentDirection,
+    ColorSpace, ColorSwatch, ColorSwatchItem, ColorSwatchPicker, ColorValue, ColorWheel, Provider,
 } from "@chrovelleaf";
 
 export { ColorModel, ColorSpace, ColorValue }
+
+export struct SwatchNameCase {
+    probe-key: string,
+    value: ColorValue,
+    label: string,
+}
+
+export component SwatchNamesWindow inherits Window {
+    title: "Color swatch names fixture";
+    width: 440px;
+    height: 650px;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    in property <string> locale: "en-US";
+    in property <bool> rtl;
+    in property <bool> renamed;
+    in property <string> stage: "waiting";
+    in property <[SwatchNameCase]> cases;
+
+    provider := Provider {
+        locale: root.locale;
+        direction: root.rtl ? ContentDirection.rtl : ContentDirection.ltr;
+        Rectangle {
+            Text { x: 8px; y: 4px; text: "Names stage " + root.stage; }
+            for cell[index] in root.cases: Rectangle {
+                x: 8px + Math.mod(index, 3) * 140px;
+                y: 34px + floor(index / 3) * 36px;
+                width: 136px;
+                height: 34px;
+                accessible-role: groupbox;
+                accessible-label: "Swatch case " + cell.probe-key;
+                property <string> host-label: root.renamed && cell.label != "" ? "Updated ink" : cell.label;
+
+                ColorSwatch {
+                    settings: provider.settings;
+                    value: cell.value;
+                    label: parent.host-label;
+                }
+                ColorSwatchPicker {
+                    x: 45px;
+                    settings: provider.settings;
+                    selected-key: "picked";
+                    items: [{ key: "picked", value: cell.value, label: parent.host-label }];
+                }
+            }
+        }
+    }
+}
 
 export component SwatchPickerWindow inherits Window {
     title: "ColorSwatchPicker keyboard fixture";

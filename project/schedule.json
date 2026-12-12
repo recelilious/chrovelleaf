@@ -2076,6 +2076,20 @@
       "pr": 331
     },
     {
+      "issue": 452,
+      "id": "windows-incoming-text",
+      "title": "Receive Unicode text from external OLE drags in Windows DropZone",
+      "owner": "transfer",
+      "branch": "codex/windows-incoming-text",
+      "needs": [
+        "transfer"
+      ],
+      "status": "in-progress",
+      "acceptance": "Verify the archived library in an independent Slint receiver and a separate Windows OLE source. Check exact Unicode text, mixed offer selection, cancellation, disabled and rejected regions, and the unchanged file-only entry point.",
+      "resume": "PR 457 exercises empty and nonempty Unicode text from an independent WinForms OLE source at Slint render scales 1 and 2 on Windows 96 DPI. Both archived consumers passed the file-only regression. The baseline rejected the text offers and the candidate delivered one typed item per accepted drop.",
+      "pr": 457
+    },
+    {
       "id": "reader-docs",
       "issue": 334,
       "title": "Guide readers from the native control showcase to a working application",
@@ -2309,6 +2323,30 @@
       "resume": "PR #441 records 126 Chromium cases and 72 identical native traces per client. The broader action-layout acceptance remains under #10."
     },
     {
+      "id": "segment-selection-commit",
+      "issue": 454,
+      "title": "Match SegmentedControl callbacks on repeated selection",
+      "owner": "actions",
+      "branch": "codex/segment-selection-commit",
+      "pr": 456,
+      "needs": ["action-group-tab-entry"],
+      "status": "done",
+      "acceptance": "Compare segment commits with initial and controlled selection, repeat-press suppression, disabled targets, host rejection and programmatic writes. Verify the same stock consumer on Win32 and both WSLg protocols, including provider actions where available.",
+      "resume": "PR #456 records 90 segment offers and the independent UIA and AT-SPI outcomes on the archived consumers. Other action-family acceptance remains under #10."
+    },
+    {
+      "id": "action-group-tab-entry",
+      "issue": 448,
+      "title": "Match first backward keyboard entry in action groups",
+      "owner": "actions",
+      "branch": "codex/action-group-tab-entry",
+      "pr": 451,
+      "needs": ["actions"],
+      "status": "done",
+      "acceptance": "Compare backward and forward entry, retained focus, unavailable items and first keyboard actions in pinned Chromium and archived Windows, WSLg Wayland and XWayland action groups.",
+      "resume": "PR #451 records the archived Win32, Wayland and XWayland matrices plus the Win32 system-queue subset. Broader action layout acceptance remains under #10."
+    },
+    {
       "id": "link-windows-pointer-input",
       "issue": 443,
       "title": "Verify Windows queued pointer input in packaged Link and LinkButton",
@@ -2371,6 +2409,18 @@
       "status": "done",
       "acceptance": "Compare keyboard focus, controlled selection and event timing on incomplete rows in LTR and RTL. Record duplicate and disabled item boundaries. Verify the external archive on Windows and both WSLg transports.",
       "resume": "Draft PR 440 records the unchanged archive baseline and 24 passing profiles on Windows, frameless WSLg Wayland and WSLg XWayland. First-entry focus and the archived consumer receipts passed review. Broader color parity remains tracked under #10."
+    },
+    {
+      "id": "swatch-accessible-names",
+      "issue": 447,
+      "title": "Match localized accessible names for color swatches and picker items",
+      "owner": "colors",
+      "branch": "codex/swatch-accessible-names",
+      "pr": 450,
+      "needs": ["colors", "swatch-picker-final-row"],
+      "status": "done",
+      "acceptance": "Compare names for every pinned dictionary locale, verify archived UI Automation and AT-SPI names after host updates, and preserve keyed picker navigation.",
+      "resume": "Draft PR 450 records 6,912 matching names and 24 passing keyboard profiles on each of Windows, frameless WSLg Wayland and WSLg XWayland. The independent 720-name Windows review replay also passed."
     }
   ],
   "reviews": [

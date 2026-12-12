@@ -46,10 +46,18 @@ const actionVerification = name => {
   const lifecycle = name === 'ActionBar' ? actionEvidence.collectionLifecycle.platforms : {};
   const anchorAndMotion = name === 'ActionBar' ? actionEvidence.collectionAnchorAndMotion.platforms : {};
   const accessibility = name === 'ActionBar' ? actionEvidence.collectionAccessibility.platforms : {};
+  const tabEntry = actionEvidence.actionGroupTabEntry;
+  const tabPlatforms = tabEntry.controls.includes(name) ? tabEntry.platforms : {};
+  const segmentCommit = actionEvidence.segmentSelectionCommit;
+  const commitPlatforms = segmentCommit.controls.includes(name) ? segmentCommit.platforms : {};
   return Object.fromEntries(Object.entries(actionEvidence.platforms).filter(([, data]) => data.evidence)
     .map(([target, data]) => [target, {
       status,
       evidence: [data.evidence, 'docs/actions.md#known-differences', observation,
+        ...(commitPlatforms[target]?.status === 'passed' ? [segmentCommit.evidence,
+          'Verified unchanged and changed commit notifications, host rejection, silent writes and native provider actions.'] : []),
+        ...(tabPlatforms[target]?.status === 'passed' ? [tabEntry.evidence,
+          'The archived consumer matched initial directional Tab entry, retained focus, exit and immediate child keyboard handling.'] : []),
         ...(lifecycle[target]?.status === 'passed'
           ? ['The archived ListView composition retained its rendered ActionBar label and scroll inset through exit, reversed on reselection, and restored focus after dismissal.'] : []),
         ...(anchorAndMotion[target]?.status === 'passed'

@@ -2,6 +2,127 @@
   "schemaVersion": 1,
   "issue": 29,
   "checkedOn": "2026-12-02",
+  "segmentSelectionCommit": {
+    "issue": 454,
+    "checkedOn": "2026-12-12",
+    "controls": [
+      "SegmentedControl"
+    ],
+    "fixture": "examples/actions/examples/segment-selection-commit.rs",
+    "baseline": {
+      "sourceRevision": "818135b4af2ddae8c5d408736ed14c1ac3a83d38",
+      "sha256": "7b0d0ea64cbb344fbe012144bb0d8d1bc169ef3d7b080e9f2abd0f504e4c526f",
+      "members": 173
+    },
+    "candidate": {
+      "sourceRevision": "7210d263ed17195f1fa6dd0b280f093248d2a9d9",
+      "sha256": "6dfafaac284da4c165ca6e836d4a57374dbd31a04ca11d9683e3ae4529811d51",
+      "members": 173
+    },
+    "browser": {
+      "fixture": "reference/action-group-tab-entry.mjs",
+      "engine": "Chromium 141.0.7390.37",
+      "profiles": 15,
+      "commits": 90
+    },
+    "input": "Directed key and pointer events in displayed winit/software windows; separately invoked UIA and AT-SPI provider actions",
+    "platforms": {
+      "windows-winit": {
+        "status": "passed",
+        "baselineExecutableSha256": "536ab69e6dea09969aa6ae1f6b63d0929042607b12bcab8bfa419baf37ecf9b4",
+        "baselineProposals": 33,
+        "candidateExecutableSha256": "3a368c41714a7aac91940d7902c92eda06bbf2f277b8c750400fc21ce118466e",
+        "candidateProposals": 90,
+        "provider": "UIA SelectionItem.Select",
+        "candidateProviderCommits": 2,
+        "disabledProviderAction": "ElementNotEnabledException"
+      },
+      "linux-wslg-wayland": {
+        "status": "passed",
+        "provider": "AT-SPI click",
+        "baselineExecutableSha256": "980d797aba5ee84493c6c440a66e9f14f72922462008f20ae526091225eee74e",
+        "baselineProposals": 33,
+        "baselineProviderCommits": 2,
+        "candidateExecutableSha256": "b1812f988e69b1249d077c6afed6e34fc8533e28751cc62d6ef20b125058740c",
+        "candidateProposals": 90,
+        "candidateProviderCommits": 6,
+        "disabledActionReturned": true,
+        "window": "configured xdg_toplevel wl_surface#26 committed wl_shm buffer wl_buffer#37",
+        "projectedSocket": "/mnt/wslg/runtime-dir/wayland-0"
+      },
+      "linux-wslg-xwayland": {
+        "status": "passed",
+        "provider": "AT-SPI click",
+        "baselineExecutableSha256": "d8fb099fec974281087d17f36fb0ce4d68897b638b24e7863578d33d38903b0c",
+        "baselineProposals": 33,
+        "baselineProviderCommits": 2,
+        "candidateExecutableSha256": "43d8c47505c208618d4962f5ba6209ecfa5fa8cbaab59e954eacf420e574afb2",
+        "candidateProposals": 90,
+        "candidateProviderCommits": 6,
+        "disabledActionReturned": true,
+        "window": "0x600003 _NET_WM_PID=332846 Map State: IsViewable",
+        "projectedSocket": "/mnt/wslg/.X11-unix/X0"
+      }
+    },
+    "evidence": "docs/segment-selection-commit.md#results"
+  },
+  "actionGroupTabEntry": {
+    "issue": 448,
+    "checkedOn": "2026-12-12",
+    "controls": [
+      "ActionButtonGroup",
+      "ToggleButtonGroup",
+      "SegmentedControl"
+    ],
+    "fixture": "examples/actions/examples/action-group-tab-entry.rs",
+    "baseline": {
+      "sourceRevision": "828d327815391e1073baceb932692bdf39d4cac5",
+      "sha256": "8c10bcc59c5c3d381a4e296155ea44e0c4efd1b4f3d5cb6486367b323cb335fb",
+      "members": 173
+    },
+    "candidate": {
+      "sourceRevision": "5d622b6862b59d09ef6028419e3d18fbb01af205",
+      "sha256": "6fd3494b7007990fa36aa168dc91c62991a5484ae56166e21a587cc50ff41619",
+      "members": 173
+    },
+    "browser": {
+      "fixture": "reference/action-group-tab-entry.mjs",
+      "engine": "Chromium 141.0.7390.37",
+      "tabCases": 168,
+      "modelMutations": 32,
+      "pointerCases": 8
+    },
+    "input": "Directed Slint WindowEvent dispatch in real winit/software windows",
+    "platforms": {
+      "windows-winit": {
+        "baselineWrongEndpoints": 42,
+        "candidateWrongEndpoints": 0,
+        "systemQueueProfiles": 4,
+        "status": "passed",
+        "baselineExecutableSha256": "2f9817ac8a605c7b10db388c0ce20677ffbfc425c6a30ba381823abd56d2b67f",
+        "candidateExecutableSha256": "1b1b3e1d252d936c1f2176af971a474566ed74937d9f844f9a7eea59fab8ccf0"
+      },
+      "linux-wslg-wayland": {
+        "status": "passed",
+        "window": "configured xdg_toplevel wl_surface#26 committed wl_shm buffer wl_buffer#37",
+        "baselineExecutableSha256": "8037ad2463c4d133ed1a03179ded366c18c909fb851c16d3ea7cb1ec66de234d",
+        "baselineWrongEndpoints": 42,
+        "candidateExecutableSha256": "2620ddef98510ab642b18cb1e7ded6cc12aa23ce8c74e7ff0c34e8ec61147303",
+        "candidateWrongEndpoints": 0,
+        "projectedSocket": "/mnt/wslg/runtime-dir/wayland-0"
+      },
+      "linux-wslg-xwayland": {
+        "status": "passed",
+        "window": "0x600003 _NET_WM_PID=269782 Map State: IsViewable",
+        "baselineExecutableSha256": "be20298c4bae690577c09ae1a557e00236cff52399ce1b9297a2749884601c0c",
+        "baselineWrongEndpoints": 42,
+        "candidateExecutableSha256": "0da4b98924b603900a79b1a4a5318925e214a872d36e3b5b8c56efef2091da72",
+        "candidateWrongEndpoints": 0,
+        "projectedSocket": "/mnt/wslg/.X11-unix/X0"
+      }
+    },
+    "evidence": "docs/action-group-tab-entry.md#results"
+  },
   "focusRegression": {
     "implementationCommit": "58f8bcdc6aa0bd168a190ca15c904da7ad649846",
     "cases": ["Disable the focused row and immediately move and activate by keyboard", "Remove the focused row and immediately move and activate by keyboard", "Replace the group model while focus is elsewhere"],
