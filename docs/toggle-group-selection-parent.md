@@ -25,3 +25,19 @@ Audit a stock archive and stage the actions example from its extract. Build `--o
 Run `tools/check-toggle-group-selection-uia.ps1 -Fixture <binary> -OutputDirectory <new-directory>` through `tools/with-desktop.ps1`. On Fedora run `/usr/bin/python3 -B tools/linux/toggle-group-selection-atspi.py <wayland|x11> <binary> <new-directory>` through `tools/with-linux.ps1 -Desktop`. The AT-SPI fixture connects through a private accessibility bus. For window evidence capture `WAYLAND_DEBUG=client` and a PID-scoped connection trace on Wayland. The XWayland check verifies that the fixture PID owns the mapped window.
 
 Run `node tools/compare-toggle-group-selection.mjs <browser.json> <uia.json or atspi.json>`. `--baseline` reproduces the absent parent selection interface and checks the known mode-focus loss. The candidate check requires the selected members and their parent relation, orientations, enabled and checked state, callback order, and actual provider focus. The keyboard and pointer stages direct window events to the real displayed fixture. The provider then invokes a real radio action in the same process. The fixture verifies that keyboard focus also stays on the outside control when the mode changes with focus outside the group.
+
+## Results
+
+The stock baseline lacked a parent selection interface in single mode on all three native clients. On Windows the radios still had `SelectionItem`, with no `SelectionContainer`. The real focused radio also lost focus after a live mode change in all three baselines, and the next Space emitted no activation.
+
+Win32, WSLg Wayland and WSLg XWayland passed all 17 candidate stages, including 14 single-mode parent queries per client. Selection changed from A to B after the keyboard commit and back to A after the pointer commit. The group returned disabled C after a silent host assignment and an empty list after the host cleared the key. UIA `SelectionItem.Select` on enabled B selected and focused B. AT-SPI `click` selected B while retaining the previous focus. The disabled UIA request raised `ElementNotEnabledException`. The disabled AT-SPI request returned success at the transport without delivering an application callback.
+
+On each client the switch to multiple mode exposed the pressed buttons and the independently stored keys. B kept actual keyboard focus and committed on the next Space. Returning to single mode kept B selected and focused. Switching either way while **After** had focus kept it there. Both native toggle modes exposed horizontal and vertical orientation. The independent SegmentedControl and multiple-mode controls retained their existing selected states.
+
+| Surface | Parent roles and limits |
+| --- | --- |
+| Chromium CDP | Single mode is `radiogroup` with checked radios. Multiple mode is `toolbar` with pressed buttons. |
+| Stock Windows UIA | Both native parents are `ControlType.Group`. Single mode exposes `SelectionPattern` and matches child container and selected element identities. The provider reports `IsSelectionRequired` as false. |
+| Stock WSLg AT-SPI | Both native parents are panels. The single panel exposes `org.a11y.atspi.Selection` and returns its selected child. |
+
+The SegmentedControl parent's selection operation returned an empty list in both archives with B checked. The stock segmented parent also omitted orientation. The multiple-mode Groupbox does not expose a toolbar role or a parent selection interface. These observations used provider queries in displayed winit/software windows. Native Linux desktops, macOS, physical input and spoken screen-reader output were outside this run. [Archive and provider receipts](../research/actions-platforms.json)

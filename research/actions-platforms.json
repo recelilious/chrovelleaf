@@ -2,6 +2,62 @@
   "schemaVersion": 1,
   "issue": 29,
   "checkedOn": "2026-12-02",
+  "toggleGroupSelectionParent": {
+    "issue": 467,
+    "checkedOn": "2026-12-12",
+    "controls": ["ToggleButtonGroup"],
+    "fixture": "examples/actions/examples/toggle-group-selection-parent.rs",
+    "evidence": "docs/toggle-group-selection-parent.md#results",
+    "browser": {
+      "fixture": "reference/toggle-group-selection-parent.mjs",
+      "engine": "Chromium 141.0.7390.37 CDP Accessibility.getFullAXTree",
+      "stages": 17
+    },
+    "baseline": {
+      "sourceRevision": "570280b496950c4b80ba7ca969425624cee398ad",
+      "sha256": "e685ecb3fb922e33bd524695425cc3eb76eed75c2e4662037f310ab01989f0bd",
+      "members": 176
+    },
+    "candidate": {
+      "sourceRevision": "874a4b8ac993e3b55dcb3d98443129ceca4881c8",
+      "sha256": "a8a58a92689060fc06bf119cc439aa692bea44a17654fb402b9b76d4f597ec6b",
+      "members": 176
+    },
+    "platforms": {
+      "windows-winit": {
+        "status": "passed",
+        "baselineExecutableSha256": "9ad9677d22e03e209622e459daf9c72bfce175500989489046db87d9cfe95c61",
+        "candidateExecutableSha256": "b895025678d2869702d68ed87638c8ea60e990572112d20f695c5cebfdbfcbfc",
+        "singleParentQueries": 14,
+        "baselineSingleParentQueries": 0,
+        "memberApi": "UIA SelectionPattern.GetSelection",
+        "containerApi": "UIA SelectionItemPattern.SelectionContainer",
+        "disabledProviderAction": "ElementNotEnabledException"
+      },
+      "linux-wslg-wayland": {
+        "status": "passed",
+        "baselineExecutableSha256": "406f43208a7c208edd6843d150bfc0d2374887a59432f1b9bc43c890c719c719",
+        "candidateExecutableSha256": "34872edd149ce3664515fdfa0d387443b061c1ab9a30ca9897aa04ae59670b36",
+        "singleParentQueries": 14,
+        "baselineSingleParentQueries": 0,
+        "memberApi": "AT-SPI Selection.GetSelectedChild",
+        "window": "Configured Wayland toplevel, shared-memory frame, PID-scoped WSLg socket trace",
+        "disabledProviderAction": "Returned true without an application callback"
+      },
+      "linux-wslg-xwayland": {
+        "status": "passed",
+        "baselineExecutableSha256": "121fbdad19bf6bc9671257f755c4bd2503a55a40281bad2e760d678d247989c6",
+        "candidateExecutableSha256": "4c617c03411b6428943947722119cbc0e3fc31cb73478dfd2511cd30a7329391",
+        "singleParentQueries": 14,
+        "baselineSingleParentQueries": 0,
+        "memberApi": "AT-SPI Selection.GetSelectedChild",
+        "window": "PID-owned XWayland window mapped IsViewable with X0 socket trace",
+        "disabledProviderAction": "Returned true without an application callback"
+      }
+    },
+    "reportedLimits": ["Multiple mode uses the native grouping fallback for the S2 toolbar.",
+      "The independent SegmentedControl parent exposes a selection operation with an empty member list."]
+  },
   "segmentIndicatorGeometry": {
     "issue": 460,
     "checkedOn": "2026-12-12",

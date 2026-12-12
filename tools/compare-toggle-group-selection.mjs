@@ -31,6 +31,7 @@ const expectOrderedEvents = {
   provider: ['selection:b:true:b', 'activate:b'],
   'multiple-keyboard': baseline ? [] : ['selection:b:true:b', 'activate:b'],
 };
+const browserEvents = {keyboard: [['B']], pointer: [['A']], provider: [['B']], 'multiple-keyboard': [['A', 'C', 'B']]};
 const ordered = group => group.children.map(child => child.name);
 assert.deepEqual(browser.rows.map(row => row.phase), cases.map(([phase]) => phase));
 assert.deepEqual(native.rows.map(row => row.phase), cases.map(([phase]) => phase));
@@ -79,6 +80,7 @@ for (const {phase, groups, host, providerAction, afterFocused} of native.rows) {
 
   const expected = baseline && ['multiple-keyboard', 'multiple-outside'].includes(phase) ? ['A', 'C'] : selected(refMain);
   assert.deepEqual(selected(main), expected, phase);
+  assert.deepEqual(reference.events, browserEvents[phase] ?? [], phase + ' Chromium selection events');
   assert.deepEqual(host.events, expectOrderedEvents[phase] ?? [], phase + ' host callback order');
   assert.deepEqual(host.multiple.map(key => key.toUpperCase()).sort(),
     ['multiple-keyboard', 'single', 'outside-focus', 'multiple-outside', 'single-outside', 'disabled-group'].includes(phase)
