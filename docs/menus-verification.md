@@ -706,6 +706,47 @@ Each Fedora 44 client ran all six suites from its own executable. The 12 WSLg re
 
 The host transfers use a programmatic focus request. They do not establish physical input latency or browser focus equivalence during the exit. The comparator rejected 12 altered Windows reports, including early trigger focus, a missing parent-only interval and a changed host field.
 
+## Held mouse drag through three panels
+
+Two independent runs of locked Chromium 141.0.7390.37 exercised 30 paths at 640 × 420 with motion enabled. Each path moves across the root, child and grandchild bounds, with rightward and leftward cascades and a right-edge collision that flips the first submenu. The fixture records the actual pointer-up receiver and the active element on both sides of release. It waits for a real hit on Inner when the safety corridor temporarily puts the branch behind the underlay. The quick root-to-leaf path uses the pre-close row coordinates when the descendants disappear.
+
+The unchanged Windows archive from the runtime at `d6906af3` (SHA-256 `601176d954c8b15ca35524af13fc22b1437ee4bbfe7db6b8bb61d13c0804ea70`) disagreed in 18 paths. A held mouse starting on the shield or ordinary trigger could not grow the two descendant panels. Moving from a pressed grandchild to Alpha failed to commit Alpha. The old path retained Grand first focus when it released over the enabled grandchild, and delayed trimming the descendants until the ancestor command closed the root.
+
+Both growth origins reach the leaf and commit `grand-last` once before the root close. With motion enabled, an enabled release on the preopened stack keeps the command focused through the first exit sample and restores the trigger when the popup finishes. Growth exits end with the browser document body or the native window without a focused Slint item. A disabled leaf and outside release from the underlay close without an action. Releasing over the expanded branch and leaving from a pressed leaf without hitting another command retain the open stack. A separate native path checks a host field that takes focus in the action callback and retains it during exit.
+
+The corrected source archive was built at `c3a879b9` with SHA-256 `5fb88e82a957c4474ae39c7d7e132a7435dfaa11a6c4bbf3b33e45688a65f42d`.
+
+Native focus stays on the current menu surface at the initial underlay press, where Chromium temporarily reports the body. The native ordinary trigger transfers focus on the next update, while Chromium's first returned sample already focuses the popup. On the rapid root-to-leaf path, native hover reaches Alpha and trims the descendants before mouse down. Chromium trims on mouse down. Both have the same remaining path, keep Branch focused and emit no action on release. The comparator records the latter distinction explicitly.
+
+The reduced-motion run asserts Chromium's `prefers-reduced-motion: reduce` media query and explicitly sets native `MenuTrigger.reduced-motion`. The 21 paths that close the root keep their exit paint and menu focus in the pinned browser. The native override clears the paint at release and immediately moves focus to the trigger or clears the focused Slint item, according to the path. The surviving levels, callbacks and settled focus agree in all 30 paths. The native host transfer still leaves focus on After. The comparator checks each immediate paint and focus policy separately.
+
+| Standalone client | Normal motion | Reduced motion |
+| --- | ---: | ---: |
+| Windows winit/software | 30 paths + host transfer | 30 paths + host transfer |
+| WSLg Wayland, frameless winit/software | 30 paths + host transfer | 30 paths + host transfer |
+| WSLg XWayland winit/software | 30 paths + host transfer | 30 paths + host transfer |
+
+All three clients also passed 45 one-child comparisons and three native selection and focus cases, 30 outside paths, 26 Escape paths, 28 Tab paths, four five-descendant keyboard and pointer profiles, and 24 animated routing paths with eight host focus transfers. The Wayland logs include a configured toplevel, a committed software buffer and a compositor frame callback. The XWayland logs confirm a viewable X window.
+
+One XWayland rerun failed to obtain grandchild focus during its first keyboard setup, before the drag began. The fixture now waits for native window activation before preparing menus and records that state. The rejected run is retained with the local evidence.
+
+```powershell
+node reference/menus.mjs "$project/reference" "$out/chromium" --deep-drag
+node tools/check-consumer-package.mjs --audit --save-archive "$out/candidate"
+tar -xf "$out/candidate/chrovelleaf-0.1.0.crate" -C "$out/candidate"
+node --input-type=module -e 'import {stageFixture} from "./tools/distribution/consumer.mjs"; stageFixture(process.cwd(), "menus-consumer", process.argv[1], "chrovelleaf-0.1.0");' "$out/candidate"
+cargo build -j2 --offline --locked --manifest-path "$out/candidate/fixture/Cargo.toml" --target-dir "$out/candidate/target-windows"
+$client = "$out/candidate/target-windows/debug/chrovelleaf-menus-consumer.exe"
+& "$project/tools/with-desktop.ps1" -RequireQuotaGate -Program $client -ArgumentList @("$out/windows", '--deep-drag')
+node tools/compare-menu-deep-drag.mjs "$out/chromium" "$out/windows" "$out/wayland" "$out/x11"
+node reference/menus.mjs "$project/reference" "$out/chromium-reduced" --deep-drag-reduced
+& "$project/tools/with-desktop.ps1" -RequireQuotaGate -Program $client -ArgumentList @("$out/windows-reduced", '--deep-drag-reduced')
+node tools/compare-menu-deep-drag.mjs --reduced-motion "$out/chromium-reduced" "$out/windows-reduced" "$out/wayland-reduced" "$out/x11-reduced"
+node --test tools/compare-menu-deep-drag.test.mjs
+```
+
+Build the staged consumer from the extracted Cargo archive. Use the project Linux guard and run `tools/linux/smoke.py --require-live-frame --require-exit` for the Wayland-only and X11-only clients. Pass `--frameless` to the Wayland fixture. Chromium uses Playwright mouse input. These native traces use directed in-window Slint events in real displayed windows. Physical mouse input, cross-window cancellation, pen, touch, macOS and Linux outside WSLg remain unmeasured here.
+
 One initial Windows reversal missed its sampling window. The child was at opacity 0.137 when Escape arrived and was gone 26.9 ms later when the next key arrived. The Chromium reference closed at about 0.39. The external fixture now waits for **Target** focus and an entering opacity of at least 0.35 before Escape in the reopen and exit-hit cases. It still requires a visible, partially transparent child on the next input. The library timing is unchanged.
 
 ## Known differences

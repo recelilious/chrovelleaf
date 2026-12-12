@@ -15,6 +15,7 @@ import {menuTabCycle} from './menu-tab-cycle.mjs';
 import {menuEscapeFocus} from './menu-escape-focus.mjs';
 import {menuOutside} from './menu-outside.mjs';
 import {menuChildRelease} from './menu-child-release.mjs';
+import {menuDeepDrag} from './menu-deep-drag.mjs';
 import {menuLayouts} from './menu-layouts.mjs';
 import {localizedOptions} from './menu-locale-filter.mjs';
 import {asyncLoading} from './menu-async-loading.mjs';
@@ -188,6 +189,10 @@ try {
     report.outside = await menuOutside(browser, origin);
   } else if (process.argv[4] === '--child-release') {
     report.childRelease = await menuChildRelease(browser, origin);
+  } else if (['--deep-drag', '--deep-drag-reduced'].includes(process.argv[4])) {
+    const reduced = process.argv[4] === '--deep-drag-reduced';
+    report.deepDrag = await menuDeepDrag(browser, origin, reduced);
+    report.deepDragMotion = reduced ? 'reduce' : 'no-preference';
   } else if (process.argv[4] === '--escape-focus') {
     report.escapeFocus = await menuEscapeFocus(browser, origin);
   } else if (process.argv[4] === '--layout') {
