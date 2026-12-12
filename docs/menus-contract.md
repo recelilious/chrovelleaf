@@ -155,6 +155,8 @@ Observe each key on the same foreground Windows keyboard route in pinned Chromiu
 
 Use the pinned portable NVDA installation with the project desktop lease and a temporary reader profile. Scope the captured focus objects, runtime identities and speech submissions to the expected fixture window and each key step. Use the host's branch path and committed action key to disambiguate repeated Done labels. Record disabled availability even when the navigation skips its row. Capture submitted speech and cancellation separately from actual sound. This test makes no measurement of audible output.
 
+React Aria Components 1.22.1 `dist/private/Popover.mjs` retains the exiting popover, and React Aria 3.53.1 `dist/private/menu/useMenuItem.mjs` derives disabled state from the item. Locked Chromium's NVDA route never submits unavailable for an enabled command during Left, Escape or Enter. Keep the item's semantic availability through exit while ending its ability to accept another input at logical close. Disabled items remain disabled. A Windows UIA reference obtained from the first Done command must never invoke the second Done command through a retained subtree slot. Verify this through an actual retained Invoke pattern and a fresh reference to the second command.
+
 ### Windows capture and cancellation
 
 React Aria's `dist/private/menu/useMenuItem.mjs:120–121` permits a different press origin, while `dist/private/interactions/usePress.mjs:362–363,428–435` cancels an interrupted press. The mounted Popover's underlay and actual pointer-up receiver decide whether an outside gesture dismisses. A browser underlay and a separate Win32 top-level window have independent input boundaries.
