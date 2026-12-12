@@ -95,13 +95,13 @@ Run the example with `cargo run --locked --manifest-path examples/actions/Cargo.
 
 ### Action-family layouts and input profiles
 
-**Recorded evidence** Windows and both WSLg clients verified the injected system palette, partial palette fallback, disabled selection and pending states in both color schemes. Link and LinkButton matched their paired states.
+**Recorded evidence** Windows and both WSLg clients verified injected palette roles and fallback, disabled selection, pending states and paired links. Stock consumers on all three clients also verified Link and LinkButton primary activation, release-time modifiers, cancellation outside, disabled controls and the absence of middle and secondary route callbacks. A middle click on an enabled Chromium anchor opened a separate browsing target without calling the React Aria router. Native Link and LinkButton leave middle-click behavior to the host.
 
-OS high-contrast settings, coarse input and native context actions need separate checks. The examples expose a limited set of keyed slots.
+Live system contrast settings, narrow and coarse layouts, and host-provided context-menu interactions still need separate checks. The examples expose a limited set of keyed slots.
 
-**Reproduce** Compare narrow and coarse rows under system contrast settings. Test release outside, modifier clicks and middle-click with a host route handler.
+**Reproduce** Compare narrow and coarse action rows under live system contrast settings. Exercise an application-defined context menu separately from the primary route callback.
 
-**Areas** visual, input. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](action-system-palette.md#reproduction) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
+**Areas** visual, input. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](link-pointer-route.md#results) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ### ActionBar focus and toggle group semantics
 
@@ -884,7 +884,7 @@ Some projected trials missed the initial press or timed out before transfer. Oth
 - Match Breadcrumbs inline and overflow items across resize [#299](https://github.com/recelilious/chrovelleaf/issues/299)
 - Windows Switch redraw latency [#340](https://github.com/recelilious/chrovelleaf/issues/340)
 
-Issue links reflect the 2026-12-11 acceptance review. Run `node tools/release-acceptance.mjs --check --github` with an authenticated GitHub CLI to check for changes to scheduled issues.
+Issue links reflect the 2026-12-12 acceptance review. Run `node tools/release-acceptance.mjs --check --github` with an authenticated GitHub CLI to check for changes to scheduled issues.
 
 [evidence-1]: actions.md#windows
 [evidence-2]: actions.md#known-differences
