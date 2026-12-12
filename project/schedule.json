@@ -1470,10 +1470,10 @@
       "owner": "menus",
       "branch": "codex/picker-async-pagination",
       "needs": ["menus", "menu-async-loading"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare initial loading, viewport-driven continuation, host fetches, focus and selection in the pinned Picker and a packaged Slint consumer. Verify Windows, WSLg Wayland and XWayland behavior and provider observations.",
       "pr": 466,
-      "resume": "Draft PR #466 passed the locked Chromium comparison and archived 44e52b32 Windows, WSLg Wayland and XWayland clients. UI Automation and both AT-SPI runs passed. Resume at root review and merge."
+      "resume": "PR #466 verified ordinary Picker paging and six provider states on Windows and both WSLg clients against two pinned browser runs. Physical frame timing, the reduced-motion indicator difference and AT notification timing remain under #33."
     },
     {
       "id": "combined-overlay-semantics",
