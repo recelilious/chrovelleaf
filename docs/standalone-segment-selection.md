@@ -4,7 +4,7 @@
 
 A downstream Slint application can import `SegmentedControlItem` from `@chrovelleaf` and place the instances directly in a named `radio-group`. The application supplies the group's orientation and owns the selection policy. Bind each item's `selected` to the same host key and update that key in `activated()` if the host accepts the action. The group reports the checked radio through its platform selection operation. A disabled radio can remain selected and queryable. It cannot activate. A cleared or missing host key returns an empty list.
 
-Each enabled Space, pointer release inside or provider activation commits once. Activating an already selected part also reports once. The host may keep the existing selection after a commit. Assigning the bound key or changing the rows does not emit an activation. The items retain their existing focus and input behavior. A host composed from separate items owns any arrow navigation and roving Tab policy it needs. A geometry-neutral same-position label replacement keeps the existing native item identity. A removed item's provider handle may become unavailable.
+Each enabled Space, pointer release inside or provider activation commits once. Activating an already selected part also reports once. The host may keep the existing selection after a commit. Assigning the bound key or changing the rows does not emit an activation. The items retain their existing focus and input behavior. A host composed from separate items owns any arrow navigation and roving Tab policy it needs. Updating the label of a mounted item preserves its native identity. A removed item's provider handle may become unavailable.
 
 ## Pinned source
 

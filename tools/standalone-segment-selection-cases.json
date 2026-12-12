@@ -1,0 +1,20 @@
+[
+  ["initial", "observe"],
+  ["tab-b", "host-focus-b"],
+  ["commit", "key-current"],
+  ["repeat", "key-current"],
+  ["pointer", "pointer-a"],
+  ["host-reject", "reject-b"],
+  ["host-disabled-item", "host-disabled"],
+  ["disabled-pointer", "pointer-disabled"],
+  ["remove-selected", "remove-c"],
+  ["restore-selected", "restore-c"],
+  ["host-clear", "host-clear"],
+  ["focus-before-provider", "host-focus-a"],
+  ["disabled-provider", "provider-c"],
+  ["provider", "provider-b"],
+  ["replace", "replace-b"],
+  ["host-a", "host-a"],
+  ["host-b", "host-b"],
+  ["outside-focus", "outside"]
+]

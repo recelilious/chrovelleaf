@@ -2,24 +2,31 @@
 param(
     [Parameter(Mandatory)][string]$Fixture,
     [Parameter(Mandatory)][string]$OutputDirectory,
-    [switch]$Segment
+    [switch]$Segment,
+    [switch]$Standalone
 )
 
 $ErrorActionPreference = 'Stop'
+if ($Segment -and $Standalone) { throw 'Select one fixture profile.' }
+$selectionProbe = $Segment -or $Standalone
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $env:SLINT_BACKEND = 'winit-software'
 $output = (New-Item -ItemType Directory -Path $OutputDirectory).FullName
-$plan = if ($Segment) { 'segment-parent-selection-cases.json' } else { 'toggle-group-selection-cases.json' }
+$plan = if ($Standalone) { 'standalone-segment-selection-cases.json' }
+    elseif ($Segment) { 'segment-parent-selection-cases.json' }
+    else { 'toggle-group-selection-cases.json' }
 $cases = Get-Content (Join-Path $PSScriptRoot $plan) -Raw | ConvertFrom-Json -NoEnumerate
 $names = @('Switchable toggles', 'Multiple comparison', 'Segment comparison')
-$subject = if ($Segment) { $names[2] } else { $names[0] }
+if ($Standalone) { $names += 'Host segments' }
+$subject = if ($Standalone) { 'Host segments' } elseif ($Segment) { $names[2] } else { $names[0] }
 $launch = [Diagnostics.ProcessStartInfo]::new((Resolve-Path -LiteralPath $Fixture).Path)
 $launch.UseShellExecute = $false
 $launch.CreateNoWindow = $true
 $launch.RedirectStandardOutput = $true
 $launch.RedirectStandardError = $true
 $launch.ArgumentList.Add($output)
-if ($Segment) { $launch.ArgumentList.Add('--segment') }
+if ($Standalone) { $launch.ArgumentList.Add('--standalone') }
+elseif ($Segment) { $launch.ArgumentList.Add('--segment') }
 $process = [Diagnostics.Process]::Start($launch)
 $stdout = $process.StandardOutput.ReadToEndAsync()
 $stderr = $process.StandardError.ReadToEndAsync()
@@ -52,7 +59,7 @@ function Read-Group($window, [string]$name) {
     $selection = if ($hasSelection) { $pattern.Current }
     $members = if ($hasSelection) { @($selection.GetSelection()) }
     $groupIdentity = Get-Identity $group
-    $labels = if ($Segment -and $name -eq $subject) { 'A', 'B', 'B revised', 'C' } else { 'A', 'B', 'C' }
+    $labels = if ($selectionProbe -and $name -eq $subject) { 'A', 'B', 'B revised', 'C' } else { 'A', 'B', 'C' }
     $children = foreach ($key in $labels) {
         $matching = @(Find-Named $group $key)
         if ($matching.Count -gt 1) { throw "Duplicate member $key." }
@@ -133,7 +140,7 @@ try {
         Start-Sleep -Milliseconds 50
     } while ([datetime]::UtcNow -lt $deadline)
     if (!$window -or $window.Current.ProcessId -ne $process.Id) { throw 'UIA could not resolve the fixture window.' }
-    $beforeName = if ($Segment) { 'Before segment' } else { 'Before' }
+    $beforeName = if ($Standalone) { 'Before host' } elseif ($Segment) { 'Before segment' } else { 'Before' }
     $before = Resolve-One $window $beforeName
     $before.SetFocus()
     $focusDeadline = [datetime]::UtcNow.AddSeconds(4)
@@ -141,7 +148,7 @@ try {
         Start-Sleep -Milliseconds 30
     }
     if (!$before.Current.HasKeyboardFocus) { throw 'UIA could not focus the fixture window.' }
-    if ($Segment) {
+    if ($selectionProbe) {
         $heldParent = Resolve-One $window $subject
         $heldSelection = $heldParent.GetCurrentPattern($groupPattern)
         $heldB = Resolve-One $heldParent 'B'
@@ -152,7 +159,7 @@ try {
         $provider = $null
         if ($command -like 'provider-*') {
             $key = $command[-1].ToString().ToUpperInvariant()
-            $node = if ($Segment -and $key -eq 'B') { $heldB } else { Resolve-One (Resolve-One $window $subject) $key }
+            $node = if ($selectionProbe -and $key -eq 'B') { $heldB } else { Resolve-One (Resolve-One $window $subject) $key }
             try { $node.GetCurrentPattern($itemPattern).Select(); $provider = 'returned' }
             catch { $provider = $_.Exception.GetBaseException().GetType().Name }
             Start-Sleep -Milliseconds 140
@@ -162,7 +169,7 @@ try {
         Start-Sleep -Milliseconds 140
         $groups = @($names | ForEach-Object { Read-Group $window $_ })
         $afterFocused = (Resolve-One $window 'After').Current.HasKeyboardFocus
-        $held = if ($Segment) {
+        $held = if ($selectionProbe) {
             [ordered]@{ parentId = Get-Identity $heldParent; members = @($heldSelection.Current.GetSelection() |
                 ForEach-Object { $_.Current.Name }); b = Read-Held $heldB; c = Read-Held $heldC }
         }
@@ -171,7 +178,7 @@ try {
     }
     $null = Send-Command $cases.Count 'exit'
     if (!$process.WaitForExit(5000) -or $process.ExitCode -ne 0) { throw 'The fixture did not exit cleanly.' }
-    [ordered]@{ provider = 'UIA'; profile = if ($Segment) { 'segment' } else { 'toggle' }; pid = $process.Id;
+    [ordered]@{ provider = 'UIA'; profile = if ($Standalone) { 'standalone' } elseif ($Segment) { 'segment' } else { 'toggle' }; pid = $process.Id;
         executableSha256 = (Get-FileHash $Fixture).Hash.ToLowerInvariant();
         rows = $rows } | ConvertTo-Json -Depth 9 | Set-Content -LiteralPath (Join-Path $output 'uia.json') -Encoding utf8NoBOM
 } finally {

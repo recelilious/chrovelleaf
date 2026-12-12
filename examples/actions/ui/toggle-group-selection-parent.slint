@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { ActionButton, ActionItem, ActionOrientation, ActionSelectionMode, SegmentedControl, ToggleButtonGroup } from "@chrovelleaf";
+import { ActionButton, ActionItem, ActionOrientation, ActionSelectionMode, SegmentedControl, SegmentedControlItem, ToggleButtonGroup } from "@chrovelleaf";
 
 export component ToggleSelectionWindow inherits Window {
     title: "Chrovelleaf toggle selection";
@@ -9,6 +9,9 @@ export component ToggleSelectionWindow inherits Window {
 
     in property <bool> multi;
     in property <bool> segment-probe;
+    in property <bool> standalone-probe;
+    in property <bool> accept-standalone: true;
+    in-out property <string> hosted-key: "a";
     in property <bool> segment-rtl;
     in property <bool> vertical;
     in property <bool> disabled;
@@ -16,29 +19,42 @@ export component ToggleSelectionWindow inherits Window {
     in-out property <string> segment-key: "b";
     in property <[string]> multi-keys: ["a", "c"];
     out property <string> active-key: segment-probe ? segment.focused-key : primary.focused-key;
-    out property <float> primary-x: ((segment-probe ? segment.x : primary.x) + 16px) / 1px;
-    out property <float> primary-y: ((segment-probe ? segment.y : primary.y) + 16px) / 1px;
+    out property <float> primary-x: standalone-probe ? 36 : ((segment-probe ? segment.x : primary.x) + 16px) / 1px;
+    out property <float> primary-y: standalone-probe ? 72 : ((segment-probe ? segment.y : primary.y) + 16px) / 1px;
     callback selection(string, bool);
     callback trigger(string);
     callback segment-commit(string);
+    callback standalone-commit(string);
 
     private property <[ActionItem]> rows: [
         { key: "a", text: "A" }, { key: "b", text: "B" }, { key: "c", text: "C", disabled: true },
     ];
     private property <[ActionItem]> segment-rows: rows;
+    private property <bool> hosted-c: true;
+    private property <string> hosted-b-text: "B";
+    function commit-hosted(key: string) {
+        if (root.accept-standalone) { root.hosted-key = key; }
+        root.standalone-commit(key);
+    }
     public function set-segments(include-c: bool, rename-b: bool) {
         let b = { key: "b", text: rename-b ? "B revised" : "B" };
+        if (standalone-probe) {
+            hosted-c = include-c;
+            hosted-b-text = b.text;
+            return;
+        }
         segment-rows = include-c ? [{ key: "a", text: "A" }, b, { key: "c", text: "C", disabled: true }]
             : [{ key: "a", text: "A" }, b];
     }
     public function start-before() {
-        if (segment-probe) { before-segment.take-focus(); } else { before.take-focus(); }
+        if (standalone-probe) { before-host.take-focus(); }
+        else if (segment-probe) { before-segment.take-focus(); } else { before.take-focus(); }
     }
     public function focus-outside() { after.take-focus(); }
 
     before := ActionButton { x: 12px; y: 12px; text: "Before"; }
     primary := ToggleButtonGroup {
-        x: root.segment-probe ? 190px : 12px;
+        x: root.segment-probe || root.standalone-probe ? 190px : 12px;
         y: 56px; width: self.preferred-width; height: self.preferred-height;
         accessible-name: "Switchable toggles";
         selection-mode: root.multi ? ActionSelectionMode.multiple : ActionSelectionMode.single;
@@ -53,7 +69,7 @@ export component ToggleSelectionWindow inherits Window {
     }
     after := ActionButton { x: 12px; y: 190px; text: "After"; }
     ToggleButtonGroup {
-        x: 190px; y: root.segment-probe ? 111px : 56px; width: self.preferred-width; height: self.preferred-height;
+        x: 190px; y: root.standalone-probe ? 156px : root.segment-probe ? 111px : 56px; width: self.preferred-width; height: self.preferred-height;
         accessible-name: "Multiple comparison";
         items: root.rows;
         selection-mode: multiple;
@@ -70,10 +86,38 @@ export component ToggleSelectionWindow inherits Window {
         y: root.segment-probe ? 56px : 111px;
         width: self.preferred-width; height: self.preferred-height;
         accessible-name: "Segment comparison";
-        items: root.segment-rows;
+        items: root.standalone-probe ? root.rows : root.segment-rows;
         enabled: !root.segment-probe || !root.disabled;
         right-to-left: root.segment-rtl;
         selected-key <=> root.segment-key;
         selection-changed(key) => { root.segment-commit(key); }
+    }
+    before-host := ActionButton {
+        x: 90px; y: 12px;
+        visible: root.standalone-probe;
+        enabled: root.standalone-probe;
+        text: "Before host";
+    }
+    if root.standalone-probe : HorizontalLayout {
+        x: 12px; y: 56px;
+        width: 152px; height: 32px; spacing: 4px;
+        accessible-role: radio-group;
+        accessible-label: "Host segments";
+        accessible-orientation: Orientation.horizontal;
+        SegmentedControlItem {
+            width: 48px; text: "A";
+            selected: root.hosted-key == "a";
+            activated => { root.commit-hosted("a"); }
+        }
+        SegmentedControlItem {
+            width: 48px; text: root.hosted-b-text;
+            selected: root.hosted-key == "b";
+            activated => { root.commit-hosted("b"); }
+        }
+        if root.hosted-c : SegmentedControlItem {
+            width: 48px; text: "C";
+            enabled: false;
+            selected: root.hosted-key == "c";
+        }
     }
 }

@@ -37,7 +37,7 @@ def x11_window(process, env):
     raise RuntimeError(f"No mapped X11 window owned by fixture PID {process.pid}.")
 
 
-def read_group(app, name, segment_probe):
+def read_group(app, name, allow_rename):
     group = named(app, name)
     group.clear_cache()
     state = atspi.describe(group)
@@ -50,7 +50,7 @@ def read_group(app, name, segment_probe):
             members.append(member.get_name())
             own_members = own_members and member.get_parent() == group
     children = []
-    labels = ("A", "B", "B revised", "C") if segment_probe and name == NAMES[2] else ("A", "B", "C")
+    labels = ("A", "B", "B revised", "C") if allow_rename else ("A", "B", "C")
     for key in labels:
         matches = matching(group, key)
         if len(matches) > 1:
@@ -108,11 +108,11 @@ def send_command(process, runtime, sequence, command):
             "events": [event for event in events.split(",") if event]}
 
 
-def inspect(process, nodes, runtime, cases, args, display_env):
+def inspect(process, nodes, runtime, cases, args, display_env, names, subject, profile):
     app = nodes[0]
     window = x11_window(process, display_env) if args.protocol == "x11" else None
-    subject = NAMES[2] if args.segment else NAMES[0]
-    if args.segment:
+    selection_probe = profile != "toggle"
+    if selection_probe:
         held_parent = named(app, subject)
         held_selection = held_parent.get_selection_iface()
         held_b = named(held_parent, "B")
@@ -121,7 +121,7 @@ def inspect(process, nodes, runtime, cases, args, display_env):
     for index, (phase, command) in enumerate(cases):
         action = None
         if command.startswith("provider-"):
-            child = held_b if args.segment and command == "provider-b" else named(named(app, subject), command[-1].upper())
+            child = held_b if selection_probe and command == "provider-b" else named(named(app, subject), command[-1].upper())
             action = {"name": child.get_action_name(0), "returned": child.do_action(0)} if child.get_n_actions() else None
             time.sleep(0.14)
             command = "observe"
@@ -130,21 +130,21 @@ def inspect(process, nodes, runtime, cases, args, display_env):
         after = named(app, "After")
         after.clear_cache()
         held = None
-        if args.segment:
+        if selection_probe:
             held_parent.clear_cache()
             members = [held_selection.get_selected_child(index).get_name()
                        for index in range(held_selection.get_n_selected_children())]
             held = {"matchesFreshParent": held_parent == named(app, subject), "members": members,
                     "b": held_radio(held_parent, held_b), "c": held_radio(held_parent, held_c)}
         rows.append({"phase": phase, "providerAction": action, "host": host,
-                     "groups": [read_group(app, name, args.segment) for name in NAMES],
+                     "groups": [read_group(app, name, selection_probe and name == subject) for name in names],
                      "afterFocused": "focused" in atspi.describe(after)["states"], "held": held})
     send_command(process, runtime, len(cases), "exit")
     if process.wait(timeout=5) != 0:
         raise RuntimeError("The fixture did not exit cleanly.")
     with args.executable.open("rb") as executable:
         digest = hashlib.file_digest(executable, "sha256").hexdigest()
-    payload = {"provider": "AT-SPI", "profile": "segment" if args.segment else "toggle",
+    payload = {"provider": "AT-SPI", "profile": profile,
                "protocol": args.protocol, "pid": process.pid, "x11Window": window,
                "executableSha256": digest,
                "rows": rows}
@@ -156,21 +156,28 @@ def main():
     parser.add_argument("protocol", choices=("wayland", "x11"))
     parser.add_argument("executable", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--segment", action="store_true")
+    profile_flags = parser.add_mutually_exclusive_group()
+    profile_flags.add_argument("--segment", action="store_true")
+    profile_flags.add_argument("--standalone", action="store_true")
     args = parser.parse_args()
     args.output.mkdir()
-    plan = "segment-parent-selection-cases.json" if args.segment else "toggle-group-selection-cases.json"
+    profile = "standalone" if args.standalone else "segment" if args.segment else "toggle"
+    plan, names, subject = {
+        "standalone": ("standalone-segment-selection-cases.json", (*NAMES, "Host segments"), "Host segments"),
+        "segment": ("segment-parent-selection-cases.json", NAMES, NAMES[2]),
+        "toggle": ("toggle-group-selection-cases.json", NAMES, NAMES[0]),
+    }[profile]
     cases = json.loads((Path(__file__).resolve().parent.parent / plan).read_text(encoding="utf-8"))
     display_env = os.environ.copy()
     with tempfile.TemporaryDirectory(prefix="toggle-selection-atspi-") as directory:
         runtime = Path(directory)
         args.expected = runtime / "expected.json"
-        args.expected.write_text(json.dumps([{"name": name, "count": 1} for name in NAMES]), encoding="utf-8")
+        args.expected.write_text(json.dumps([{"name": name, "count": 1} for name in names]), encoding="utf-8")
         args.client = [str(args.executable), str(runtime)]
-        if args.segment:
-            args.client.append("--segment")
+        if profile != "toggle":
+            args.client.append(f"--{profile}")
         args.activate = None
-        atspi.verify(args, runtime, inspect=lambda process, nodes, _: inspect(process, nodes, runtime, cases, args, display_env))
+        atspi.verify(args, runtime, inspect=lambda process, nodes, _: inspect(process, nodes, runtime, cases, args, display_env, names, subject, profile))
 
 
 if __name__ == "__main__":
