@@ -16,6 +16,21 @@ cargo run --locked --manifest-path examples/transfer/Cargo.toml -- --pointer
 - For Slint `DragArea` pointer drags, enable `pointer-drop-enabled` and implement `pointer-operation(data, proposed)` and `pointer-items(data)`. The first callback reads offer metadata and returns a `DropOperation`. The bridge uses Slint's clamped action for the active state. The second reads the commit payload. The in-window example passes a typed `Offer` through `DataTransfer::user_data()` and adds plain text and file path representations.
 - Connect a pressable child's committed activation to `FileTrigger.open()`. Use the child as the focus destination in `restore-focus`. Snapshot the request in `choose(id)` and call `finish(id, paths)` on the Slint event loop. To use the shipped OS picker, enable the Rust library's `file-dialog` feature and pass the live parent window and `FileDialogOptions` to `choose_paths`. A host can instead use its own asynchronous picker with the same Slint callbacks.
 
+### Paste into a focused DropZone
+
+Enable `clipboard-paste-enabled` and implement `clipboard-items` in the application. Return `ClipboardContent { available: true, items }` when a clipboard payload was read. Use one item key per logical item, and reuse that key for alternate formats such as plain text and HTML. Return an unavailable snapshot if the provider cannot read the requested data. A successful empty snapshot is distinct from one plain-text item with an empty string.
+
+The normal `dropped` callback receives Copy for paste. Read `delivery-x` and `delivery-y` for that callback's local coordinates. The current drag position stays available through `drop-x` and `drop-y`. A host menu command can call `paste()` on the focused zone. See [the clipboard contract](transfer-contract.md#clipboard-paste) for focus, key handling and callback order.
+
+For native plain text, enable the Rust library's optional `clipboard-paste` feature and call `chrovelleaf::transfer::read_clipboard_text` with the live Slint window inside the provider. Map a returned string to one `TransferItem` of kind `text` and MIME `text/plain`. The example wires this helper to a zone with its own child editor and a sibling editor. The helper reflects the backend's result. A backend without a clipboard can supply an empty fallback string.
+
+```sh
+cargo run --locked --manifest-path examples/transfer/Cargo.toml --features clipboard-paste -- --clipboard-paste
+cargo run --locked --manifest-path examples/transfer/Cargo.toml --features clipboard-fixture -- --clipboard-paste-isolated
+```
+
+The isolated check seeds a Slint test backend's in-process default clipboard. The `--clipboard-paste-probe` mode uses a real winit window, directed key events and injected fixture snapshots without accessing the desktop clipboard. The normal graphical example reads the application's system clipboard on a focused paste and shows the representation count.
+
 ## Reproduce local checks
 
 Use Node.js, the pinned [browser reference dependencies](https://github.com/recelilious/chrovelleaf/blob/20205c5a343c07cc048b2b54988c4d20e45e5a24/docs/reference.md), Rust and Slint 1.19.1. Captures use the pinned Spectrum S2 1.8.2 package in Chromium, en-US, LTR, fine input, browser DPR 1 and winit/software. Both themes use the same background, font family and logical viewport. The comparison produces native and reference PNGs, exact color probes, changed-pixel percentages and mean absolute RGB channel differences per case. It asserts acceptance, rejection, enter/move/drop/exit ordering, keyboard focus transitions and reselecting a file without traversing the actual browser picker.

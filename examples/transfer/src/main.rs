@@ -1,3 +1,8 @@
+#[cfg(all(
+    feature = "clipboard-paste",
+    any(windows, target_os = "linux", target_os = "macos")
+))]
+mod clipboard_paste;
 mod pointer;
 mod verify;
 #[cfg(all(target_os = "linux", feature = "wayland-drag-source"))]
@@ -33,6 +38,21 @@ fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     if args
         .first()
+        .is_some_and(|arg| arg == "--clipboard-paste-isolated")
+    {
+        #[cfg(all(
+            feature = "clipboard-fixture",
+            any(windows, target_os = "linux", target_os = "macos")
+        ))]
+        return clipboard_paste::isolated();
+        #[cfg(not(all(
+            feature = "clipboard-fixture",
+            any(windows, target_os = "linux", target_os = "macos")
+        )))]
+        return Err("The isolated clipboard check requires --features clipboard-fixture".into());
+    }
+    if args
+        .first()
         .is_some_and(|arg| arg == "--windows-drop-target")
     {
         #[cfg(all(windows, feature = "windows-drop-target"))]
@@ -49,6 +69,27 @@ fn main() -> Result<(), Box<dyn Error>> {
         .backend_name("winit".into())
         .renderer_name("software".into())
         .select()?;
+    if args
+        .first()
+        .is_some_and(|arg| arg == "--clipboard-paste" || arg == "--clipboard-paste-probe")
+    {
+        #[cfg(all(
+            feature = "clipboard-paste",
+            any(windows, target_os = "linux", target_os = "macos")
+        ))]
+        return if args[0] == "--clipboard-paste-probe" {
+            clipboard_paste::directed(args.iter().any(|arg| arg == "--native-clipboard"))
+        } else {
+            clipboard_paste::run(args.iter().any(|arg| arg == "--verify-fixture"))
+        };
+        #[cfg(not(all(
+            feature = "clipboard-paste",
+            any(windows, target_os = "linux", target_os = "macos")
+        )))]
+        return Err(
+            "Clipboard paste requires --features clipboard-paste on a desktop platform".into(),
+        );
+    }
     if let [mode, theme, font, directory] = args.as_slice() {
         if mode == "--visuals" {
             return verify::visuals(theme == "dark", &font.to_string_lossy(), directory.into());

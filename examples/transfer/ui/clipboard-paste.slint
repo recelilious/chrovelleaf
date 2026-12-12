@@ -1,0 +1,87 @@
+import { ClipboardContent, DropOperation, DropZone, TransferItem } from "@chrovelleaf";
+
+export component ClipboardPasteWindow inherits Window {
+    title: "Chrovelleaf Clipboard Paste";
+    width: 430px;
+    height: 240px;
+    no-frame: true;
+    background: #27816f;
+    in property <bool> paste-enabled: true;
+    in property <bool> route-editor-keys;
+    in property <bool> zone-enabled: true;
+    in property <string> status: "Focus the drop zone and paste.";
+    out property <bool> zone-focused: zone.focus-visible;
+    out property <bool> child-focused: child-editor.has-focus;
+    out property <bool> sibling-focused: sibling-editor.has-focus;
+    out property <string> child-text: child-editor.text;
+    out property <string> sibling-text: sibling-editor.text;
+    out property <DropOperation> operation: zone.operation;
+    out property <length> drag-x: zone.drop-x;
+    out property <length> drag-y: zone.drop-y;
+    callback clipboard-items() -> ClipboardContent;
+    callback received([TransferItem], DropOperation, length, length);
+    callback lifecycle(string);
+    callback editor-shortcut();
+    callback sibling-edited(string);
+    public function focus-zone() { zone.focus(); }
+    public function focus-child() { child-editor.focus(); }
+    public function focus-sibling() { sibling-editor.focus(); }
+    public function request-paste() -> bool { return zone.paste(); }
+    public function enter-drag() { zone.enter-drop(DropOperation.move, 31px, 44px); }
+    public function finish-drag(items: [TransferItem]) { zone.commit-drop(items); }
+    public function leave-drag() { zone.leave-drop(); }
+
+    zone := DropZone {
+        x: 20px; y: 25px; width: 390px; height: 126px;
+        enabled: root.zone-enabled;
+        clipboard-paste-enabled: root.paste-enabled;
+        accepted-types: ["image/png"];
+        accepted-operations: [DropOperation.move];
+        filled: true;
+        clipboard-items => { return root.clipboard-items(); }
+        dropped(items, operation) => { root.received(items, operation, self.delivery-x, self.delivery-y); }
+        drop-entered(_, _, _) => { root.lifecycle("enter"); }
+        drop-moved(_, _) => { root.lifecycle("move"); }
+        drop-activated(_, _) => { root.lifecycle("activate"); }
+        drop-exited => { root.lifecycle("exit"); }
+        drop-requested => { root.lifecycle("request"); }
+        cancel-requested => { root.lifecycle("cancel"); }
+        Text {
+            x: 5px; y: 4px;
+            text: "Paste into the drop zone";
+            color: white;
+        }
+        Rectangle {
+            x: 142px; y: 58px; width: 185px; height: 29px;
+            background: #f3e4b8;
+            child-editor := TextInput {
+                width: 100%; height: 100%; single-line: true;
+                accessible-label: "Child editor";
+                key-pressed(event) => {
+                    if root.route-editor-keys && event.modifiers.control && event.text == "v" {
+                        root.editor-shortcut();
+                        return accept;
+                    }
+                    return reject;
+                }
+            }
+        }
+    }
+    Rectangle {
+        x: 24px; y: 164px; width: 250px; height: 32px;
+        background: #8ac65c;
+        sibling-editor := TextInput {
+            width: 100%; height: 100%; single-line: true;
+            accessible-label: "Sibling editor";
+            edited => { root.sibling-edited(self.text); }
+            key-pressed(event) => {
+                if root.route-editor-keys && event.modifiers.control && event.text == "v" {
+                    root.editor-shortcut();
+                    return accept;
+                }
+                return reject;
+            }
+        }
+    }
+    Text { x: 24px; y: 208px; text: root.status; color: white; }
+}
