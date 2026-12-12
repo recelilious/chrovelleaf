@@ -211,12 +211,18 @@ component SliderBase inherits Rectangle {
         else { second.focus(); }
     }
 
+    pure function track-thumb(candidate: float) -> int {
+        if !root.interval || candidate < root.model-start { return 0; }
+        if candidate >= root.model-end { return 1; }
+        return candidate - root.model-start < root.model-end - candidate ? 0 : 1;
+    }
+
     function press() {
         let target = root.pointer-thumb;
         if target < 0 && (root.pointer-major < 0px || root.pointer-major > root.major) { return; }
         let position = root.major > 0px ? root.pointer-major / root.major : 0;
         let candidate = root.snap(root.minimum + (root.reverse ? 1 - position : position) * (root.upper - root.minimum));
-        let index = target >= 0 ? target : !root.interval || abs(candidate - root.model-start) < abs(candidate - root.model-end) ? 0 : 1;
+        let index = target >= 0 ? target : root.track-thumb(candidate);
         root.pointer-focus = true;
         root.focus-thumb(index);
         root.dragged = index;

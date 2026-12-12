@@ -344,3 +344,17 @@ node tools/check-consumer-package.mjs --audit --save-archive "$output/archive"
 node tools/check-consumer-package.mjs --fixture numbers --archive "$output/archive/chrovelleaf-0.1.0.crate" --features fixture --run -- --wide-integers "$output/cases.tsv" "$output/native-windows.tsv"
 node reference/numeric-wide-integers.mjs compare $output "$output/native-windows.tsv"
 ```
+
+## RangeSlider track and thumb selection
+
+The issue 490 baseline used an external application built from the audited `036ac8a5` package. In Chromium 141.0.7390.37, a track press at 25 moved 50…50 to 25…50 and 100…100 to 25…100. The baseline native application left both ranges unchanged and emitted only the release callback. The other five baseline presses matched the browser. The new fixture rejects the old selection rule at the first press. [Baseline and source](https://github.com/recelilious/chrovelleaf/issues/490)
+
+Run `node reference/numbers.mjs --range-track-only` to capture the 21 horizontal cases in locked S2, including RTL. Chromium sends mouse events to the measured track and checks that each press hits either the rail or the intended thumb. Endpoint rail presses are one logical pixel inside the hit area and snap to the end value. The fixture checks focus, the range and the ordered callbacks at press, after a drag where applicable, and at release. It includes positions whose step snap changes which thumb wins, offset thumb drags, and a captured release outside the track.
+
+Build the external numeric example from the audited package with `--features fixture`. In the existing packaged numeric CI step, `--range-track-isolated` asserts all 26 cases without opening a desktop window. Pass an output directory to retain its trace. Use `--range-track-capture <output> --frameless` for a software window under the desktop guard. Compare either trace with the locked browser capture.
+
+```sh
+node reference/compare-range-track.mjs <browser-range-track.json> <native-range-track.tsv>
+```
+
+The comparison requires all 49 horizontal checkpoints in order and checks the additional 11 vertical checkpoints against the native extension contract. The three real windows and the three isolated runs each passed all 60 checkpoints with the audited library archive from `66307162a7ab42107231c3dce437cd16c8f3e9a3` and the separately archived fixture from `ae3d02b28d8a9691096e66ef0708309a09b35838`. The fixture revision leaves the window visible long enough to record the software frame. Win32 used an owned window, Wayland recorded a compositor frame callback, and XWayland recorded a mapped window on the projected server. Each used Slint 1.19.1 and software rendering. The native fixtures direct pointer events to their own windows. System pointer delivery, physical input, touch, native Linux outside WSLg and macOS remain outside this check.

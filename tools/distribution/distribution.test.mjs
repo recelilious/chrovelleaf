@@ -138,6 +138,25 @@ test('license declarations cannot remove required upstream texts or make them op
   }
 });
 
+test('currency data keeps its reviewed ICU source, browser version and Unicode notice', () => {
+  const origin = 'unicode-icu-numeric-currency';
+  const wrongLicense = inventory();
+  wrongLicense.origins[origin].licenseFiles = ['LICENSE'];
+  assert.throws(() => checkProvenance(wrongLicense, root), /Missing required license declaration/);
+  const revised = inventory();
+  revised.origins[origin].commit = '0'.repeat(40);
+  assert.throws(() => checkProvenance(revised, root), /Missing reviewed numeric currency/);
+  const browser = inventory();
+  browser.referenceInputs['numeric-intl-currency'].version = 'unreviewed';
+  assert.throws(() => checkProvenance(browser, root), /Missing reviewed numeric currency/);
+  const detached = inventory();
+  detached.files['ui/generated/numeric-currency.slint'].origins = ['chrovelleaf'];
+  assert.throws(() => checkProvenance(detached, root), /Missing reviewed numeric currency/);
+  const notice = inventory();
+  notice.files['ui/generated/licenses/numeric-currency.LICENSE'].textSha256 = notice.files.LICENSE.textSha256;
+  assert.throws(() => checkProvenance(notice, root), /Missing reviewed numeric currency/);
+});
+
 test('date locale data must retain its pinned revision and CLDR origin', () => {
   const revised = inventory();
   revised.origins['unicode-cldr'].commit = '0'.repeat(40);

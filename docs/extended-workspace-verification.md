@@ -121,6 +121,14 @@ import, initialization and native rendering. Per-control visual comparisons,
 input behavior and display latency require separate checks. Native Linux
 desktops and macOS were outside this run.
 
+## Source and downstream checks at 036ac8a5
+
+Windows and Fedora independently built the stock crate, the extended kit and the Divider placement kit from this revision. The three corresponding pairs were byte-identical. Each kit contains the audited stock crate, and its manifest identifies the same source and tool revision. [Artifact digests and runtime evidence](https://github.com/recelilious/chrovelleaf/issues/11#issuecomment-7649087552)
+
+On Windows 11, the stock and extended examples each imported all 137 names, rendered 136 components across 20 pages and verified the `Collection` model. Both executables completed a visible winit/software run. A separate Cargo workspace under a Unicode path with spaces used the extended resolver, verified the selected member and built offline with its lock intact.
+
+In that workspace, UI Automation found the native separator and invoked the Popover child during its exit animation. A mouse click and wheel reached the underlying controls, then the exiting child left the accessibility tree.
+
 ## Merged release candidate
 
 The merged runtime at `893dc71ecd85dd6b1b2dbce9585105b135efcc4c` supplied the 164-member source archive with SHA-256 `1dc0ba4fb33fa9902c172f66bb37f9fabefef9001909caaffd7f7e2214d876e2`. The revised 24-member version 1 bundle had SHA-256 `79177a87657926d36b88f7ff16e50525c8fb9b457c4b7a6dc9b21ec6eab6afe7` in two independent assemblies. The role-specific revision changed the bundled guide and verifier. The prepared tree, workspace locks and provider-tested executable digests matched the original evidence. All 22 distribution, composition, independent workspace and license inventory tests passed with the revised bundle.

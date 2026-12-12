@@ -7,6 +7,8 @@ mod fixture;
 #[cfg(feature = "winit-repeat-probe")]
 mod mixed_winit;
 #[cfg(feature = "fixture")]
+mod range_track;
+#[cfg(feature = "fixture")]
 mod stepper_provider;
 #[cfg(feature = "winit-repeat-probe")]
 mod stepper_winit;
@@ -26,23 +28,31 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         arg == "--isolated"
             || arg == "--reentrant-outside-focus-isolated"
             || arg == "--currency-isolated"
+            || arg == "--range-track-isolated"
     }) {
-        let destination = args.next().expect("fixture output directory");
+        let destination = args.next().map(Into::into);
         let mut options = i_slint_backend_testing::TestingBackendOptions::default();
         options.mock_time = true;
         options.renderer_name = Some("software".into());
         slint::platform::set_platform(Box::new(i_slint_backend_testing::TestingBackend::new(
             options,
         )))?;
+        if mode
+            .as_deref()
+            .is_some_and(|arg| arg == "--range-track-isolated")
+        {
+            return range_track::run(destination, frameless, true);
+        }
+        let destination = destination.expect("fixture output directory");
         return if mode
             .as_deref()
             .is_some_and(|arg| arg == "--currency-isolated")
         {
-            currency::run(destination.into(), frameless, true)
+            currency::run(destination, frameless, true)
         } else if mode.as_deref().is_some_and(|arg| arg == "--isolated") {
-            fixture::isolated(destination.into())
+            fixture::isolated(destination)
         } else {
-            fixture::reentrant_outside_focus(destination.into(), frameless, true)
+            fixture::reentrant_outside_focus(destination, frameless, true)
         };
     }
     slint::BackendSelector::new()
@@ -57,6 +67,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             std::path::Path::new(&cases),
             std::path::Path::new(&destination),
         );
+    }
+    #[cfg(feature = "fixture")]
+    if mode
+        .as_deref()
+        .is_some_and(|arg| arg == "--range-track-capture")
+    {
+        let destination = args.next().expect("range-track output directory");
+        return range_track::run(Some(destination.into()), frameless, false);
     }
     #[cfg(feature = "fixture")]
     if mode

@@ -354,7 +354,7 @@
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
       "branch": "codex/first-window-rust-195",
-      "pr": 446,
+      "pr": 494,
       "needs": [
         "families",
         "linux",
@@ -396,7 +396,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "PR #446 verified fresh Preview 7 Git and archive Windows consumers with Rust 1.95.0 and two full public API launches from the archived source. Continue the signed local plans on 2f588d9 and the independent control work in #437, #442 and #443. Physical Linux and macOS runtime checks remain open."
+      "resume": "PR #494 binds the currency table and Unicode notice to the reviewed ICU source and records the 036ac8a5 stock and extended Windows launches. Continue current signed Windows and Fedora validation and the outstanding native platform checks."
     },
     {
       "id": "press",
@@ -1631,6 +1631,20 @@
       "resume": "PR #487 verified currency minor units for NumberField, Slider and RangeSlider. Root replayed 11 assignments, 11 keyboard edits and 22 Windows UI Automation writes through focus and blur."
     },
     {
+      "id": "range-slider-track",
+      "issue": 490,
+      "title": "Select the proper RangeSlider thumb from an off-thumb track press",
+      "owner": "numbers",
+      "branch": "codex/range-slider-track",
+      "pr": 493,
+      "needs": [
+        "numbers"
+      ],
+      "status": "done",
+      "acceptance": "Match pinned S2 range values, thumb focus and change/end callbacks for coincident and distinct thumbs, including both endpoints, RTL, vertical and direct drag on packaged Windows and WSLg clients.",
+      "resume": "PR #493 verified all seven root track presses, 49 horizontal S2 checkpoints and 11 native vertical checks on Windows and both WSLg clients."
+    },
+    {
       "id": "numberfield-focus-modality",
       "issue": 221,
       "title": "Match NumberField focus indication across editor and stepper input",
@@ -1643,6 +1657,20 @@
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
       "resume": "PR 398 matched 192 provider checkpoints and verified 24 modal observations on stock and extended Windows and WSLg clients. Keep the stock host background guard. Four stock outside-focus paint differences still require a host signal. Verify actual system input and assistive technology delivery separately."
+    },
+    {
+      "id": "extended-locked-resolution",
+      "issue": 485,
+      "title": "Resolve reviewed extended runtime dependencies for external Cargo locks",
+      "owner": "consumer",
+      "branch": "codex/extended-locked-resolution",
+      "pr": 488,
+      "needs": [
+        "extended-workspace-distribution"
+      ],
+      "status": "done",
+      "acceptance": "Recover the supported graph from fresh and newer compatible application locks on Windows and Linux, verify the patched nodes and preserve unrelated workspace dependencies.",
+      "resume": "PR #488 verified initial Cargo resolution, strict graph verification and offline repeats for external applications on Windows and Fedora. Root reproduced the independent same-name path dependency case."
     },
     {
       "id": "extended-workspace-distribution",

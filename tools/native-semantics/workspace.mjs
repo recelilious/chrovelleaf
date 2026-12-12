@@ -199,8 +199,7 @@ function compilerOnBuildPath(lines, selected, helpers) {
   return false;
 }
 
-function verifyWorkspace(destination, workspace, manifest, flags) {
-  const config = verifyPrepared(destination, manifest);
+function workspaceContext(workspace, flags, config) {
   const options = {encoding: 'utf8', cwd: dirname(workspace), stdio: ['ignore', 'pipe', 'inherit'],
     maxBuffer: 64 * 1024 * 1024};
   const workspaceRoot = dirname(execFileSync('cargo', ['locate-project', '--workspace', '--message-format', 'plain',
@@ -216,6 +215,82 @@ function verifyWorkspace(destination, workspace, manifest, flags) {
   const selection = ['--manifest-path', selected.manifest_path,
     ...(flags.features ? ['--features', flags.features] : []),
     ...(flags['no-default-features'] ? ['--no-default-features'] : [])];
+  return {cargoOptions, workspaceRoot, target, lockArgs, metadataArgs, selected, selection};
+}
+
+// These registry adapters form the reviewed AccessKit cohort. Pin parents before children so
+// semver-compatible newer transports cannot force newer versions of the prepared patches.
+const registryAdapters = [
+  ['accesskit_winit', '0.34.2'],
+  ['accesskit_android', '0.9.1'],
+  ['accesskit_ios', '0.2.2'],
+  ['accesskit_macos', '0.27.2'],
+  ['accesskit_unix', '0.24.1'],
+];
+const preparedAdapters = ['accesskit_windows', 'accesskit_atspi_common', 'accesskit_consumer', 'accesskit'];
+const cratesIo = 'registry+https://github.com/rust-lang/crates.io-index';
+const releaseSeries = version => version.split('.').slice(0, 2).join('.');
+
+function lockedRegistrySeries(lockfile, name, reviewedVersion) {
+  // A Cargo.lock package without a source may come from any local directory. Resolve
+  // those identities using the selected Cargo graph, not an unqualified lock record.
+  const entries = readFileSync(lockfile, 'utf8').replaceAll('\r\n', '\n').split('[[package]]\n').slice(1);
+  return entries.flatMap(entry => {
+    const match = /^name = "([^"]+)"\nversion = "([^"]+)"\nsource = "([^"]+)"\n/.exec(entry);
+    if (!match || match[1] !== name || match[3] !== cratesIo || releaseSeries(match[2]) !== releaseSeries(reviewedVersion)) return [];
+    return [match[2]];
+  });
+}
+
+function resolveWorkspace(destination, workspace, manifest, flags) {
+  const config = verifyPrepared(destination, manifest);
+  const {cargoOptions, workspaceRoot, target} = workspaceContext(workspace, flags, config);
+  const lockfile = join(workspaceRoot, 'Cargo.lock');
+  const resolutionArgs = ['--config', config, ...(flags.offline ? ['--offline'] : [])];
+  function run(label, command, args) {
+    try {
+      execFileSync('cargo', [command, ...args, ...resolutionArgs], {
+        ...cargoOptions, stdio: ['ignore', 'ignore', 'inherit'],
+      });
+    } catch (error) {
+      throw new Error(label + ' failed. See Cargo’s diagnostic above.', {cause: error});
+    }
+  }
+
+  // Let Cargo create a new lock or register manifest changes conservatively while keeping the
+  // versions already locked for the workspace. All further updates are precise and per package.
+  run('Workspace lock initialization', 'update', ['--workspace']);
+  const prepared = new Map(manifest.sources.map(source => [source.name, source.version]));
+  const pins = [...registryAdapters, ...preparedAdapters.map(name => [name, prepared.get(name)])];
+  for (const [name, version] of pins) {
+    assert(version, 'Missing reviewed version for ' + name);
+    const candidates = lockedRegistrySeries(lockfile, name, version);
+    assert(candidates.length <= 1, 'Multiple crates.io versions for ' + name + ' in series ' + releaseSeries(version));
+    const [current] = candidates;
+    if (!current || (current === version && !prepared.has(name))) continue;
+    const id = cratesIo + '#' + name + '@' + current;
+    run('Resolving ' + name + ' to ' + version, 'update', ['--package', id, '--precise', version]);
+  }
+
+  run('Fetching the reviewed target graph', 'fetch', ['--locked', '--target', target]);
+  verifyWorkspace(destination, workspace, manifest, flags);
+}
+
+function verifyRegistryAdapter(packages, nodes, parent, name, selectedName) {
+  const expected = registryAdapters.find(([adapter]) => adapter === name)[1];
+  const child = nodes.get(parent.id).deps
+    .filter(dep => dep.dep_kinds.some(({kind}) => kind === null))
+    .map(dep => packages.get(dep.pkg))
+    .find(pkg => pkg.name === name);
+  assert(child?.source === cratesIo && child.version === expected,
+    'Expected crates.io ' + name + '@' + expected + ' on the selected runtime path for package ' + selectedName);
+  return child;
+}
+
+function verifyWorkspace(destination, workspace, manifest, flags) {
+  const config = verifyPrepared(destination, manifest);
+  const {cargoOptions, workspaceRoot, target, lockArgs, metadataArgs, selected, selection} =
+    workspaceContext(workspace, flags, config);
   const metadata = JSON.parse(execFileSync('cargo', [...metadataArgs, ...selection, '--filter-platform', target], cargoOptions));
   assert.equal(relative(workspaceRoot, metadata.workspace_root), '', 'Cargo selected another workspace root');
   assert(lstatSync(join(workspaceRoot, 'Cargo.lock')).isFile(), 'Expected the lockfile at the workspace root');
@@ -246,6 +321,7 @@ function verifyWorkspace(destination, workspace, manifest, flags) {
   const names = new Set();
   const runtimeNames = new Set();
   let compiler;
+  let backend;
   for (const pkg of packages.values()) {
     const key = metadataKey(pkg);
     if (!reachable.has(key)) continue;
@@ -262,12 +338,15 @@ function verifyWorkspace(destination, workspace, manifest, flags) {
     names.add(pkg.name);
     if (runtime.has(key)) runtimeNames.add(pkg.name);
     if (pkg.name === 'i-slint-compiler') compiler = pkg;
+    if (pkg.name === 'i-slint-backend-winit' && runtime.has(key)) backend = pkg;
   }
 
   const adapter = target.includes('-windows-') ? 'accesskit_windows' : 'accesskit_atspi_common';
   for (const name of ['slint', 'i-slint-common', 'i-slint-core', 'i-slint-backend-winit', 'accesskit', 'accesskit_consumer', adapter]) {
     assert(runtimeNames.has(name), `Missing ${name} in the runtime graph for package ${selected.name}. Check its winit accessibility features.`);
   }
+  const winit = verifyRegistryAdapter(packages, nodes, backend, 'accesskit_winit', selected.name);
+  if (target.includes('-linux-')) verifyRegistryAdapter(packages, nodes, winit, 'accesskit_unix', selected.name);
   const helpers = new Set(direct.map(dep => packages.get(dep.pkg)).filter(pkg => pkg.name === 'slint-build')
     .map(metadataKey).filter(key => build.has(key)));
   const compilerGraph = compiler && treeLines([...treeArgs, '--edges', 'normal,build', '--invert', compiler.id,
@@ -281,11 +360,12 @@ function verifyWorkspace(destination, workspace, manifest, flags) {
 async function main() {
   const {values, positionals: [mode, path, second, ...extra]} = parseArgs({allowPositionals: true, options: {
     package: {type: 'string', short: 'p'}, target: {type: 'string'}, features: {type: 'string'},
-    'no-default-features': {type: 'boolean'},
+    'no-default-features': {type: 'boolean'}, offline: {type: 'boolean'},
   }});
-  assert(path && !extra.length && ((mode === 'fetch' && !second) || (['prepare', 'verify'].includes(mode) && second))
-    && (mode === 'verify' || !Object.keys(values).length),
-  'Usage: node workspace.mjs fetch INPUTS | prepare OUTPUT INPUTS | verify OUTPUT MANIFEST [--package NAME] [--target TRIPLE] [--features LIST] [--no-default-features]');
+  assert(path && !extra.length && ((mode === 'fetch' && !second) || (['prepare', 'resolve', 'verify'].includes(mode) && second))
+    && (['verify', 'resolve'].includes(mode) || !Object.keys(values).length)
+    && (mode === 'resolve' || !values.offline),
+  'Usage: node workspace.mjs fetch INPUTS | prepare OUTPUT INPUTS | resolve OUTPUT MANIFEST [--offline] [SELECTION] | verify OUTPUT MANIFEST [--package NAME] [--target TRIPLE] [--features LIST] [--no-default-features]');
   const root = fileURLToPath(new URL('../../', import.meta.url));
   const manifest = readBundle(root);
   const preparation = await import('./sources.mjs');
@@ -293,6 +373,7 @@ async function main() {
     'Bundle and implementation source pins differ');
   if (mode === 'fetch') await fetchInputs(resolve(path), manifest.sources);
   if (mode === 'prepare') prepare(root, resolve(path), resolve(second), manifest, preparation);
+  if (mode === 'resolve') resolveWorkspace(resolve(path), resolve(second), manifest, values);
   if (mode === 'verify') verifyWorkspace(resolve(path), resolve(second), manifest, values);
 }
 

@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: Apache-2.0
+import { NumericRange, RangeSlider } from "@chrovelleaf";
+
+export component RangeTrackProbe inherits Window {
+    title: "Chrovelleaf RangeSlider track fixture";
+    width: 620px;
+    height: 540px;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    in property <bool> reverse;
+    in property <bool> vertical;
+    in property <float> minimum;
+    in property <float> maximum;
+    in property <float> step;
+    in-out property <NumericRange> interval;
+    callback range-changed(NumericRange);
+    callback range-ended(NumericRange);
+
+    public function focus-outside() { outside.focus(); }
+
+    outside := FocusScope {
+        x: 16px; y: 8px; width: 110px; height: 20px;
+        accessible-role: button;
+        accessible-label: "Outside";
+    }
+
+    RangeSlider {
+        x: 48px; y: 40px;
+        width: root.vertical ? 200px : 400px;
+        height: root.vertical ? 424px : 54px;
+        label: "Interval";
+        rtl: root.reverse;
+        orientation: root.vertical ? Orientation.vertical : Orientation.horizontal;
+        minimum: root.minimum;
+        maximum: root.maximum;
+        step: root.step;
+        value <=> root.interval;
+        changed(value) => { root.range-changed(value); }
+        change-ended(value) => { root.range-ended(value); }
+    }
+}
