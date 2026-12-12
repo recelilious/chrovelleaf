@@ -1,0 +1,50 @@
+[
+  {
+    "id": "trigger-peer",
+    "origin": "trigger",
+    "destination": "peer",
+    "interruption": "none"
+  },
+  {
+    "id": "trigger-return",
+    "origin": "trigger",
+    "destination": "menu",
+    "interruption": "none"
+  },
+  {
+    "id": "row-peer",
+    "origin": "row",
+    "destination": "peer",
+    "interruption": "none"
+  },
+  {
+    "id": "row-return",
+    "origin": "row",
+    "destination": "menu",
+    "interruption": "none"
+  },
+  {
+    "id": "cancel-peer",
+    "origin": "row",
+    "destination": "peer",
+    "interruption": "release-capture"
+  },
+  {
+    "id": "cancel-return",
+    "origin": "row",
+    "destination": "menu",
+    "interruption": "release-capture"
+  },
+  {
+    "id": "foreground-peer",
+    "origin": "row",
+    "destination": "peer",
+    "interruption": "foreground-peer"
+  },
+  {
+    "id": "foreground-return",
+    "origin": "row",
+    "destination": "menu",
+    "interruption": "foreground-peer"
+  }
+]

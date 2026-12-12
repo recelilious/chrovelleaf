@@ -19,7 +19,7 @@ pub(crate) use child_release::check_release_hits;
 #[path = "menu_deep_drag.rs"]
 mod deep_drag;
 #[cfg(all(target_os = "windows", feature = "windows-capture-observer"))]
-pub(crate) use deep_drag::run_windows_capture;
+pub(crate) use deep_drag::{run_windows_capture, run_windows_capture_peer};
 #[path = "menu_outside.rs"]
 mod outside;
 

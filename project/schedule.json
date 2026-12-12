@@ -721,6 +721,21 @@
       "resume": "The exact Windows command passed on the development host. Fedora replayed the same plan entry as other-platform. Seven CI runner tests passed; the other 103 local checks were preserved."
     },
     {
+      "id": "menu-cross-process-capture",
+      "issue": 479,
+      "title": "Verify held menu gestures across independent Windows applications",
+      "owner": "menus",
+      "branch": "codex/menu-cross-process-capture",
+      "pr": 480,
+      "needs": [
+        "menu-windows-held-capture",
+        "menu-deep-drag-release"
+      ],
+      "status": "done",
+      "acceptance": "Compare pointer routing, focus, actions and next-click recovery against the pinned browser and two owned Win32 processes with stock and installed capture integration.",
+      "resume": "PR #480 records six pinned Chromium paths and 32 Windows cases across independent applications. Root repeated both default and installed paths from the reviewed archive. The installed Windows capture integration suppresses stale actions after capture loss and foreground return."
+    },
+    {
       "id": "menu-windows-held-capture",
       "issue": 449,
       "title": "Verify held command menu drags through the Windows mouse queue and capture",

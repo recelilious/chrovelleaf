@@ -5,7 +5,8 @@ param(
     [Parameter(Mandatory)][string]$Archive,
     [Parameter(Mandatory)][string]$OutputDirectory,
     [ValidateRange(1, 5)][int]$Repeats = 2,
-    [switch]$BridgeCaptureLoss
+    [switch]$BridgeCaptureLoss,
+    [switch]$CrossProcess
 )
 
 $ErrorActionPreference = 'Stop'
@@ -57,11 +58,13 @@ try {
         cargoLockSha256 = (Get-FileHash -LiteralPath (Join-Path $stage 'Cargo.lock')).Hash.ToLowerInvariant()
         windows = [Environment]::OSVersion.VersionString
         captureLossBridge = $BridgeCaptureLoss.IsPresent
+        crossProcess = $CrossProcess.IsPresent
     } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $run 'build-receipt.json') -Encoding utf8NoBOM
 
     $driver = Join-Path $PSScriptRoot 'menu-windows-capture/drive.ps1'
     $arguments = @('-NoProfile','-File',$driver,'-OutputDirectory',$run,'-Fixture',$fixture,'-Repeats',"$Repeats")
     if ($BridgeCaptureLoss) { $arguments += '-BridgeCaptureLoss' }
+    if ($CrossProcess) { $arguments += '-CrossProcess' }
     & (Join-Path $PSScriptRoot 'with-desktop.ps1') -RequireQuotaGate:$requiresGate -Program (Get-Command pwsh).Source -ArgumentList $arguments
     exit $LASTEXITCODE
 } finally {

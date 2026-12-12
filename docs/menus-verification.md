@@ -814,7 +814,7 @@ node tools/check-consumer-package.mjs --audit --save-archive "$out/package"
 node tools/compare-menu-windows-capture.mjs "$out/chromium" "$out/chromium-repeat" "$out/stock" "$out/bridged"
 ```
 
-The Windows script compiles outside the desktop lock. The lock covers the whole window interaction and restoration sequence. A passing comparison requires successful cursor, foreground, key and DPI restoration. It records the package, lockfile and executable digests and retains raw startup and run failures. Chromium's in-document body path supplies the comparable reference. The Windows top-level capture and host transfer checks are separate platform measurements. These tests use queued synthetic mouse events in the Windows desktop session. Hardware mouse, touch, pen and capture across processes and other window systems remain open.
+The Windows script compiles outside the desktop lock. The lock covers the whole window interaction and restoration sequence. A passing comparison requires successful cursor, foreground, key and DPI restoration. It records the package, lockfile and executable digests and retains raw startup and run failures. Chromium's in-document body path supplies the comparable reference. The Windows top-level capture and host transfer checks are separate platform measurements. These tests use queued synthetic mouse events in the Windows desktop session. Hardware mouse, touch, pen and capture on other window systems remain open. [Separate Windows processes](#windows-menu-capture-across-processes)
 
 The final archive also includes the #457 Unicode OLE drop support. A separate Windows consumer imported `MenuTrigger` from the extracted archive and linked `WindowsMenuCapture::install(&ui)` and `WindowsDropTarget::attach` with both optional features enabled. The pre-fix consumer exited with `0xc0000139` because the system Common Controls DLL exports `GetWindowSubclass` only as ordinal 411 without a version 6 manifest. The corrected consumer started and exited zero without that manifest. The isolated Windows test retains the installer import on its own so winit's ordinal imports cannot hide a regression. [Common Controls manifest requirement](https://learn.microsoft.com/en-us/windows/win32/api/commctrl/nf-commctrl-getwindowsubclass)
 
@@ -827,6 +827,34 @@ An ordinary external winit/software window returned `NotFound` after `show()` an
 Both options resolved with Slint 1.19.1 and Windows bindings 0.62.2. The combined run passed 38 library tests and one isolated launcher test. The combined consumer checks package import, link and startup. The Windows menu queue cases exercise the menu runtime, and the #457 desktop evidence covers OLE drag delivery.
 
 One initial Windows reversal missed its sampling window. The child was at opacity 0.137 when Escape arrived and was gone 26.9 ms later when the next key arrived. The Chromium reference closed at about 0.39. The external fixture now waits for **Target** focus and an entering opacity of at least 0.35 before Escape in the reopen and exit-hit cases. It still requires a visible, partially transparent child on the next input. The library timing is unchanged.
+
+## Windows menu capture across processes
+
+The #479 run launches the menu and its peer in separate instances of the archived consumer, with distinct process IDs and GUI thread IDs. The outer Win32 driver verifies those identities, places both windows, and keeps every injected press and movement within their owned hit targets. It records `GetGUIThreadInfo` capture and focus, the geometric window under the pointer, both native and winit input queues, and the component's open path, selected keys and callbacks. The menu instance uses the public `MenuTrigger` import and the installed mode calls `WindowsMenuCapture::install(&ui)`. The neighbor observes input without forwarding it. [Windows contract](menus-contract.md#separate-windows-application-windows)
+
+| Gesture | Windows queue observation | Menu outcome |
+| --- | --- | --- |
+| Hold on the trigger or an enabled grandchild, cross the peer and release there | The menu receives the release while it still owns capture | No action; the root or the three preopened levels remain |
+| Cross the peer, then return and release without losing capture | The menu receives button-up and releases capture normally | One Alpha or Grand last action, then close and trigger focus |
+| Release capture explicitly or hand foreground to the peer, then release over the peer | Both fixture queues recorded no native button-up within the observation window | No action; three open levels survive |
+| Release capture explicitly or hand foreground to the peer, then return and release over Grand last | The menu receives a delayed button-up with capture gone | Stock emits the known stale Grand last action. The installed registration prevents it and keeps the three levels open. |
+
+Both configurations recover the next independent click. With a surviving popup the driver clicks the available command. After a close it first clicks the trigger, then Alpha. Both phases record actual fresh native down and up messages. One new action commits and the next close settles on the trigger. During a foreground switch the peer owns native focus. The background menu's item-tree focus is recorded separately.
+
+Two Chromium 141.0.7390.37 runs reproduce the four ordinary gesture and independent-click endpoints using the document outside area as the application-level reference. A separate untrusted DOM `pointercancel` followed by a real pointer-up over Grand last produced two browser actions in the test. That synthetic sequence does not reproduce loss of Win32 capture or moving foreground to another process. Windows uses guarded `SendInput` and real foreground or capture APIs on the fixture windows.
+
+```powershell
+node reference/menus.mjs "$project/reference" "$out/chromium" --windows-cross-process
+node reference/menus.mjs "$project/reference" "$out/chromium-repeat" --windows-cross-process
+node tools/check-consumer-package.mjs --audit --save-archive "$out/package"
+& tools/check-menu-windows-capture.ps1 -Archive "$out/package/chrovelleaf-0.1.0.crate" -OutputDirectory "$out/stock" -CrossProcess
+& tools/check-menu-windows-capture.ps1 -Archive "$out/package/chrovelleaf-0.1.0.crate" -OutputDirectory "$out/installed" -CrossProcess -BridgeCaptureLoss
+node tools/compare-menu-cross-process.mjs "$out/chromium" "$out/chromium-repeat" "$out/stock" "$out/installed"
+```
+
+The compared runtime was the audited `d8a27e07` archive with SHA-256 `be72d1f705639b646f23cf29203ceec57b5ac224dc3a9e4c499585d7017aff9c`. Both standalone configurations used identical staged fixture files and ran two repetitions of eight paths. Across the two interruption-and-return paths, stock emitted four stale actions and the installed registration emitted zero. Releases over the peer after capture loss produced no native up in either fixture during the bounded 220 ms observation after both queues acknowledged a state sample. Both processes exited zero and the desktop was restored in each run. The cross-process finding required no change to the packaged capture runtime.
+
+Each process and build receipt remains local. The comparator requires both sets of OS routing events, two repetitions of each path in each capture mode, archive and executable digests, independent-click recovery, and successful restoration of cursor, foreground, input state and DPI context. Physical devices, other window systems and other Windows display scales remain outside this measurement.
 
 ## Known differences
 

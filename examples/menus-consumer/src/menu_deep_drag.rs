@@ -13,7 +13,9 @@ use i_slint_core::{
 #[path = "menu_windows_capture.rs"]
 mod windows_capture;
 #[cfg(all(target_os = "windows", feature = "windows-capture-observer"))]
-pub(crate) use windows_capture::run as run_windows_capture;
+pub(crate) use windows_capture::{
+    run as run_windows_capture, run_peer as run_windows_capture_peer,
+};
 
 type Point = (f32, f32);
 const OUTSIDE: Point = (317., 25.);

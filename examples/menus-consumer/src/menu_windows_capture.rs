@@ -15,7 +15,7 @@ use slint::{
         },
         EventResult, WinitWindowAccessor,
     },
-    ComponentHandle, PlatformError, Timer, TimerMode, Window,
+    ComponentHandle, Model, PlatformError, Timer, TimerMode, Window,
 };
 use std::{
     cell::{Cell, RefCell},
@@ -48,6 +48,7 @@ const MONITOR_ID: usize = 1;
 const LEFT_DOWN: u32 = 0x0201;
 const LEFT_UP: u32 = 0x0202;
 const CAPTURE_CHANGED: u32 = 0x0215;
+const CANCEL_MODE: u32 = 0x001F;
 
 #[link(name = "comctl32")]
 unsafe extern "system" {
@@ -72,6 +73,10 @@ unsafe extern "system" fn observe_capture(
 ) -> isize {
     // Installed and removed on winit's thread while the owning Rc is alive.
     let monitor = unsafe { &*(data as *const CaptureMonitor) };
+    if let Some(mut event) = native_button(message, lparam) {
+        event["window"] = json!("menu");
+        monitor.trace.write(event);
+    }
     if message == LEFT_DOWN {
         monitor.primary_held.set(true);
     }
@@ -83,11 +88,16 @@ unsafe extern "system" fn observe_capture(
         monitor.dispatching_release.set(false);
         monitor.primary_held.set(false);
     }
+    if message == CANCEL_MODE {
+        monitor
+            .trace
+            .write(json!({"type":"cancel-mode","window":"menu"}));
+    }
     if message == CAPTURE_CHANGED && lparam != window {
         let normal_release = monitor.dispatching_release.get();
         let interrupted = monitor.primary_held.replace(false) && !normal_release;
         monitor.trace.write(json!({
-            "type":"capture-changed", "target":monitor.trace.owner(lparam),
+            "type":"capture-changed", "window":"menu", "target":monitor.trace.owner(lparam),
             "normalRelease":normal_release, "interrupted":interrupted
         }));
     }
@@ -168,6 +178,12 @@ impl Observer {
         let mut state = menu_state(&app, &self.owners);
         add_panels(&app, &mut state);
         state["callbacks"] = json!(*self.events.borrow());
+        state["selectedKey"] = json!(app.get_capture_selected_key().as_str());
+        state["selectedKeys"] = json!(app
+            .get_capture_selected_keys()
+            .iter()
+            .map(|key| key.to_string())
+            .collect::<Vec<_>>());
         state["capture"] = json!(self.owner(unsafe { GetCapture() }));
         let foreground = unsafe { GetForegroundWindow() };
         state["foreground"] = json!(self.owner(foreground));
@@ -221,13 +237,21 @@ fn hwnd(window: &Window) -> Option<isize> {
     })
 }
 
-pub(crate) fn run(directory: PathBuf, bridge_loss: bool) -> Result<(), PlatformError> {
+pub(crate) fn run(
+    directory: PathBuf,
+    bridge_loss: bool,
+    cross_process: bool,
+) -> Result<(), PlatformError> {
     assert!(
         !bridge_loss || cfg!(feature = "windows-menu-capture-integration"),
         "compile the consumer with windows-menu-capture-integration"
     );
     let app = ReopenFocusWindow::new()?;
-    let peer = MenuCapturePeer::new()?;
+    let peer = if cross_process {
+        None
+    } else {
+        Some(MenuCapturePeer::new()?)
+    };
     install_menu_logic(app.global::<MenuLogic>());
     app.set_shape("deep-drag".into());
     app.set_deep_x(24.);
@@ -259,8 +283,10 @@ pub(crate) fn run(directory: PathBuf, bridge_loss: bool) -> Result<(), PlatformE
     });
 
     observe(app.window(), "menu", trace.clone());
-    observe(peer.window(), "peer", trace.clone());
-    peer.show()?;
+    if let Some(peer) = &peer {
+        observe(peer.window(), "peer", trace.clone());
+        peer.show()?;
+    }
     app.show()?;
     let monitor = Rc::new(CaptureMonitor {
         trace: trace.clone(),
@@ -268,17 +294,20 @@ pub(crate) fn run(directory: PathBuf, bridge_loss: bool) -> Result<(), PlatformE
         dispatching_release: Cell::new(false),
     });
     let installed = monitor.clone();
-    let peer_window = peer.as_weak();
+    let peer_window = peer.as_ref().map(ComponentHandle::as_weak);
     #[cfg(feature = "windows-menu-capture-integration")]
     let registration = RefCell::new(None);
     let timer = Timer::default();
     timer.start(TimerMode::Repeated, Duration::from_millis(10), move || {
         let app = trace.app.upgrade().unwrap();
         if trace.handles.get() == [0; 2] {
-            let peer = peer_window.upgrade().unwrap();
-            let (Some(menu_hwnd), Some(peer_hwnd)) = (hwnd(app.window()), hwnd(peer.window()))
-            else {
-                return;
+            let Some(menu_hwnd) = hwnd(app.window()) else { return };
+            let peer_hwnd = match &peer_window {
+                Some(peer) => match peer.upgrade().and_then(|peer| hwnd(peer.window())) {
+                    Some(handle) => handle,
+                    None => return,
+                },
+                None => 0,
             };
             trace.handles.set([menu_hwnd, peer_hwnd]);
             assert_ne!(
@@ -303,18 +332,13 @@ pub(crate) fn run(directory: PathBuf, bridge_loss: bool) -> Result<(), PlatformE
                 directory.join("ready.json"),
                 json!({
                 "menu":menu_hwnd, "peer":peer_hwnd, "scale":app.window().scale_factor(),
-                "captureLossBridge":bridge_loss
+                "captureLossBridge":bridge_loss, "pid":std::process::id()
                 })
                 .to_string(),
             )
             .unwrap();
         }
-        let path = directory.join("request.json");
-        let Ok(request) = fs::read_to_string(&path) else {
-            return;
-        };
-        fs::remove_file(&path).unwrap();
-        let request: Value = serde_json::from_str(&request).expect("valid fixture request");
+        let Some(request) = read_request(&directory) else { return };
         let operation = request["operation"].as_str().unwrap();
         #[cfg(feature = "windows-menu-capture-integration")]
         let mut lifecycle = Value::Null;
@@ -327,7 +351,15 @@ pub(crate) fn run(directory: PathBuf, bridge_loss: bool) -> Result<(), PlatformE
             "focus-trigger" => {
                 app.invoke_focus_trigger();
             }
-            "transfer-capture" => {
+            "register-peer" if cross_process && trace.handles.get()[1] == 0 => {
+                let handle = request["window"].as_i64().expect("separate peer window");
+                trace.handles.set([trace.handles.get()[0], handle as isize]);
+            }
+            "foreground-peer" if cross_process => {
+                assert_eq!(unsafe { GetForegroundWindow() }, trace.handles.get()[0]);
+                unsafe { SetForegroundWindow(trace.handles.get()[1]); }
+            }
+            "transfer-capture" if !cross_process => {
                 // The peer takes real Win32 capture on winit's owning thread.
                 unsafe {
                     SetCapture(trace.handles.get()[1]);
@@ -356,7 +388,7 @@ pub(crate) fn run(directory: PathBuf, bridge_loss: bool) -> Result<(), PlatformE
             }
             #[cfg(feature = "windows-menu-capture-integration")]
             "test-reentrant-destruction" => {
-                let peer = peer_window.upgrade().unwrap();
+                let peer = peer_window.as_ref().and_then(|peer| peer.upgrade()).unwrap();
                 lifecycle = json!({"destroyedDuringDispatch":exercise_reentrant_destruction(&peer, trace.handles.get()[1])});
             }
             "quit" => {
@@ -371,9 +403,7 @@ pub(crate) fn run(directory: PathBuf, bridge_loss: bool) -> Result<(), PlatformE
             response["lifecycle"] = lifecycle;
         }
         trace.write(json!({"type":"request", "operation":operation, "state":response}));
-        let next = directory.join("reply.pending");
-        fs::write(&next, response.to_string()).unwrap();
-        fs::rename(next, directory.join("reply.json")).unwrap();
+        write_reply(&directory, &response);
     });
     Timer::single_shot(Duration::from_secs(180), || {
         let _ = slint::quit_event_loop();
@@ -386,4 +416,136 @@ pub(crate) fn run(directory: PathBuf, bridge_loss: bool) -> Result<(), PlatformE
         }
     }
     result
+}
+
+fn native_button(message: u32, lparam: isize) -> Option<Value> {
+    let (kind, client) = match message {
+        LEFT_DOWN => ("native-down", true),
+        LEFT_UP => ("native-up", true),
+        0x00A1 => ("native-down", false), // WM_NCLBUTTONDOWN
+        0x00A2 => ("native-up", false),   // WM_NCLBUTTONUP
+        _ => return None,
+    };
+    Some(json!({"type":kind,"client":client,"point":[lparam as i16,(lparam >> 16) as i16]}))
+}
+
+struct PeerObserver {
+    trace: RefCell<File>,
+    started: Instant,
+}
+
+impl PeerObserver {
+    fn write(&self, mut event: Value) {
+        event["window"] = json!("peer");
+        event["ms"] = json!(self.started.elapsed().as_secs_f64() * 1000.);
+        event["captureHandle"] = json!(unsafe { GetCapture() });
+        event["foregroundHandle"] = json!(unsafe { GetForegroundWindow() });
+        writeln!(self.trace.borrow_mut(), "{event}").expect("write peer observation");
+    }
+}
+
+unsafe extern "system" fn observe_peer_native(
+    window: isize,
+    message: u32,
+    wparam: usize,
+    lparam: isize,
+    _id: usize,
+    data: usize,
+) -> isize {
+    let trace = unsafe { &*(data as *const PeerObserver) };
+    if let Some(event) = native_button(message, lparam) {
+        trace.write(event);
+    }
+    if message == CAPTURE_CHANGED {
+        trace.write(json!({"type":"capture-changed","targetHandle":lparam}));
+    }
+    unsafe { DefSubclassProc(window, message, wparam, lparam) }
+}
+
+/// A separate invocation uses only its own winit window and event queue.
+pub(crate) fn run_peer(directory: PathBuf) -> Result<(), PlatformError> {
+    let peer = MenuCapturePeer::new()?;
+    let window = peer.as_weak();
+    let observer = Rc::new(PeerObserver {
+        trace: RefCell::new(File::create(directory.join("winit.jsonl")).unwrap()),
+        started: Instant::now(),
+    });
+    let events = observer.clone();
+    let mut cursor = None;
+    peer.window().on_winit_window_event(move |_, event| {
+        let input = match event {
+            WindowEvent::CursorMoved { position, .. } => {
+                cursor = Some([position.x.round() as i32, position.y.round() as i32]);
+                json!({"type":"move", "point":cursor})
+            }
+            WindowEvent::CursorLeft { .. } => json!({"type":"leave"}),
+            WindowEvent::Focused(focused) => json!({"type":"focus", "focused":focused}),
+            WindowEvent::MouseInput {
+                button: MouseButton::Left,
+                state,
+                ..
+            } => {
+                json!({"type":if state.is_pressed() {"down"} else {"up"}, "point":cursor})
+            }
+            _ => return EventResult::Propagate,
+        };
+        events.write(input);
+        EventResult::Propagate
+    });
+    peer.show()?;
+    let timer = Timer::default();
+    let handle = Rc::new(Cell::new(0));
+    let observed_handle = handle.clone();
+    let native_observer = observer.clone();
+    timer.start(TimerMode::Repeated, Duration::from_millis(10), move || {
+        if observed_handle.get() == 0 {
+            let ui = window.upgrade().unwrap();
+            let Some(hwnd) = hwnd(ui.window()) else { return };
+            observed_handle.set(hwnd);
+            assert_ne!(unsafe {
+                SetWindowSubclass(hwnd, observe_peer_native, MONITOR_ID, Rc::as_ptr(&native_observer) as usize)
+            }, 0, "observe the independent peer native queue");
+            fs::write(directory.join("ready.json"), json!({
+                "peer":hwnd,"pid":std::process::id(),"scale":ui.window().scale_factor(),
+            }).to_string()).unwrap();
+        }
+        let Some(request) = read_request(&directory) else { return };
+        let operation = request["operation"].as_str().unwrap();
+        match operation {
+            "sample" => {}
+            "restore-foreground" if unsafe { GetForegroundWindow() == observed_handle.get() } => {
+                unsafe { SetForegroundWindow(request["window"].as_i64().unwrap() as isize); }
+            }
+            "restore-foreground" => {}
+            "quit" => { slint::quit_event_loop().unwrap(); }
+            _ => panic!("unknown peer request {operation}"),
+        }
+        write_reply(&directory, &json!({
+            "id":request["id"],"captureHandle":unsafe { GetCapture() },
+            "foregroundHandle":unsafe { GetForegroundWindow() },
+        }));
+    });
+    Timer::single_shot(Duration::from_secs(180), || {
+        let _ = slint::quit_event_loop();
+    });
+    let result = slint::run_event_loop();
+    if handle.get() != 0 {
+        unsafe {
+            RemoveWindowSubclass(handle.get(), observe_peer_native, MONITOR_ID);
+        }
+    }
+    result
+}
+
+fn read_request(directory: &std::path::Path) -> Option<Value> {
+    let path = directory.join("request.json");
+    let request = fs::read_to_string(&path).ok()?;
+    fs::remove_file(&path).unwrap();
+    Some(serde_json::from_str(&request).expect("valid fixture request"))
+}
+
+fn write_reply(directory: &std::path::Path, reply: &Value) {
+    let next = directory.join("reply.pending");
+    fs::write(&next, reply.to_string()).unwrap();
+    fs::rename(next, directory.join("reply.json")).unwrap();
 }

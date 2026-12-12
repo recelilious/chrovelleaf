@@ -15,7 +15,7 @@ import {menuTabCycle} from './menu-tab-cycle.mjs';
 import {menuEscapeFocus} from './menu-escape-focus.mjs';
 import {menuOutside} from './menu-outside.mjs';
 import {menuChildRelease} from './menu-child-release.mjs';
-import {menuDeepDrag} from './menu-deep-drag.mjs';
+import {menuCrossProcess, menuDeepDrag} from './menu-deep-drag.mjs';
 import {menuLayouts} from './menu-layouts.mjs';
 import {localizedOptions} from './menu-locale-filter.mjs';
 import {asyncLoading} from './menu-async-loading.mjs';
@@ -194,6 +194,8 @@ try {
     const reduced = process.argv[4] === '--deep-drag-reduced';
     report.deepDrag = await menuDeepDrag(browser, origin, reduced);
     report.deepDragMotion = reduced ? 'reduce' : 'no-preference';
+  } else if (process.argv[4] === '--windows-cross-process') {
+    report.windowsCrossProcess = await menuCrossProcess(browser, origin);
   } else if (process.argv[4] === '--windows-held-capture') {
     report.windowsCapture = (await menuDeepDrag(browser, origin, false, true)).right;
   } else if (process.argv[4] === '--escape-focus') {
