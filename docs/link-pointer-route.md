@@ -42,3 +42,5 @@ node --input-type=module -e "import {stageFixture} from './tools/distribution/co
 ```
 
 Build the staged `link-pointer` example with `--offline --locked --example link-pointer` using default features on Windows. On Fedora build each protocol separately with `--no-default-features --features wayland` or `--no-default-features --features x11`. Keep the resulting binaries separate. Run `SLINT_BACKEND=winit-software` with the desktop guard on Windows. For each WSLg protocol run `tools/linux/smoke.py --require-exit --logs <new-directory> <protocol> -- <binary>` through `tools/with-linux.ps1 -Desktop`. Build through the ordinary Fedora session slot before acquiring the desktop lock. Each native log prints one ordered host callback trace per case. Failed assertions exit the fixture with a nonzero status.
+
+For Windows queue input and the cursor reposition timing diagnostic, see [the system-queue integration results](link-windows-pointer-input.md#results).

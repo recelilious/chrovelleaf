@@ -45,8 +45,9 @@ function fixture(t, graceMs = 10_000) {
   assert.ok(desktopScript.includes(desktopWait));
   writeFileSync(join(root, 'tools', 'with-desktop.ps1'), desktopScript
     .replace('Local\\Chrovelleaf.Desktop.Input', `${slot}.Desktop`)
-    .replace('$checkQuota =', 'if ($env:QUEUE_FIXTURE_LOSE_GATE_ON_HANDOFF) { Remove-Item -LiteralPath $gateFile }\n$checkQuota =')
+    .replace('$checkQuota =', "if ($env:QUEUE_FIXTURE_LOSE_GATE_ON_HANDOFF) { Remove-Item -LiteralPath (Join-Path $env:QUEUE_FIXTURE_LOCAL 'quota/gate.json') }\n$checkQuota =")
     .replace(desktopWait, `[IO.File]::WriteAllText($env:QUEUE_FIXTURE_DESKTOP_ARRIVAL, 'waiting')\n        ${desktopWait}`));
+  copyFileSync(new URL('./quota/desktop-gate.ps1', import.meta.url), join(root, 'tools', 'quota', 'desktop-gate.ps1'));
   copyFileSync(new URL('./quota/policy.mjs', import.meta.url), join(root, 'tools', 'quota', 'policy.mjs'));
 
   // This adapter uses the real gate reader and records each observation. The optional first

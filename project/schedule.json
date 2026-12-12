@@ -2285,6 +2285,18 @@
       "resume": "PR #441 records 126 Chromium cases and 72 identical native traces per client. The broader action-layout acceptance remains under #10."
     },
     {
+      "id": "link-windows-pointer-input",
+      "issue": 443,
+      "title": "Verify Windows queued pointer input in packaged Link and LinkButton",
+      "owner": "actions",
+      "branch": "codex/link-windows-pointer-input",
+      "pr": 445,
+      "needs": ["link-pointer-route"],
+      "status": "done",
+      "acceptance": "Build a stock external consumer and replay Win32 queued clicks, modifiers, fast and settled release outside on Link and LinkButton. Verify winit coordinates, callback order, negative controls and desktop restoration.",
+      "resume": "PR #445 records the guarded Windows replay, optional cursor-reposition diagnostic and desktop restoration. The broader family acceptance remains under #10."
+    },
+    {
       "id": "action-system-palette",
       "issue": 384,
       "title": "Match system colors for action buttons, groups, segments and the ActionBar",
