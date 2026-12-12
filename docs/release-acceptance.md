@@ -24,7 +24,7 @@ The Windows and Fedora WSLg columns refer to distinct runtime paths. The family 
 
 ### Physical Windows presentation and input
 
-**Recorded evidence** On Windows, a release-mode consumer scrolled a million-row ListView while editing NumberField and activating Switch. All six low-load trials and six concurrent-load trials ran on 144 Hz and 165 Hz outputs at 96 DPI. Each cohort matched all 72 keyboard changes to desktop images. The low-load trials recorded zero idle redraws during the three-second samples.
+**Recorded evidence** Windows runs measured individual Divider, Switch, ListView, TableView, TreeView and Popover workloads. A release-mode consumer also scrolled a million-row ListView while editing NumberField and activating Switch. All six low-load trials and six concurrent-load trials ran on 144 Hz and 165 Hz outputs at 96 DPI. Each cohort matched all 72 keyboard changes to desktop images. The low-load trials recorded zero idle redraws during the three-second samples.
 
 The two displays also differed in resolution. Mixed-DPI transitions, hardware input latency, optical presentation and workloads beyond the measured controls remain open.
 
