@@ -1,6 +1,8 @@
 slint::include_modules!();
 
 #[cfg(feature = "fixture")]
+mod currency;
+#[cfg(feature = "fixture")]
 mod fixture;
 #[cfg(feature = "winit-repeat-probe")]
 mod mixed_winit;
@@ -18,10 +20,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(feature = "fixture")]
     let mode = args.next();
     #[cfg(feature = "fixture")]
-    if mode
-        .as_deref()
-        .is_some_and(|arg| arg == "--isolated" || arg == "--reentrant-outside-focus-isolated")
-    {
+    if mode.as_deref().is_some_and(|arg| {
+        arg == "--isolated"
+            || arg == "--reentrant-outside-focus-isolated"
+            || arg == "--currency-isolated"
+    }) {
         let destination = args.next().expect("fixture output directory");
         let mut options = i_slint_backend_testing::TestingBackendOptions::default();
         options.mock_time = true;
@@ -29,7 +32,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         slint::platform::set_platform(Box::new(i_slint_backend_testing::TestingBackend::new(
             options,
         )))?;
-        return if mode.as_deref().is_some_and(|arg| arg == "--isolated") {
+        return if mode
+            .as_deref()
+            .is_some_and(|arg| arg == "--currency-isolated")
+        {
+            currency::run(destination.into(), frameless, true)
+        } else if mode.as_deref().is_some_and(|arg| arg == "--isolated") {
             fixture::isolated(destination.into())
         } else {
             fixture::reentrant_outside_focus(destination.into(), frameless, true)
@@ -39,6 +47,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .backend_name("winit".into())
         .renderer_name("software".into())
         .select()?;
+    #[cfg(feature = "fixture")]
+    if mode
+        .as_deref()
+        .is_some_and(|arg| arg == "--currency-capture")
+    {
+        let destination = args.next().expect("currency fixture output directory");
+        return currency::run(destination.into(), frameless, false);
+    }
     #[cfg(feature = "fixture")]
     if mode
         .as_deref()

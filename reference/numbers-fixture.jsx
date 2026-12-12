@@ -53,6 +53,38 @@ function StepperRepeat() {
   </section>;
 }
 
+function CurrencyControls({test}) {
+  const [value, setValue] = useState(1.125);
+  const formatOptions = {style: 'currency', currency: test.currency};
+  if (test.minimum >= 0) formatOptions.minimumFractionDigits = test.minimum;
+  if (test.maximum >= 0) formatOptions.maximumFractionDigits = test.maximum;
+  const slider = {minValue: -8, maxValue: 8, step: 0.125, formatOptions};
+  window.currencyValue = () => value;
+  window.assignCurrencyValue = setValue;
+  return <I18nProvider locale={test.locale}>
+    <NumberField label="Currency" hideStepper formatOptions={formatOptions} value={value}
+      onChange={next => {setValue(next); report('currency', next);}}/>
+    <button id="currency-outside">Outside</button>
+    <div id="currency-slider"><Slider label="Currency slider" defaultValue={1.125} {...slider}/></div>
+    <div id="currency-range"><RangeSlider label="Currency range"
+      defaultValue={{start: 1.125, end: 2.375}} {...slider}/></div>
+    <div id="currency-negative"><RangeSlider label="Negative currency range"
+      defaultValue={{start: -2.375, end: -1.125}} {...slider}/></div>
+    <div id="currency-mixed"><RangeSlider label="Mixed currency range"
+      defaultValue={{start: -1.125, end: 2.375}} {...slider}/></div>
+    <div id="currency-near"><RangeSlider label="Close currency range"
+      defaultValue={{start: 1.125, end: 1.25}} {...slider}/></div>
+  </I18nProvider>;
+}
+
+function Currency() {
+  const [test, setTest] = useState({id: 'initial', locale: 'en-US', currency: 'USD', minimum: -1, maximum: -1});
+  window.setCurrencyCase = setTest;
+  return <section id="behavior" data-case={test.id}>
+    <CurrencyControls key={test.id} test={test}/>
+  </section>;
+}
+
 function Behavior({focusTest}) {
   const [number, setNumber] = useState(3);
   const [disabled, setDisabled] = useState(false);
@@ -94,4 +126,5 @@ function Behavior({focusTest}) {
 
 createRoot(document.getElementById('app')).render(location.search === '?matrix' ? <Matrix/>
   : location.search === '?regression' ? <Regression/> : location.search === '?stepper-repeat' ? <StepperRepeat/>
+  : location.search === '?currency' ? <Currency/>
   : <Behavior focusTest={location.search === '?focus'}/>);
