@@ -103,6 +103,14 @@ pub struct Layout {
     content_height: f32,
     orientation: Option<Orientation>,
     placement: Placement,
+    measurements: Option<MeasuredCache>,
+}
+
+struct MeasuredCache {
+    samples: Vec<Option<f32>>,
+    // Per-column indices which were assigned to a column other than the shortest.
+    // Once outside the retained band they can change an otherwise unaffected prefix.
+    retained: Vec<Vec<usize>>,
 }
 
 enum Placement {
@@ -150,6 +158,7 @@ impl Layout {
             content_height: 0.,
             orientation: None,
             placement: Placement::Uniform(1.),
+            measurements: None,
         }
     }
 
@@ -163,8 +172,9 @@ impl Layout {
     /// Place each variable-height item in the shortest column. The callback receives
     /// its index, actual width and effective size. Rebuild when the measurements change.
     pub fn waterfall(options: CardGeometry, measure: impl Fn(usize, f32, Size) -> f32) -> Self {
-        Self::card_columns(options)
-            .place_waterfall(|index, width, size| (measure(index, width, size).max(1.), None))
+        Self::card_columns(options).place_waterfall(None, |index, width, size| {
+            (measure(index, width, size).max(1.), None)
+        })
     }
 
     /// Reflow after geometry or intrinsic height changes. Supply samples for the
@@ -175,6 +185,33 @@ impl Layout {
         kind: MeasuredLayout,
         previous: Option<Reflow<'_>>,
         measure: impl Fn(usize, f32, Size) -> Option<f32>,
+    ) -> Self {
+        Self::build_measured(options, kind, previous, measure, None)
+    }
+
+    /// Build a measured layout that can accept batches of changed samples by index.
+    /// Use a full rebuild with the keyed `Reflow` map when geometry or model order changes.
+    pub fn measured_cached(
+        options: CardGeometry,
+        kind: MeasuredLayout,
+        previous: Option<Reflow<'_>>,
+        measure: impl Fn(usize, f32, Size) -> Option<f32>,
+    ) -> Self {
+        let mut cache = MeasuredCache {
+            samples: Vec::with_capacity(options.count),
+            retained: Vec::new(),
+        };
+        let mut layout = Self::build_measured(options, kind, previous, measure, Some(&mut cache));
+        layout.measurements = Some(cache);
+        layout
+    }
+
+    fn build_measured(
+        options: CardGeometry,
+        kind: MeasuredLayout,
+        previous: Option<Reflow<'_>>,
+        measure: impl Fn(usize, f32, Size) -> Option<f32>,
+        cache: Option<&mut MeasuredCache>,
     ) -> Self {
         let mut layout = Self::card_columns(options);
         let previous = previous.filter(|previous| {
@@ -188,16 +225,20 @@ impl Layout {
             let old_index = (previous.previous_index)(index)?;
             Some((previous, old_index, previous.layout.rect(old_index)?))
         };
-        let height = |index, width, size, estimate: Option<f32>| {
-            measure(index, width, size)
-                .filter(|h| h.is_finite() && *h > 0.)
-                .or(estimate)
-                .unwrap_or(width)
-                .max(1.)
+        let (mut samples, retained) = match cache {
+            Some(cache) => (Some(&mut cache.samples), Some(&mut cache.retained)),
+            None => (None, None),
+        };
+        let mut height = |index, width, size, estimate: Option<f32>| {
+            let sample = valid_sample(measure(index, width, size));
+            if let Some(samples) = samples.as_mut() {
+                samples.push(sample);
+            }
+            sample.or(estimate).unwrap_or(width).max(1.)
         };
         let columns = layout.columns;
         if kind == MeasuredLayout::Waterfall {
-            return layout.place_waterfall(|index, width, size| {
+            return layout.place_waterfall(retained, |index, width, size| {
                 let old = old_item(index);
                 let estimate = old.map(|(_, _, rect)| {
                     if rect.width > 0. {
@@ -243,17 +284,25 @@ impl Layout {
         layout
     }
 
-    fn place_waterfall(mut self, place: impl Fn(usize, f32, Size) -> (f32, Option<usize>)) -> Self {
+    fn place_waterfall(
+        mut self,
+        mut retained: Option<&mut Vec<Vec<usize>>>,
+        mut place: impl FnMut(usize, f32, Size) -> (f32, Option<usize>),
+    ) -> Self {
         let mut rects = Vec::with_capacity(self.count);
         let mut ends = vec![self.top; self.columns];
         let mut members = vec![Vec::new(); self.columns];
+        if let Some(retained) = &mut retained {
+            retained.resize_with(self.columns, Vec::new);
+        }
         for index in 0..self.count {
             let (height, previous_column) = place(index, self.width, self.size);
-            let col = previous_column.unwrap_or_else(|| {
-                (0..self.columns)
-                    .min_by(|&a, &b| ends[a].total_cmp(&ends[b]))
-                    .unwrap()
-            });
+            let col = previous_column.unwrap_or_else(|| shortest_column(&ends));
+            if let Some(retained) = &mut retained {
+                if previous_column.is_some() && col != shortest_column(&ends) {
+                    retained[col].push(index);
+                }
+            }
             let rect = Rect {
                 x: self.x(col),
                 y: ends[col],
@@ -269,6 +318,111 @@ impl Layout {
         }
         self.placement = Placement::Waterfall { rects, members };
         self
+    }
+
+    /// Update samples at the original geometry and model order. Returns false for
+    /// a non-cached layout or an out-of-range index, leaving the layout unchanged.
+    pub fn update_measurements(
+        &mut self,
+        viewport_bottom: f32,
+        changes: &[(usize, Option<f32>)],
+    ) -> bool {
+        if changes.iter().any(|&(index, _)| index >= self.count) {
+            return false;
+        }
+        let Some(mut cache) = self.measurements.take() else {
+            return false;
+        };
+        if !changes.is_empty() {
+            for &(index, sample) in changes {
+                cache.samples[index] = valid_sample(sample);
+            }
+            match &self.placement {
+                Placement::MeasuredGrid(_) => self.update_grid(&cache.samples, changes),
+                Placement::Waterfall { .. } => {
+                    let first = changes.iter().map(|&(index, _)| index).min().unwrap();
+                    self.update_waterfall(&mut cache, viewport_bottom, first);
+                }
+                Placement::Uniform(_) => unreachable!(),
+            }
+        }
+        self.measurements = Some(cache);
+        true
+    }
+
+    fn update_grid(&mut self, samples: &[Option<f32>], changes: &[(usize, Option<f32>)]) {
+        let Placement::MeasuredGrid(rows) = &mut self.placement else {
+            unreachable!()
+        };
+        let mut changed_rows: Vec<_> = changes
+            .iter()
+            .map(|&(index, _)| index / self.columns)
+            .collect();
+        changed_rows.sort_unstable();
+        changed_rows.dedup();
+        for &row in &changed_rows {
+            let first = row * self.columns;
+            let previous_height = rows[row].height;
+            rows[row].height = samples[first..(first + self.columns).min(self.count)]
+                .iter()
+                .map(|sample| sample.unwrap_or(previous_height).max(1.))
+                .fold(0., f32::max);
+        }
+        let first = changed_rows[0];
+        let last = *changed_rows.last().unwrap();
+        let mut y = rows[first].y;
+        for (index, row) in rows.iter_mut().enumerate().skip(first) {
+            if index > last && row.y == y {
+                return;
+            }
+            row.y = y;
+            y += row.height + self.y_gap;
+        }
+        self.content_height = y;
+    }
+
+    fn update_waterfall(
+        &mut self,
+        cache: &mut MeasuredCache,
+        viewport_bottom: f32,
+        mut first: usize,
+    ) {
+        let column_x: Vec<_> = (0..self.columns).map(|col| self.x(col)).collect();
+        let Placement::Waterfall { rects, members } = &mut self.placement else {
+            unreachable!()
+        };
+        for members in &cache.retained {
+            let retained = members.partition_point(|&i| rects[i].y < viewport_bottom);
+            if let Some(&index) = members.get(retained) {
+                first = first.min(index);
+            }
+        }
+        let mut ends = vec![self.top; self.columns];
+        for (col, indices) in members.iter_mut().enumerate() {
+            indices.truncate(indices.partition_point(|&i| i < first));
+            if let Some(&index) = indices.last() {
+                ends[col] = rects[index].bottom() + self.y_gap;
+            }
+            let retained = &mut cache.retained[col];
+            retained.truncate(retained.partition_point(|&i| i < first));
+        }
+        for (index, rect) in rects.iter_mut().enumerate().skip(first) {
+            let shortest = shortest_column(&ends);
+            let col = if rect.y < viewport_bottom {
+                column_x.binary_search_by(|x| x.total_cmp(&rect.x)).unwrap()
+            } else {
+                shortest
+            };
+            if col != shortest {
+                cache.retained[col].push(index);
+            }
+            rect.x = column_x[col];
+            rect.y = ends[col];
+            rect.height = cache.samples[index].unwrap_or(rect.height).max(1.);
+            ends[col] = rect.bottom() + self.y_gap;
+            members[col].push(index);
+        }
+        self.content_height = ends.into_iter().fold(0., f32::max);
     }
 
     fn column_at(&self, x: f32) -> usize {
@@ -306,6 +460,7 @@ impl Layout {
             content_height: 0.,
             orientation: Some(orientation),
             placement: Placement::Uniform(1.),
+            measurements: None,
         };
         layout.set_uniform(height);
         layout
@@ -536,6 +691,16 @@ impl Layout {
     }
 }
 
+fn valid_sample(sample: Option<f32>) -> Option<f32> {
+    sample.filter(|height| height.is_finite() && *height > 0.)
+}
+
+fn shortest_column(ends: &[f32]) -> usize {
+    (0..ends.len())
+        .min_by(|&a, &b| ends[a].total_cmp(&ends[b]))
+        .unwrap()
+}
+
 fn scale(coarse: bool) -> f32 {
     if coarse {
         1.25
@@ -555,6 +720,119 @@ mod tests {
             viewport_width: width,
             ..CardGeometry::default()
         }
+    }
+
+    fn assert_same_layout(cached: &Layout, full: &Layout, count: usize, bottom: f32) {
+        assert_eq!(cached.content_height(), full.content_height());
+        for i in 0..count {
+            assert_eq!(cached.rect(i), full.rect(i), "rectangle {i} at {bottom}");
+        }
+        let height = 360.;
+        let scroll = (bottom - height).max(0.);
+        let expected: Vec<_> = (0..count)
+            .filter(|&i| {
+                let rect = full.rect(i).unwrap();
+                rect.bottom() > (scroll - 32.).max(0.) && rect.y < scroll + height + 32.
+            })
+            .collect();
+        assert_eq!(cached.visible(scroll, height, 32.), expected);
+    }
+
+    #[test]
+    fn cached_batches_match_full_passes_across_scroll_resize_and_reorder() {
+        let count = 997;
+        for kind in [MeasuredLayout::Grid, MeasuredLayout::Waterfall] {
+            let mut samples: Vec<_> = (0..count)
+                .map(|i| (i % 7 != 0).then_some(12.1 + (i % 14) as f32 * 13.1))
+                .collect();
+            let mut options = geometry(count, 620.);
+            let mut full = Layout::measured(options, kind, None, |i, _, _| samples[i]);
+            let mut cached = Layout::measured_cached(options, kind, None, |i, _, _| samples[i]);
+            let identity = Some;
+            for step in 0..96 {
+                let bottom = [360., 24_800., 1100., 75_000.][step % 4];
+                if step % 13 == 0 {
+                    options.viewport_width = [508., 688., 620.][step / 13 % 3];
+                    // Cross a width/column threshold and change one key's position.
+                    samples.swap(1, 4);
+                    let previous_index = |i| {
+                        Some(match i {
+                            1 => 4,
+                            4 => 1,
+                            _ => i,
+                        })
+                    };
+                    full = Layout::measured(
+                        options,
+                        kind,
+                        Some(Reflow {
+                            layout: &full,
+                            viewport_bottom: bottom,
+                            previous_index: &previous_index,
+                        }),
+                        |i, _, _| samples[i],
+                    );
+                    cached = Layout::measured_cached(
+                        options,
+                        kind,
+                        Some(Reflow {
+                            layout: &cached,
+                            viewport_bottom: bottom,
+                            previous_index: &previous_index,
+                        }),
+                        |i, _, _| samples[i],
+                    );
+                } else {
+                    let index = step * 169 % count;
+                    let changes = [
+                        (index, Some(222.3)),
+                        (index / 2, None),
+                        (index, Some(step as f32 + 1.3)),
+                    ];
+                    for (i, v) in changes {
+                        samples[i] = v;
+                    }
+                    let previous = Reflow {
+                        layout: &full,
+                        viewport_bottom: bottom,
+                        previous_index: &identity,
+                    };
+                    full = Layout::measured(options, kind, Some(previous), |i, _, _| samples[i]);
+                    assert!(cached.update_measurements(bottom, &changes));
+                }
+                assert_same_layout(&cached, &full, count, bottom);
+            }
+            assert!(!cached.update_measurements(360., &[(0, Some(5.)), (count, None)]));
+            assert_same_layout(&cached, &full, count, 360.);
+            assert!(cached.update_measurements(360., &[]));
+            assert!(!full.update_measurements(360., &[(0, Some(50.))]));
+            assert_same_layout(&cached, &full, count, 360.);
+        }
+    }
+
+    #[test]
+    fn a_previously_retained_column_can_change_before_the_first_dirty_index() {
+        let options = geometry(6, 508.);
+        let kind = MeasuredLayout::Waterfall;
+        let mut samples = [134., 216., 118., 186., 134., 216.];
+        let mut cached = Layout::measured_cached(options, kind, None, |i, _, _| Some(samples[i]));
+        samples[0] = 242.;
+        assert!(cached.update_measurements(448., &[(0, Some(samples[0]))]));
+        assert_eq!(cached.rect(2).unwrap().x, 11.);
+        samples[5] = 190.;
+        let full = Layout::measured(
+            options,
+            kind,
+            Some(Reflow {
+                layout: &cached,
+                viewport_bottom: 166.,
+                previous_index: &Some,
+            }),
+            |i, _, _| Some(samples[i]),
+        );
+        assert!(cached.update_measurements(166., &[(5, Some(samples[5]))]));
+        assert_same_layout(&cached, &full, 6, 166.);
+        assert_eq!(cached.rect(2).unwrap().x, 259.);
     }
 
     #[test]

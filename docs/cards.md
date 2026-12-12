@@ -30,6 +30,8 @@ Enable `CardView.measure-items` and handle `item-measured(CardMeasurement)` in t
 
 Constructing a measured layout visits the indexed model. A fixed-height grid can still keep geometry without scanning the row source. Both measured layouts cache their placement and use binary searches for viewport queries. The input sample carries logical lengths from the native renderer. The example uses a width and effective-size match and invalidates samples when the layout, density, input scale or media changes.
 
+Use `Layout::measured_cached` to retain host samples and call `update_measurements` with only the changed indices while the ordered keys and geometry are stable. The measured example uses this path for batched delegate feedback. Use a full rebuild with the previous keyed geometry after a resize or reorder. [Archived workload and frame measurements](https://github.com/recelilious/chrovelleaf/blob/main/docs/performance-card-view.md)
+
 ## Reproducing the checks
 
 Run the browser and Windows checks from this worktree. Use the main checkout's ignored directory for artifacts. Select a separate output path for each run if retaining captures. The browser fixture uses synthetic solid art, Arial, en-US, fine input, both schemes and a 1280 × 920 viewport at DPR 1. `cards-capture.mjs` checks the locked package versions and source revisions before starting an isolated headless page. Slint uses directed window events and renderer snapshots. Launches and the Windows UI Automation probe use the desktop wrapper. [Desktop test conditions](https://github.com/recelilious/chrovelleaf/blob/main/docs/desktop-tests.md)
