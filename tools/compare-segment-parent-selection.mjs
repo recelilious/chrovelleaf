@@ -14,6 +14,7 @@ assert.equal(browser.profile, 'segment');
 assert.equal(native.profile, 'segment');
 assert.match(native.executableSha256, /^[0-9a-f]{64}$/);
 assert(['UIA', 'AT-SPI'].includes(native.provider));
+if (native.provider === 'AT-SPI') assert(['wayland', 'x11'].includes(native.protocol));
 assert(native.pid > 0);
 if (native.protocol === 'x11') {
   assert.equal(native.x11Window.pid, native.pid);
@@ -67,6 +68,7 @@ for (const [{phase, groups, host, providerAction, afterFocused, held}, reference
   assert.equal(multiple.selection, false);
   assert.deepEqual(selected(multiple), ['A', 'C']);
   if (uia) {
+    assert.equal(segment.selectionRequired, false);
     assert(segment.children.every(child => child.selectionItem && child.selectionContainer === segment.id));
     assert.deepEqual(segment.memberIds,
       baseline ? [] : segment.children.filter(child => child.selected).map(child => child.id));
@@ -92,6 +94,7 @@ for (const [{phase, groups, host, providerAction, afterFocused, held}, reference
   if (phase === 'remove-selected') {
     assert.equal(host.single, 'c', 'The host key survives removal');
     assert(!segment.children.some(child => child.name === 'C'));
+    assert(held.c.unavailable, 'The removed radio is unavailable through its held handle');
   } else {
     assert.equal(host.single, expected[0]?.[0].toLowerCase() ?? '');
   }
@@ -110,6 +113,7 @@ for (const [{phase, groups, host, providerAction, afterFocused, held}, reference
   if (phase === 'disabled-provider' || phase === 'provider') {
     if (uia) assert.equal(providerAction, phase === 'provider' ? 'returned' : 'ElementNotEnabledException');
     else assert.deepEqual(providerAction, {name: 'click', returned: true});
+    assert.deepEqual(focused(segment), [uia && phase === 'provider' ? 'B' : 'A'], phase + ' provider focus');
   }
 }
 console.log(JSON.stringify({mode, provider: native.provider, protocol: native.protocol ?? 'win32',

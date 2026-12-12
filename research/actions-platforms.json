@@ -34,6 +34,26 @@
         "candidateNonemptyQueries": 17,
         "memberApi": "UIA SelectionPattern.GetSelection and SelectionItemPattern.SelectionContainer",
         "disabledProviderAction": "ElementNotEnabledException"
+      },
+      "linux-wslg-wayland": {
+        "status": "passed",
+        "baselineExecutableSha256": "13cfca7186b3b3580bc480590c83eaaa46e33de34d57dba4e3f68a85702cc612",
+        "candidateExecutableSha256": "7df22c2fd85a2fe1be7cafbe2c030c5f139326b35743f2f09f5e2c60f5daa716",
+        "baselineNonemptyQueries": 0,
+        "candidateNonemptyQueries": 17,
+        "memberApi": "AT-SPI Selection.GetSelectedChild and Accessible.GetParent",
+        "window": "Configured Wayland toplevel, shared-memory frame, PID-scoped WSLg socket trace",
+        "disabledProviderAction": "Returned true without an application callback"
+      },
+      "linux-wslg-xwayland": {
+        "status": "passed",
+        "baselineExecutableSha256": "787e7aca3ea463d0f6a7e1574e8d3ca5a619f948acf75f057f982538a8a062e7",
+        "candidateExecutableSha256": "1dfdaec775cf2f44c0d1653cb36c4963c8bf2941b48c1625b408c323045ec9d2",
+        "baselineNonemptyQueries": 0,
+        "candidateNonemptyQueries": 17,
+        "memberApi": "AT-SPI Selection.GetSelectedChild and Accessible.GetParent",
+        "window": "PID-owned XWayland window mapped IsViewable with X0 socket trace",
+        "disabledProviderAction": "Returned true without an application callback"
       }
     }
   },
@@ -91,7 +111,7 @@
       }
     },
     "reportedLimits": ["Multiple mode uses the native grouping fallback for the S2 toolbar.",
-      "The independent SegmentedControl parent exposes a selection operation with an empty member list."]
+      "In the original #467 archives, the independent segment control returned an empty member list. See segmentParentSelection for the later repair."]
   },
   "segmentIndicatorGeometry": {
     "issue": 460,
