@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: Apache-2.0
+import { NumberField, NumericFormat, NumericValue, RangeSlider, Slider } from "@chrovelleaf";
+
+component CurrencyRange inherits RangeSlider {
+    minimum: -8; maximum: 8; step: 0.125;
+}
+
+export component NumericCurrencyProbe inherits Window {
+    title: "Chrovelleaf currency precision fixture";
+    width: 660px;
+    height: 520px;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    in property <string> locale;
+    in property <NumericFormat> format;
+    in-out property <NumericValue> model;
+    out property <string> draft: amount.draft-text;
+    out property <bool> focused: amount.has-focus;
+    out property <string> slider-text: slider.display-text;
+    out property <string> range-text: range.display-text;
+    out property <string> negative-text: negative.display-text;
+    out property <string> mixed-text: mixed.display-text;
+    out property <string> near-text: near.display-text;
+    callback number-event(NumericValue);
+
+    in-out property <NumericValue> custom-model: { has-value: true, value: 1.125 };
+    out property <string> custom-draft: custom.draft-text;
+    out property <string> custom-slider-text: custom-slider.display-text;
+    out property <string> custom-range-text: custom-range.display-text;
+    callback custom-event(NumericValue);
+
+    public function select-amount() { amount.focus-editor(); amount.select-all(); }
+    public function select-custom() { custom.focus-editor(); custom.select-all(); }
+    public function focus-outside() { outside.focus(); }
+
+    VerticalLayout {
+        padding: 16px;
+        spacing: 8px;
+        alignment: start;
+        amount := NumberField {
+            label: "Currency"; hide-stepper: true;
+            locale: root.locale; format-options: root.format;
+            value <=> root.model;
+            changed(next) => { root.number-event(next); }
+        }
+        outside := FocusScope {
+            height: 26px;
+            Text { text: "Outside"; }
+        }
+        slider := Slider {
+            label: "Currency slider"; locale: root.locale; format-options: root.format;
+            minimum: -8; maximum: 8; step: 0.125;
+            value: 1.125;
+        }
+        range := CurrencyRange {
+            label: "Currency range"; locale: root.locale; format-options: root.format;
+            value: { start: 1.125, end: 2.375 };
+        }
+        negative := CurrencyRange {
+            label: "Negative currency range"; locale: root.locale; format-options: root.format;
+            value: { start: -2.375, end: -1.125 };
+        }
+        mixed := CurrencyRange {
+            label: "Mixed currency range"; locale: root.locale; format-options: root.format;
+            value: { start: -1.125, end: 2.375 };
+        }
+        near := CurrencyRange {
+            label: "Close currency range"; locale: root.locale; format-options: root.format;
+            value: { start: 1.125, end: 1.25 };
+        }
+        custom := NumberField {
+            label: "Custom currency"; hide-stepper: true;
+            // The built-in JPY parser would reject a decimal separator.
+            format-options: { style: currency, currency: "JPY", minimum-fraction-digits: -1, maximum-fraction-digits: -1 };
+            value <=> root.custom-model;
+            format-number(amount) => { "units " + amount }
+            parse-number(text) => {
+                let plain = text.replace-all("units ", "");
+                { valid-partial: plain == "" || plain == "7." || plain.is-float(),
+                    has-value: plain.is-float(), value: plain.to-float() }
+            }
+            changed(next) => { root.custom-event(next); }
+        }
+        custom-slider := Slider {
+            visible: false;
+            value: 3;
+            format-number(amount) => { "slider " + amount }
+        }
+        custom-range := RangeSlider {
+            visible: false;
+            value: { start: 3, end: 7 };
+            format-range(values) => { "custom " + values.start + " / " + values.end }
+        }
+    }
+}

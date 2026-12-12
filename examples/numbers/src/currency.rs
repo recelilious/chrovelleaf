@@ -1,0 +1,188 @@
+// SPDX-License-Identifier: Apache-2.0
+use crate::{NumericCurrencyProbe, NumericFormat, NumericFormatStyle, NumericValue};
+use i_slint_core::platform::Clipboard;
+use i_slint_core::window::WindowInner;
+use slint::platform::{update_timers_and_animations, Key, WindowEvent};
+use slint::{ComponentHandle, SharedString, Window};
+use std::cell::RefCell;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::time::Duration;
+
+type Result = std::result::Result<(), Box<dyn std::error::Error>>;
+
+fn value(value: f32) -> NumericValue {
+    NumericValue {
+        has_value: true,
+        value,
+    }
+}
+
+fn key(window: &Window, text: impl Into<SharedString>) {
+    let text = text.into();
+    window.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+    window.dispatch_event(WindowEvent::KeyReleased { text });
+    update_timers_and_animations();
+}
+
+fn chord(window: &Window, modifier: Key, text: impl Into<SharedString>) {
+    let modifier: SharedString = modifier.into();
+    window.dispatch_event(WindowEvent::KeyPressed {
+        text: modifier.clone(),
+    });
+    key(window, text);
+    window.dispatch_event(WindowEvent::KeyReleased { text: modifier });
+}
+
+fn type_text(window: &Window, text: &str) {
+    for character in text.chars() {
+        key(window, character.to_string());
+    }
+}
+
+fn paste(window: &Window, text: &str) {
+    WindowInner::from_pub(window)
+        .context()
+        .platform()
+        .set_clipboard_text(text, Clipboard::DefaultClipboard);
+    chord(window, Key::Control, "v");
+}
+
+fn record(app: &NumericCurrencyProbe, output: &Path, private_clipboard: bool) -> Result {
+    let window = app.window();
+    window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let capture = events.clone();
+    let handle = app.as_weak();
+    app.on_number_event(move |next| {
+        assert!(next.has_value);
+        assert_eq!(handle.unwrap().get_model(), next);
+        capture.borrow_mut().push(f64::from(next.value).to_string());
+    });
+    let mut trace = String::new();
+    for line in include_str!("../currency-cases.tsv").lines() {
+        let [id, locale, currency, minimum, maximum]: [&str; 5] = line
+            .split('\t')
+            .collect::<Vec<_>>()
+            .try_into()
+            .expect("currency case");
+        app.invoke_focus_outside();
+        update_timers_and_animations();
+        events.borrow_mut().clear();
+        app.set_locale(locale.into());
+        app.set_format(NumericFormat {
+            currency: currency.into(),
+            style: NumericFormatStyle::Currency,
+            use_grouping: true,
+            minimum_fraction_digits: minimum.parse()?,
+            maximum_fraction_digits: maximum.parse()?,
+        });
+        app.set_model(value(1.125));
+        let mut sample = |phase| {
+            update_timers_and_animations();
+            let model = app.get_model();
+            assert!(model.has_value);
+            trace.push_str(&format!(
+                "{id}\t{phase}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+                app.get_draft(),
+                f64::from(model.value),
+                events.borrow().join(","),
+                app.get_slider_text(),
+                app.get_range_text(),
+                app.get_negative_text(),
+                app.get_mixed_text(),
+                app.get_near_text()
+            ));
+        };
+        sample("host");
+        app.set_model(value(-1.125));
+        sample("host-negative");
+        let draft = match locale {
+            "ar-EG" => "٧٫١٢٥",
+            "en-US" => "7.125",
+            _ => "7,125",
+        };
+        app.invoke_select_amount();
+        assert!(app.get_focused());
+        type_text(window, draft);
+        sample("typed");
+        key(window, Key::Return);
+        sample("enter");
+        app.invoke_select_amount();
+        type_text(window, &format!("-{draft}"));
+        sample("blur-draft");
+        app.invoke_focus_outside();
+        assert!(!app.get_focused());
+        sample("blur");
+        if private_clipboard {
+            app.invoke_select_amount();
+            let pasted = match locale {
+                "ar-EG" => "-٢٫٣٧٥",
+                "en-US" => "-2.375",
+                _ => "-2,375",
+            };
+            paste(window, pasted);
+            sample("paste");
+            let display = app.get_draft();
+            if id == "bhd" || id == "jpy" {
+                key(window, Key::End);
+                chord(window, Key::Shift, Key::LeftArrow);
+                paste(window, if id == "bhd" { "8" } else { "2.5" });
+                sample("partial-paste");
+            }
+            if id == "jpy" {
+                app.invoke_select_amount();
+                paste(window, "invalid");
+                sample("invalid-full-paste");
+            }
+            app.invoke_select_amount();
+            paste(window, display.as_str());
+            key(window, Key::Return);
+            sample("presentation-recommit");
+        }
+    }
+
+    assert_eq!(app.get_custom_draft(), "units 1.125");
+    assert_eq!(app.get_custom_slider_text(), "slider 3");
+    assert_eq!(app.get_custom_range_text(), "custom 3 / 7");
+    let changes = Rc::new(RefCell::new(Vec::new()));
+    let capture = changes.clone();
+    let handle = app.as_weak();
+    app.on_custom_event(move |next| {
+        assert_eq!(handle.unwrap().get_custom_model(), next);
+        capture.borrow_mut().push(next.value);
+    });
+    app.invoke_select_custom();
+    type_text(window, "7.125");
+    key(window, Key::Return);
+    assert_eq!(app.get_custom_draft(), "units 7.125");
+    assert_eq!(app.get_custom_model(), value(7.125));
+    assert_eq!(*changes.borrow(), [7.125]);
+    fs::write(output.join("native-currency.tsv"), trace)?;
+    fs::write(
+        output.join("native-currency-callbacks.tsv"),
+        "NumberField\tunits 1.125\tunits 7.125\t7.125\t1\nSlider\tslider 3\nRangeSlider\tcustom 3 / 7\n",
+    )?;
+    Ok(())
+}
+
+pub fn run(output: PathBuf, frameless: bool, isolated: bool) -> Result {
+    fs::create_dir_all(&output)?;
+    let app = NumericCurrencyProbe::new()?;
+    app.set_frameless(frameless);
+    app.show()?;
+    if isolated {
+        return record(&app, &output, true);
+    }
+    let handle = app.as_weak();
+    slint::Timer::single_shot(Duration::from_millis(1200), move || {
+        slint::invoke_from_event_loop(move || {
+            record(&handle.unwrap(), &output, false).unwrap();
+            slint::quit_event_loop().unwrap();
+        })
+        .unwrap();
+    });
+    slint::run_event_loop()?;
+    Ok(())
+}

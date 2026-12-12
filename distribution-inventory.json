@@ -57,6 +57,13 @@
       "license": "Unicode-3.0",
       "licenseFiles": ["ui/generated/licenses/unicode-cldr.LICENSE"]
     },
+    "unicode-icu-numeric-currency": {
+      "repository": "https://chromium.googlesource.com/chromium/deps/icu",
+      "commit": "1b2e3e8a421efae36141a7b932b41e315b089af8",
+      "version": "74.2, bundled in Chromium 141.0.7390.37",
+      "license": "Unicode-3.0",
+      "licenseFiles": ["ui/generated/licenses/numeric-currency.LICENSE"]
+    },
     "spectrum-tokens": {
       "repository": "https://github.com/adobe/spectrum-design-data",
       "commit": "a7c33c00c13b543ab75f71e0bd0360a1fed394a3",
@@ -904,6 +911,18 @@
       "origins": [
         "chrovelleaf"
       ]
+    },
+    "ui/generated/numeric-currency.slint": {
+      "kind": "slint",
+      "origins": ["chrovelleaf", "unicode-icu-numeric-currency"],
+      "references": ["numeric-intl-currency"],
+      "textSha256": "33b23001f63b5d5351b4c929d30f3a7fcabbd0aa1044c8637e2ac40eca6b6f3d"
+    },
+    "ui/generated/licenses/numeric-currency.LICENSE": {
+      "kind": "license",
+      "origins": ["unicode-icu-numeric-currency"],
+      "references": ["numeric-intl-currency"],
+      "textSha256": "e81216455bf760eb9f12d9346a8c46aed1cee50b688232a6c0a7b1e0204ef6d1"
     },
     "docs/notifications-contract.md": {
       "kind": "documentation",
@@ -1899,6 +1918,15 @@
       "repository": "https://chromium.googlesource.com/chromium/src",
       "version": "141.0.7390.37",
       "sources": ["Headless Chromium Intl.NumberFormat percent patterns and decimal digits"]
+    },
+    "numeric-intl-currency": {
+      "repository": "https://chromium.googlesource.com/chromium/src",
+      "version": "141.0.7390.37",
+      "sources": [
+        "DEPS: src/third_party/icu at 1b2e3e8a421efae36141a7b932b41e315b089af8",
+        "Headless Chromium Intl.NumberFormat resolvedOptions, formatToParts and formatRangeToParts for en-US, de-DE, fr-FR and ar-EG",
+        "ICU LICENSE: Unicode License V3 copyright and permission notice"
+      ]
     },
     "swatch-search-collation": {
       "repository": "https://chromium.googlesource.com/chromium/src",

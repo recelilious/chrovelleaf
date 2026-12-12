@@ -42,6 +42,7 @@ include = [
     "/ui/generated/licenses/spectrum-tokens.LICENSE",
     "/ui/generated/licenses/spectrum-tokens.COPYRIGHT",
     "/ui/generated/licenses/unicode-cldr.LICENSE",
+    "/ui/generated/licenses/numeric-currency.LICENSE",
     "/docs/build.md",
     "/docs/components.md",
     "/docs/actions.md",
