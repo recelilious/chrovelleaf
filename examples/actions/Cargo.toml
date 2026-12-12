@@ -9,7 +9,12 @@ default = ["winit"]
 winit = ["slint/backend-winit"]
 wayland = ["slint/backend-winit-wayland"]
 x11 = ["slint/backend-winit-x11"]
+windows-pointer-observer = ["slint/unstable-winit-030"]
 native-preferences = ["dep:chrovelleaf", "chrovelleaf/native-preferences"]
+
+[[example]]
+name = "link-windows-pointer"
+required-features = ["windows-pointer-observer"]
 
 [dependencies]
 chrovelleaf = { path = "../..", optional = true }

@@ -7,3 +7,5 @@ Run any test that moves global focus, injects system input, uses the IME candida
 ```
 
 Run the command from the checkout under test. The wrapper preserves the current working directory. Tests using Slint WindowEvent dispatch or Playwright on a dedicated headless page can exercise sequences without moving the user's pointer. Mark that input source in evidence. Native IME candidate placement and global focus restoration require separate native observations.
+
+The opt-in Windows queue check for Link and LinkButton stages an audited stock consumer before taking the desktop mutex. [Link pointer reproduction](link-windows-pointer-input.md#run-the-integration-check)
