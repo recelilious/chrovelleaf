@@ -1642,14 +1642,14 @@
       "title": "Honor the numeric control locale in formatting, parsing and commit",
       "owner": "numbers",
       "branch": "codex/numeric-control-locale",
-      "pr": null,
+      "pr": 499,
       "needs": [
         "numeric-wide-integers",
         "numeric-currency-units"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify pinned locale resolution, localized decimal/percent/currency and range output, native edit/commit/callback outcomes and source distribution with Windows and both WSLg consumers.",
-      "resume": "Root compared 64 displays and 12 edit sequences. Three locales committed ten times the intended value and two rejected local digits. Work starts at #491 integration candidate 3b0b4414; coordinate before merging."
+      "resume": "Accepted in #499 on Windows and both WSLg protocols. Each route matched 768 S2 checkpoints in both window and isolated runs and 1,851 independent numeric cases. Explicit grouping modes continue in #500 and the separate stock Windows Unicode packet path in #501. Native Linux desktops and macOS remain unverified."
     },
     {
       "id": "numeric-currency-units",

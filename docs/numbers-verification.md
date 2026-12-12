@@ -431,6 +431,24 @@ Build the standalone numbers example against the audited archive and run `--loca
 
 Chromium 141 Intl applies percent scaling twice to some nonzero equal ranges. For example, it displays `~-3,800%` for `-0.375…-0.375` in en-US. Native keeps single-value scaling and displays `~-38%`. The browser comparison covers equal zero and unequal nonzero percent endpoints. Retaining an inferred alternate numeral system in the editor's display without an explicit `nu` override remains under issue 495. [Issue 495](https://github.com/recelilious/chrovelleaf/issues/495)
 
+### External archive acceptance
+
+All clients imported the public controls from crate revision `fd59920684fe3b307605c44733476e060a42e018` and used the separately archived example at the same revision. The audited crate is 963,355 bytes and contains 616,071 bytes of generated locale source. The generator check reproduced that source in the pinned en-US Chromium context. The receipts bind the executable recorded at each window endpoint to the input archive and fixture.
+
+| Environment | Real software window | Isolated S2 comparison | Direct oracle |
+| --- | --- | --- | --- |
+| Win32 | 768 matched, owned HWND and clean exit | 768 matched | 1,851 matched |
+| Fedora 44 WSLg Wayland | 768 matched, projected socket and compositor frame callback | 768 matched | 1,851 matched |
+| Fedora 44 WSLg XWayland | 768 matched, mapped window on the projected X server | 768 matched | 1,851 matched |
+
+On every real window, the original 64 displays, 12 editing tuples and the 12 failures reported in the first review matched the reference. Across all routes the nine supplementary-plane draft/commit cases and the Punjabi AUD sequential re-entry passed. The Win32 archive also passed the 187 currency comparisons, 80 wide-integer cases, 60 RangeSlider track checkpoints, 53 isolated provider checkpoints and the existing input/action fixture.
+
+### Win32 foreground Unicode injection
+
+An independent test sent the same Win32 `SendInput` sequence with `KEYEVENTF_UNICODE` to headed Chromium and a separate archived winit application at `fd599206`. UI Automation confirmed that the foreground control had the Edit role before injection. Seven basic multilingual plane cases matched. For mathbold, Adlam and Brahmi digits, Chromium kept the localized draft and the native editor kept only its decimal separator. Both restored the original `-1234.5` value and localized display with no change callback on commit.
+
+A plain Slint 1.19.1 TextInput reproduced the same three missing-digit drafts under the same Win32 packet sequence. The headed Chromium run matched the Playwright capture in all ten cases. The table above covers events directed to the fixture’s Slint window. The Windows input-layer investigation and any remedy are tracked in #501. [Windows Unicode packet follow-up](https://github.com/recelilious/chrovelleaf/issues/501)
+
 ### Measured build and application costs
 
 The initial expanded candidate `8ae73c1c` contained 616,210 bytes of generated locale source and its audited archive was 962,743 bytes. The previous 14-profile draft contained 90,374 bytes of locale source and its archive was 922,163 bytes. A two-job Win32 development build from each archive, using the same example tar and a warm dependency cache, took 20.2 s and 23.4 s respectively. These whole-build comparisons include the intervening base merges. A fresh generation check for the expanded candidate took 177 s locally.
