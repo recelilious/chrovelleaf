@@ -1782,6 +1782,21 @@
       "resume": "PR #488 verified initial Cargo resolution, strict graph verification and offline repeats for external applications on Windows and Fedora. Root reproduced the independent same-name path dependency case."
     },
     {
+      "id": "consumer-font-parser-locks",
+      "issue": 507,
+      "title": "Refresh the yanked font parser in the independent consumer locks",
+      "owner": "consumer",
+      "branch": "codex/consumer-font-parser-locks",
+      "pr": null,
+      "needs": [
+        "distribution",
+        "extended-locked-resolution"
+      ],
+      "status": "in-progress",
+      "acceptance": "Update the 21 affected lockfiles without unrelated drift, check the pinned source and license, compare rendered text, and verify fresh and locked consumers on Windows and both WSLg protocols.",
+      "resume": "Root observed fresh offline resolution rejecting the cached 0.25.1, the registry-backed workspace selecting 0.25.3, and identical Apache-2.0 notice bytes. Audit the change in preparse.rs and validate the actual consumer graph and visuals."
+    },
+    {
       "id": "extended-workspace-distribution",
       "issue": 223,
       "title": "Distribute extended native runtime preparation for independent Slint workspaces",
