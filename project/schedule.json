@@ -1674,6 +1674,21 @@
       "resume": "Accepted in #491. All 80 cases passed on Windows and both projected Fedora paths, including large commits and finite endpoints. See #489 for scope."
     },
     {
+      "id": "numberfield-provider-drafts",
+      "issue": 496,
+      "title": "Edit decimal and percent NumberField drafts through accessibility",
+      "owner": "root",
+      "branch": "codex/numberfield-provider-drafts",
+      "pr": 497,
+      "needs": [
+        "numeric-currency-units",
+        "numeric-wide-integers"
+      ],
+      "status": "done",
+      "acceptance": "Match pinned NumberField provider focus, drafts, and callback timing for decimal and percent input from sibling and editor focus. Revalidate currency controls and distinguish external UIA from testing actions.",
+      "resume": "Accepted in #497. All 33 external Windows provider cases and 22 per projected Linux protocol passed. Local CI exercises both the NumberField provider and RangeSlider regressions. macOS remains untested."
+    },
+    {
       "id": "numberfield-focus-modality",
       "issue": 221,
       "title": "Match NumberField focus indication across editor and stepper input",

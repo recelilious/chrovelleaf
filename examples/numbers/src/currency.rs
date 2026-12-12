@@ -112,9 +112,100 @@ fn verify_accessible_writes(
             observe(code, blur_phase, false, formatted, committed, callback);
         }
     }
-    reset("", NumericFormatStyle::Decimal);
-    editor.set_accessible_value("7.125");
-    observe("decimal", "unchanged", false, "7.125", 7.125, "7.125");
+    for (style, name, input, pending, formatted, committed) in [
+        (
+            NumericFormatStyle::Decimal,
+            "decimal",
+            "7.125",
+            "7.125",
+            "7.125",
+            7.125,
+        ),
+        (
+            NumericFormatStyle::Decimal,
+            "decimal-invalid",
+            "word",
+            "1.125",
+            "1.125",
+            1.125,
+        ),
+        (
+            NumericFormatStyle::Decimal,
+            "decimal-partial",
+            "-",
+            "-",
+            "1.125",
+            1.125,
+        ),
+        (NumericFormatStyle::Percent, "percent", "7", "7", "7%", 0.07),
+        (
+            NumericFormatStyle::Percent,
+            "percent-fraction",
+            "7.125",
+            "113%",
+            "113%",
+            1.13,
+        ),
+        (
+            NumericFormatStyle::Percent,
+            "percent-invalid",
+            "word",
+            "113%",
+            "113%",
+            1.13,
+        ),
+    ] {
+        for (already_focused, set_phase, blur_phase) in [
+            (false, "set-from-sibling", "blur-after-sibling"),
+            (true, "set-from-editor", "blur-after-editor"),
+        ] {
+            reset("", style);
+            if already_focused {
+                app.invoke_select_amount();
+            }
+            editor.set_accessible_value(input);
+            observe(name, set_phase, true, pending, 1.125, "");
+            app.invoke_focus_outside();
+            let callbacks = if committed == 1.125 {
+                String::new()
+            } else {
+                f64::from(committed).to_string()
+            };
+            observe(name, blur_phase, false, formatted, committed, &callbacks);
+        }
+    }
+    for (code, style, display) in [
+        ("decimal", NumericFormatStyle::Decimal, "1.125"),
+        ("percent", NumericFormatStyle::Percent, "113%"),
+        ("BHD", NumericFormatStyle::Currency, "BHD 1.125"),
+    ] {
+        for (phase, enabled, read_only) in [("disabled", false, false), ("read-only", true, true)] {
+            reset(code, style);
+            app.set_editor_enabled(enabled);
+            app.set_editor_read_only(read_only);
+            update_timers_and_animations();
+            assert_eq!(editor.accessible_read_only(), Some(true), "{code}/{phase}");
+            editor.set_accessible_value("7");
+            observe(code, phase, false, display, 1.125, "");
+            app.set_editor_enabled(true);
+            app.set_editor_read_only(false);
+        }
+    }
+    for (code, style) in [
+        ("decimal", NumericFormatStyle::Decimal),
+        ("percent", NumericFormatStyle::Percent),
+        ("BHD", NumericFormatStyle::Currency),
+    ] {
+        reset(code, style);
+        editor.set_accessible_value("");
+        observe(code, "clear-draft", true, "", 1.125, "");
+        app.invoke_focus_outside();
+        update_timers_and_animations();
+        assert!(!app.get_focused());
+        assert_eq!(app.get_draft(), "");
+        assert!(!app.get_model().has_value);
+        assert_eq!(events.borrow().as_slice(), ["absent"]);
+    }
     fs::write(output.join("native-currency-accessibility.tsv"), trace)?;
     Ok(())
 }
@@ -126,9 +217,13 @@ fn record(app: &NumericCurrencyProbe, output: &Path, private_clipboard: bool) ->
     let capture = events.clone();
     let handle = app.as_weak();
     app.on_number_event(move |next| {
-        assert!(next.has_value);
         assert_eq!(handle.unwrap().get_model(), next);
-        capture.borrow_mut().push(f64::from(next.value).to_string());
+        let event = if next.has_value {
+            f64::from(next.value).to_string()
+        } else {
+            String::from("absent")
+        };
+        capture.borrow_mut().push(event);
     });
     let mut trace = String::new();
     for line in include_str!("../currency-cases.tsv").lines() {

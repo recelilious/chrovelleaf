@@ -637,21 +637,14 @@ export component NumberField inherits Rectangle {
             accessible-placeholder-text: root.placeholder;
             accessible-description: (root.required ? @tr("Required") : "") +
                 (root.value-invalid ? " " + @tr("Invalid") : "") + (root.help.is-empty ? "" : " " + root.help);
-            accessible-read-only: root.read-only;
+            accessible-read-only: !root.editable;
             accessible-enabled: root.enabled;
             accessible-action-set-value(text) => {
                 if root.editable {
-                    if root.format-options.style == NumericFormatStyle.currency {
-                        // A provider write edits the currency draft. Enter or
-                        // blur commits it, including a draft retained on rejection.
-                        root.focus-editor();
-                        if root.parse-number(text).valid-partial {
-                            self.text = text;
-                            root.last-valid = text;
-                        }
-                    } else if root.parse-number(text).valid-partial {
+                    root.focus-editor();
+                    if root.parse-number(text).valid-partial {
                         self.text = text;
-                        root.commit();
+                        root.last-valid = text;
                     }
                 }
             }

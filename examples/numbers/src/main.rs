@@ -32,6 +32,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             || arg == "--currency-isolated"
             || arg == "--locale-isolated"
             || arg == "--locale-inventory"
+            || arg == "--numeric-regressions"
             || arg == "--range-track-isolated"
     }) {
         let destination = args.next().map(Into::into);
@@ -61,6 +62,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .is_some_and(|arg| arg == "--locale-isolated")
         {
             return locale::run(destination, frameless, true);
+        }
+        if mode
+            .as_deref()
+            .is_some_and(|arg| arg == "--numeric-regressions")
+        {
+            range_track::run(Some(destination.join("range-track")), frameless, true)?;
+            return currency::run(destination.join("number-field"), frameless, true);
         }
         return if mode
             .as_deref()

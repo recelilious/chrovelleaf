@@ -11,6 +11,8 @@ export component NumericCurrencyProbe inherits Window {
     height: 520px;
     in property <bool> frameless;
     no-frame: root.frameless;
+    in property <bool> editor-enabled: true;
+    in property <bool> editor-read-only;
     in property <string> locale;
     in property <NumericFormat> format;
     in-out property <NumericValue> model;
@@ -39,6 +41,7 @@ export component NumericCurrencyProbe inherits Window {
         alignment: start;
         amount := NumberField {
             label: "Currency"; hide-stepper: true;
+            enabled: root.editor-enabled; read-only: root.editor-read-only;
             locale: root.locale; format-options: root.format;
             value <=> root.model;
             changed(next) => { root.number-event(next); }
