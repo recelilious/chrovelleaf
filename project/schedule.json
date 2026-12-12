@@ -718,9 +718,7 @@
       "title": "Match held drag releases across three levels of command menus",
       "owner": "menus",
       "branch": "codex/menu-deep-drag-release",
-      "needs": [
-        "menus"
-      ],
+      "needs": ["menus"],
       "status": "done",
       "acceptance": "Verify target identity, callback order, open path and focus for held drags across three surfaces, both directions and collision flips. Compare the locked S2 reference and the unchanged archive, then verify the corrected archive on Windows and both WSLg protocols.",
       "pr": 444,
@@ -762,9 +760,7 @@
       "title": "Verify held command menu drags through the Windows mouse queue and capture",
       "owner": "menus",
       "branch": "codex/menu-windows-held-capture",
-      "needs": [
-        "menu-deep-drag-release"
-      ],
+      "needs": ["menu-deep-drag-release"],
       "status": "done",
       "acceptance": "Compare the pinned browser with an audited standalone stock Windows consumer. Record system-queued release at each menu boundary, capture across a sibling window, interrupted capture, focus, callbacks and desktop restoration. Include the deep-drag comparison tests in local CI.",
       "pr": 453,
@@ -1507,10 +1503,7 @@
       "title": "Load subsequent pages and report loading in a native Picker",
       "owner": "menus",
       "branch": "codex/picker-async-pagination",
-      "needs": [
-        "menus",
-        "menu-async-loading"
-      ],
+      "needs": ["menus", "menu-async-loading"],
       "status": "done",
       "acceptance": "Compare initial loading, viewport-driven continuation, host fetches, focus and selection in the pinned Picker and a packaged Slint consumer. Verify Windows, WSLg Wayland and XWayland behavior and provider observations.",
       "pr": 466,
@@ -1580,9 +1573,7 @@
       "owner": "cards",
       "branch": "codex/cardview-sparse-reflow",
       "pr": 476,
-      "needs": [
-        "cardview-measured-reflow"
-      ],
+      "needs": ["cardview-measured-reflow"],
       "status": "done",
       "acceptance": "Verify large measured grid/waterfall updates, resize, scrolling, focus and realized frames in archived Windows and WSLg clients against independent geometry and pinned S2. Quantify sparse update work and timing endpoints.",
       "resume": "PR #476 compares sparse CardView updates with full reflow. Root checked 2,880 layout states and 1,440 correlated action frames on Windows and both WSLg clients. Physical scanout remains outside these measurements."
@@ -2069,9 +2060,7 @@
       "owner": "divider",
       "branch": "codex/divider-edge-coverage",
       "pr": 393,
-      "needs": [
-        "divider-fractional-placement"
-      ],
+      "needs": ["divider-fractional-placement"],
       "status": "done",
       "acceptance": "Match fractional straight-body coverage on both axes and all colors with no extra paint on translucent pixels. Preserve stock behavior, integer scale output, short controls, rounded caps and damage. Check Windows and Fedora software rendering and measure cost.",
       "resume": "PR 393 matched all 24,588 partial body pixels within two levels per channel on Windows, private Weston and WSLg XWayland. Preserve the opt-in boundary and monitor the measured high-density redraw cost in docs/divider.md."
@@ -2353,9 +2342,7 @@
       "owner": "transfer",
       "branch": "codex/x11-incoming-text",
       "pr": 475,
-      "needs": [
-        "wayland-incoming-text"
-      ],
+      "needs": ["wayland-incoming-text"],
       "status": "done",
       "acceptance": "Compare stock and opt-in external X11 consumers with native XDND sources on Xvfb and WSLg XWayland. Verify selected text and file representations, empty text, precise payloads, refusal, termination, independent clients and bounded reception.",
       "resume": "Root reviewed PR #475. An external build from the audited review archive passed Xvfb and WSLg XWayland protocol trials, native shutdown checks and real GTK text, empty text and local-file transfers on Xvfb. Cross-platform drag work continues in #39."
@@ -2411,9 +2398,7 @@
       "title": "Trace Windows Switch redraw latency under sustained and mixed input",
       "owner": "performance",
       "branch": "codex/switch-desktop-tail",
-      "needs": [
-        "windows-desktop-performance"
-      ],
+      "needs": ["windows-desktop-performance"],
       "status": "in-progress",
       "pr": 347,
       "acceptance": "Attribute long callback gaps with scheduler and rendering-stage evidence. Measure normal mixed interaction and 576 controls at 8 ms intervals. Compare CPU, distinct desktop updates and tail gaps while preserving motion, pointer behavior and UI Automation.",
@@ -2425,10 +2410,7 @@
       "title": "Refresh withdrawn Serde locks and verify replacement archives",
       "owner": "root",
       "branch": "codex/release-serde-refresh",
-      "needs": [
-        "distribution",
-        "release-licenses"
-      ],
+      "needs": ["distribution", "release-licenses"],
       "status": "done",
       "pr": 344,
       "acceptance": "Verify registry digests and grants, limit changes to affected dependency entries and the fixture pin, and exercise an external consumer and an online publication dry run.",
@@ -2483,10 +2465,7 @@
       "title": "Run preparation and verification commands through linked directories",
       "owner": "root",
       "branch": "codex/linked-workspace-cli",
-      "needs": [
-        "distribution",
-        "component-index"
-      ],
+      "needs": ["distribution", "component-index"],
       "status": "done",
       "pr": 349,
       "acceptance": "Exercise a real directory junction, reject invalid workspace arguments and verify actual prepared files, delivery status and generated indexes.",
@@ -2498,10 +2477,7 @@
       "title": "Link all official Adobe design and artwork sources",
       "owner": "root",
       "branch": "codex/adobe-credits",
-      "needs": [
-        "reader-docs",
-        "artwork"
-      ],
+      "needs": ["reader-docs", "artwork"],
       "status": "done",
       "pr": 356,
       "acceptance": "Match the three Adobe repository links and source pins to preview 7 and verify the six workflow icon origins and packaged guides.",
@@ -2513,9 +2489,7 @@
       "title": "Avoid repeated source scans when committing a distant ComboBox option",
       "owner": "menus",
       "branch": "codex/combo-commit-lookup",
-      "needs": [
-        "editable-menu-model-work"
-      ],
+      "needs": ["editable-menu-model-work"],
       "status": "done",
       "pr": 364,
       "acceptance": "Compare release-mode source reads and dispatch with the same 16,384-option fixture. Preserve selection, text, host matcher and live row updates on Windows and both WSLg clients.",
@@ -2527,9 +2501,7 @@
       "title": "Match the soft shadow around the rounded Popover arrow",
       "owner": "overlays",
       "branch": "codex/popover-shadow",
-      "needs": [
-        "popover-general-hit-testing"
-      ],
+      "needs": ["popover-general-hit-testing"],
       "status": "done",
       "pr": 365,
       "acceptance": "Compare aligned arrow and hidden controls at both scales, all four placements and both themes. Improve tip shadow falloff while preserving fill, outlines, geometry, motion and input.",
@@ -2541,10 +2513,7 @@
       "title": "Render ProgressBar, Meter and ProgressCircle with the active system palette",
       "owner": "indicators",
       "branch": "codex/indicator-forced-colors",
-      "needs": [
-        "indicator-wrapped-linebox",
-        "preferences"
-      ],
+      "needs": ["indicator-wrapped-linebox", "preferences"],
       "status": "done",
       "pr": 366,
       "acceptance": "Compare forced-color roles, outlines, track geometry, circle strokes and value text against pinned Chromium. Exercise palette changes and restoration in real packaged Windows and WSLg consumers.",
@@ -2557,10 +2526,7 @@
       "owner": "button",
       "branch": "codex/button-pending-arc",
       "pr": 367,
-      "needs": [
-        "button-pending-reader",
-        "preferences"
-      ],
+      "needs": ["button-pending-reader", "preferences"],
       "status": "done",
       "acceptance": "Measure the pending arc through reveal, running, cancellation and restart against S2. Verify active palette changes, reduced motion, geometry, focus and activation in packaged consumers on Windows and both WSLg protocols.",
       "resume": "Reviewed the 91f3b88 archive on Windows and both WSLg clients. Each backend passed 378 palette samples. See docs/button-pending-arc.md for remaining rasterization differences."
@@ -2602,10 +2568,7 @@
       "owner": "preferences",
       "branch": "codex/incomplete-system-palette",
       "pr": 385,
-      "needs": [
-        "preferences",
-        "button-pending-arc"
-      ],
+      "needs": ["preferences", "button-pending-arc"],
       "status": "done",
       "acceptance": "Check the exact roles used by each paint state, forced and ordinary appearance, live partial palette changes, explicit overrides, focus, activation and pending boundaries on Win32 and both WSLg clients.",
       "resume": "The b4bbf6b archive passed 348 offscreen and 81 window assertions per client on Win32 and both WSLg protocols. See docs/preferences.md for the simulated palette conditions. Operating-system contrast changes remain unverified."
@@ -2616,9 +2579,7 @@
       "title": "Drive the offscreen ActionBar lifecycle from the Slint clock",
       "owner": "root",
       "branch": "codex/actionbar-fixture-clock",
-      "needs": [
-        "collection-actionbar-lifecycle"
-      ],
+      "needs": ["collection-actionbar-lifecycle"],
       "status": "done",
       "pr": 377,
       "acceptance": "Preserve exact lifecycle assertions under an injected host delay on Windows and Fedora. Retain wall time for real windows.",
@@ -2631,9 +2592,7 @@
       "owner": "actions",
       "branch": "codex/link-presentation-parity",
       "pr": 381,
-      "needs": [
-        "link-system-palette"
-      ],
+      "needs": ["link-system-palette"],
       "status": "done",
       "acceptance": "Compare action-only spans with anchors across presentations and input states, verify live and interrupted color changes, and preserve keyboard focus, navigation, activation and LinkButton on Windows and both WSLg clients.",
       "resume": "The e23074f package removed only the action-only underline row on three client paths. See docs/link-presentation-parity.md for the remaining transient Chromium CanvasText difference."
@@ -2645,9 +2604,7 @@
       "owner": "actions",
       "branch": "codex/link-pointer-route",
       "pr": 441,
-      "needs": [
-        "link-presentation-parity"
-      ],
+      "needs": ["link-presentation-parity"],
       "status": "done",
       "acceptance": "Compare S2 and native ordinary and standalone links with and without href, then verify primary, modifier, middle, secondary and release-outside behavior using a local route logger and an audited stock package on Windows and WSLg.",
       "resume": "PR #441 records 126 Chromium cases and 72 identical native traces per client. The broader action-layout acceptance remains under #10."
@@ -2659,9 +2616,7 @@
       "owner": "actions",
       "branch": "codex/segment-selection-commit",
       "pr": 456,
-      "needs": [
-        "action-group-tab-entry"
-      ],
+      "needs": ["action-group-tab-entry"],
       "status": "done",
       "acceptance": "Compare segment commits with initial and controlled selection, repeat-press suppression, disabled targets, host rejection and programmatic writes. Verify the same stock consumer on Win32 and both WSLg protocols, including provider actions where available.",
       "resume": "PR #456 records 90 segment offers and the independent UIA and AT-SPI outcomes on the archived consumers. Other action-family acceptance remains under #10."
@@ -2702,9 +2657,7 @@
       "owner": "actions",
       "branch": "codex/toggle-group-selection-parent",
       "pr": 471,
-      "needs": [
-        "segment-indicator-geometry"
-      ],
+      "needs": ["segment-indicator-geometry"],
       "status": "done",
       "acceptance": "Compare the selected member through the stock accessibility provider before and after host and user changes on Windows and both WSLg clients, with multiple mode, disabled items and a live mode switch as controls.",
       "resume": "PR #471 verifies selected-member ownership, live mode focus and provider actions in three stock native clients. Multiple toolbar and independent segmented member semantics remain under #10."
@@ -2716,9 +2669,7 @@
       "owner": "root",
       "branch": "codex/segment-selftest",
       "pr": 470,
-      "needs": [
-        "segment-selection-commit"
-      ],
+      "needs": ["segment-selection-commit"],
       "status": "done",
       "acceptance": "Run the exact packaged action consumer check. Require a callback on the second enabled commit and no callback on the immediately following programmatic selection.",
       "resume": "PR #470 passed the complete archived general action self-test locally on Windows and Fedora. The focused browser/native comparison also replayed 90 proposals on each available client. The original signed Windows failure at 95e0313e remains in history."
@@ -2730,9 +2681,7 @@
       "owner": "actions",
       "branch": "codex/segment-indicator-geometry",
       "pr": 464,
-      "needs": [
-        "segment-selection-commit"
-      ],
+      "needs": ["segment-selection-commit"],
       "status": "done",
       "acceptance": "Compare pinned browser and archived native item and marker bounds, initial mount, 200 ms easing, reversal and reduced motion across mixed widths, direction and justification. Verify with stock consumers on Win32 and both WSLg clients without changing other action layouts or selection callbacks.",
       "resume": "PR #464 records the standards-mode width correction and verifies packaged geometry, timing, and interaction on Win32 and both WSLg clients. Broader action acceptance remains under #10."
@@ -2744,9 +2693,7 @@
       "owner": "actions",
       "branch": "codex/action-group-tab-entry",
       "pr": 451,
-      "needs": [
-        "actions"
-      ],
+      "needs": ["actions"],
       "status": "done",
       "acceptance": "Compare backward and forward entry, retained focus, unavailable items and first keyboard actions in pinned Chromium and archived Windows, WSLg Wayland and XWayland action groups.",
       "resume": "PR #451 records the archived Win32, Wayland and XWayland matrices plus the Win32 system-queue subset. Broader action layout acceptance remains under #10."
@@ -2758,9 +2705,7 @@
       "owner": "actions",
       "branch": "codex/link-windows-pointer-input",
       "pr": 445,
-      "needs": [
-        "link-pointer-route"
-      ],
+      "needs": ["link-pointer-route"],
       "status": "done",
       "acceptance": "Build a stock external consumer and replay Win32 queued clicks, modifiers, fast and settled release outside on Link and LinkButton. Verify winit coordinates, callback order, negative controls and desktop restoration.",
       "resume": "PR #445 records the guarded Windows replay, optional cursor-reposition diagnostic and desktop restoration. The broader family acceptance remains under #10."
@@ -2772,10 +2717,7 @@
       "owner": "actions",
       "branch": "codex/action-system-palette",
       "pr": 388,
-      "needs": [
-        "button-pending-arc",
-        "link-presentation-parity"
-      ],
+      "needs": ["button-pending-arc", "link-presentation-parity"],
       "status": "done",
       "acceptance": "Verify active and partial palettes, selected-disabled precedence, ordinary paint, pending and marker continuity, focus, group actions and accessibility in packaged Windows and both WSLg clients.",
       "resume": "The corrected 589a991 archive passed four profiles per client on Win32 and both WSLg protocols. See docs/action-system-palette.md. Keep the matched pre-385 LinkButton control separate from integrated package results."
@@ -2815,9 +2757,7 @@
       "owner": "colors",
       "branch": "codex/swatch-picker-final-row",
       "pr": 440,
-      "needs": [
-        "colors"
-      ],
+      "needs": ["colors"],
       "status": "done",
       "acceptance": "Compare keyboard focus, controlled selection and event timing on incomplete rows in LTR and RTL. Record duplicate and disabled item boundaries. Verify the external archive on Windows and both WSLg transports.",
       "resume": "Draft PR 440 records the unchanged archive baseline and 24 passing profiles on Windows, frameless WSLg Wayland and WSLg XWayland. First-entry focus and the archived consumer receipts passed review. Broader color parity remains tracked under #10."
@@ -2829,10 +2769,7 @@
       "owner": "colors",
       "branch": "codex/swatch-accessible-names",
       "pr": 450,
-      "needs": [
-        "colors",
-        "swatch-picker-final-row"
-      ],
+      "needs": ["colors", "swatch-picker-final-row"],
       "status": "done",
       "acceptance": "Compare names for every pinned dictionary locale, verify archived UI Automation and AT-SPI names after host updates, and preserve keyed picker navigation.",
       "resume": "Draft PR 450 records 6,912 matching names and 24 passing keyboard profiles on each of Windows, frameless WSLg Wayland and WSLg XWayland. The independent 720-name Windows review replay also passed."
@@ -2844,10 +2781,7 @@
       "owner": "colors",
       "branch": "codex/swatch-picker-typeahead",
       "pr": 458,
-      "needs": [
-        "swatch-accessible-names",
-        "swatch-picker-final-row"
-      ],
+      "needs": ["swatch-accessible-names", "swatch-picker-final-row"],
       "status": "done",
       "acceptance": "Compare actual typeahead focus, timeout, labels, locale updates and selection against pinned Chromium. Replay stock archive clients on Windows and both WSLg transports.",
       "resume": "Draft PR 458 records 147 matching typeahead transitions and 24 passing navigation profiles on each reviewed archive client. Windows also matched the seven independent collation profiles and 6,912 provider names."
