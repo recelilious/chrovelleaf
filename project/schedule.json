@@ -721,6 +721,21 @@
       "resume": "The exact Windows command passed on the development host. Fedora replayed the same plan entry as other-platform. Seven CI runner tests passed; the other 103 local checks were preserved."
     },
     {
+      "id": "menu-cross-process-capture",
+      "issue": 479,
+      "title": "Verify held menu gestures across independent Windows applications",
+      "owner": "menus",
+      "branch": "codex/menu-cross-process-capture",
+      "pr": null,
+      "needs": [
+        "menu-windows-held-capture",
+        "menu-deep-drag-release"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare pointer routing, focus, actions and next-click recovery against the pinned browser and two owned Win32 processes with stock and installed capture integration.",
+      "resume": "The existing peer shares the menu process and UI thread. Begin with the contract and a separate-process stock baseline under the desktop guard."
+    },
+    {
       "id": "menu-windows-held-capture",
       "issue": 449,
       "title": "Verify held command menu drags through the Windows mouse queue and capture",
