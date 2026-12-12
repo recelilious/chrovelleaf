@@ -1757,14 +1757,14 @@
       "title": "Refresh the yanked font parser in the independent consumer locks",
       "owner": "consumer",
       "branch": "codex/consumer-font-parser-locks",
-      "pr": null,
+      "pr": 511,
       "needs": [
         "distribution",
         "extended-locked-resolution"
       ],
       "status": "in-progress",
       "acceptance": "Update the 21 affected lockfiles without unrelated drift, check the pinned source and license, compare rendered text, and verify fresh and locked consumers on Windows and both WSLg protocols.",
-      "resume": "Root observed fresh offline resolution rejecting the cached 0.25.1, the registry-backed workspace selecting 0.25.3, and identical Apache-2.0 notice bytes. Audit the change in preparse.rs and validate the actual consumer graph and visuals."
+      "resume": "Draft PR 511 updates the compatible parser pair in all 21 locks and verifies the packaged consumers and notices. The nested Weston comparison matched the client and native title pixels. The decorated direct WSLg Wayland run ended when the compositor crashed. Root is checking a separate frameless projected Wayland build."
     },
     {
       "id": "extended-workspace-distribution",

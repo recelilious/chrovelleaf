@@ -204,7 +204,7 @@
       }
     },
     "limits": [
-      "Direct WSLg Wayland attempts ended after Weston crashed",
+      "Decorated direct WSLg Wayland attempts ended after Weston crashed",
       "Physical Linux and macOS were not exercised"
     ]
   }
