@@ -2377,6 +2377,18 @@
       "resume": "PR #456 records 90 segment offers and the independent UIA and AT-SPI outcomes on the archived consumers. Other action-family acceptance remains under #10."
     },
     {
+      "id": "toggle-group-selection-parent",
+      "issue": 467,
+      "title": "Expose the selected item through the single ToggleButtonGroup accessibility parent",
+      "owner": "actions",
+      "branch": "codex/toggle-group-selection-parent",
+      "pr": 471,
+      "needs": ["segment-indicator-geometry"],
+      "status": "done",
+      "acceptance": "Compare the selected member through the stock accessibility provider before and after host and user changes on Windows and both WSLg clients, with multiple mode, disabled items and a live mode switch as controls.",
+      "resume": "PR #471 verifies selected-member ownership, live mode focus and provider actions in three stock native clients. Multiple toolbar and independent segmented member semantics remain under #10."
+    },
+    {
       "id": "segment-selftest",
       "issue": 469,
       "title": "Verify repeated commits in the general packaged action self-test",

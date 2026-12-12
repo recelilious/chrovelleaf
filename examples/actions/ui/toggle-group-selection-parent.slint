@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ActionButton, ActionItem, ActionOrientation, ActionSelectionMode, SegmentedControl, ToggleButtonGroup } from "@chrovelleaf";
+
+export component ToggleSelectionWindow inherits Window {
+    title: "Chrovelleaf toggle selection";
+    width: 410px;
+    height: 250px;
+    no-frame: true;
+
+    in property <bool> multi;
+    in property <bool> vertical;
+    in property <bool> disabled;
+    in-out property <string> single-key: "a";
+    in property <[string]> multi-keys: ["a", "c"];
+    out property <string> active-key: primary.focused-key;
+    out property <float> primary-x: (primary.x + 16px) / 1px;
+    out property <float> primary-y: (primary.y + 16px) / 1px;
+    callback selection(string, bool);
+    callback trigger(string);
+
+    private property <[ActionItem]> rows: [
+        { key: "a", text: "A" }, { key: "b", text: "B" }, { key: "c", text: "C", disabled: true },
+    ];
+    public function start-before() { before.take-focus(); }
+    public function focus-outside() { after.take-focus(); }
+
+    before := ActionButton { x: 12px; y: 12px; text: "Before"; }
+    primary := ToggleButtonGroup {
+        x: 12px; y: 56px; width: self.preferred-width; height: self.preferred-height;
+        accessible-name: "Switchable toggles";
+        selection-mode: root.multi ? ActionSelectionMode.multiple : ActionSelectionMode.single;
+        orientation: root.vertical ? ActionOrientation.vertical : ActionOrientation.horizontal;
+        enabled: !root.disabled;
+        disallow-empty-selection: true;
+        items: root.rows;
+        selected-key <=> root.single-key;
+        selected-keys: root.multi-keys;
+        selection-changed(key, value) => { root.selection(key, value); }
+        activated(key) => { root.trigger(key); }
+    }
+    after := ActionButton { x: 12px; y: 190px; text: "After"; }
+    ToggleButtonGroup {
+        x: 190px; y: 56px; width: self.preferred-width; height: self.preferred-height;
+        accessible-name: "Multiple comparison";
+        items: root.rows;
+        selection-mode: multiple;
+        selected-keys: ["a", "c"];
+    }
+    SegmentedControl {
+        x: 190px; y: 111px; width: self.preferred-width; height: self.preferred-height;
+        accessible-name: "Segment comparison";
+        items: root.rows;
+        selected-key: "b";
+    }
+}

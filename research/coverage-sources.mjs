@@ -52,10 +52,14 @@ const actionVerification = name => {
   const commitPlatforms = segmentCommit.controls.includes(name) ? segmentCommit.platforms : {};
   const segmentGeometry = actionEvidence.segmentIndicatorGeometry;
   const geometryPlatforms = segmentGeometry.controls.includes(name) ? segmentGeometry.platforms : {};
+  const toggleSelection = actionEvidence.toggleGroupSelectionParent;
+  const togglePlatforms = toggleSelection.controls.includes(name) ? toggleSelection.platforms : {};
   return Object.fromEntries(Object.entries(actionEvidence.platforms).filter(([, data]) => data.evidence)
     .map(([target, data]) => [target, {
       status,
       evidence: [data.evidence, 'docs/actions.md#known-differences', observation,
+        ...(togglePlatforms[target]?.status === 'passed' ? [toggleSelection.evidence,
+          'Queried selected members through the stock provider and verified real focus after switching selection modes.'] : []),
         ...(geometryPlatforms[target]?.status === 'passed' ? [segmentGeometry.evidence,
           name === 'SegmentedControl' ? 'Compared item and indicator bounds, motion interruption and the live host reduced-motion toggle.'
             : 'Measured the native standalone part against the browser group item metrics.'] : []),

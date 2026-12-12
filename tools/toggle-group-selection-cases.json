@@ -1,0 +1,19 @@
+[
+  ["initial", "observe"],
+  ["keyboard", "key-b"],
+  ["pointer", "pointer-a"],
+  ["orientation", "vertical"],
+  ["host-disabled-item", "host-disabled"],
+  ["disabled-pointer", "pointer-disabled"],
+  ["host-clear", "host-clear"],
+  ["disabled-provider", "provider-c"],
+  ["provider", "provider-b"],
+  ["in-group-focus", "focus-b"],
+  ["multiple", "multi"],
+  ["multiple-keyboard", "key-current"],
+  ["single", "single"],
+  ["outside-focus", "outside"],
+  ["multiple-outside", "multi"],
+  ["single-outside", "single"],
+  ["disabled-group", "disable"]
+]

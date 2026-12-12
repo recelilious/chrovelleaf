@@ -66,6 +66,9 @@ component GroupedAction inherits ActionFace {
 component GroupedRadio inherits GroupedAction {
     accessible-role: radio-button;
     accessible-checkable: true;
+    // GetSelection enumerates the selected state rather than the radio's checked state.
+    accessible-item-selectable: self.styling.kind == ActionGroupKind.single && (self.enabled || self.selected-appearance);
+    accessible-item-selected: self.selected-appearance;
 }
 
 component ActionCell inherits Rectangle {
@@ -193,6 +196,79 @@ component ActionTabEntry inherits FocusScope {
     }
 }
 
+struct ActionGroupView {
+    items: [ActionItem],
+    styling: ActionCellStyle,
+    enabled: bool,
+    spacing: length,
+    selection: string,
+    multiple-selection: [string],
+    remembered-index: int,
+    focus-key: string,
+    focus-version: int,
+}
+
+component ActionGroupCells inherits Rectangle {
+    in property <ActionGroupView> view;
+    private property <bool> vertical: view.styling.orientation == ActionOrientation.vertical;
+    private property <int> count: self.visible ? view.items.length : 0;
+    callback activated(string, bool);
+    callback focus-notice(string, bool);
+    callback indicator-bounds(string, length, length, bool);
+
+    preferred-width: vertical ? column.preferred-width : row.preferred-width;
+    preferred-height: vertical ? column.preferred-height : row.preferred-height;
+    min-width: vertical ? column.min-width : row.min-width;
+    min-height: vertical ? column.min-height : row.min-height;
+
+    row := HorizontalLayout {
+        visible: !root.vertical;
+        spacing: root.view.spacing;
+        // When the tray is narrower than its items, retain the inline-start edge.
+        x: root.view.styling.kind == ActionGroupKind.segments && root.view.styling.rtl ? root.width - self.width : 0px;
+        width: root.view.styling.kind == ActionGroupKind.segments ? max(root.width, self.min-width) : root.width;
+        height: root.height;
+        // A count model retains the existing focus scopes when the host replaces its items model.
+        for index in root.count: ActionCell {
+            private property <int> logical-index: root.view.styling.rtl ? root.count - index - 1 : index;
+            item: root.view.items[logical-index];
+            styling: root.view.styling;
+            enabled: root.visible && !root.vertical && root.view.enabled && self.item.key != "" && !self.item.disabled;
+            first: logical-index == 0;
+            last: logical-index == root.count - 1;
+            current-selection: root.view.selection;
+            multiple-selection: root.view.multiple-selection;
+            tab-stop: logical-index == root.view.remembered-index;
+            focus-key: root.view.focus-key;
+            focus-version: root.view.focus-version;
+            indicator-offset: row.x;
+            activated(key, selected) => { root.activated(key, selected); }
+            focus-notice(key, active) => { root.focus-notice(key, active); }
+            indicator-bounds(key, left, width, enabled) => { root.indicator-bounds(key, left, width, enabled); }
+        }
+    }
+    column := VerticalLayout {
+        visible: root.vertical;
+        spacing: root.view.spacing;
+        width: root.width;
+        height: root.height;
+        for index in root.count: ActionCell {
+            item: root.view.items[index];
+            styling: root.view.styling;
+            enabled: root.visible && root.vertical && root.view.enabled && self.item.key != "" && !self.item.disabled;
+            first: index == 0;
+            last: index == root.count - 1;
+            current-selection: root.view.selection;
+            multiple-selection: root.view.multiple-selection;
+            tab-stop: index == root.view.remembered-index;
+            focus-key: root.view.focus-key;
+            focus-version: root.view.focus-version;
+            activated(key, selected) => { root.activated(key, selected); }
+            focus-notice(key, active) => { root.focus-notice(key, active); }
+        }
+    }
+}
+
 component ActionGroup inherits FocusScope {
     in property <[ActionItem]> items;
     in property <string> accessible-name;
@@ -220,6 +296,8 @@ component ActionGroup inherits FocusScope {
 
     private property <bool> vertical: orientation == ActionOrientation.vertical;
     private property <bool> segments: kind == ActionGroupKind.segments;
+    private property <bool> single-toggle: kind == ActionGroupKind.single;
+    private property <bool> multiple-toggle: kind == ActionGroupKind.multiple;
     private property <int> remembered-index: remembered.result;
     private property <bool> remembered-present: eligible(remembered-index) && items[remembered-index].key == last-key;
     private property <int> item-count: items.length;
@@ -227,6 +305,7 @@ component ActionGroup inherits FocusScope {
     private property <string> active-key;
     private property <string> last-key;
     private property <string> requested-focus;
+    private property <string> mode-focus-key;
     private property <int> focus-version;
     private property <length> marker-x;
     private property <length> marker-width;
@@ -260,6 +339,12 @@ component ActionGroup inherits FocusScope {
         font-family: font-family, kind: kind, system-segment-tray: system-segment-tray
     };
     private property <int> tab-index: remembered-present ? remembered-index : first-eligible.result;
+    private property <ActionGroupView> view: {
+        items: items, styling: styling, enabled: self.enabled, spacing: spacing,
+        selection: current-selection, multiple-selection: multiple-selection,
+        remembered-index: remembered-present ? remembered-index : -1,
+        focus-key: requested-focus, focus-version: focus-version
+    };
 
     remembered := ActionIndex { items: root.items; key: root.last-key; }
     selected-segment := ActionIndex {
@@ -286,10 +371,10 @@ component ActionGroup inherits FocusScope {
     accessible-role: groupbox;
     accessible-label: accessible-name;
     accessible-enabled: self.enabled;
-    preferred-width: vertical ? column.preferred-width : row.preferred-width;
-    preferred-height: vertical ? column.preferred-height : row.preferred-height;
-    min-width: vertical ? column.min-width : row.min-width;
-    min-height: vertical ? column.min-height : row.min-height;
+    preferred-width: single-toggle ? radios.preferred-width : multiple-toggle ? toggles.preferred-width : cells.preferred-width;
+    preferred-height: single-toggle ? radios.preferred-height : multiple-toggle ? toggles.preferred-height : cells.preferred-height;
+    min-width: single-toggle ? radios.min-width : multiple-toggle ? toggles.min-width : cells.min-width;
+    min-height: single-toggle ? radios.min-height : multiple-toggle ? toggles.min-height : cells.min-height;
     horizontal-stretch: justified || vertical ? 1 : 0;
     vertical-stretch: 0;
 
@@ -362,9 +447,21 @@ component ActionGroup inherits FocusScope {
     changed item-count => { restore-or-move-focus(); }
     changed remembered-index => { restore-or-move-focus(); }
     changed remembered-present => { restore-or-move-focus(); }
-    changed enabled => { if (!self.enabled) { requested-focus = ""; } }
+    changed enabled => {
+        if (!self.enabled) {
+            requested-focus = "";
+            mode-focus-key = "";
+        }
+    }
     changed vertical => {
         if (focused-key != "") { request-focus(focused-key); }
+    }
+    changed kind => {
+        if (focused-key != "") {
+            mode-focus-key = focused-key;
+            active-key = "";
+            mode-focus.focus();
+        }
     }
     changed right-to-left => {
         if (!vertical && focused-key != "") { request-focus(focused-key); }
@@ -380,6 +477,28 @@ component ActionGroup inherits FocusScope {
             if (next >= 0) { request-focus(items[next].key); }
         }
         return accept;
+    }
+
+    // Keep ownership of keyboard focus while the other role's cells mount.
+    // A host that focuses another control cancels the handoff.
+    mode-focus := FocusScope {
+        width: 0px;
+        height: 0px;
+        enabled: root.enabled;
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        focus-lost(_) => { root.mode-focus-key = ""; }
+    }
+    Timer {
+        interval: 0ms;
+        running: mode-focus.has-focus && root.mode-focus-key != "";
+        triggered => {
+            let key = root.mode-focus-key;
+            root.mode-focus-key = "";
+            if (mode-focus.has-focus && root.remembered-present && key == root.last-key) {
+                root.request-focus(key);
+            }
+        }
     }
 
     if root.segments: Rectangle {
@@ -410,51 +529,39 @@ component ActionGroup inherits FocusScope {
         enter => { root.request-focus(root.items[first-eligible.result].key); }
     }
 
-    row := HorizontalLayout {
-        visible: !root.vertical;
-        spacing: root.spacing;
-        // When the tray is narrower than its items, retain the inline-start edge.
-        x: root.segments && root.right-to-left ? root.width - self.width : 0px;
-        width: root.segments ? max(root.width, self.min-width) : root.width;
-        height: root.height;
-        // A count model retains the existing focus scopes when the host replaces its items model.
-        for index in root.items.length: ActionCell {
-            private property <int> logical-index: root.right-to-left ? root.items.length - index - 1 : index;
-            item: root.items[logical-index];
-            styling: root.styling;
-            enabled: !root.vertical && root.enabled && root.eligible(logical-index);
-            first: logical-index == 0;
-            last: logical-index == root.items.length - 1;
-            current-selection: root.current-selection;
-            multiple-selection: root.multiple-selection;
-            tab-stop: root.remembered-present && logical-index == root.remembered-index;
-            focus-key: root.requested-focus;
-            focus-version: root.focus-version;
-            indicator-offset: row.x;
-            activated(key, selected) => { root.choose(key, selected); }
-            focus-notice(key, active) => { root.note-focus(key, active); }
-            indicator-bounds(key, left, width, enabled) => { root.update-marker(key, left, width, enabled); }
-        }
-    }
-    column := VerticalLayout {
-        visible: root.vertical;
-        spacing: root.spacing;
+    cells := ActionGroupCells {
+        visible: !root.single-toggle && !root.multiple-toggle;
         width: root.width;
         height: root.height;
-        for index in root.items.length: ActionCell {
-            item: root.items[index];
-            styling: root.styling;
-            enabled: root.vertical && root.enabled && root.eligible(index);
-            first: index == 0;
-            last: index == root.items.length - 1;
-            current-selection: root.current-selection;
-            multiple-selection: root.multiple-selection;
-            tab-stop: root.remembered-present && index == root.remembered-index;
-            focus-key: root.requested-focus;
-            focus-version: root.focus-version;
-            activated(key, selected) => { root.choose(key, selected); }
-            focus-notice(key, active) => { root.note-focus(key, active); }
-        }
+        view: root.view;
+        activated(key, selected) => { root.choose(key, selected); }
+        focus-notice(key, active) => { root.note-focus(key, active); }
+        indicator-bounds(key, left, width, enabled) => { root.update-marker(key, left, width, enabled); }
+    }
+    // Accessible roles are compile-time constants. Inactive bodies contain no cells.
+    radios := ActionGroupCells {
+        visible: root.single-toggle;
+        width: root.width;
+        height: root.height;
+        view: root.view;
+        accessible-role: radio-group;
+        accessible-label: root.accessible-name;
+        accessible-enabled: root.enabled;
+        accessible-orientation: root.vertical ? Orientation.vertical : Orientation.horizontal;
+        activated(key, selected) => { root.choose(key, selected); }
+        focus-notice(key, active) => { root.note-focus(key, active); }
+    }
+    toggles := ActionGroupCells {
+        visible: root.multiple-toggle;
+        width: root.width;
+        height: root.height;
+        view: root.view;
+        accessible-role: groupbox;
+        accessible-label: root.accessible-name;
+        accessible-enabled: root.enabled;
+        accessible-orientation: root.vertical ? Orientation.vertical : Orientation.horizontal;
+        activated(key, selected) => { root.choose(key, selected); }
+        focus-notice(key, active) => { root.note-focus(key, active); }
     }
     backward-entry := ActionTabEntry {
         enabled: root.enabled && last-eligible.result >= 0;
@@ -477,6 +584,8 @@ export component ToggleButtonGroup inherits ActionGroup {
     callback selection-changed(string, bool);
     callback activated(string);
 
+    accessible-role: none;
+    accessible-label: "";
     kind: selection-mode == ActionSelectionMode.single ? ActionGroupKind.single : ActionGroupKind.multiple;
     keep-selection: disallow-empty-selection;
     emphasize-selection: emphasized;
