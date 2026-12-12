@@ -715,10 +715,10 @@
         "menu-windows-held-capture",
         "windows-incoming-text"
       ],
-      "status": "in-progress",
-      "pr": null,
+      "status": "done",
+      "pr": 463,
       "acceptance": "Launch the isolated test with menu capture and the OLE drop target enabled in local Windows CI; preserve the standalone drop-target check and skip the Windows test on Fedora.",
-      "resume": "Run the isolated test and verify platform selection before integration."
+      "resume": "The exact Windows command passed on the development host. Fedora replayed the same plan entry as other-platform. Seven CI runner tests passed; the other 103 local checks were preserved."
     },
     {
       "id": "menu-windows-held-capture",
