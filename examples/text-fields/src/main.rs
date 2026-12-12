@@ -7,12 +7,34 @@ slint::include_modules!();
 mod fixture;
 #[cfg(all(feature = "ime-editor-trace", target_os = "windows"))]
 mod ime_editors;
+#[cfg(all(feature = "unicode-packet-probe", target_os = "windows"))]
+mod unicode_packets;
+#[cfg(all(feature = "unicode-packet-probe", target_os = "windows"))]
+mod winit_packets;
 
 fn main() -> Result<(), slint::PlatformError> {
     #[cfg(all(feature = "ime-editor-trace", target_os = "windows"))]
     {
         let mut args = std::env::args_os().skip(1);
         if let Some(mode) = args.next() {
+            #[cfg(feature = "unicode-packet-probe")]
+            if mode == "--unicode-packets" {
+                return unicode_packets::run(
+                    args.next()
+                        .expect("Unicode packet exchange directory")
+                        .into(),
+                );
+            }
+            #[cfg(feature = "unicode-packet-probe")]
+            if mode == "--winit-packet-events" {
+                winit_packets::run(args.next().expect("Unicode packet event trace").into())
+                    .expect("run the winit packet trace");
+                return Ok(());
+            }
+            #[cfg(feature = "unicode-packet-probe")]
+            if mode == "--unicode-packet-paste" {
+                return unicode_packets::paste();
+            }
             let search_only = mode == "--ime-search";
             if search_only || mode == "--ime-editors" {
                 return ime_editors::run(args.next().expect("IME state file").into(), search_only);

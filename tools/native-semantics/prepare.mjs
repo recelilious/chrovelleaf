@@ -8,16 +8,18 @@ import {parseArgs} from 'node:util';
 import {relocateManifest} from '../distribution/manifest.mjs';
 import {cachedRegistryArchives, prepareSources} from './sources.mjs';
 
-const {values: {menus, tables, overlays, actions, selection, numbers, performance, 'disclosure-focus': disclosureFocus, 'divider-placement': dividerPlacement},
+const {values: {menus, tables, overlays, actions, selection, numbers, performance, 'disclosure-focus': disclosureFocus,
+  'divider-placement': dividerPlacement, 'windows-unicode-packets': windowsUnicodePackets},
   positionals: [mode, input, output, checkout, ...extra]} = parseArgs({
   allowPositionals: true,
   options: {menus: {type: 'boolean'}, tables: {type: 'boolean'}, overlays: {type: 'boolean'}, actions: {type: 'boolean'},
-    selection: {type: 'boolean'}, numbers: {type: 'boolean'}, performance: {type: 'boolean'}, 'disclosure-focus': {type: 'boolean'}, 'divider-placement': {type: 'boolean'}},
+    selection: {type: 'boolean'}, numbers: {type: 'boolean'}, performance: {type: 'boolean'}, 'disclosure-focus': {type: 'boolean'},
+    'divider-placement': {type: 'boolean'}, 'windows-unicode-packets': {type: 'boolean'}},
 });
 assert(['stock', 'extended'].includes(mode) && input && output && extra.length === 0
   && [menus, tables, overlays, actions, selection, numbers, performance, disclosureFocus].filter(Boolean).length <= 1
-  && (!dividerPlacement || mode === 'extended'),
-  'Usage: node tools/native-semantics/prepare.mjs <stock|extended> <chrovelleaf-0.1.0.crate> <new directory> [candidate checkout] [--menus | --tables | --overlays | --actions | --selection | --numbers | --performance | --disclosure-focus] [--divider-placement]');
+  && (!(dividerPlacement || windowsUnicodePackets) || mode === 'extended'),
+  'Usage: node tools/native-semantics/prepare.mjs <stock|extended> <chrovelleaf-0.1.0.crate> <new directory> [candidate checkout] [--menus | --tables | --overlays | --actions | --selection | --numbers | --performance | --disclosure-focus] [--divider-placement] [--windows-unicode-packets]');
 const source = resolve(input);
 const destination = resolve(output);
 const project = resolve(checkout ?? fileURLToPath(new URL('../../', import.meta.url)));
@@ -27,9 +29,9 @@ const fixture = performance ? join(project, 'tools', 'performance') : example ? 
   : join(project, 'tools', 'native-semantics', 'consumer');
 const lockfile = join(project, 'examples', 'consumer', 'Cargo.lock');
 
-const archives = mode === 'extended' ? cachedRegistryArchives(lockfile, dividerPlacement) : undefined;
+const archives = mode === 'extended' ? cachedRegistryArchives(lockfile, dividerPlacement, windowsUnicodePackets) : undefined;
 mkdirSync(destination);
-prepareSources({archive: source, destination, registry: archives, requireActionBar: actions, dividerPlacement});
+prepareSources({archive: source, destination, registry: archives, requireActionBar: actions, dividerPlacement, windowsUnicodePackets});
 const consumer = join(destination, 'consumer');
 if (!example && !performance) {
   cpSync(fixture, consumer, {recursive: true});

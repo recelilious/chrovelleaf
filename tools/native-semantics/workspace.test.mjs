@@ -7,8 +7,8 @@ import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
-import {bundledFiles} from './workspace.mjs';
-import {verifyPreparedAccessKitNotices} from './sources.mjs';
+import {bundleFiles, digest} from './workspace.mjs';
+import {verifyPreparedAccessKitNotices, windowsPacketWinitLicenseSha256} from './sources.mjs';
 
 const bundle = process.env.CHROVELLEAF_TEST_EXTENDED_BUNDLE;
 const inputs = process.env.CHROVELLEAF_TEST_EXTENDED_INPUTS;
@@ -25,8 +25,9 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
   mkdirSync(release);
   const archive = readFileSync(bundle);
   const listing = execFileSync('tar', ['-tzf', '-'], {...options, input: archive}).trim().split(/\r?\n/);
-  assert.deepEqual(listing.sort(), [...bundledFiles, 'bundle.json'].sort());
   execFileSync('tar', ['-xzf', '-'], {...options, cwd: release, input: archive});
+  const audit = JSON.parse(readFileSync(join(release, 'bundle.json'), 'utf8'));
+  assert.deepEqual(listing.sort(), [...bundleFiles(audit.windowsUnicodePackets), 'bundle.json'].sort());
   const linkedRelease = join(scratch, 'linked release');
   symlinkSync(release, linkedRelease, 'junction');
   const cli = join(linkedRelease, 'tools', 'native-semantics', 'workspace.mjs');
@@ -62,11 +63,18 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
   for (const pkg of notices) {
     assert.deepEqual(pkg.files.map(file => file.path), ['LICENSE-APACHE', 'LICENSE-MIT', 'LICENSE.chromium']);
   }
+  if (audit.windowsUnicodePackets) {
+    const source = join(prepared, 'vendor/winit-0.30.13');
+    assert.match(readFileSync(join(source, 'src/platform_impl/windows/keyboard.rs'), 'utf8'), /fn join_unicode_packet/);
+    const license = readFileSync(join(source, 'LICENSE'));
+    assert.equal(digest(license), windowsPacketWinitLicenseSha256);
+    assert.deepEqual(readFileSync(join(release, 'licenses/winit/LICENSE')), license);
+    assert.match(readFileSync(config, 'utf8'), /^winit = \{ path = .*\/vendor\/winit-0\.30\.13" \}$/m);
+  }
   const metadata = statSync(config);
   run(['prepare', prepared, resolve(inputs)]);
   assert.equal(statSync(config).mtimeMs, metadata.mtimeMs, 'Retry should reuse the prepared tree');
 
-  const audit = JSON.parse(readFileSync(join(release, 'bundle.json'), 'utf8'));
   const upstreamNotice = join(prepared, 'vendor', 'accesskit-0.25.2', 'LICENSE.chromium');
   const originalUpstreamNotice = readFileSync(upstreamNotice);
   appendFileSync(upstreamNotice, 'changed AccessKit notice');
@@ -74,7 +82,8 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
   writeFileSync(upstreamNotice, originalUpstreamNotice);
   const modified = join(scratch, 'modified-archives');
   cpSync(resolve(inputs), modified, {recursive: true});
-  appendFileSync(join(modified, audit.sources[0].file), 'changed input');
+  const changedInput = audit.windowsUnicodePackets ? audit.sources.find(source => source.name === 'winit') : audit.sources[0];
+  appendFileSync(join(modified, changedInput.file), 'changed input');
   const rejected = join(scratch, 'rejected');
   fail(['prepare', rejected, modified], /Archive checksum mismatch/);
   assert(!existsSync(rejected), 'Preparation left a destination after rejection');
@@ -116,6 +125,7 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
     const manifest = join(directory, layout === 'single' ? 'Cargo.toml' : 'client/Cargo.toml');
     const verified = JSON.parse(run(['verify', prepared, manifest]));
     assert.equal(verified.package, 'independent-overlay-client');
+    assert.equal(verified.sources.includes('winit'), Boolean(audit.windowsUnicodePackets));
     assert.deepEqual(verified.edges.filter(edge => edge.dependency === 'chrovelleaf').map(edge => edge.kind).sort(),
       ['build', 'runtime']);
     if (layout === 'workspace') {

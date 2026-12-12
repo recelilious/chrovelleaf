@@ -11,3 +11,33 @@ Win32 translates each `KEYEVENTF_UNICODE` key-down through `VK_PACKET` into a `W
 - Keep at most one leading surrogate per native window while processing consecutive Unicode packet keys. A following trailing surrogate makes one scalar and uses the ordinary winit and Slint text path. Packet releases carry no text. A lone trailing surrogate has no edit. A new leading surrogate replaces an unfinished one. A BMP packet contributes its own text and interrupts any pending pair.
 - Native focus changes, unrelated keyboard or pointer input, input-language changes and IME transitions discard an unfinished pair. Slint's existing editor focus transitions call `set_ime_allowed`, which clears the pending unit on both enable and disable. This also covers a host moving focus between editors in one native window. An uninterrupted stream may deliver its two units in separate calls. The packet path has no batch identifier or timer.
 - Keep selection replacement, native text editing, NumberField's locale parsing and commit callbacks in the existing editor. A supplementary character that reaches a NumberField draft is still subject to the same locale grammar as any other source of the character. Clipboard and IME commits retain their independent routes and callback ordering.
+
+## Prepare a downstream workspace
+
+For extended accessibility and the packet repair, assemble a new kit from the matching audited archive. The [existing workspace instructions](extended-workspace.md#opt-in-windows-unicode-keyboard-packets) show how to use its `fetch`, `prepare`, `resolve`, `verify` and locked build commands. The kit includes the same `winit-0.30.13.patch` used by the standalone preparer. The input archive, bundled Apache-2.0 license, prepared source and generated Cargo config are verified. The application's selected runtime edge from `i-slint-backend-winit` must resolve to the prepared winit. The standard Cargo archive and an extended kit assembled without this flag use registry winit.
+
+To prepare only the packet fix with otherwise stock Slint, use a stock application's lock that resolves crates.io winit 0.30.13 and its cached archive. Apply the resulting path in the workspace root's `[patch.crates-io]` table and preserve the updated workspace lock. Existing Slint and Chrovelleaf dependencies and imports are sufficient.
+
+```powershell
+cargo fetch --locked --manifest-path "$app/Cargo.toml"
+node tools/windows-unicode-packets/prepare.mjs "$app/Cargo.lock" "$output/packet-source"
+# Set winit = { path = "../packet-source/winit-0.30.13" } in the root patch table.
+cargo update --offline --manifest-path "$app/Cargo.toml" -p winit --precise 0.30.13
+cargo tree --offline --locked --manifest-path "$app/Cargo.toml" --target x86_64-pc-windows-msvc -p winit
+cargo build --offline --locked --manifest-path "$app/Cargo.toml" --target x86_64-pc-windows-msvc
+```
+
+## Verify the downstream client
+
+Stage `examples/text-fields` outside the checkout from the audited Chrovelleaf archive. Build once against stock sources and once with a prepared input source. In both builds enable `unicode-packet-probe,fixture`. Use the retained desktop wrapper with the example executable and a new output directory per mode.
+
+```powershell
+& "$project/tools/with-desktop.ps1" -Program (Get-Command pwsh).Source -ArgumentList @(
+    '-NoProfile', '-File', 'tools/windows-unicode-packets/check.ps1',
+    '-Executable', $client, '-Output', $newOutput, '-Mode', 'prepared'
+)
+```
+
+Use `-Mode stock` for the unchanged backend. Add `-WinitOnly` to log the incoming Win32 messages and resulting winit events in a separate run. The editable fixture checks actual draft text, model and callbacks, including before Enter, after Enter and after leaving the field. It checks same-window Tab and host focus transitions, two native windows, selection replacement, interrupted and malformed pairs, read-only state, and repeated supplementary input. The reference outputs distinguish a restored invalid NumberField draft from a missed keyboard packet.
+
+Run `tools/windows-unicode-packets/check-paste.ps1 -Executable $client -Output $newOutput` for a real Win32 Unicode clipboard in a private window station. It sends the paste shortcut directly to the Slint window and checks one edit, a separate clipboard owner process and an unchanged interactive clipboard sequence. Use the [guarded Pinyin editor probe](windows-ime-editor-placement.md) with the same client for real Windows composition.

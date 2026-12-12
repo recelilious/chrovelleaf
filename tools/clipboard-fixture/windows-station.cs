@@ -8,6 +8,7 @@ using Microsoft.Win32.SafeHandles;
 
 internal static class ClipboardStation {
     private const string FixtureText = "Private transfer clipboard";
+    private const string UnicodeFixtureText = "A\u6f22\u0661\U0001d7cf\U0001e951\U00011067\U0001f600";
     private const uint CreateOnly = 1;
     private const uint LocalTestLogon = 2;
 
@@ -91,14 +92,14 @@ internal static class ClipboardStation {
         return name.ToString();
     }
 
-    private static void Seed(IntPtr owner) {
+    private static void Seed(IntPtr owner, string text) {
         Require(OpenClipboard(owner), "open the private clipboard");
         IntPtr storage = IntPtr.Zero;
         try {
             if (GetClipboardOwner() != IntPtr.Zero || CountClipboardFormats() != 0)
                 throw new InvalidOperationException("the noninteractive fixture clipboard already has an owner or data");
             Require(EmptyClipboard(), "prepare the empty private clipboard");
-            byte[] utf16 = Encoding.Unicode.GetBytes(FixtureText + '\0');
+            byte[] utf16 = Encoding.Unicode.GetBytes(text + '\0');
             storage = GlobalAlloc(0x42, (UIntPtr)utf16.Length);
             Require(storage != IntPtr.Zero, "allocate fixture clipboard bytes");
             IntPtr pointer = GlobalLock(storage);
@@ -136,11 +137,12 @@ internal static class ClipboardStation {
         return path;
     }
 
-    private static void StartStationProcess(string executable, string log) {
+    private static void StartStationProcess(string executable, string log, bool unicodePackets) {
         string self = LocalPath(System.Reflection.Assembly.GetExecutingAssembly().Location);
         var start = new StartupInfo { Size = Marshal.SizeOf(typeof(StartupInfo)) };
         ProcessInfo child;
         var arguments = new StringBuilder("\"" + self + "\" --station-child \"" + executable + "\" \"" + log + "\"");
+        if (unicodePackets) arguments.Append(" --unicode-packets");
         // Ask LSA for a fresh logon ID while retaining the current local token.
         // The child runs only local tools and uses no network credentials.
         Require(CreateProcessWithLogonW(Environment.UserName, ".", "", LocalTestLogon, self, arguments, 0x08000000,
@@ -148,7 +150,7 @@ internal static class ClipboardStation {
         WaitForExit(child, 40000, "clipboard source");
     }
 
-    private static void RunStation(string executable, string log) {
+    private static void RunStation(string executable, string log, bool unicodePackets) {
         var security = new SecurityAttributes { Size = Marshal.SizeOf(typeof(SecurityAttributes)), Inherit = 1 };
         IntPtr output = CreateFile(log, 0x40000000, 1, ref security, 1, 0x80, IntPtr.Zero);
         Require(output != new IntPtr(-1), "open a new fixture log");
@@ -156,12 +158,12 @@ internal static class ClipboardStation {
         using (var writer = new StreamWriter(stream) { AutoFlush = true }) {
             Console.SetOut(writer);
             Console.SetError(writer);
-            try { ServeClipboard(executable, output); }
+            try { ServeClipboard(executable, output, unicodePackets); }
             catch (Exception error) { WriteError(error); }
         }
     }
 
-    private static void ServeClipboard(string executable, IntPtr output) {
+    private static void ServeClipboard(string executable, IntPtr output, bool unicodePackets) {
         IntPtr originalStation = GetProcessWindowStation();
         IntPtr originalDesktop = GetThreadDesktop(GetCurrentThreadId());
         string original = UserObjectName(originalStation);
@@ -183,7 +185,7 @@ internal static class ClipboardStation {
         Require(owner != IntPtr.Zero, "create a private clipboard owner window");
         bool seeded = false;
         try {
-            Seed(owner);
+            Seed(owner, unicodePackets ? UnicodeFixtureText : FixtureText);
             seeded = true;
             Console.WriteLine("windows-clipboard:empty-noninteractive-selection");
             Console.WriteLine("windows-clipboard:source-pid={0}", System.Diagnostics.Process.GetCurrentProcess().Id);
@@ -192,7 +194,8 @@ internal static class ClipboardStation {
                 Flags = 0x100, Input = GetStdHandle(-10), Output = output, Error = output
             };
             ProcessInfo child;
-            Require(CreateProcess(executable, new StringBuilder("\"" + executable + "\" --clipboard-paste-probe --native-clipboard"),
+            string mode = unicodePackets ? " --unicode-packet-paste" : " --clipboard-paste-probe --native-clipboard";
+            Require(CreateProcess(executable, new StringBuilder("\"" + executable + "\"" + mode),
                 IntPtr.Zero, IntPtr.Zero, true, 0, IntPtr.Zero, null, ref start, out child),
                 "launch the recipient on the private clipboard station");
             Console.WriteLine("windows-clipboard:recipient-pid={0}", child.ProcessId);
@@ -228,10 +231,12 @@ internal static class ClipboardStation {
 
     private static void Main(string[] arguments) {
         try {
-            if (arguments.Length == 3 && arguments[0] == "--station-child") {
-                RunStation(LocalPath(arguments[1]), LocalPath(arguments[2]));
-            } else if (arguments.Length == 2) {
-                StartStationProcess(LocalPath(arguments[0]), LocalPath(arguments[1]));
+            bool unicodePackets = arguments.Length >= 3 && arguments[arguments.Length - 1] == "--unicode-packets";
+            int count = arguments.Length - (unicodePackets ? 1 : 0);
+            if (count == 3 && arguments[0] == "--station-child") {
+                RunStation(LocalPath(arguments[1]), LocalPath(arguments[2]), unicodePackets);
+            } else if (count == 2) {
+                StartStationProcess(LocalPath(arguments[0]), LocalPath(arguments[1]), unicodePackets);
             } else {
                 throw new ArgumentException("pass the fixture executable and a new local log path");
             }
