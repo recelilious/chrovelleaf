@@ -51,7 +51,7 @@ Validate min/mid/max pointer, drag outside/cancel, vertical RTL, boundary and pa
 
 S2 `src/ColorSwatch.tsx#ColorSwatch`, React Aria Components `dist/private/ColorSwatch.mjs` and React Aria `dist/private/color/useColorSwatch.mjs` supply the reference. A standalone swatch is a non-focusable named image. Bind `value: ColorValue` (transparent white by default) and optionally `label`. `ColorSwatchSize` XS/S/M/L maps to 16/24/32/40 px, default M. `ColorSwatchRounding` defaults to `rounded` (S2 default), with `none` and `full`. Use a gray-1000 at 42% 1 px inside border. Partial transparency uses the edge-anchored `#e6e6e6` and white checker with 16 px repeat. Fully transparent or omitted colors use the red-900 diagonal slash, ±2 px about the center of the diagonal.
 
-Validate all sizes and rounding, standalone non-focusability, opaque, 50% alpha and zero alpha under both themes and custom label. The fallback description uses hex when no host-supplied localized color name is available.
+Validate all sizes and rounding, standalone non-focusability, opaque, 50% alpha and zero alpha under both themes and custom label. The native label is the complete host-supplied color name when present. Otherwise resolve the perceptual or transparent name using the swatch's `settings.locale`. [Accessible name contract and evidence](swatch-names-verification.md)
 
 ## ColorSwatchPicker
 
@@ -61,7 +61,7 @@ First entry focuses the selected eligible item in either direction. With an empt
 
 Inline arrows follow collection order across rows in the writing direction. Up and Down search the same column and leave focus in place if the column has no farther eligible item. Home and Page Up focus the first eligible item. End and Page Down focus the last eligible item in the fitted grid. Navigation moves focus without selecting. Space and Enter select the focused item on keydown. An inside pointer release selects the original item, and cancellation or outside release preserves selection. Accessibility exposes a list with selectable items and routes their default action through the same key-based selection. Reorder or replacement keeps selection and focus by key where possible, and removes stale focus from the active traversal. `selection-changed(string)` runs after assigning `selected-key`. The S2 wrapper uses color-derived identity. Its direct React Aria item underlying the wrapper supports disabled state, and the public S2 swatch wrapper omits that flag.
 
-Validate duplicate colors, preselection and host override, wrapping/reflow, model reorder, disabled navigation and access, RTL, pointer-outside cancellation, keyboard focus and selection outline.
+Default list and item names use `settings.locale`. A nonempty `name` on the picker and a nonempty `label` on an item supply the complete accessible name for the corresponding node. Recomputing names after a locale or host-label change preserves key identity and selection. Validate duplicate colors, preselection and host override, wrapping/reflow, model reorder, disabled navigation and access, RTL, pointer-outside cancellation, keyboard focus and selection outline.
 
 ## ColorWheel and shared handle
 
