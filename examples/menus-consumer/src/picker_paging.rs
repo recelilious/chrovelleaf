@@ -202,6 +202,7 @@ fn harness(ui: &PickerPagingWindow) -> (Rc<Host>, Rc<VecModel<MenuRow>>) {
     ui.set_rows(ModelRc::from(rows.clone()));
     ui.set_selected_key("b".into());
     ui.set_has_more(false);
+    ui.set_load_generation(0);
     let host = Rc::new(Host::default());
     let window = ui.as_weak();
     let state = host.clone();
