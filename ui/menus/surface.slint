@@ -42,6 +42,10 @@ export component MenuSurface inherits Popover {
     callback branch-dismissed(string);
     callback branch-hovered(string);
     callback cancel-hover(string);
+    callback begin-mouse-drag() -> bool;
+    callback move-mouse-drag(length, length);
+    callback end-mouse-drag(length, length, bool);
+    begin-mouse-drag => { return false; }
     callback keyboard-used();
     callback keyboard-navigated(string);
     callback held-focus-lost();
@@ -147,6 +151,10 @@ export component MenuSurface inherits Popover {
     public function release-command-at(x: length, y: length) -> bool {
         return view.release-command-at(x, y);
     }
+    public function hover-drag-at(x: length, y: length, branches-only: bool) {
+        view.hover-drag-at(x, y, branches-only);
+    }
+    public function clear-menu-focus() { view.clear-menu-focus(); }
     public pure function open-branch-at(x: length, y: length) -> bool { return view.open-branch-at(x, y); }
     public function clear-highlight() { view.clear-highlight(); }
     public function commit-focus(keyboard-key: string) { view.commit-focus(keyboard-key); }
@@ -198,6 +206,9 @@ export component MenuSurface inherits Popover {
             branch-hovered(key) => { root.branch-hovered(key); }
             cancel-hover(key) => { root.cancel-hover(key); }
             mouse-moved(x, y) => { root.track-mouse(x, y); }
+            begin-mouse-drag => { return root.begin-mouse-drag(); }
+            move-mouse-drag(x, y) => { root.move-mouse-drag(x, y); }
+            end-mouse-drag(x, y, cancelled) => { root.end-mouse-drag(x, y, cancelled); }
             keyboard-used => { root.keyboard-used(); }
             keyboard-navigated(key) => { root.keyboard-navigated(key); }
             held-focus-lost => { root.held-focus-lost(); }

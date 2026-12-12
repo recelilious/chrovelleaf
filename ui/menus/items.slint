@@ -24,6 +24,10 @@ export component MenuItem inherits MenuStyle {
     callback dismiss-branch();
     callback hover-changed(bool);
     callback mouse-moved(length, length);
+    callback begin-mouse-drag() -> bool;
+    callback move-mouse-drag(length, length);
+    callback end-mouse-drag(length, length, bool);
+    begin-mouse-drag => { return false; }
 
     min-height: root.control-height;
     border-radius: 4px;
@@ -57,9 +61,16 @@ export component MenuItem inherits MenuStyle {
     private property <color> item-color: root.row-data.enabled ? root.foreground : root.disabled-color;
     private property <string> pressed-key;
     private property <bool> pointer-armed;
+    private property <bool> captured-drag;
     private property <string> bound-key: self.row-data.key;
 
-    changed bound-key => { root.pointer-armed = false; }
+    changed bound-key => {
+        root.pointer-armed = false;
+        if (root.captured-drag) {
+            root.captured-drag = false;
+            root.end-mouse-drag(0px, 0px, true);
+        }
+    }
 
     if root.selected: SpectrumGlyph {
         kind: SpectrumGlyphKind.checkmark;
@@ -124,19 +135,35 @@ export component MenuItem inherits MenuStyle {
     }
 
     hit := TouchArea {
-        enabled: root.interactive && root.row-data.enabled;
+        enabled: root.captured-drag || (root.interactive && root.row-data.enabled);
+        property <bool> inside: self.mouse-x >= 0px && self.mouse-x < self.width
+            && self.mouse-y >= 0px && self.mouse-y < self.height;
         pointer-event(event) => {
             if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
                 root.pressed-key = root.row-data.key;
                 root.pointer-armed = true;
+                if (event.touch-finger-id == 0) { root.captured-drag = root.begin-mouse-drag(); }
             } else if (event.kind == PointerEventKind.cancel) {
                 root.pointer-armed = false;
+                if (root.captured-drag) {
+                    root.captured-drag = false;
+                    root.end-mouse-drag(0px, 0px, true);
+                }
+            } else if (event.kind == PointerEventKind.up && event.button == PointerEventButton.left
+                       && event.touch-finger-id == 0 && root.captured-drag) {
+                root.captured-drag = false;
+                root.end-mouse-drag(self.absolute-position.x + self.mouse-x,
+                    self.absolute-position.y + self.mouse-y, self.inside && root.interactive);
             } else if (event.kind == PointerEventKind.move && event.touch-finger-id == 0) {
-                root.mouse-moved(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                let x = self.absolute-position.x + self.mouse-x;
+                let y = self.absolute-position.y + self.mouse-y;
+                if (root.captured-drag) { root.move-mouse-drag(x, y); }
+                else { root.mouse-moved(x, y); }
             }
         }
         clicked => {
-            if (root.pointer-armed && root.pressed-key == root.row-data.key) { root.activated(); }
+            if (root.pointer-armed && root.interactive && root.row-data.enabled
+                && root.pressed-key == root.row-data.key) { root.activated(); }
             root.pointer-armed = false;
         }
         changed has-hover => { root.hover-changed(self.has-hover); }

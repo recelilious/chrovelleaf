@@ -75,6 +75,7 @@ async function run(page, origin, layout, path) {
   const fromRow = path === 'root-to-leaf';
   const start = fromTrigger ? opener : reverse ? await row('Grand last') : fromRow ? await row('Alpha') : outside;
   assert.ok(start, 'visible drag origin');
+  await mark('prepared');
   await page.mouse.move(...start);
   await mark('ready');
   await page.mouse.down();
@@ -92,6 +93,10 @@ async function run(page, origin, layout, path) {
     await move('Inner');
     if (growth) await page.waitForTimeout(330);
     await mark('child');
+    if (['branch', 'ancestor', 'outside'].includes(path)) {
+      assert.ok(await move('Grand first'), 'grandchild transit row');
+      await page.waitForTimeout(65);
+    }
   }
   const target = {disabled:'Grand disabled',branch:'Inner',ancestor:'Alpha','reverse-ancestor':'Alpha',
     outside:null,'reverse-outside':null}[path];
@@ -99,6 +104,12 @@ async function run(page, origin, layout, path) {
   const end = targetLabel ? await row(targetLabel) : outside;
   assert.ok(end || growth, 'visible release destination');
   if (end) await page.mouse.move(...end);
+  if (path === 'branch') {
+    // Require the named receiver after the safe-corridor timeout if it
+    // temporarily puts the parent pane behind the underlay.
+    await page.waitForFunction(([x, y]) =>
+      document.elementFromPoint(x, y)?.closest('[role=menuitem]')?.textContent.trim() === 'Inner', end);
+  }
   await mark('before-up');
   await page.mouse.up();
   await mark('up');

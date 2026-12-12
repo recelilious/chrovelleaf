@@ -83,13 +83,16 @@ async fn trace(mut p: Probe<'_>, x: f32, rtl: bool, path: &str) -> Value {
     let reverse = path.starts_with("reverse");
     if !opener {
         p.open("keyboard").await;
+        p.until("root focused", |s| s["focus"] == "Alpha").await;
         if !growth {
             let forward = if rtl { Key::LeftArrow } else { Key::RightArrow };
             key(window, Key::DownArrow, None);
+            p.until("branch focused", |s| s["focus"] == "Branch").await;
             key(window, forward, None);
             p.until("child focused", |s| s["focus"] == "Child first")
                 .await;
             key(window, Key::DownArrow, None);
+            p.until("inner focused", |s| s["focus"] == "Inner").await;
             key(window, forward, None);
             p.until("grandchild focused", |s| s["focus"] == "Grand first")
                 .await;
@@ -99,6 +102,7 @@ async fn trace(mut p: Probe<'_>, x: f32, rtl: bool, path: &str) -> Value {
 
     let rows = ["Alpha", "Branch", "Inner", "Grand last", "Grand disabled"];
     let original = rows.map(|name| row(app, name));
+    record(&mut p, "prepared");
     let start = if opener {
         (x + 60., 64.)
     } else if reverse {
@@ -109,8 +113,9 @@ async fn trace(mut p: Probe<'_>, x: f32, rtl: bool, path: &str) -> Value {
         OUTSIDE
     };
     let mut input = Vec::new();
+    let clock = p.start;
     let mut send = |kind: &str, point: Point| {
-        input.push(json!({"type":kind, "point":point}));
+        input.push(json!({"type":kind, "point":point, "ms":clock.elapsed().as_secs_f64() * 1000.}));
         match kind {
             "pointerdown" => pointer(window, true, PointerEventButton::Left, point.0, point.1),
             "pointerup" => pointer(window, false, PointerEventButton::Left, point.0, point.1),
@@ -139,6 +144,12 @@ async fn trace(mut p: Probe<'_>, x: f32, rtl: bool, path: &str) -> Value {
             wait(330).await;
         }
         record(&mut p, mark);
+    }
+    if matches!(path, "branch" | "ancestor" | "outside") {
+        if let Some(point) = row(app, "Grand first") {
+            send("pointermove", point);
+        }
+        wait(65).await;
     }
     let index = match path {
         "disabled" => Some(4),
