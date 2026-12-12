@@ -2,6 +2,69 @@
   "schemaVersion": 1,
   "issue": 29,
   "checkedOn": "2026-12-02",
+  "standaloneSegmentSelection": {
+    "issue": 477,
+    "checkedOn": "2026-12-12",
+    "controls": [
+      "SegmentedControlItem"
+    ],
+    "fixture": "examples/actions/examples/toggle-group-selection-parent.rs",
+    "evidence": "docs/standalone-segment-selection.md#results",
+    "browser": {
+      "fixture": "reference/toggle-group-selection-parent.mjs --isolated-segment",
+      "engine": "Chromium 141.0.7390.37 CDP Accessibility.getFullAXTree",
+      "isolatedItemExposed": false,
+      "mountError": "<SharedElement> must be rendered inside a <SharedElementTransition>"
+    },
+    "baseline": {
+      "sourceRevision": "0dd5a64501134fc60f56cf4a606f5a2298baf22f",
+      "sha256": "ef76ad17a8fdd227e8af4b236a57039562f88dbf000e7399d3ce20faac4a94e5",
+      "members": 176
+    },
+    "candidate": {
+      "sourceRevision": "c9401f7e9849069937c50a57c09ba33727cf7205",
+      "sha256": "91f7b3dd4e17fa990367f840c12353f4d50194b5ec9225255e5cd15ef44ecca4",
+      "members": 176
+    },
+    "platforms": {
+      "windows-winit": {
+        "status": "passed",
+        "baselineExecutableSha256": "7bc2742b9516cd126d8336669db02ea0583ab1e38ef23366668d1870bbc613ef",
+        "candidateExecutableSha256": "5104d60e6c8a2d09ac6d41c5d931cefaf15b19878253a43c8c9229e34f9cc109",
+        "stages": 18,
+        "baselineNonemptyQueries": 0,
+        "candidateNonemptyQueries": 14,
+        "emptySelectionStages": 4,
+        "memberApi": "UIA SelectionPattern.GetSelection and SelectionItemPattern.SelectionContainer",
+        "window": "HWND resolved to the fixture process",
+        "disabledProviderAction": "ElementNotEnabledException"
+      },
+      "linux-wslg-wayland": {
+        "status": "passed",
+        "baselineExecutableSha256": "823ebc64ec89a57931acde2e13cad890f82a7d547634af61b300ff8baf055620",
+        "candidateExecutableSha256": "bb905de9d529d7e8d790b39cc99134fd3291012d749a8195721d040278c777e1",
+        "stages": 18,
+        "baselineNonemptyQueries": 0,
+        "candidateNonemptyQueries": 14,
+        "emptySelectionStages": 4,
+        "memberApi": "AT-SPI Selection.GetSelectedChild and Accessible.GetParent",
+        "window": "Wayland toplevel and attached software buffers with PID-scoped socket trace",
+        "disabledProviderAction": "Returned true without a callback"
+      },
+      "linux-wslg-xwayland": {
+        "status": "passed",
+        "baselineExecutableSha256": "b0ec56583737489111a5b166d3037570fad7a78c42ebd0618938135f342f5ae0",
+        "candidateExecutableSha256": "4f323abd5dd71ba5a724b932226c710be6e23524546af69b0418f9f0b174481d",
+        "stages": 18,
+        "baselineNonemptyQueries": 0,
+        "candidateNonemptyQueries": 14,
+        "emptySelectionStages": 4,
+        "memberApi": "AT-SPI Selection.GetSelectedChild and Accessible.GetParent",
+        "window": "PID-owned XWayland window mapped IsViewable with X0 socket trace",
+        "disabledProviderAction": "Returned true without a callback"
+      }
+    }
+  },
   "segmentParentSelection": {
     "issue": 473,
     "checkedOn": "2026-12-12",
