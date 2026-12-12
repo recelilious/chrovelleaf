@@ -1449,6 +1449,17 @@
       "pr": 198
     },
     {
+      "id": "picker-async-pagination",
+      "issue": 461,
+      "title": "Load subsequent pages and report loading in a native Picker",
+      "owner": "menus",
+      "branch": "codex/picker-async-pagination",
+      "needs": ["menus", "menu-async-loading"],
+      "status": "in-progress",
+      "acceptance": "Compare initial loading, viewport-driven continuation, host fetches, focus and selection in the pinned Picker and a packaged Slint consumer. Verify Windows, WSLg Wayland and XWayland behavior and provider observations.",
+      "resume": "Start from de4099ad and the pinned Chromium and stock consumer receipts. Commit the Picker contract before implementation and keep per-platform replay evidence."
+    },
+    {
       "id": "combined-overlay-semantics",
       "issue": 193,
       "title": "Combine general Popover hit testing with the standard native accessibility setup",
