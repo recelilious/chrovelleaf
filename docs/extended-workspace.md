@@ -20,6 +20,10 @@ node /path/to/bundle/tools/native-semantics/workspace.mjs fetch /path/to/overlay
 node /path/to/bundle/tools/native-semantics/workspace.mjs prepare /path/to/extended /path/to/overlay-inputs
 ```
 
+The application, bundle, input cache and prepared source directories can have spaces and non-ASCII characters with current preparation tools. Quote each path when invoking the commands from a shell.
+
+**Using the published preview 7 bundle on Windows?** Extract the bundle into a directory with a plain ASCII path, such as `C:\dev\chrovelleaf\bundle`. Use its physical path and place both the input cache and prepared sources under the same ASCII parent. Check that `prepare` prints the path to an existing `cargo-overlay.toml` before connecting your application. The preview 7 tools can exit silently through a directory junction, and the Windows inbox tar can fail when an archive or destination path contains non-ASCII characters.
+
 ## Connect an existing application
 
 Point the application's Chrovelleaf build dependency at `<extended>/chrovelleaf-0.1.0`. If Rust application code uses Chrovelleaf, point that runtime dependency at the same prepared directory and keep its chosen features. Use `default-features = false` on the build-only helper. Keep `slint` and `slint-build` pinned to `=1.19.1`. Select the applicable winit and accessibility features on `slint`. The usual `chrovelleaf::library_paths()` call continues to register the Slint library.
