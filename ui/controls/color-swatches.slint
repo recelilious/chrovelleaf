@@ -2,6 +2,7 @@ import { ContentDefaults, ContentDirection, ContentSettings } from "../content/s
 import { ColorTokens } from "../generated/colors-tokens.slint";
 import { ColorSwatchSearch } from "../generated/colors-swatch-search.slint";
 import { ColorModel, ColorSwatchDensity, ColorSwatchItem, ColorSwatchRounding, ColorSwatchSize, ColorValue } from "../internal/color-model.slint";
+import { ColorName } from "../internal/color-name.slint";
 import { ColorChecker, ColorGesture } from "../internal/color-parts.slint";
 
 component ColorSwatchVisual inherits Rectangle {
@@ -46,7 +47,7 @@ component ColorSwatchVisual inherits Rectangle {
 export component ColorSwatch inherits ColorSwatchVisual {
     in property <string> label;
     accessible-role: image;
-    accessible-label: root.label != "" ? root.label : root.value.alpha <= 0 ? @tr("Transparent") : ColorModel.hex(root.value);
+    accessible-label: root.label != "" ? root.label : ColorName.swatch(root.value, root.settings.locale);
 }
 
 export component ColorSwatchPicker inherits Rectangle {
@@ -82,7 +83,7 @@ export component ColorSwatchPicker inherits Rectangle {
     preferred-height: max(0px, root.rows * (root.item-size + root.gap) - root.gap);
     min-height: root.preferred-height;
     accessible-role: list;
-    accessible-label: root.name == "" ? @tr("Color Swatches") : root.name;
+    accessible-label: root.name == "" ? ColorName.picker(root.settings.locale) : root.name;
     accessible-enabled: root.enabled;
 
     pure function enabled-at(index: int) -> bool {
@@ -186,7 +187,7 @@ export component ColorSwatchPicker inherits Rectangle {
         property <bool> chosen: entry.key != "" && root.selected-key == entry.key;
         property <string> pressed-key;
         accessible-role: list-item;
-        accessible-label: entry.label != "" ? entry.label : entry.value.alpha <= 0 ? @tr("Transparent") : ColorModel.hex(entry.value);
+        accessible-label: entry.label != "" ? entry.label : ColorName.swatch(entry.value, root.settings.locale);
         accessible-item-index: index;
         accessible-item-selectable: item-enabled;
         accessible-item-selected: chosen;

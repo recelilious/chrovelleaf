@@ -18,6 +18,45 @@
         "ui/generated/licenses/spectrum-number-artwork.NOTICE"
       ]
     },
+    "react-aria-swatch-names": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "commit": "740c6c5c4a717ca8c82fc4d15d199f6166cd42dc",
+      "version": "3.53.1",
+      "archive": {
+        "url": "https://registry.npmjs.org/react-aria/-/react-aria-3.53.1.tgz",
+        "sha256": "c4d5205a7709e0b4a58068b2ac68aabcad769eec03eb04f95d0ff797ca248324"
+      },
+      "license": "Apache-2.0",
+      "licenseFiles": ["ui/generated/licenses/react-spectrum-s2.LICENSE"]
+    },
+    "react-aria-components-swatch-names": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "commit": "740c6c5c4a717ca8c82fc4d15d199f6166cd42dc",
+      "version": "1.22.1",
+      "archive": {
+        "url": "https://registry.npmjs.org/react-aria-components/-/react-aria-components-1.22.1.tgz",
+        "sha256": "d828dbce33aa79bd7f698bd55238e21665c2ef0b059a968ddaeff98be2aded8b"
+      },
+      "license": "Apache-2.0",
+      "licenseFiles": ["ui/generated/licenses/react-spectrum-s2.LICENSE"]
+    },
+    "react-stately-swatch-names": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "commit": "1abc52dd5ad238143f168912963ff3ad932547a4",
+      "version": "3.51.0",
+      "archive": {
+        "url": "https://registry.npmjs.org/react-stately/-/react-stately-3.51.0.tgz",
+        "sha256": "705c7a204a1af495f2e4c5d9afc25bb1da8e31ecb37233064677a52a6102faf3"
+      },
+      "license": "Apache-2.0",
+      "licenseFiles": ["ui/generated/licenses/react-spectrum-s2.LICENSE"]
+    },
+    "unicode-cldr-swatch-percent": {
+      "repository": "https://github.com/unicode-org/cldr",
+      "version": "Locale data bundled with Chromium 141.0.7390.37",
+      "license": "Unicode-3.0",
+      "licenseFiles": ["ui/generated/licenses/unicode-cldr.LICENSE"]
+    },
     "spectrum-tokens": {
       "repository": "https://github.com/adobe/spectrum-design-data",
       "commit": "a7c33c00c13b543ab75f71e0bd0360a1fed394a3",
@@ -246,7 +285,8 @@
     "ui/generated/licenses/unicode-cldr.LICENSE": {
       "kind": "license",
       "origins": [
-        "unicode-cldr"
+        "unicode-cldr",
+        "unicode-cldr-swatch-percent"
       ],
       "textSha256": "220ba0e1c43b99530d2d5bdb892a99dca0989414f51ab695ecd90163eaa1ec3b"
     },
@@ -428,7 +468,10 @@
     "ui/generated/licenses/react-spectrum-s2.LICENSE": {
       "kind": "license",
       "origins": [
-        "react-spectrum-s2"
+        "react-spectrum-s2",
+        "react-aria-swatch-names",
+        "react-aria-components-swatch-names",
+        "react-stately-swatch-names"
       ],
       "textSha256": "7dfe6526888bac51759c99f9a51262ba2711a8c12a067f2181609dd9a4066b84"
     },
@@ -1166,7 +1209,8 @@
       ],
       "references": [
         "react-aria-collections",
-        "colors-spectrum-styles"
+        "colors-spectrum-styles",
+        "swatch-name-dictionaries"
       ]
     },
     "ui/controls/color-tracks.slint": {
@@ -1182,6 +1226,18 @@
         "colors-spectrum-styles",
         "colors-spectrum-tokens"
       ]
+    },
+    "ui/generated/colors-swatch-names.slint": {
+      "kind": "derived-locale-data",
+      "origins": [
+        "chrovelleaf",
+        "react-aria-swatch-names",
+        "react-aria-components-swatch-names",
+        "react-stately-swatch-names",
+        "unicode-cldr-swatch-percent"
+      ],
+      "references": ["swatch-name-dictionaries", "swatch-percent-patterns"],
+      "textSha256": "43151239167ffd96356f8ef6e4b010c138ec78b0c2c21aab46644b633f4a690a"
     },
     "ui/generated/colors-swatch-search.slint": {
       "kind": "slint",
@@ -1202,6 +1258,11 @@
         "colors-spectrum-tokens"
       ],
       "textSha256": "ffd0d29fe5633b22ec3f8c6b7912dffeb729fc28612d4195dd7dd0d59960cf0c"
+    },
+    "ui/internal/color-name.slint": {
+      "kind": "slint",
+      "origins": ["chrovelleaf", "react-stately-swatch-names"],
+      "references": ["swatch-name-dictionaries"]
     },
     "ui/internal/color-model.slint": {
       "kind": "slint",
@@ -1807,6 +1868,24 @@
       "sources": [
         "packages/react-stately/src/color/useColorWheelState.ts"
       ]
+    },
+    "swatch-name-dictionaries": {
+      "repository": "https://github.com/adobe/react-spectrum",
+      "sources": [
+        "react-stately@3.51.0:package/dist/private/color/Color.mjs",
+        "react-stately@3.51.0:package/dist/private/color/intlStrings.mjs",
+        "react-stately@3.51.0:package/dist/private/intl/color",
+        "react-aria@3.53.1:package/dist/private/color/useColorSwatch.mjs",
+        "react-aria@3.53.1:package/dist/private/color/intlStrings.mjs",
+        "react-aria@3.53.1:package/dist/private/intl/color",
+        "react-aria-components@1.22.1:package/dist/private/intlStrings.mjs",
+        "react-aria-components@1.22.1:package/dist/private/intl"
+      ]
+    },
+    "swatch-percent-patterns": {
+      "repository": "https://chromium.googlesource.com/chromium/src",
+      "version": "141.0.7390.37",
+      "sources": ["Headless Chromium Intl.NumberFormat percent patterns and decimal digits"]
     },
     "colors-spectrum-styles": {
       "repository": "https://github.com/adobe/react-spectrum",

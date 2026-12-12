@@ -115,6 +115,9 @@ export function checkProvenance(inventory, root) {
       'ui/generated/licenses/spectrum-tokens.COPYRIGHT'],
     'workflow-icons': ['ui/generated/licenses/spectrum-workflow-icons.LICENSE',
       'ui/generated/licenses/spectrum-artwork.NOTICE'],
+    'react-aria-swatch-names': ['ui/generated/licenses/react-spectrum-s2.LICENSE'],
+    'react-aria-components-swatch-names': ['ui/generated/licenses/react-spectrum-s2.LICENSE'],
+    'react-stately-swatch-names': ['ui/generated/licenses/react-spectrum-s2.LICENSE'],
   };
   for (const [origin, files] of Object.entries(mandatoryLicenses)) {
     const source = inventory.origins[origin];
@@ -122,10 +125,12 @@ export function checkProvenance(inventory, root) {
       throw new Error(`Missing required license declaration for ${origin}`);
     }
   }
-  const cldr = inventory.origins['unicode-cldr'];
-  if (cldr.license !== 'Unicode-3.0' ||
-      !cldr.licenseFiles?.includes('ui/generated/licenses/unicode-cldr.LICENSE')) {
-    throw new Error('Missing required license declaration for unicode-cldr');
+  for (const origin of ['unicode-cldr', 'unicode-cldr-swatch-percent']) {
+    const cldr = inventory.origins[origin];
+    if (cldr?.license !== 'Unicode-3.0' ||
+        !cldr.licenseFiles?.includes('ui/generated/licenses/unicode-cldr.LICENSE')) {
+      throw new Error(`Missing required license declaration for ${origin}`);
+    }
   }
   if (!inventory.files['src/date_locale/data.rs']?.origins.includes('unicode-cldr')) {
     throw new Error('Missing CLDR origin for the generated date locale subset.');
