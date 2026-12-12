@@ -1617,6 +1617,20 @@
       "resume": "Accepted in #498. The stock Windows consumer passed in a private window station, with separate GTK clipboard tests on X11 and Wayland and fixture-supplied WSLg window checks. Projected system clipboard and macOS remain unverified."
     },
     {
+      "id": "windows-unicode-packets",
+      "issue": 501,
+      "title": "Preserve supplementary text on the Windows Unicode keyboard packet path",
+      "owner": "text-fields",
+      "branch": "codex/windows-unicode-packets",
+      "pr": null,
+      "needs": [
+        "text-fields"
+      ],
+      "status": "in-progress",
+      "acceptance": "Trace identical real Windows Unicode packets in S2 and the stock native input stack. Preserve supplementary text, selection and commit behavior and verify a packaged consumer.",
+      "resume": "Root reproduced three missing supplementary digit drafts in NumberField and a plain Slint TextInput. Seven other cases passed. Use the paired foreground Chromium and native fixture before choosing an input-layer fix."
+    },
+    {
       "id": "numeric-currency-units",
       "issue": 482,
       "title": "Preserve currency minor units and symbols in native numeric controls",
