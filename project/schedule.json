@@ -714,8 +714,8 @@
       "needs": ["menu-deep-drag-release"],
       "status": "in-progress",
       "acceptance": "Compare the pinned browser with an audited standalone stock Windows consumer. Record system-queued release at each menu boundary, capture across a sibling window, interrupted capture, focus, callbacks and desktop restoration. Include the deep-drag comparison tests in local CI.",
-      "pr": null,
-      "resume": "Establish the stock two-window capture trace before changing native behavior. Preserve raw events and restoration receipts in the local evidence directory."
+      "pr": 453,
+      "resume": "PR #453 records the two-window queue comparison and the host cancellation bridge. Replay the stock and bridged archive receipts before merging. Keep hardware input and broader capture coverage under #33."
     },
     {
       "id": "navigation",
