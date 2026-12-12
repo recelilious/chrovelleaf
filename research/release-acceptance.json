@@ -660,8 +660,9 @@
           "input",
           "accessibility"
         ],
-        "remaining": "Picker keys permit empty and duplicate-color selection. Irregular final rows, locale typeahead and perceptual labels have limited or no parity evidence.",
-        "check": "Exercise duplicate and disabled swatches in uneven rows. Capture navigation and the editable field parser with localized values, and compare accessible names and actions.",
+        "observed": "The archived Windows, frameless WSLg Wayland and WSLg XWayland clients matched 190 comparable keyboard transitions each. The comparison covers incomplete rows in LTR and RTL, disabled options through the React Aria item API, first entry, focus re-entry and controlled selection. Each client also passed 18 duplicate-key and six empty-selection checks.",
+        "remaining": "Native keys distinguish equal colors and permit empty selection. S2 uses a shared color key, defaults to opaque black and exposes no disabled item prop. Locale typeahead, localized field parsing, perceptual labels and assistive-technology output remain open.",
+        "check": "Compare locale typeahead, localized field parsing, accessible names and actions with the pinned components and platform assistive technologies.",
         "entries": [
           "ColorField",
           "ColorSwatch",
@@ -669,7 +670,8 @@
           "ColorArea",
           "ColorSlider",
           "ColorWheel"
-        ]
+        ],
+        "source": "docs/swatch-picker-keyboard.md"
       }
     ],
     "dates": [

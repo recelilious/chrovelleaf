@@ -126,10 +126,10 @@ const search = [
   'import { ColorSwatchItem } from "../internal/color-model.slint";',
   '',
   'export global ColorSwatchSearch {',
-  '    pure function at(items: [ColorSwatchItem], start: int, key: string) -> int {',
+  '    pure function at(items: [ColorSwatchItem], start: int, key: string, include-disabled: bool) -> int {',
   '        if start < 0 || start >= items.length { return -1; }',
   '        let entry = items[start];',
-  '        return !entry.disabled && entry.key != "" && (key == "" || entry.key == key) ? start : -1;',
+  '        return (include-disabled || !entry.disabled) && entry.key != "" && (key == "" || entry.key == key) ? start : -1;',
   '    }',
 ];
 for (let depth = 1; depth <= 31; depth++) {
@@ -137,12 +137,12 @@ for (let depth = 1; depth <= 31; depth++) {
   const previous = depth === 1 ? 'at' : 'search-' + (depth - 1);
   search.push(
     '    ' + (depth === 31 ? 'public ' : '') + 'pure function ' + name +
-      '(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {',
+      '(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {',
     '        if length < 1 { return -1; }',
-    '        if length == 1 { return root.at(items, start, key); }',
+    '        if length == 1 { return root.at(items, start, key, include-disabled); }',
     '        let half: int = length / 2;',
-    '        let first = root.' + previous + (depth === 1 ? '(items, start, key);' : '(items, start, half, stride, key);'),
-    '        return first >= 0 ? first : root.' + previous + (depth === 1 ? '(items, start + stride, key);' : '(items, start + half * stride, length - half, stride, key);'),
+    '        let first = root.' + previous + (depth === 1 ? '(items, start, key, include-disabled);' : '(items, start, half, stride, key, include-disabled);'),
+    '        return first >= 0 ? first : root.' + previous + (depth === 1 ? '(items, start + stride, key, include-disabled);' : '(items, start + half * stride, length - half, stride, key, include-disabled);'),
     '    }',
   );
 }

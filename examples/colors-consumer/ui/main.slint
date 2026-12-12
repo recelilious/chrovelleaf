@@ -5,6 +5,55 @@ import {
 
 export { ColorModel, ColorSpace, ColorValue }
 
+export component SwatchPickerWindow inherits Window {
+    title: "ColorSwatchPicker keyboard fixture";
+    width: 260px;
+    height: 210px;
+    in property <bool> frameless;
+    no-frame: root.frameless;
+    in property <bool> rtl;
+    in property <int> columns: 3;
+    in property <[ColorSwatchItem]> items;
+    in-out property <string> selected;
+    in-out property <bool> picker-owns-focus;
+    out property <string> focused-item: picker.focused-key;
+    out property <string> focus-owner: before.has-focus ? "before" : after.has-focus ? "after"
+        : root.picker-owns-focus ? picker.focused-key == "" ? "list" : picker.focused-key : "unfocused";
+    callback requested(string);
+    public function focus-before() { before.focus(); }
+    public function focus-after() { after.focus(); }
+
+    before := FocusScope {
+        x: 24px; y: 16px; width: 100px; height: 24px;
+        accessible-role: button;
+        accessible-label: "Before";
+    }
+    FocusScope {
+        x: 24px; y: 54px;
+        width: root.columns * 36px - 4px;
+        height: 108px;
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            // This unbound fixture key bubbles here only from our picker.
+            if event.text == Key.F12 { root.picker-owns-focus = true; return accept; }
+            return reject;
+        }
+        picker := ColorSwatchPicker {
+            width: parent.width;
+            rtl: root.rtl;
+            items: root.items;
+            name: "Swatches";
+            selected-key <=> root.selected;
+            selection-changed(key) => { root.requested(key); }
+        }
+    }
+    after := FocusScope {
+        x: 24px; y: 168px; width: 100px; height: 24px;
+        accessible-role: button;
+        accessible-label: "After";
+    }
+}
+
 export struct AreaGradientCase {
     x-channel: ColorChannel,
     y-channel: ColorChannel,

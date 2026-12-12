@@ -4,226 +4,226 @@
 import { ColorSwatchItem } from "../internal/color-model.slint";
 
 export global ColorSwatchSearch {
-    pure function at(items: [ColorSwatchItem], start: int, key: string) -> int {
+    pure function at(items: [ColorSwatchItem], start: int, key: string, include-disabled: bool) -> int {
         if start < 0 || start >= items.length { return -1; }
         let entry = items[start];
-        return !entry.disabled && entry.key != "" && (key == "" || entry.key == key) ? start : -1;
+        return (include-disabled || !entry.disabled) && entry.key != "" && (key == "" || entry.key == key) ? start : -1;
     }
-    pure function search-1(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-1(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.at(items, start, key);
-        return first >= 0 ? first : root.at(items, start + stride, key);
+        let first = root.at(items, start, key, include-disabled);
+        return first >= 0 ? first : root.at(items, start + stride, key, include-disabled);
     }
-    pure function search-2(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-2(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-1(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-1(items, start + half * stride, length - half, stride, key);
+        let first = root.search-1(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-1(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-3(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-3(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-2(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-2(items, start + half * stride, length - half, stride, key);
+        let first = root.search-2(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-2(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-4(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-4(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-3(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-3(items, start + half * stride, length - half, stride, key);
+        let first = root.search-3(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-3(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-5(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-5(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-4(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-4(items, start + half * stride, length - half, stride, key);
+        let first = root.search-4(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-4(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-6(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-6(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-5(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-5(items, start + half * stride, length - half, stride, key);
+        let first = root.search-5(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-5(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-7(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-7(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-6(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-6(items, start + half * stride, length - half, stride, key);
+        let first = root.search-6(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-6(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-8(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-8(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-7(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-7(items, start + half * stride, length - half, stride, key);
+        let first = root.search-7(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-7(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-9(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-9(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-8(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-8(items, start + half * stride, length - half, stride, key);
+        let first = root.search-8(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-8(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-10(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-10(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-9(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-9(items, start + half * stride, length - half, stride, key);
+        let first = root.search-9(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-9(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-11(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-11(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-10(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-10(items, start + half * stride, length - half, stride, key);
+        let first = root.search-10(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-10(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-12(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-12(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-11(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-11(items, start + half * stride, length - half, stride, key);
+        let first = root.search-11(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-11(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-13(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-13(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-12(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-12(items, start + half * stride, length - half, stride, key);
+        let first = root.search-12(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-12(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-14(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-14(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-13(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-13(items, start + half * stride, length - half, stride, key);
+        let first = root.search-13(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-13(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-15(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-15(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-14(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-14(items, start + half * stride, length - half, stride, key);
+        let first = root.search-14(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-14(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-16(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-16(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-15(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-15(items, start + half * stride, length - half, stride, key);
+        let first = root.search-15(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-15(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-17(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-17(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-16(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-16(items, start + half * stride, length - half, stride, key);
+        let first = root.search-16(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-16(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-18(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-18(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-17(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-17(items, start + half * stride, length - half, stride, key);
+        let first = root.search-17(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-17(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-19(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-19(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-18(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-18(items, start + half * stride, length - half, stride, key);
+        let first = root.search-18(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-18(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-20(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-20(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-19(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-19(items, start + half * stride, length - half, stride, key);
+        let first = root.search-19(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-19(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-21(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-21(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-20(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-20(items, start + half * stride, length - half, stride, key);
+        let first = root.search-20(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-20(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-22(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-22(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-21(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-21(items, start + half * stride, length - half, stride, key);
+        let first = root.search-21(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-21(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-23(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-23(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-22(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-22(items, start + half * stride, length - half, stride, key);
+        let first = root.search-22(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-22(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-24(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-24(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-23(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-23(items, start + half * stride, length - half, stride, key);
+        let first = root.search-23(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-23(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-25(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-25(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-24(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-24(items, start + half * stride, length - half, stride, key);
+        let first = root.search-24(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-24(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-26(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-26(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-25(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-25(items, start + half * stride, length - half, stride, key);
+        let first = root.search-25(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-25(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-27(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-27(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-26(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-26(items, start + half * stride, length - half, stride, key);
+        let first = root.search-26(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-26(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-28(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-28(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-27(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-27(items, start + half * stride, length - half, stride, key);
+        let first = root.search-27(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-27(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-29(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-29(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-28(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-28(items, start + half * stride, length - half, stride, key);
+        let first = root.search-28(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-28(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    pure function search-30(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    pure function search-30(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-29(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-29(items, start + half * stride, length - half, stride, key);
+        let first = root.search-29(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-29(items, start + half * stride, length - half, stride, key, include-disabled);
     }
-    public pure function first(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string) -> int {
+    public pure function first(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {
         if length < 1 { return -1; }
-        if length == 1 { return root.at(items, start, key); }
+        if length == 1 { return root.at(items, start, key, include-disabled); }
         let half: int = length / 2;
-        let first = root.search-30(items, start, half, stride, key);
-        return first >= 0 ? first : root.search-30(items, start + half * stride, length - half, stride, key);
+        let first = root.search-30(items, start, half, stride, key, include-disabled);
+        return first >= 0 ? first : root.search-30(items, start + half * stride, length - half, stride, key, include-disabled);
     }
 }

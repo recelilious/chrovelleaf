@@ -246,11 +246,13 @@ The recorded HSL and HSB software snapshot costs increased. Display presentation
 
 ### Color picker navigation and names
 
-Picker keys permit empty and duplicate-color selection. Irregular final rows, locale typeahead and perceptual labels have limited or no parity evidence.
+**Recorded evidence** The archived Windows, frameless WSLg Wayland and WSLg XWayland clients matched 190 comparable keyboard transitions each. The comparison covers incomplete rows in LTR and RTL, disabled options through the React Aria item API, first entry, focus re-entry and controlled selection. Each client also passed 18 duplicate-key and six empty-selection checks.
 
-**Reproduce** Exercise duplicate and disabled swatches in uneven rows. Capture navigation and the editable field parser with localized values, and compare accessible names and actions.
+Native keys distinguish equal colors and permit empty selection. S2 uses a shared color key, defaults to opaque black and exposes no disabled item prop. Locale typeahead, localized field parsing, perceptual labels and assistive-technology output remain open.
 
-**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](colors-verification.md#known-differences) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
+**Reproduce** Compare locale typeahead, localized field parsing, accessible names and actions with the pinned components and platform assistive technologies.
+
+**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](swatch-picker-keyboard.md) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ## Content, typography and provider
 

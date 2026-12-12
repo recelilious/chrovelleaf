@@ -60,7 +60,7 @@ export component ColorSwatchPicker inherits Rectangle {
     in property <ColorSwatchRounding> rounding: none;
     in property <ColorSwatchDensity> density: regular;
     in-out property <string> selected-key;
-    out property <string> focused-key: root.lookup(root.focus-key) < 0 ? "" : root.focus-key;
+    out property <string> focused-key: root.collection-focus && root.lookup(root.focus-key, false) >= 0 ? root.focus-key : "";
     callback selection-changed(string);
     forward-focus: focus;
 
@@ -72,8 +72,10 @@ export component ColorSwatchPicker inherits Rectangle {
     private property <int> columns: max(1, floor((root.width + root.gap) / (root.item-size + root.gap)));
     private property <int> rows: ceil(root.items.length / root.columns);
     private property <bool> keyboard-focus: true;
+    private property <bool> collection-focus: focus.has-focus || reverse-focus.has-focus;
+    private property <bool> entered;
+    private property <bool> reverse-entry;
     private property <string> focus-key;
-    private property <string> armed-key;
 
     preferred-width: max(root.item-size, root.items.length * (root.item-size + root.gap) - root.gap);
     min-width: root.item-size;
@@ -88,19 +90,23 @@ export component ColorSwatchPicker inherits Rectangle {
         let entry = root.items[index];
         return entry.key != "" && !entry.disabled;
     }
-    pure function lookup(key: string) -> int {
-        return key == "" ? -1 : ColorSwatchSearch.first(root.items, 0, root.items.length, 1, key);
+    pure function lookup(key: string, include-disabled: bool) -> int {
+        return key == "" ? -1 : ColorSwatchSearch.first(root.items, 0, root.items.length, 1, key, include-disabled);
     }
     pure function range(start: int, length: int, stride: int) -> int {
-        return ColorSwatchSearch.first(root.items, start, length, stride, "");
+        return ColorSwatchSearch.first(root.items, start, length, stride, "", false);
     }
-    function enter() {
-        let selected = root.lookup(root.selected-key);
-        root.move-focus(selected >= 0 ? selected : root.range(0, root.items.length, 1));
+    pure function endpoint(last: bool) -> int {
+        return last ? root.range(root.items.length - 1, root.items.length, -1) : root.range(0, root.items.length, 1);
+    }
+    function enter(backwards: bool) {
+        let previous = root.lookup(root.focus-key, false);
+        if previous >= 0 { return; }
+        let selected = root.lookup(root.selected-key, true);
+        root.move-focus(selected >= 0 ? selected : root.endpoint(backwards));
     }
     function move-focus(index: int) {
         root.focus-key = root.enabled-at(index) ? root.items[index].key : "";
-        root.armed-key = "";
     }
     function select(index: int) {
         if root.enabled && root.enabled-at(index) {
@@ -113,49 +119,60 @@ export component ColorSwatchPicker inherits Rectangle {
         }
     }
 
-    // Items retain a default action outside the single roving keyboard focus node.
+    function gained(backwards: bool, reason: FocusReason) {
+        root.entered = true;
+        root.reverse-entry = backwards;
+        if reason != FocusReason.window-activation && reason != FocusReason.pointer-click {
+            root.keyboard-focus = true;
+            root.enter(backwards);
+        }
+    }
+    function handle-key(event: KeyEvent) -> EventResult {
+        if event.modifiers.alt || event.modifiers.control || event.modifiers.meta { return reject; }
+        let key = event.text;
+        let current = root.lookup(root.focused-key, false);
+        if key == Key.Space || key == Key.Return {
+            root.keyboard-focus = true;
+            if !event.repeat && current >= 0 { root.select(current); }
+            return accept;
+        }
+        let horizontal = key == Key.RightArrow || key == Key.LeftArrow;
+        let vertical = key == Key.UpArrow || key == Key.DownArrow;
+        let first = key == Key.Home || key == Key.PageUp;
+        let last = key == Key.End || key == Key.PageDown;
+        if !horizontal && !vertical && !first && !last { return reject; }
+        root.keyboard-focus = true;
+        if current < 0 && (vertical || horizontal) {
+            root.move-focus(root.endpoint(key == Key.UpArrow));
+            return accept;
+        }
+        let forward = horizontal ? (key == Key.RightArrow) != root.rtl : key == Key.DownArrow;
+        let stride = vertical ? root.columns : 1;
+        let distance = forward ? root.items.length - 1 - current : current;
+        let index = first || last ? root.endpoint(last)
+            : root.range(current + (forward ? stride : -stride), floor(distance / stride), forward ? stride : -stride);
+        if index >= 0 { root.move-focus(index); }
+        return accept;
+    }
+
+    // Slint reports the same focus reason for Tab and Shift+Tab. The first
+    // scope reached identifies the direction and is the sole stop afterward.
     focus := FocusScope {
         enabled: root.enabled && root.items.length > 0;
-        focus-gained(reason) => {
-            if reason != FocusReason.window-activation && reason != FocusReason.pointer-click {
-                root.keyboard-focus = true;
-                root.enter();
-            }
-        }
-        focus-lost(reason) => {
-            root.armed-key = "";
-            if reason != FocusReason.window-activation { root.focus-key = ""; }
-        }
-        key-pressed(event) => {
-            if event.modifiers.alt || event.modifiers.control || event.modifiers.meta { return reject; }
-            let key = event.text;
-            let current = root.lookup(root.focused-key);
-            if key == Key.Space || key == Key.Return {
-                root.keyboard-focus = true;
-                if !event.repeat && current >= 0 { root.armed-key = root.focused-key; }
-                return accept;
-            }
-            let horizontal = key == Key.RightArrow || key == Key.LeftArrow;
-            let vertical = key == Key.UpArrow || key == Key.DownArrow;
-            if !horizontal && !vertical && key != Key.Home && key != Key.End { return reject; }
-            root.keyboard-focus = true;
-            if current < 0 && (vertical || horizontal) { root.enter(); return accept; }
-            let down = key == Key.DownArrow;
-            let forward = horizontal ? (key == Key.RightArrow) != root.rtl : down;
-            let stride = vertical ? root.columns : 1;
-            let distance = forward ? root.items.length - 1 - current : current;
-            let index = key == Key.Home ? root.range(0, root.items.length, 1)
-                : key == Key.End ? root.range(root.items.length - 1, root.items.length, -1)
-                : root.range(current + (forward ? stride : -stride), floor(distance / stride), forward ? stride : -stride);
-            if index >= 0 { root.move-focus(index); }
-            return accept;
-        }
+        focus-on-tab-navigation: !root.entered || !root.reverse-entry;
+        focus-gained(reason) => { root.gained(false, reason); }
+        key-pressed(event) => { root.handle-key(event) }
         key-released(event) => {
-            if event.text != Key.Space && event.text != Key.Return { return reject; }
-            let selected = root.lookup(root.armed-key);
-            root.armed-key = "";
-            if selected >= 0 { root.select(selected); }
-            return accept;
+            return event.text == Key.Space || event.text == Key.Return ? accept : reject;
+        }
+    }
+    reverse-focus := FocusScope {
+        enabled: focus.enabled;
+        focus-on-tab-navigation: !root.entered || root.reverse-entry;
+        focus-gained(reason) => { root.gained(true, reason); }
+        key-pressed(event) => { root.handle-key(event) }
+        key-released(event) => {
+            return event.text == Key.Space || event.text == Key.Return ? accept : reject;
         }
     }
 
@@ -200,7 +217,7 @@ export component ColorSwatchPicker inherits Rectangle {
             }
         }
 
-        if focus.has-focus && root.keyboard-focus && item-enabled && root.focused-key == entry.key: Rectangle {
+        if root.collection-focus && root.keyboard-focus && item-enabled && root.focused-key == entry.key: Rectangle {
             x: -4px;
             y: -4px;
             width: parent.width + 8px;
