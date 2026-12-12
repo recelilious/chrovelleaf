@@ -26,3 +26,31 @@ The runner checks the release binary digest, serializes each foreground trial th
 The observed-quiet classification requires no visible Cargo, rustc, C or linker processes at the trial boundaries and competing CPU at or below 20% of host capacity in both measured phases. The latter comes from Windows `GetSystemTimes` after subtracting the instrumented process's CPU. Process CPU and memory come from `GetProcessTimes` and `GetProcessMemoryInfo`. The reported process CPU uses one logical core as 100%. Working set and private commit are boundary snapshots, with no peak implied.
 
 Redraw intervals use winit `RedrawRequested` entry. Desktop intervals use adjacent acquired images that have different fixture markers. The in-window markers encode the scroll version, the committed NumberField value and the Switch checked state. Their readback shows the corresponding state in the desktop image. The capture does not compare glyph or thumb pixels. Keyboard latency starts at the `SendInput` call for the batch, including the digit before Enter for numeric edits. The native delivery metric ends at winit's Enter or Space press. A separate queue metric starts at each wheel post and ends at its ordered winit wheel event.
+
+## Windows evidence
+
+The December 12, 2026 fixture ran on Windows 11 Pro build 26200, a Core i7-13700KF and a GeForce RTX 4070 Ti SUPER. It was compiled in release mode with Rust 1.96.0 for x86-64 MSVC from Cargo archive revision `173f9b3ba25078b3e4104f0398af0413d4b8b4cd`, SHA-256 `3016c2b18d1279ea095229b86aef9b7462b6f164dc2922a917ccb62754367dbe`. The measured fixture binary SHA-256 was `b0cff8c22efaa350c089bd126c7da3988268229450d143d1107e844b6857e8dc`. The client measured 1000 × 680 physical pixels. DXGI identified `DISPLAY2` as 1920 × 1080 at 144.001 Hz and `DISPLAY1` as 2560 × 1440 at 164.999 Hz. Both were at 96 DPI and scale 1. The 144 Hz trials observed startup relocation from the 165 Hz output before warmup. The window stayed on the selected output during idle and active sampling. The timed workload did not cross displays or exercise mixed DPI.
+
+### Concurrent development load
+
+All six trials passed replay. Both outputs delivered 1,200 of 1,200 wheel posts, observed 18 of 18 numeric edits and 18 of 18 Switch toggles in desktop images, and restored the prior foreground without moving the cursor. Each trial scrolled approximately 24,000 logical px and realized at most 11 rows at once. Active sampling lasted about 5.35 seconds per trial. Compiler processes were running. The competing load during active sampling was 35.03–38.30% of host CPU on the 144 Hz output and 30.88–34.18% on the 165 Hz output.
+
+Frame percentiles below are medians of the three trial percentiles. The count is the number of adjacent intervals across the three trials. The desktop column includes any changed valid marker during the active interval.
+
+| DXGI mode | Redraw intervals, n | Redraw p50 / p95 / p99 (ms) | Desktop intervals, n | Desktop p50 / p95 / p99 (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| 144.001 Hz | 2,315 | 6.47 / 7.20 / 9.32 | 1,703 | 6.36 / 18.10 / 18.54 |
+| 164.999 Hz | 2,336 | 6.34 / 6.90 / 9.22 | 1,720 | 6.38 / 17.77 / 18.46 |
+
+Keyboard percentiles pool 18 samples per control and output. At this sample size, the nearest-rank p95 and p99 both equal the maximum. Wheel-post to winit p50/p95/p99, expressed as medians of per-trial percentiles, were 0.16/2.14/3.97 ms at 144 Hz and 0.12/1.96/3.64 ms at 165 Hz.
+
+| DXGI mode | Control | Dispatch to commit p50 / p95 (ms) | Dispatch to DXGI image p50 / p95 (ms) |
+| --- | --- | ---: | ---: |
+| 144.001 Hz | NumberField | 15.16 / 37.94 | 28.64 / 45.11 |
+| 144.001 Hz | Switch | 2.25 / 3.25 | 16.09 / 19.71 |
+| 164.999 Hz | NumberField | 14.11 / 31.66 | 27.67 / 47.76 |
+| 164.999 Hz | Switch | 1.69 / 2.19 | 13.37 / 17.57 |
+
+At 144.001 Hz, 1,706 of 8,827 scroll-state versions appeared in a desktop image. Of the 7,121 unseen versions, 6,509 were absent from redraw entry and 612 were present there. At 164.999 Hz, 1,721 of 7,839 scroll-state versions appeared. Of the 6,118 unseen versions, 5,504 were absent from redraw entry and 614 were present there. The replay counted one extra accumulated Desktop Duplication update on each output across the three trials. These are output-wide counts. A viewport state change is an application event and can be replaced by a newer state before drawing.
+
+During the three-second idle intervals neither arm recorded a redraw or an increase in process CPU counters. At 144 Hz the idle working set was 28.48–28.50 MiB and private commit was 7.33–7.38 MiB. At 165 Hz the corresponding ranges were 28.44–29.01 MiB and 7.29–7.35 MiB. Other processes used 31.28–34.75% of host CPU at 144 Hz and 32.44–34.32% at 165 Hz during idle.
