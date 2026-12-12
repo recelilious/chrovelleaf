@@ -198,6 +198,21 @@
         "softwareFrames": true,
         "selfExited": true
       },
+      "wslgWaylandFrameless": {
+        "archiveSha256": "0d0bd1b126e6ab31e1b1a5bd7a1302fd118d78982d58070e65794d36aa1956bd",
+        "lockSha256": "a730cc03cff50d1e9cdb702f579e0537540f2e7b8bf63b4d89f5de7ce1c96d3e",
+        "executableSha256": "c5602e022beb702a41992ece6557274eb9af5e477a4a047700ff1c508a587a42",
+        "clientFrame": {
+          "width": 800,
+          "height": 680,
+          "sha256": "fb54aa6784a25a6a96df9eb8e6171955c27527617deb805c40d4949c8aaee58a"
+        },
+        "matchesBothNestedClientFrames": true,
+        "configuredXdgToplevel": true,
+        "sharedMemoryBufferCommitted": true,
+        "compositorFrameCallback": true,
+        "verifiedExit": 0
+      },
       "wslgXWayland": {
         "softwareFrames": true,
         "selfExited": true
