@@ -1617,6 +1617,20 @@
       "resume": "PR 398 matched 192 provider checkpoints and verified 24 modal observations on stock and extended Windows and WSLg clients. Keep the stock host background guard. Four stock outside-focus paint differences still require a host signal. Verify actual system input and assistive technology delivery separately."
     },
     {
+      "id": "extended-locked-resolution",
+      "issue": 485,
+      "title": "Resolve reviewed extended runtime dependencies for external Cargo locks",
+      "owner": "consumer",
+      "branch": "codex/extended-locked-resolution",
+      "pr": null,
+      "needs": [
+        "extended-workspace-distribution"
+      ],
+      "status": "in-progress",
+      "acceptance": "Recover the supported graph from fresh and newer compatible application locks on Windows and Linux, verify the patched nodes and preserve unrelated workspace dependencies.",
+      "resume": "Root reproduced skipped AccessKit patches and strict graph rejection after ordinary Cargo fetch in a new downstream. Diagnose resolution and verify a repeatable adoption workflow."
+    },
+    {
       "id": "extended-workspace-distribution",
       "issue": 223,
       "title": "Distribute extended native runtime preparation for independent Slint workspaces",
