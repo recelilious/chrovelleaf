@@ -1949,13 +1949,13 @@
       "title": "Align printable-key focus for linked SideNav items and TagGroup",
       "owner": "navigation",
       "branch": "codex/navigation-printable-keys",
-      "pr": null,
+      "pr": 484,
       "needs": [
         "navigation"
       ],
       "status": "in-progress",
       "acceptance": "Reproduce focus, selection and activation against pinned S2 with all entries visible, preserve public helper APIs and verify affected default control paths.",
-      "resume": "Root reproduced the lowercase e focus mismatch for linked SideNav items and single-selection TagGroup in Chromium and a Windows archive consumer. Establish scope by focus target and deliver a tested correction."
+      "resume": "Draft PR 484 matched 28 shared printable-key, focus and activation scenarios per archive consumer on Windows, WSLg Wayland and WSLg XWayland. Eight Chromium-only scenarios distinguish independently focusable child slots. Ready for root review."
     },
     {
       "id": "breadcrumb-intrinsic-overflow",
