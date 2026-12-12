@@ -53,6 +53,21 @@ function expectedArtwork(artwork) {
 
 export function checkProvenance(inventory, root) {
   const locks = readJson(join(root, 'research/upstreams.json'));
+  const currencyOrigin = 'unicode-icu-numeric-currency';
+  const currency = inventory.origins[currencyOrigin];
+  const noticePath = 'ui/generated/licenses/numeric-currency.LICENSE';
+  if (currency?.license !== 'Unicode-3.0' || !currency.licenseFiles?.includes(noticePath)) {
+    throw new Error(`Missing required license declaration for ${currencyOrigin}`);
+  }
+  const numericTable = inventory.files['ui/generated/numeric-currency.slint'];
+  const notice = inventory.files[noticePath];
+  if (['repository', 'version', 'commit'].some(key => currency[key] !== locks.numericCurrency[key]) ||
+      inventory.referenceInputs['numeric-intl-currency']?.version !== locks.numericCurrency.chromiumVersion ||
+      numericTable?.kind !== 'slint' || numericTable.optional || !numericTable.origins.includes(currencyOrigin) ||
+      !numericTable.references?.includes('numeric-intl-currency') || notice?.kind !== 'license' ||
+      !notice.origins.includes(currencyOrigin) || notice.textSha256 !== locks.numericCurrency.licenseTextSha256) {
+    throw new Error('Missing reviewed numeric currency data, source or notice.');
+  }
   const preferences = readJson(join(root, 'research/preferences-system-colors.json'));
   const chromium = inventory.referenceInputs['chromium-system-colors'];
   if (chromium.version !== preferences.chromium || !isDeepStrictEqual(chromium.sources, preferences.sources)) {

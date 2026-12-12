@@ -11,7 +11,9 @@ The respective authors hold copyright in original Chrovelleaf code and documenta
 
 ## Cargo source package
 
-The crate contains the Rust build helper, Slint sources, package guides and the corresponding license and attribution files. The default `menu-locale` feature uses native ICU4X for ComboBox and Autocomplete matching. Specify `default-features = false` on a build-only dependency to use the dependency-free `library_paths()` helper. Hosts can opt in to the `native-preferences`, `overlay-exit-paint`, `file-dialog`, `date-locale`, `windows-drag-source`, `windows-drop-target`, `wayland-file-drop`, `wayland-drag-source` and `x11-drag-source` runtime features. The generated Slint modules include Spectrum design values and ported SVG geometries. System fonts and host-provided images come from the application environment.
+The crate contains the Rust build helper, Slint sources, package guides and their license and attribution files. The generated Slint modules include Spectrum design values and ported SVG geometry. The application supplies system fonts and host images.
+
+For a build-only dependency, set `default-features = false` to use the dependency-free `library_paths()` helper. At runtime the default `menu-locale` feature supplies ICU4X collation for ComboBox and Autocomplete matching and for the installed SideNav row search. The Cargo manifest lists the optional runtime features for preferences, dates, menus, overlays, file dialogs and platform drag and drop. [Cargo features](../Cargo.toml)
 
 | Provenance | Contents | Packaged license or attribution |
 | --- | --- | --- |

@@ -354,7 +354,7 @@
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
       "branch": "codex/first-window-rust-195",
-      "pr": 446,
+      "pr": 494,
       "needs": [
         "families",
         "linux",
@@ -396,7 +396,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "PR #446 verified fresh Preview 7 Git and archive Windows consumers with Rust 1.95.0 and two full public API launches from the archived source. Continue the signed local plans on 2f588d9 and the independent control work in #437, #442 and #443. Physical Linux and macOS runtime checks remain open."
+      "resume": "PR #494 binds the currency table and Unicode notice to the reviewed ICU source and records the 036ac8a5 stock and extended Windows launches. Continue current signed Windows and Fedora validation and the outstanding native platform checks."
     },
     {
       "id": "press",
@@ -1629,6 +1629,20 @@
       "status": "done",
       "acceptance": "Compare pinned S2 and packaged controls for currency precision, symbols, explicit overrides, editing and commit behavior across Windows and both WSLg clients.",
       "resume": "PR #487 verified currency minor units for NumberField, Slider and RangeSlider. Root replayed 11 assignments, 11 keyboard edits and 22 Windows UI Automation writes through focus and blur."
+    },
+    {
+      "id": "range-slider-track",
+      "issue": 490,
+      "title": "Select the proper RangeSlider thumb from an off-thumb track press",
+      "owner": "numbers",
+      "branch": "codex/range-slider-track",
+      "pr": 493,
+      "needs": [
+        "numbers"
+      ],
+      "status": "done",
+      "acceptance": "Match pinned S2 range values, thumb focus and change/end callbacks for coincident and distinct thumbs, including both endpoints, RTL, vertical and direct drag on packaged Windows and WSLg clients.",
+      "resume": "PR #493 verified all seven root track presses, 49 horizontal S2 checkpoints and 11 native vertical checks on Windows and both WSLg clients."
     },
     {
       "id": "numberfield-focus-modality",
