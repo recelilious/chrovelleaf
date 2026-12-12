@@ -137,6 +137,12 @@ When the browser delivers the release to the already expanded Inner branch, it l
 
 The pinned S2 `src/Popover.tsx:149–156` applies a 200 ms opacity and translate transition even with Chromium's reduced-motion media query enabled. React Aria Components `dist/private/Popover.mjs:58` retains the outgoing popover while React Aria `dist/private/utils/animation.mjs:75–98` observes the CSS transition. The native `reduced-motion` override hides the menu at logical close and resolves focus at that point. It preserves focus already taken by a host callback. Targets, callback order, surviving levels and settled focus are the same under both motion settings.
 
+### Windows capture and cancellation
+
+React Aria's `dist/private/menu/useMenuItem.mjs:120–121` permits a different press origin, while `dist/private/interactions/usePress.mjs:362–363,428–435` cancels an interrupted press. The mounted Popover's underlay and actual pointer-up receiver decide whether an outside gesture dismisses. A browser underlay and a separate Win32 top-level window have independent input boundaries.
+
+On Windows, winit 0.30.13 `src/platform_impl/windows/event_loop.rs:1781–1812` captures the window during a left down and releases native capture as part of normal left up. Its `WM_CAPTURECHANGED` handler at 1927–1937 clears the internal count without notifying a winit window observer. Slint 1.19.1's winit adapter maps releases using the last cursor move and keeps the press across an ordinary cursor exit. When a host transfers or drops Win32 capture during a held primary press, it can forward that interruption as Slint `WindowEvent::PointerExited` to cancel the old gesture before another release. The normal `WM_CAPTURECHANGED` nested inside button-up must leave the release intact. Cancellation clears the gesture and preserves the current open path unless another interaction closes it.
+
 ### Escape and root focus restoration
 
 For a new Wayland window, distinguish directed fixture input from compositor-delivered input. Compare the same press and early Escape at startup and after the first acknowledged frame on the configured top-level surface. Preserve key order, the close callback, focus during exit and the first hidden sample in both cases. Determine order from the shared client trace. A compositor frame callback is not a physical presentation timestamp. Do not infer a user-visible transition duration from an interval that crosses initial window mapping.

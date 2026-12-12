@@ -706,6 +706,18 @@
       "resume": "PR #444 verifies three-level held drag and host focus transfer across 30 paths in both motion settings on Windows and both WSLg clients. The native reduced-motion exit clears paint immediately. Cross-window and physical input coverage remains under #33."
     },
     {
+      "id": "menu-windows-held-capture",
+      "issue": 449,
+      "title": "Verify held command menu drags through the Windows mouse queue and capture",
+      "owner": "menus",
+      "branch": "codex/menu-windows-held-capture",
+      "needs": ["menu-deep-drag-release"],
+      "status": "in-progress",
+      "acceptance": "Compare the pinned browser with an audited standalone stock Windows consumer. Record system-queued release at each menu boundary, capture across a sibling window, interrupted capture, focus, callbacks and desktop restoration. Include the deep-drag comparison tests in local CI.",
+      "pr": null,
+      "resume": "Establish the stock two-window capture trace before changing native behavior. Preserve raw events and restoration receipts in the local evidence directory."
+    },
+    {
       "id": "navigation",
       "title": "Navigation and tagging",
       "controls": [
