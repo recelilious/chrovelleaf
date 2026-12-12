@@ -28,6 +28,14 @@
       "sha256": "bd4f8fa9a73a59a3b3bcf3cbbab42c5fce5364135452132397f63910f4095ba7",
       "members": 175
     },
+    "windowsIntegratedReplay": {
+      "sourceRevision": "5b06dbced3ba9e8e1fda4f4eab796460bbb3616b",
+      "sha256": "6c0896ba1926928a94aa6cc8201bf27d839095e78c1cf294b196f47b0468ae88",
+      "members": 176,
+      "executableSha256": "c6a316d5d068e508cd9f511fc813359f4dc0f93b9cca2369c975551d67ec6ae3",
+      "frameClockExecutableSha256": "7dfa0464850c073a1ba9f03e74339073428f7f68205ba9c957a7c6d57021de2c",
+      "sameActionRuntimeAsCandidate": true
+    },
     "comparisons": {
       "framePhases": 208,
       "pointerSpans": 72,
@@ -42,6 +50,12 @@
         "ordinaryPaintSamples": 4,
         "baselineOrdinaryExecutableSha256": "811dce04e4f6abef3708b42cbb9d4db3449e9ad952022b729d2f8f1fd44d883d",
         "candidateOrdinaryExecutableSha256": "456b572b9f77806c8a149e15c952f10ad40381e1a43e549a52bf8549869fb79f"
+      },
+      "linux-wslg-xwayland": {
+        "status": "passed",
+        "baselineExecutableSha256": "1fbb3cfc3b7cee4323d5ad1fd1bdc256a63c2e326b2dc62640a007e78b79958c",
+        "candidateExecutableSha256": "0951277bef07e4e0cbf5eee548de85987380228d0de7d89e96c8f37671b363fc",
+        "window": "XWayland, PID-owned frameless window mapped IsViewable, winit software, exit 0"
       }
     }
   },

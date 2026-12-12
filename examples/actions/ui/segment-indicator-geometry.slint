@@ -20,7 +20,7 @@ export component SegmentGeometryWindow inherits Window {
     in property <string> font-name: "Arial";
     out property <length> group-width: tray.width;
     out property <length> group-height: tray.height;
-    out property <length> group-min: tray.min-width;
+    out property <duration> frame-clock: animation-tick();
     out property <[length]> standalone-widths: [short.width, medium.width, long.width];
     out property <[length]> standalone-mins: [short.min-width, medium.min-width, long.min-width];
     callback commit(string);

@@ -83,6 +83,7 @@ function installSampling() {
 
 const browser = await require('playwright').chromium.launch();
 try {
+  assert.equal(browser.version(), '141.0.7390.37');
   const profiles = [];
   const comparison = [];
   for (const touch of [false, true]) {

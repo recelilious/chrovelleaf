@@ -252,14 +252,23 @@ fn hit_bounds(
     target
 }
 
-fn trace(ui: &SegmentGeometryWindow, profile: Profile, phase: &str, elapsed: f64, commits: usize) {
+fn trace(
+    ui: &SegmentGeometryWindow,
+    profile: Profile,
+    phase: &str,
+    began: Instant,
+    frame_start: i64,
+    commits: usize,
+) {
+    let elapsed = began.elapsed().as_secs_f64() * 1000.;
     let (x, width, top) = marker(ui, profile).unwrap_or((f32::NAN, 0., f32::NAN));
     println!(
-        "frame\t{}\t{phase}\t{elapsed:.3}\t{x:.3}\t{width:.3}\t{top:.3}\t{}\t{commits}\t{:.3}\t{:.3}",
+        "frame\t{}\t{phase}\t{elapsed:.3}\t{x:.3}\t{width:.3}\t{top:.3}\t{}\t{commits}\t{:.3}\t{:.3}\t{}",
         profile.id(),
         ui.get_selection(),
         ui.get_group_width(),
         ui.get_group_height(),
+        ui.get_frame_clock() - frame_start,
     );
 }
 
@@ -337,13 +346,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let weak = ui.as_weak();
     let timer = Timer::default();
     let steps = RefCell::new(plan());
-    let current: RefCell<Option<(Profile, Step, Instant)>> = RefCell::new(None);
+    let current: RefCell<Option<(Profile, Step, Instant, i64)>> = RefCell::new(None);
     let target = Cell::new(None);
     timer.start(TimerMode::Repeated, Duration::from_millis(10), move || {
         let ui = weak.upgrade().unwrap();
         let mut current = current.borrow_mut();
-        let previous_profile = current.as_ref().map(|(profile, _, _)| *profile);
-        if let Some((profile, step, began)) = current.as_ref() {
+        let previous_profile = current.as_ref().map(|(profile, _, _, _)| *profile);
+        if let Some((profile, step, began, frame_start)) = current.as_ref() {
             let elapsed = began.elapsed();
             let waiting = elapsed < Duration::from_millis(step.hold);
             if profile.layout != "standalone" && (waiting || step.hold >= 200) {
@@ -351,7 +360,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     &ui,
                     *profile,
                     step.phase,
-                    elapsed.as_secs_f64() * 1000.,
+                    *began,
+                    *frame_start,
                     commits.borrow().len(),
                 );
             }
@@ -368,6 +378,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             _ => previous_profile.expect("mount a fixture profile"),
         };
         let began = Instant::now();
+        let frame_start = ui.get_frame_clock();
         match step.action {
             Action::Mount(_) => {
                 commits.borrow_mut().clear();
@@ -398,11 +409,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 &ui,
                 profile,
                 step.phase,
-                began.elapsed().as_secs_f64() * 1000.,
+                began,
+                frame_start,
                 commits.borrow().len(),
             );
         }
-        current.replace((profile, step, began));
+        current.replace((profile, step, began, frame_start));
     });
     slint::run_event_loop()?;
     Ok(())

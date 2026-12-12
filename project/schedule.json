@@ -2337,13 +2337,14 @@
     {
       "id": "segment-indicator-geometry",
       "issue": 460,
-      "title": "Match segmented control item widths and interrupted indicator motion",
+      "title": "Verify segmented control widths and interrupted indicator motion",
       "owner": "actions",
       "branch": "codex/segment-indicator-geometry",
+      "pr": 464,
       "needs": ["segment-selection-commit"],
       "status": "in_progress",
       "acceptance": "Compare pinned browser and archived native item and marker bounds, initial mount, 200 ms easing, reversal and reduced motion across mixed widths, direction and justification. Verify with stock consumers on Win32 and both WSLg clients without changing other action layouts or selection callbacks.",
-      "resume": "Start from a13895dc. Reproduce the browser and archived native resting offset discrepancy before changing segment layout or animation."
+      "resume": "Windows and XWayland passed. Replay Wayland with the renderer clock after the isolated wall-clock phase offset. Keep the original quirks-mode and archived baseline evidence."
     },
     {
       "id": "action-group-tab-entry",

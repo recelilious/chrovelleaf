@@ -19,11 +19,11 @@ for (const line of read(nativeFile).split(/\r?\n/)) {
   const [kind, profile, phase, ...fields] = line.split('\t');
   if (kind === 'fixture') fixture = {font: profile, scale: Number(phase)};
   if (kind === 'frame') {
-    const [time, x, width, top, selected, commits, tray, height] = fields;
+    const [time, x, width, top, selected, commits, tray, height, tick] = fields;
     const key = profile + ':' + phase;
     if (!frames.has(key)) frames.set(key, []);
     frames.get(key).push({time: +time, x: +x, width: +width, top: +top, selected, commits: +commits,
-      tray: +tray, height: +height});
+      tray: +tray, height: +height, tick: +tick});
   }
   if (kind === 'hit' || kind === 'standalone') {
     const table = kind === 'hit' ? hits : standalone;
@@ -105,6 +105,8 @@ for (const profile of browser.profiles) {
   }
 
   const item = Object.fromEntries(still.settled.items.map(item => [item.label, item]));
+  assert(still.settled.items.every(item => item.font === (touch ? '17px / 22px Arial' : '14px / 18px Arial')
+    && item.inlineStart === (touch ? '15px' : '12px') && item.inlineEnd === item.inlineStart));
   assert.equal(parseFloat(item.A.min), touch ? 40 : 32);
   const [a, b, c] = labels;
   const stable = {};
@@ -120,6 +122,8 @@ for (const profile of browser.profiles) {
     if (phase === 'mount') {
       assert.equal(still.mountLong.marker.animations.length, 0);
       assert.equal(still.firstLong.marker.animations.length, 0);
+      assert.equal(still.firstLong.marker.radius, '10px');
+      assert.equal(still.firstLong.marker.border, '2px');
       assert(error(still.mountLong.marker, target) < 0.05);
       assert(error(still.firstLong.marker, target) < 0.05);
       check(rows.every(row => error(row, last) <= 1), id, 'mount-motion', rows.slice(0, 3));
@@ -165,13 +169,14 @@ for (const profile of browser.profiles) {
     'Chromium applies the full easing and duration on the new instance');
 
     function fit(rows, start, end) {
-      // The test clock brackets the setter and the renderer uses its own frame
-      // tick. Fit one phase offset for both axes. Quantization leaves up to two
-      // pixels in the client snapshot. Require useful samples in the interior.
-      assert(rows.filter(row => row.time > 15 && row.time < 180).length >= 3);
-      const offsets = Array.from({length: 13}, (_, index) => index - 6);
+      // Check both axes at the animation clock used by the renderer. Older
+      // traces have only the setter's wall clock with a bounded phase offset.
+      const renderClock = rows.every(row => Number.isFinite(row.tick));
+      const time = row => renderClock ? row.tick : row.time;
+      const offsets = renderClock ? [0] : Array.from({length: 13}, (_, index) => index - 6);
+      assert(rows.filter(row => time(row) > 15 && time(row) < 180).length >= 3);
       return Math.min(...offsets.map(offset => Math.max(...rows.slice(1).map(row => {
-        const e = eased((row.time + offset) / 200);
+        const e = eased((time(row) + offset) / 200);
         return error(row, {x: relative(e, start.x, end.x), width: relative(e, start.width, end.width)});
       }))));
     }
@@ -179,9 +184,10 @@ for (const profile of browser.profiles) {
     const returnError = fit(returned, first, stable[key]);
     check(forwardError <= 6 && returnError <= 6, id, 'trajectory', {key, forwardError, returnError});
     const before = forward.at(-1);
+    const earlier = Number.isFinite(before.tick) ? before.tick : before.time;
     const sinceLast = returned[0].time + Math.max(0, 67 - before.time) + 12;
     const possibleTravel = Math.max(Math.abs(stable[c].x - stable[a].x), Math.abs(stable[c].width - stable[a].width))
-      * (eased((before.time + sinceLast) / 200) - eased(before.time / 200));
+      * (eased((earlier + sinceLast) / 200) - eased(earlier / 200));
     check(error(first, before) <= 3 + possibleTravel, id, 'retarget-continuity', {key, first, before});
     comparisons.push({id, key, forwardError, returnError});
   }
