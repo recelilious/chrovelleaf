@@ -144,7 +144,8 @@ fn record(app: &NumericLocaleProbe, output: &Path) -> Result {
 
         let displayed = app.get_draft();
         app.invoke_select_amount();
-        type_text(app.window(), displayed.as_str());
+        // Insert the complete formatted value as one edit, including any multi-character currency affix.
+        key(app.window(), displayed);
         sample("retyped");
         app.invoke_focus_outside();
         sample("blur-equivalent");

@@ -54,7 +54,7 @@ export async function captureLocales(makePage) {
       await sample('enter');
       const displayed = await input.inputValue();
       await input.selectText();
-      await input.pressSequentially(displayed);
+      await page.keyboard.insertText(displayed);
       await sample('retyped');
       await outside.focus();
       await sample('blur-equivalent');
