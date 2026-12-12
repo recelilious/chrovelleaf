@@ -747,6 +747,43 @@ node --test tools/compare-menu-deep-drag.test.mjs
 
 Build the staged consumer from the extracted Cargo archive. Use the project Linux guard and run `tools/linux/smoke.py --require-live-frame --require-exit` for the Wayland-only and X11-only clients. Pass `--frameless` to the Wayland fixture. Chromium uses Playwright mouse input. These native traces use directed in-window Slint events in real displayed windows. Physical mouse input, cross-window cancellation, pen, touch, macOS and Linux outside WSLg remain unmeasured here.
 
+## Windows mouse queue and capture
+
+Two locked Chromium 141.0.7390.37 runs revisit the 640 × 420 three-panel command menu. The real DOM release lands on Grand last, Alpha, Grand disabled, Inner, the Inner panel's padding or the document body. Grand last and Alpha emit a single action before close. A disabled or padding release and a release on the body after pressing the underlay dismiss without an action. Inner and a drag from a command onto the body retain the path. The comparison checks action order, immediate and settled focus and actual release target.
+
+The initial stock run imports the audited, unmodified `b7284bd0` archive containing #444. Its SHA-256 is `ff2f7dc4e29c0d486594f5e241c237dc76e6ba2faa6139660f50a6393f818a6e`. The initial paired external runs used the `6bd58272` archive with SHA-256 `dba8a0b984d5f65857d791b25151e74b0cac0e25103377eda99b128bea5c06a7`. The final paired runs use the integrated `8afeca69` archive with SHA-256 `ae9ae4d6558e2f0c0ad39c2855e83dc112c3fbfbe821b2c6dc6bf2b35ad6d5da`. One uses the stock configuration and the other installs the optional integration from that archive. The scale-1 driver uses Win32 `SendInput` and the actual winit window event stream. Both windows are owned by the fixture process. The driver records screen coordinates and the window under the pointer. The consumer independently records actual Win32 capture, `WM_CAPTURECHANGED`, winit's recipient and client-relative coordinates and the menu's focus and callbacks.
+
+| Windows gesture | Actual release recipient | Observed endpoint |
+| --- | --- | --- |
+| Seven in-window releases | Main menu window | Same actions, logical paths and focus endpoints as Chromium |
+| Underlay to sibling window or to desktop gap under capture | Main menu window | Closes without action and restores the trigger |
+| Grandchild command to sibling window under capture | Main menu window | Keeps all three panels and Grand last focus |
+| Host transfers capture to the sibling before release | Sibling window | Keeps all three panels without action |
+| Host drops capture, then pointer returns to Grand last before release | Main menu window | Stock winit leaves a stale press that emits `grand-last` and closes. Forwarding the interruption preserves all three panels and Grand last focus without an action. |
+
+The last row exercises an application-owned capture interruption without moving foreground focus. winit 0.30.13 resets capture inside its Win32 message handler, while its public window event stream carries the later release without the interruption. The packaged `WindowsMenuCapture` registration handles the interruption through Slint's `WindowEvent::PointerExited`. The external consumer calls `WindowsMenuCapture::install(&ui)` and observes the OS events. Its fixture contains no cancellation forwarding. The registration excludes the capture notification nested inside a normal button-up. Each host policy repeats all 12 paths twice. The integration run checks duplicate registration, dropping and reinstalling, and a reentrant native destruction from the downstream subclass. The stock default dependency graph matches the earlier archive. [Host opt-in](menus.md#windows-host-capture-integration)
+
+```powershell
+node reference/menus.mjs "$project/reference" "$out/chromium" --windows-held-capture
+node reference/menus.mjs "$project/reference" "$out/chromium-repeat" --windows-held-capture
+node tools/check-consumer-package.mjs --audit --save-archive "$out/package"
+& tools/check-menu-windows-capture.ps1 -Archive "$out/package/chrovelleaf-0.1.0.crate" -OutputDirectory "$out/stock"
+& tools/check-menu-windows-capture.ps1 -Archive "$out/package/chrovelleaf-0.1.0.crate" -OutputDirectory "$out/bridged" -BridgeCaptureLoss
+node tools/compare-menu-windows-capture.mjs "$out/chromium" "$out/chromium-repeat" "$out/stock" "$out/bridged"
+```
+
+The Windows script compiles outside the desktop lock. The lock covers the whole window interaction and restoration sequence. A passing comparison requires successful cursor, foreground, key and DPI restoration. It records the package, lockfile and executable digests and retains raw startup and run failures. Chromium's in-document body path supplies the comparable reference. The Windows top-level capture and host transfer checks are separate platform measurements. These tests use queued synthetic mouse events in the Windows desktop session. Hardware mouse, touch, pen and capture across processes and other window systems remain open.
+
+The final archive also includes the #457 Unicode OLE drop support. A separate Windows consumer imported `MenuTrigger` from the extracted archive and linked `WindowsMenuCapture::install(&ui)` and `WindowsDropTarget::attach` with both optional features enabled. The pre-fix consumer exited with `0xc0000139` because the system Common Controls DLL exports `GetWindowSubclass` only as ordinal 411 without a version 6 manifest. The corrected consumer started and exited zero without that manifest. The isolated Windows test retains the installer import on its own so winit's ordinal imports cannot hide a regression. [Common Controls manifest requirement](https://learn.microsoft.com/en-us/windows/win32/api/commctrl/nf-commctrl-getwindowsubclass)
+
+```powershell
+cargo test -j2 --offline --locked --target x86_64-pc-windows-msvc --lib --test windows-menu-capture-link --features windows-menu-capture,windows-drop-target
+```
+
+An ordinary external winit/software window returned `NotFound` after `show()` and before entering the event loop. The documented `upgrade_in_event_loop` call installed the guard successfully. The visible window rejected a duplicate, then allowed another install after the original guard was dropped. The client used Slint's stable API and exited zero.
+
+Both options resolved with Slint 1.19.1 and Windows bindings 0.62.2. The combined run passed 38 library tests and one isolated launcher test. The combined consumer checks package import, link and startup. The Windows menu queue cases exercise the menu runtime, and the #457 desktop evidence covers OLE drag delivery.
+
 One initial Windows reversal missed its sampling window. The child was at opacity 0.137 when Escape arrived and was gone 26.9 ms later when the next key arrived. The Chromium reference closed at about 0.39. The external fixture now waits for **Target** focus and an entering opacity of at least 0.35 before Escape in the reopen and exit-hit cases. It still requires a visible, partially transparent child on the next input. The library timing is unchanged.
 
 ## Known differences

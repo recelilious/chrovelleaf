@@ -2,6 +2,13 @@
 import { ActionButton, ChrovelleafTheme, MenuTrigger, MenuTriggerMode, MenuRowKind,
     MenuClosePolicy, MenuSelectionMode, OverlayAnchor } from "@chrovelleaf";
 
+export component MenuCapturePeer inherits Window {
+    width: 160px;
+    height: 140px;
+    title: "Chrovelleaf capture peer";
+    background: #eef2f7;
+}
+
 export component ReopenFocusWindow inherits Window {
     in property <bool> frameless;
     in property <MenuTriggerMode> mode;

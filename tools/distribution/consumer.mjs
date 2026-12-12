@@ -215,10 +215,12 @@ function retainArchive(archive, name, directory) {
   return path;
 }
 
-function hasReviewedDependencies(pkg, policy, defaults = []) {
+export function hasReviewedDependencies(pkg, policy, defaults = []) {
   // Cargo declares a shared optional dependency once across features.
   const declarations = new Map();
-  for (const member of Object.values(policy).flat()) {
+  for (const {dependencyFeatures = [], ...member} of Object.values(policy).flat()) {
+    if (!Array.isArray(dependencyFeatures) ||
+        dependencyFeatures.some(feature => typeof feature !== 'string' || !/^[\w-]+$/.test(feature))) return false;
     const key = JSON.stringify([member.name, member.target]);
     const previous = declarations.get(key);
     if (previous && !isDeepStrictEqual(previous, member)) return false;
@@ -228,7 +230,9 @@ function hasReviewedDependencies(pkg, policy, defaults = []) {
       !isDeepStrictEqual([...(pkg.features.default ?? [])].sort(), [...defaults].sort()) ||
       pkg.dependencies.length !== declarations.size) return false;
   for (const [feature, members] of Object.entries(policy)) {
-    const enabled = members.map(({name}) => 'dep:' + name).sort();
+    const enabled = members.flatMap(({name, dependencyFeatures = []}) => [
+      'dep:' + name, ...dependencyFeatures.map(dependencyFeature => name + '/' + dependencyFeature),
+    ]).sort();
     if (!isDeepStrictEqual([...(pkg.features[feature] ?? [])].sort(), enabled)) return false;
   }
   return [...declarations.values()].every(({name, version, target}) => pkg.dependencies.some(dep =>
