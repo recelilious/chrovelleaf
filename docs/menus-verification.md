@@ -185,6 +185,8 @@ On Windows, the winit/software client from archive `44e52b32` matched both Chrom
 
 The same archive was built with separate winit/software profiles on Fedora WSLg. Both clients matched the two Chromium reports. The frameless Wayland client configured a toplevel, committed a shared-memory buffer and received a frame callback. The XWayland client was viewable. Both clients exited zero and passed six AT-SPI states. All three native reports measured a 320 px long-list viewport and a first acceptance between 1,900 and 2,000 px. The two WSLg clients changed 136 pixels on Wayland and 131 on XWayland in the consecutive normal-motion indicator crops, and zero on both in reduced motion. These are software-frame changes over a 115 ms sample interval.
 
+The editable controls also passed their browser behavior comparison on both WSLg clients. The existing editable AT-SPI observer passed 11 states per profile in isolated runs. A separate Wayland run that switched from Picker to the editable provider probe timed out at the existing Autocomplete initial stage. The raw failure is retained. The Picker uses a separate AT-SPI observer, and the editable observer is unchanged from the base revision.
+
 Run the reference from the worktree with the main checkout's installed lock. To recreate the stock fixture, obtain a Cargo archive at `de4099ad`, extract it into the stock evidence directory and stage the current example against that extraction. Use a fresh evidence directory for each provider run.
 
 ```powershell
