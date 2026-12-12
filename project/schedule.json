@@ -1603,6 +1603,20 @@
       "pr": 397
     },
     {
+      "id": "dropzone-clipboard-paste",
+      "issue": 492,
+      "title": "Deliver clipboard paste to the focused DropZone",
+      "owner": "transfer",
+      "branch": "codex/dropzone-clipboard-paste",
+      "pr": 498,
+      "needs": [
+        "transfer"
+      ],
+      "status": "done",
+      "acceptance": "Compare focused, disabled, sibling and child behavior, clipboard representations and copy event order against pinned S2. Verify an external native consumer using Windows and both WSLg client routes.",
+      "resume": "Accepted in #498. The stock Windows consumer passed in a private window station, with separate GTK clipboard tests on X11 and Wayland and fixture-supplied WSLg window checks. Projected system clipboard and macOS remain unverified."
+    },
+    {
       "id": "numeric-currency-units",
       "issue": 482,
       "title": "Preserve currency minor units and symbols in native numeric controls",
