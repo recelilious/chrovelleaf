@@ -159,6 +159,9 @@ export function verify(report, browser, reduced) {
     assert.ok(['windows', 'linux'].includes(report.platform), 'native platform');
     assert.equal(report.backend, 'winit/software', 'native renderer');
     assert.equal(report.input, 'in-window directed Slint WindowEvent', 'native input scope');
+    if (Object.hasOwn(report, 'windowActive')) {
+      assert.equal(report.windowActive, true, 'active native window before input');
+    }
   }
   const matrix = report.deepDrag;
   keys(matrix, plan.layouts.map(layout => layout.id));

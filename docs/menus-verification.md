@@ -720,6 +720,16 @@ Native focus stays on the current menu surface at the initial underlay press, wh
 
 The reduced-motion run asserts Chromium's `prefers-reduced-motion: reduce` media query and explicitly sets native `MenuTrigger.reduced-motion`. The 21 paths that close the root keep their exit paint and menu focus in the pinned browser. The native override clears the paint at release and immediately moves focus to the trigger or clears the focused Slint item, according to the path. The surviving levels, callbacks and settled focus agree in all 30 paths. The native host transfer still leaves focus on After. The comparator checks each immediate paint and focus policy separately.
 
+| Standalone client | Normal motion | Reduced motion |
+| --- | ---: | ---: |
+| Windows winit/software | 30 paths + host transfer | 30 paths + host transfer |
+| WSLg Wayland, frameless winit/software | 30 paths + host transfer | 30 paths + host transfer |
+| WSLg XWayland winit/software | 30 paths + host transfer | 30 paths + host transfer |
+
+All three clients also passed 45 one-child comparisons and three native selection and focus cases, 30 outside paths, 26 Escape paths, 28 Tab paths, four five-descendant keyboard and pointer profiles, and 24 animated routing paths with eight host focus transfers. The Wayland logs include a configured toplevel, a committed software buffer and a compositor frame callback. The XWayland logs confirm a viewable X window.
+
+One XWayland rerun failed to obtain grandchild focus during its first keyboard setup, before the drag began. The fixture now waits for native window activation before preparing menus and records that state. The rejected run is retained with the local evidence.
+
 ```powershell
 node reference/menus.mjs "$project/reference" "$out/chromium" --deep-drag
 node tools/check-consumer-package.mjs --audit --save-archive "$out/candidate"

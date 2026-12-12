@@ -64,6 +64,10 @@ test('rejects substituted focus, a blocked release and a skipped pane', () => {
 test('reduced motion records the settings and checks distinct browser and native exit timing', () => {
   assert.throws(() => verify({}, true, true), /recorded motion setting/);
   assert.throws(() => verify({deepDragMotion: 'reduce'}, false, false), /recorded motion setting/);
+  assert.throws(() => verify({
+    platform: 'windows', backend: 'winit/software', input: 'in-window directed Slint WindowEvent',
+    deepDragMotion: 'reduce', windowActive: false
+  }, false, true), /active native window/);
   const browser = enabledLeaf();
   checkTrace(browser, 'right', 'leaf', {browser: true, reduced: true});
   browser.marks.frame.paint = [null,null,null];

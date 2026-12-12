@@ -328,7 +328,11 @@ pub(crate) fn run(
         };
         if let Some(reduced) = deep {
             app.set_reduced(reduced);
-            report["deepDragMotion"] = json!(if app.get_reduced() { "reduce" } else { "no-preference" });
+            report["deepDragMotion"] = json!(if app.get_reduced() {
+                "reduce"
+            } else {
+                "no-preference"
+            });
             deep_drag::run(fresh_probe, &directory, &mut report).await;
             slint::quit_event_loop().unwrap();
             return;

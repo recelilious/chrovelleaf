@@ -183,6 +183,17 @@ pub(super) async fn run<'a>(
     report: &mut Value,
 ) {
     let plan: Value = serde_json::from_str(include_str!("menu-deep-drag-cases.json")).unwrap();
+    let readiness = fresh(None);
+    let window = WindowInner::from_pub(readiness.view.window());
+    let started = Instant::now();
+    while !window.active() {
+        assert!(
+            started.elapsed().as_secs() < 5,
+            "native window must be active before preparing the drag"
+        );
+        wait(8).await;
+    }
+    report["windowActive"] = json!(window.active());
     report["input"] = json!("in-window directed Slint WindowEvent");
     for layout in plan["layouts"].as_array().unwrap() {
         let id = layout["id"].as_str().unwrap();

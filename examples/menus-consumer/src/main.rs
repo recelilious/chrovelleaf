@@ -112,7 +112,10 @@ fn main() -> Result<(), slint::PlatformError> {
     let startup = flags.iter().any(|argument| argument == "--escape-startup");
     let outside = flags.iter().any(|argument| argument == "--outside");
     let child_release = flags.iter().any(|argument| argument == "--child-release");
-    let deep_drag = if flags.iter().any(|argument| argument == "--deep-drag-reduced") {
+    let deep_drag = if flags
+        .iter()
+        .any(|argument| argument == "--deep-drag-reduced")
+    {
         Some(true)
     } else if flags.iter().any(|argument| argument == "--deep-drag") {
         Some(false)
