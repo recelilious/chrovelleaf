@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {capture} from './menu-escape-focus.mjs';
 
 const plan = JSON.parse(await readFile(new URL('../examples/menus-consumer/src/menu-deep-drag-cases.json', import.meta.url)));
+const capturePlan = JSON.parse(await readFile(new URL('../examples/menus-consumer/src/menu-windows-capture-cases.json', import.meta.url)));
 const outside = [317, 25];
 
 async function run(page, origin, layout, path, reduced) {
@@ -27,6 +28,8 @@ async function run(page, origin, layout, path, reduced) {
     for (const type of ['pointerdown', 'pointermove', 'pointerup', 'click']) {
       document.addEventListener(type, event => events.push({type, button: event.button,
         buttons: event.buttons, point: [event.clientX,event.clientY],
+        receiver: event.target.closest('[data-testid=underlay]') ? 'underlay'
+          : event.target.closest('[role=menu]')?.getAttribute('aria-label') ?? event.target.tagName,
         hit: event.target.closest('[role=menuitem]')?.textContent.trim() ?? '', ...state()}), true);
     }
     const host = [];
@@ -105,9 +108,13 @@ async function run(page, origin, layout, path, reduced) {
     }
   }
   const target = {disabled:'Grand disabled',branch:'Inner',ancestor:'Alpha','reverse-ancestor':'Alpha',
-    outside:null,'reverse-outside':null}[path];
+    padding:null,outside:null,'reverse-outside':null}[path];
   const targetLabel = target === undefined ? 'Grand last' : target;
-  const end = targetLabel ? await point(targetLabel) : outside;
+  let end = targetLabel ? await point(targetLabel) : outside;
+  if (path === 'padding') {
+    const {x, y, width} = await page.getByRole('menu', {name:'Inner'}).boundingBox();
+    end = [Math.round(x + width / 2), Math.round(y + 3)];
+  }
   assert.ok(end || growth, 'visible release destination');
   if (end) await page.mouse.move(...end);
   if (path === 'branch') {
@@ -128,15 +135,16 @@ async function run(page, origin, layout, path, reduced) {
   return {marks, start, end, targetLabel, ...evidence};
 }
 
-export async function menuDeepDrag(browser, origin, reduced) {
+export async function menuDeepDrag(browser, origin, reduced, windowsCapture = false) {
   const page = await browser.newPage({viewport:{width:640,height:420},
     reducedMotion: reduced ? 'reduce' : 'no-preference'});
   page.setDefaultTimeout(4000);
   try {
     const matrix = {};
-    for (const layout of plan.layouts) {
+    const layouts = windowsCapture ? [plan.layouts[0]] : plan.layouts;
+    for (const layout of layouts) {
       matrix[layout.id] = {};
-      for (const path of plan.paths) {
+      for (const path of windowsCapture ? capturePlan.browser : plan.paths) {
         const trace = await run(page, origin, layout, path, reduced).catch(error => {
           throw new Error(`${layout.id}/${path}`, {cause:error});
         });

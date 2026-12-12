@@ -706,6 +706,18 @@
       "resume": "PR #444 verifies three-level held drag and host focus transfer across 30 paths in both motion settings on Windows and both WSLg clients. The native reduced-motion exit clears paint immediately. Cross-window and physical input coverage remains under #33."
     },
     {
+      "id": "menu-windows-held-capture",
+      "issue": 449,
+      "title": "Verify held command menu drags through the Windows mouse queue and capture",
+      "owner": "menus",
+      "branch": "codex/menu-windows-held-capture",
+      "needs": ["menu-deep-drag-release"],
+      "status": "done",
+      "acceptance": "Compare the pinned browser with an audited standalone stock Windows consumer. Record system-queued release at each menu boundary, capture across a sibling window, interrupted capture, focus, callbacks and desktop restoration. Include the deep-drag comparison tests in local CI.",
+      "pr": 453,
+      "resume": "PR #453 verifies the shipped WindowsMenuCapture::install(&ui) in 48 queued Windows cases against two pinned Chromium runs. The integrated runtime archive at 8afeca69 has SHA-256 ae9ae4d6558e2f0c0ad39c2855e83dc112c3fbfbe821b2c6dc6bf2b35ad6d5da. The Windows capture and #457 OLE drop features link together in an external consumer without a Common Controls manifest. Hardware mouse, pen, touch and cross-process capture coverage remain under #33."
+    },
+    {
       "id": "navigation",
       "title": "Navigation and tagging",
       "controls": [
@@ -2064,6 +2076,20 @@
       "pr": 331
     },
     {
+      "issue": 452,
+      "id": "windows-incoming-text",
+      "title": "Receive Unicode text from external OLE drags in Windows DropZone",
+      "owner": "transfer",
+      "branch": "codex/windows-incoming-text",
+      "needs": [
+        "transfer"
+      ],
+      "status": "in-progress",
+      "acceptance": "Verify the archived library in an independent Slint receiver and a separate Windows OLE source. Check exact Unicode text, mixed offer selection, cancellation, disabled and rejected regions, and the unchanged file-only entry point.",
+      "resume": "PR 457 exercises empty and nonempty Unicode text from an independent WinForms OLE source at Slint render scales 1 and 2 on Windows 96 DPI. Both archived consumers passed the file-only regression. The baseline rejected the text offers and the candidate delivered one typed item per accepted drop.",
+      "pr": 457
+    },
+    {
       "id": "reader-docs",
       "issue": 334,
       "title": "Guide readers from the native control showcase to a working application",
@@ -2295,6 +2321,18 @@
       "status": "done",
       "acceptance": "Compare S2 and native ordinary and standalone links with and without href, then verify primary, modifier, middle, secondary and release-outside behavior using a local route logger and an audited stock package on Windows and WSLg.",
       "resume": "PR #441 records 126 Chromium cases and 72 identical native traces per client. The broader action-layout acceptance remains under #10."
+    },
+    {
+      "id": "segment-selection-commit",
+      "issue": 454,
+      "title": "Match SegmentedControl callbacks on repeated selection",
+      "owner": "actions",
+      "branch": "codex/segment-selection-commit",
+      "pr": 456,
+      "needs": ["action-group-tab-entry"],
+      "status": "done",
+      "acceptance": "Compare segment commits with initial and controlled selection, repeat-press suppression, disabled targets, host rejection and programmatic writes. Verify the same stock consumer on Win32 and both WSLg protocols, including provider actions where available.",
+      "resume": "PR #456 records 90 segment offers and the independent UIA and AT-SPI outcomes on the archived consumers. Other action-family acceptance remains under #10."
     },
     {
       "id": "action-group-tab-entry",

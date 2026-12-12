@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import React from 'react';
+import React, {useState} from 'react';
 import {flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
 import {ActionButton, ActionButtonGroup, Provider, SegmentedControl, SegmentedControlItem,
@@ -13,7 +13,9 @@ const recordPress = key => events.push('press:' + key);
 const recordSelection = key => events.push('selection:' + key);
 
 function Sample({settings, items}) {
-  const {kind, rtl, vertical, disabled, selected} = settings;
+  const {kind, rtl, vertical, disabled, selected, policy} = settings;
+  const [hostKey, setHostKey] = useState(selected);
+  window.setHostSelection = key => flushSync(() => setHostKey(key));
   const label = kind + ' fixture';
   let group;
   if (kind === 'action') {
@@ -22,8 +24,14 @@ function Sample({settings, items}) {
         isPending={pending} onPress={() => recordPress(key)}>{key}</ActionButton>)}
     </ActionButtonGroup>;
   } else if (kind === 'segment') {
-    group = <SegmentedControl aria-label={label} isDisabled={disabled || undefined} defaultSelectedKey={selected || undefined}
-      onSelectionChange={recordSelection}>
+    const controlled = ['accept', 'reject', 'read-only'].includes(policy);
+    const onCommit = key => {
+      recordSelection(key);
+      if (policy === 'accept') setHostKey(key);
+    };
+    group = <SegmentedControl aria-label={label} isDisabled={disabled || undefined}
+      selectedKey={controlled ? hostKey : undefined} defaultSelectedKey={controlled ? undefined : selected || undefined}
+      onSelectionChange={policy === 'read-only' ? undefined : onCommit}>
       {items.map(({key, disabled}) => <SegmentedControlItem key={key} id={key} isDisabled={disabled || undefined}>{key}</SegmentedControlItem>)}
     </SegmentedControl>;
   } else {

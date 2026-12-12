@@ -6,6 +6,7 @@ export component TransferWindowsTarget inherits Window {
     width: 340px;
     height: 155px;
     in property <bool> right-enabled: true;
+    in property <bool> text-enabled;
     callback received(int, [TransferItem]);
     callback exited(int);
     public function hit(x: length, y: length) -> int {
@@ -34,16 +35,17 @@ export component TransferWindowsTarget inherits Window {
     }
     left := DropZone {
         x: 20px; y: 25px; width: 145px; height: 90px;
+        accepted-types: root.text-enabled ? ["text/plain"] : [];
         dropped(paths, _) => { root.received(0, paths); }
         drop-exited => { root.exited(0); }
-        Text { text: "Left"; horizontal-alignment: center; }
+        Text { text: root.text-enabled ? "Text only" : "Left"; horizontal-alignment: center; }
     }
     right := DropZone {
         x: 165px; y: 25px; width: 145px; height: 90px;
         enabled: root.right-enabled;
         dropped(paths, _) => { root.received(1, paths); }
         drop-exited => { root.exited(1); }
-        Text { text: root.right-enabled ? "Right" : "Right disabled"; horizontal-alignment: center; }
+        Text { text: !root.right-enabled ? "Right disabled" : root.text-enabled ? "Files or text" : "Right"; horizontal-alignment: center; }
     }
 }
 

@@ -193,6 +193,8 @@ try {
     const reduced = process.argv[4] === '--deep-drag-reduced';
     report.deepDrag = await menuDeepDrag(browser, origin, reduced);
     report.deepDragMotion = reduced ? 'reduce' : 'no-preference';
+  } else if (process.argv[4] === '--windows-held-capture') {
+    report.windowsCapture = (await menuDeepDrag(browser, origin, false, true)).right;
   } else if (process.argv[4] === '--escape-focus') {
     report.escapeFocus = await menuEscapeFocus(browser, origin);
   } else if (process.argv[4] === '--layout') {
