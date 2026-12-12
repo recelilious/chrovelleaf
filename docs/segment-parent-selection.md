@@ -23,3 +23,9 @@ Audit and extract each stock crate, then stage and build the existing `toggle-gr
 Pass `-Segment` to `tools/check-toggle-group-selection-uia.ps1` under the Windows desktop guard. Pass `--segment` to `tools/linux/toggle-group-selection-atspi.py` under the guarded Fedora session. Both clients retain the original radio B and parent handles, query the current group at each step, and invoke the held B through the provider. The XWayland check binds the window to the provider process ID. On Wayland capture `WAYLAND_DEBUG=client` and the fixture's scoped socket trace.
 
 Run `node tools/compare-segment-parent-selection.mjs <browser.json> <uia.json or atspi.json>`. The default check rejects an empty or wrong member list whenever the browser has a checked child. Pass `--baseline` to replay the pre-fix contract, including its stable but empty selection parent. The positive-control ToggleButtonGroup is queried in the same window.
+
+## Results
+
+The 20-stage Chromium CDP fixture had a checked radio in 17 stages. The other three stages had a removed selected row, a cleared key and a disabled provider attempt after the clear. The candidate Win32 parent returned the checked member in all 17 stages while the baseline returned empty each time. Fresh and held parent queries agreed. Retaining B through host writes, replacement with the same key and the RTL change preserved its provider identity. The replacement updated the held element's label to **B revised**. Windows exposed the restored C again after it had become unavailable during removal.
+
+The native selected row remained queryable when individually disabled or when the whole group was disabled. Running Space twice on B emitted two separate single callbacks, and host writes and model changes stayed silent. Arrow movement, including the RTL reversal, moved focus without changing selection. Windows reported a horizontal UIA Group with Selection. Each radio's SelectionContainer identified that same parent.

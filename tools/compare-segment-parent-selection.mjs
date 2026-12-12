@@ -33,6 +33,7 @@ assert.deepEqual(native.rows.map(row => row.phase), cases.map(([phase]) => phase
 assert.deepEqual(browser.rows.map(row => row.phase), cases.map(([phase]) => phase));
 
 const referenceId = browser.rows[0].groups[2].children.find(child => child.name === 'B').id;
+assert(Number.isInteger(referenceId) && referenceId > 0, 'The Chromium radio has a backend DOM identity');
 const initial = native.rows[0];
 let nonempty = 0;
 let empty = 0;
