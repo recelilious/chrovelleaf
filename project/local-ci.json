@@ -678,12 +678,17 @@
     ]
   },
   {
-    "name": "Packaged numeric controls example",
+    "name": "Packaged numeric controls and RangeSlider track regression",
     "program": "node",
     "args": [
       "tools/check-consumer-package.mjs",
       "--fixture",
-      "numbers"
+      "numbers",
+      "--features",
+      "fixture",
+      "--run",
+      "--",
+      "--range-track-isolated"
     ]
   },
   {
