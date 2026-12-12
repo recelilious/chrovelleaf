@@ -186,11 +186,15 @@ class Peer:
         property_out = event.property
         if self.mode == "absent":
             property_out = X.NONE
-        elif self.mode in ("incr", "incr-stall", "incr-over", "incr-header-over"):
+        elif self.mode in ("incr", "incr-stall", "incr-over", "incr-header-over", "incr-short"):
             event.requestor.change_attributes(event_mask=X.PropertyChangeMask)
             announced = LIMIT + 1 if self.mode == "incr-header-over" else len(self.wire)
             event.requestor.change_property(event.property, self.atom("INCR"), 32, [announced])
-            if self.mode == "incr-stall":
+            if self.mode == "incr-header-over":
+                chunks = ()
+            elif self.mode == "incr-short":
+                chunks = (self.wire[:-1], b"")
+            elif self.mode == "incr-stall":
                 chunks = (self.wire,)
             elif self.mode == "incr-over":
                 chunks = (b"x" * 131072, b"x" * 131072, b"x")
@@ -330,7 +334,7 @@ def typed_matrix(peer, lines, files, variant, scale):
     large = b"x" * 59999 + "🧪".encode() + b"z" * (LIMIT - 60003)
     case("incr-exact-limit-and-split-codepoint", [UTF8], large, mode="incr", representation=UTF8,
          finish=True, expected=text_drop(large))
-    for mode in ("incr-over", "incr-header-over", "incr-stall", "no-reply"):
+    for mode in ("incr-over", "incr-header-over", "incr-short", "incr-stall", "no-reply"):
         case(mode, [UTF8], data, mode=mode, representation=UTF8, finish=True)
     case("after-timeout", [UTF8], data, representation=UTF8, finish=True, expected=text_drop(data))
     return results

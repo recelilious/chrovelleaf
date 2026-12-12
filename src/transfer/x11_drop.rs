@@ -9,6 +9,7 @@ use std::{
 };
 use x11rb::{
     connection::Connection,
+    errors::ReplyError,
     protocol::{
         xproto::{
             Atom, AtomEnum, ChangeWindowAttributesAux, ClientMessageEvent, ConnectionExt,
@@ -167,7 +168,12 @@ struct Receive {
     root_point: (i16, i16),
     hit: TargetHit,
     deadline: Instant,
-    chunks: Option<Vec<u8>>,
+    incremental: Option<Incremental>,
+}
+
+struct Incremental {
+    minimum: usize,
+    bytes: Vec<u8>,
 }
 
 /// UI-thread target for one live X11 top-level. Drop it before destroying the host window.
@@ -282,7 +288,7 @@ impl X11DropTarget {
                             && event.selection == self.atoms.XdndSelection
                             && event.target == r.hit.format.atom(&self.atoms)
                             && event.time == r.time
-                            && r.chunks.is_none()
+                            && r.incremental.is_none()
                     }) =>
                 {
                     if event.property == self.atoms.data {
@@ -294,10 +300,9 @@ impl X11DropTarget {
                 Event::PropertyNotify(event)
                     if event.atom == self.atoms.data
                         && event.state == Property::NEW_VALUE
-                        && self
-                            .receive
-                            .as_ref()
-                            .is_some_and(|r| r.requestor == event.window && r.chunks.is_some()) =>
+                        && self.receive.as_ref().is_some_and(|r| {
+                            r.requestor == event.window && r.incremental.is_some()
+                        }) =>
                 {
                     self.read_data(false, scale, &mut hit_test, &mut emit)?;
                 }
@@ -496,7 +501,7 @@ impl X11DropTarget {
             root_point,
             hit,
             deadline: Instant::now() + READ_TIMEOUT,
-            chunks: None,
+            incremental: None,
         });
         self.conn.convert_selection(
             requestor,
@@ -517,7 +522,7 @@ impl X11DropTarget {
     ) -> Result<()> {
         let transfer = self.receive.as_mut().unwrap();
         let target = transfer.hit.format.atom(&self.atoms);
-        let property = self
+        let property = match self
             .conn
             .get_property(
                 true,
@@ -527,20 +532,29 @@ impl X11DropTarget {
                 0,
                 (MAX_BYTES / 4) as u32,
             )?
-            .reply()?;
+            .reply()
+        {
+            Ok(property) => property,
+            Err(ReplyError::X11Error(_)) => return self.complete(false, emit),
+            Err(error) => return Err(error.into()),
+        };
         let data = if initial && property.type_ == self.atoms.INCR {
-            if valid_incr(&property) {
-                transfer.chunks = Some(Vec::new());
+            if let Some(minimum) = incr_minimum(&property) {
+                transfer.incremental = Some(Incremental {
+                    minimum,
+                    bytes: Vec::new(),
+                });
                 return Ok(());
             }
             None
         } else if property.type_ != target || property.format != 8 || property.bytes_after != 0 {
             None
-        } else if let Some(chunks) = &mut transfer.chunks {
+        } else if let Some(incremental) = &mut transfer.incremental {
             if property.value.is_empty() {
-                Some(std::mem::take(chunks))
-            } else if property.value.len() <= MAX_BYTES - chunks.len() {
-                chunks.extend(property.value);
+                (incremental.bytes.len() >= incremental.minimum)
+                    .then(|| std::mem::take(&mut incremental.bytes))
+            } else if property.value.len() <= MAX_BYTES - incremental.bytes.len() {
+                incremental.bytes.extend(property.value);
                 return Ok(());
             } else {
                 None
@@ -674,13 +688,12 @@ fn private_window(conn: &RustConnection, root: Window, mask: EventMask) -> Resul
     Ok(window)
 }
 
-fn valid_incr(property: &GetPropertyReply) -> bool {
-    property.bytes_after == 0
-        && property.value_len == 1
-        && property
-            .value32()
-            .and_then(|mut values| values.next())
-            .is_some_and(|size| size <= MAX_BYTES as u32)
+fn incr_minimum(property: &GetPropertyReply) -> Option<usize> {
+    if property.bytes_after == 0 && property.value_len == 1 {
+        let bytes = property.value32()?.next()? as usize;
+        return (bytes <= MAX_BYTES).then_some(bytes);
+    }
+    None
 }
 
 #[cfg(test)]
