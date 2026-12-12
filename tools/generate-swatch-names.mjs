@@ -145,14 +145,75 @@ function numericData(dictionaryLanguages) {
   return {numberFormats, fallbackNumber, languageNumbers, regionNumbers: [...regionNumbers]};
 }
 
+function characterEquivalences(vocabularies) {
+  const printable = /[\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}]/u;
+  const bmp = [];
+  for (let code = 0x20; code <= 0xffff; code++) {
+    const character = String.fromCharCode(code);
+    if (printable.test(character)) bmp.push(character);
+  }
+  return vocabularies.map(([locale, vocabulary]) => {
+    const compare = new Intl.Collator(locale, {usage: 'search', sensitivity: 'base'}).compare;
+    const wordCharacters = [...new Set([...vocabulary])].sort();
+    // The pinned delegate takes a UTF-16 prefix of the query's length.
+    // Keep representatives in the same length class as their aliases.
+    const classes = [];
+    for (const unitLength of [1, 2]) {
+      const characters = wordCharacters.filter(character => character.length === unitLength).sort(compare);
+      const groups = [];
+      for (const character of characters) {
+        const group = groups.at(-1);
+        if (group && compare(group[0], character) === 0) group.push(character);
+        else groups.push([character]);
+      }
+      for (const group of groups) {
+        group.sort();
+        const representative = group.find(character => character === character.toLocaleLowerCase(locale)) ?? group[0];
+        classes.push({representative, words: group, aliases: []});
+      }
+      const from = classes.length - groups.length;
+      for (const input of unitLength === 1 ? bmp : wordCharacters.filter(character => character.length === 2)) {
+        let low = from;
+        let high = classes.length;
+        while (low < high) {
+          const middle = (low + high) >>> 1;
+          const group = classes[middle];
+          const order = compare(input, group.representative);
+          if (order < 0) high = middle;
+          else if (order > 0) low = middle + 1;
+          else {
+            if (input !== group.representative) group.aliases.push(input);
+            break;
+          }
+        }
+      }
+    }
+    return [locale, {
+      wordFolds: classes.flatMap(({representative, words}) =>
+        words.filter(character => character !== representative).map(character => [character, representative])),
+      aliases: classes.filter(group => group.aliases.length)
+        .map(({representative, aliases}) => [representative, aliases]),
+    }];
+  });
+}
+
 // Derive the data from the actual browser reference. Node may localize a
 // language for which pinned headless Chromium falls back to English.
 const browser = await require('playwright').chromium.launch({headless: true});
 let numbers;
+let searchProfiles;
 try {
   assert.equal(browser.version(), '141.0.7390.37');
   const page = await browser.newPage({locale: 'en-US'});
   numbers = await page.evaluate(numericData, [...wordsByLanguage.keys()]);
+  const digits = numbers.numberFormats.flatMap(format => [...format.digits, format.prefix, format.suffix]).join('');
+  const wordVocabularies = rows.map(row =>
+    [row.black, row.white, ...row.hues, ...row.lightness, ...row.chroma, row['alpha-prefix'], row['alpha-suffix'],
+      ' ,', digits].join(''));
+  const tags = [...new Set([...locales, ...wordsByLanguage.keys()])];
+  searchProfiles = await page.evaluate(characterEquivalences, tags.map(locale => [
+    locale, wordVocabularies[locales.includes(locale) ? locales.indexOf(locale) : wordsByLanguage.get(locale)],
+  ]));
 } finally {
   await browser.close();
 }
@@ -161,6 +222,74 @@ const {numberFormats, fallbackNumber, languageNumbers, regionNumbers} = numbers;
 const encode = value => Array.isArray(value) ? '[' + value.map(quote).join(', ') + ']' : quote(value);
 const rowFields = row => Object.entries(row).map(([name, value]) => name + ': ' + encode(value));
 const matchLanguage = ([tag, index]) => `        if lower == "${tag}" || lower.starts-with("${tag}-") { return ${index}; }`;
+const searchFolds = [];
+const foldIds = new Map();
+const languageFolds = new Map(searchProfiles.map(([locale, profile]) => {
+  const key = JSON.stringify(profile);
+  if (!foldIds.has(key)) {
+    foldIds.set(key, searchFolds.length);
+    searchFolds.push(profile);
+  }
+  return [locale, foldIds.get(key)];
+}));
+const defaultFold = languageFolds.get('en-US');
+const searchOverrides = locales.filter(tag => languageFolds.get(tag) !== languageFolds.get(language(tag)));
+function emitFold({wordFolds}, index) {
+  const lines = [`    pure function search-fold-${index}(text: string) -> string {`];
+  let last = 'text';
+  for (let start = 0; start < wordFolds.length; start += 8) {
+    const name = 'part-' + start;
+    const replacements = wordFolds.slice(start, start + 8).map(([from, to]) =>
+      `.replace-all(${quote(from)}, ${quote(to)})`).join('');
+    lines.push(`        let ${name} = ${last}${replacements};`);
+    last = name;
+  }
+  lines.push(`        return ${last};`, '    }');
+  return lines;
+}
+const separator = '\uE000';
+const aliasDepth = Math.max(1, Math.ceil(Math.log2(Math.max(...searchFolds.map(profile => profile.aliases.length)))));
+const aliasCatalog = [];
+const aliasIds = new Map();
+const profileAliases = searchFolds.map(({aliases}) => aliases.map(alias => {
+  const key = JSON.stringify(alias);
+  if (!aliasIds.has(key)) {
+    aliasIds.set(key, aliasCatalog.length);
+    aliasCatalog.push(alias);
+  }
+  return aliasIds.get(key);
+}));
+const lookup = [];
+for (let level = 1; level <= aliasDepth; ++level) {
+  const lower = level === 1 ? 'root.match-aliases' : 'root.find-alias-' + (level - 1);
+  const lookupFirst = level === 1 ? `${lower}(groups, start, key)` : `${lower}(groups, start, half, key)`;
+  const lookupLast = level === 1 ? `${lower}(groups, start + 1, key)`
+    : `${lower}(groups, start + half, length - half, key)`;
+  lookup.push(
+    `    pure function find-alias-${level}(groups: [int], start: int, length: int, key: string) -> int {`,
+    '        if length < 1 { return -1; }',
+    '        if length == 1 { return root.match-aliases(groups, start, key); }',
+    ...(level === 1 ? [] : ['        let half: int = length / 2;']),
+    `        let first = ${lookupFirst};`,
+    `        return first >= 0 ? first : ${lookupLast};`,
+    '    }',
+  );
+}
+const buffer = [];
+for (let level = 1; level <= 31; ++level) {
+  const lower = level === 1 ? 'root.fold-key' : 'root.fold-keys-' + (level - 1);
+  const first = level === 1 ? `${lower}(groups, keys[start])` : `${lower}(groups, keys, start, half)`;
+  const last = level === 1 ? `${lower}(groups, keys[start + 1])`
+    : `${lower}(groups, keys, start + half, length - half)`;
+  buffer.push(
+    `    pure function fold-keys-${level}(groups: [int], keys: [string], start: int, length: int) -> string {`,
+    '        if length < 1 { return ""; }',
+    '        if length == 1 { return root.fold-key(groups, keys[start]); }',
+    ...(level === 1 ? [] : ['        let half: int = length / 2;']),
+    `        return ${first} + ${last};`,
+    '    }',
+  );
+}
 const languageGroups = new Map();
 for (const [tag, format] of languageNumbers) {
   if (format === fallbackNumber) continue;
@@ -180,6 +309,7 @@ const output = [
   '// Generated by tools/generate-swatch-names.mjs from the pinned Adobe color dictionaries.',
   '// Dictionary strings and templates copyright Adobe, Apache-2.0. See licenses/react-spectrum-s2.LICENSE.',
   '// Percent locale patterns were read from Chromium 141.0.7390.37. See licenses/unicode-cldr.LICENSE.',
+  '// Single-character search equivalences were read from the same Chromium build.',
   '',
   'export struct SwatchNameWords {',
   '    transparent: string, picker: string, black: string, white: string,',
@@ -187,6 +317,7 @@ const output = [
   '    reversed: bool, commas: bool, alpha-prefix: string, alpha-suffix: string,',
   '}',
   'struct SwatchPercentPattern { prefix: string, suffix: string, digits: [string], hundred: string }',
+  'struct SwatchSearchAlias { characters: string, representative: string }',
   '',
   'export global SwatchNameData {',
   '    private property <[SwatchNameWords]> names: [',
@@ -196,10 +327,51 @@ const output = [
   '    private property <[SwatchPercentPattern]> percentages: [',
   ...numberFormats.map(row => '        { ' + rowFields(row).join(', ') + ' },'),
   '    ];',
+  '    private property <[SwatchSearchAlias]> search-aliases: [',
+  ...aliasCatalog.map(([representative, characters]) =>
+    `        { representative: ${quote(representative)}, characters: ${quote(separator + characters.join(separator) + separator)} },`),
+  '    ];',
+  '    private property <[[int]]> search-profiles: [',
+  ...profileAliases.map(aliases => '        [' + aliases.join(', ') + '],'),
+  '    ];',
   '',
   '    public pure function words(locale: string) -> SwatchNameWords {',
   '        return root.names[root.language-index(locale)];',
   '    }',
+  '',
+  '    pure function search-profile(locale: string) -> int {',
+  '        let lower = locale.to-lowercase();',
+  ...searchOverrides.map(tag => `        if lower == "${tag.toLowerCase()}" { return ${languageFolds.get(tag)}; }`),
+  ...[...wordsByLanguage.keys()].filter(tag => languageFolds.get(tag) !== defaultFold).map(tag =>
+    matchLanguage([tag, languageFolds.get(tag)])),
+  `        return ${defaultFold};`,
+  '    }',
+  '',
+  '    public pure function search-fold(locale: string, text: string) -> string {',
+  '        let profile = root.search-profile(locale);',
+  ...searchFolds.map((_, index) => index === defaultFold ? '' :
+    `        if profile == ${index} { return root.search-fold-${index}(text); }`).filter(Boolean),
+  `        return root.search-fold-${defaultFold}(text);`,
+  '    }',
+  '',
+  '    public pure function search-query(locale: string, keys: [string]) -> string {',
+  '        return root.fold-keys-31(root.search-profiles[root.search-profile(locale)], keys, 0, keys.length);',
+  '    }',
+  '',
+  '    pure function match-aliases(groups: [int], start: int, key: string) -> int {',
+  '        let characters = root.search-aliases[groups[start]].characters;',
+  '        return characters.replace-all(key, "") != characters ? start : -1;',
+  '    }',
+  '',
+  '    pure function fold-key(groups: [int], text: string) -> string {',
+  `        let index = root.find-alias-${aliasDepth}(groups, 0, groups.length, ${quote(separator)} + text + ${quote(separator)});`,
+  '        return index >= 0 ? root.search-aliases[groups[index]].representative : text;',
+  '    }',
+  '',
+  ...lookup,
+  ...buffer,
+  '',
+  ...searchFolds.flatMap(emitFold),
   '',
   '    public pure function percent(locale: string, amount: int) -> string {',
   '        let format = root.percentages[root.percent-index(locale)];',

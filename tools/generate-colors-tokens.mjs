@@ -124,29 +124,39 @@ const search = [
   '// Slint forbids recursive functions. Each function splits a strided range.',
   '// The final level covers the entire signed model-index domain.',
   'import { ColorSwatchItem } from "../internal/color-model.slint";',
+  'import { ColorName } from "../internal/color-name.slint";',
   '',
   'export global ColorSwatchSearch {',
-  '    pure function at(items: [ColorSwatchItem], start: int, key: string, include-disabled: bool) -> int {',
+  '    pure function at(items: [ColorSwatchItem], start: int, key: string, include-disabled: bool, prefix: string, locale: string) -> int {',
   '        if start < 0 || start >= items.length { return -1; }',
   '        let entry = items[start];',
-  '        return (include-disabled || !entry.disabled) && entry.key != "" && (key == "" || entry.key == key) ? start : -1;',
+  '        if !(include-disabled || !entry.disabled) || entry.key == "" || (key != "" && entry.key != key) { return -1; }',
+  '        return prefix == "" || ColorName.fold-search(ColorName.search(entry.value, locale), locale).starts-with(prefix) ? start : -1;',
   '    }',
 ];
 for (let depth = 1; depth <= 31; depth++) {
-  const name = depth === 31 ? 'first' : 'search-' + depth;
+  const name = 'search-' + depth;
   const previous = depth === 1 ? 'at' : 'search-' + (depth - 1);
   search.push(
-    '    ' + (depth === 31 ? 'public ' : '') + 'pure function ' + name +
-      '(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {',
+    '    pure function ' + name +
+      '(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool, prefix: string, locale: string) -> int {',
     '        if length < 1 { return -1; }',
-    '        if length == 1 { return root.at(items, start, key, include-disabled); }',
+    '        if length == 1 { return root.at(items, start, key, include-disabled, prefix, locale); }',
     '        let half: int = length / 2;',
-    '        let first = root.' + previous + (depth === 1 ? '(items, start, key, include-disabled);' : '(items, start, half, stride, key, include-disabled);'),
-    '        return first >= 0 ? first : root.' + previous + (depth === 1 ? '(items, start + stride, key, include-disabled);' : '(items, start + half * stride, length - half, stride, key, include-disabled);'),
+    '        let first = root.' + previous + (depth === 1 ? '(items, start, key, include-disabled, prefix, locale);' : '(items, start, half, stride, key, include-disabled, prefix, locale);'),
+    '        return first >= 0 ? first : root.' + previous + (depth === 1 ? '(items, start + stride, key, include-disabled, prefix, locale);' : '(items, start + half * stride, length - half, stride, key, include-disabled, prefix, locale);'),
     '    }',
   );
 }
-search.push('}', '');
+search.push(
+  '    public pure function first(items: [ColorSwatchItem], start: int, length: int, stride: int, key: string, include-disabled: bool) -> int {',
+  '        return root.search-31(items, start, length, stride, key, include-disabled, "", "");',
+  '    }',
+  '    public pure function prefix(items: [ColorSwatchItem], start: int, length: int, prefix: string, locale: string) -> int {',
+  '        return root.search-31(items, start, length, 1, "", false, prefix, locale);',
+  '    }',
+  '}', '',
+);
 const searchFile = join(root, 'ui/generated/colors-swatch-search.slint');
 if (check) assert.equal(readFileSync(searchFile, 'utf8').replaceAll('\r\n', '\n'), search.join('\n'));
 else writeFileSync(searchFile, search.join('\n'));
