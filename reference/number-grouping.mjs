@@ -47,6 +47,15 @@ function* cases() {
     input: '1.000', next: 'min2'};
 }
 
+export function groupingCheckpoints() {
+  return [...cases()].flatMap(({input, next}, id) => {
+    const phases = !input ? ['initial']
+      : next ? ['initial', 'draft', 'live', 'blur']
+        : ['initial', 'draft', 'enter', 'negative-draft', 'blur'];
+    return phases.map(phase => ({id, phase}));
+  });
+}
+
 export async function captureGrouping(makePage) {
   const page = await makePage('light', 1, '?locale');
   const field = page.getByRole('textbox', {name: 'Amount', exact: true});

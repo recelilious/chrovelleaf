@@ -388,7 +388,7 @@ $archive = "$output/archive/chrovelleaf-0.1.0.crate"
 node reference/compare-number-grouping.mjs "$output/browser-grouping.json" "$output/native/native-grouping-win32.tsv"
 ```
 
-For WSLg, launch through `tools/with-linux.ps1 -Desktop` with Linux paths. The package checker accepts `--wslg --require-exit --wslg-logs <new-directory>` in place of `--run`, with the same arguments after `--` and `--frameless` for WSLg decorations. When building the archive consumer separately, run each executable with `tools/linux/smoke.py --require-exit --require-live-frame` and pass `--frameless` only on Wayland. Compare `native-grouping-wayland.tsv` and `native-grouping-x11.tsv` with the same browser JSON. The recipe and test sources stay outside the Cargo package.
+For WSLg, launch through `tools/with-linux.ps1 -Desktop` with Linux paths. The package checker accepts `--wslg --require-exit --wslg-logs <new-directory>` in place of `--run`, with the same arguments after `--` and `--frameless` for WSLg decorations. When building the archive consumer separately, run each executable with `tools/linux/smoke.py --require-exit --require-live-frame` and pass `--frameless` only on Wayland. Compare `native-grouping-wayland.tsv` and `native-grouping-x11.tsv` with the same browser JSON. The comparison requires the complete case and phase sequence and all typed fields on each side. `node --test reference/compare-number-grouping.test.mjs` exercises malformed traces and a complete synthetic pair. The recipe and test sources stay outside the Cargo package.
 
 ## NumberField accessibility value writes
 

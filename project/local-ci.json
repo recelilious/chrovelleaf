@@ -670,6 +670,11 @@
     "args": ["--test", "reference/compare-numberfield-mixed-focus.test.mjs", "reference/numberfield-provider-check.test.mjs"]
   },
   {
+    "name": "Numeric grouping trace completeness and values",
+    "program": "node",
+    "args": ["--test", "reference/compare-number-grouping.test.mjs"]
+  },
+  {
     "name": "Generated numeric token provenance",
     "program": "node",
     "args": [
