@@ -395,15 +395,17 @@ def stock_matrix(peer, lines, files, opt_in):
     return results
 
 
-def close_client(connection, window, client, peer):
-    window.send_event(protocol.event.ClientMessage(
-        window=window, client_type=connection.intern_atom("WM_PROTOCOLS"),
-        data=(32, [connection.intern_atom("WM_DELETE_WINDOW"), peer.timestamp(), 0, 0, 0]),
-    ))
+def close_client(connection, windows, client, peer):
+    timestamp = peer.timestamp()
+    for window in windows:
+        window.send_event(protocol.event.ClientMessage(
+            window=window, client_type=connection.intern_atom("WM_PROTOCOLS"),
+            data=(32, [connection.intern_atom("WM_DELETE_WINDOW"), timestamp, 0, 0, 0]),
+        ))
     connection.flush()
     assert client.wait(timeout=8) == 0
-    assert not exists(window)
-    if peer.recipient.id != window.id:
+    assert not any(exists(window) for window in windows)
+    if peer.recipient.id != peer.host.id:
         assert not exists(peer.recipient)
     peer.release_owner()
 
@@ -424,6 +426,10 @@ def exercise(env, out, binary, label, files, variant="default", scale=1):
                                   stdout=log, stderr=log, start_new_session=True)
         try:
             host = until(lambda: owned_window(connection, client.pid, title), title)
+            windows = [host]
+            if not args:
+                title = "Chrovelleaf Transfer Source"
+                windows.insert(0, until(lambda: owned_window(connection, client.pid, title), title))
 
             def lines():
                 return logfile.read_text().splitlines()
@@ -445,7 +451,7 @@ def exercise(env, out, binary, label, files, variant="default", scale=1):
                     source.recipient = proxy
             else:
                 results = stock_matrix(source, lines, files, False)
-            close_client(connection, host, client, source)
+            close_client(connection, windows, client, source)
             assert source.owner("CLIPBOARD") == clip and source.owner("PRIMARY") == primary
             return {"binarySha256": sha256(binary),
                     "targetPid": client.pid, "sourcePid": os.getpid(), "sourceXid": source.window.id,
