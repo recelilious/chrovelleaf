@@ -747,6 +747,33 @@ node --test tools/compare-menu-deep-drag.test.mjs
 
 Build the staged consumer from the extracted Cargo archive. Use the project Linux guard and run `tools/linux/smoke.py --require-live-frame --require-exit` for the Wayland-only and X11-only clients. Pass `--frameless` to the Wayland fixture. Chromium uses Playwright mouse input. These native traces use directed in-window Slint events in real displayed windows. Physical mouse input, cross-window cancellation, pen, touch, macOS and Linux outside WSLg remain unmeasured here.
 
+## Windows mouse queue and capture
+
+Two locked Chromium 141.0.7390.37 runs revisit the 640 × 420 three-panel command menu. The real DOM release lands on Grand last, Alpha, Grand disabled, Inner, the Inner panel's padding or the document body. Grand last and Alpha emit a single action before close. A disabled or padding release and a release on the body after pressing the underlay dismiss without an action. Inner and a drag from a command onto the body retain the path. The comparison checks action order, immediate and settled focus and actual release target.
+
+The standalone Windows consumer imports the audited, unmodified `b7284bd0` archive containing #444. Its SHA-256 is `ff2f7dc4e29c0d486594f5e241c237dc76e6ba2faa6139660f50a6393f818a6e`. The scale-1 driver uses Win32 `SendInput` and the actual winit window event stream. Both windows are owned by the fixture process. The driver records screen coordinates and the window under the pointer. The consumer independently records actual Win32 capture, `WM_CAPTURECHANGED`, winit's recipient and client-relative coordinates and the menu's focus and callbacks.
+
+| Windows gesture | Actual release recipient | Observed endpoint |
+| --- | --- | --- |
+| Seven in-window releases | Main menu window | Same actions, logical paths and focus endpoints as Chromium |
+| Underlay to sibling window or to desktop gap under capture | Main menu window | Closes without action and restores the trigger |
+| Grandchild command to sibling window under capture | Main menu window | Keeps all three panels and Grand last focus |
+| Host transfers capture to the sibling before release | Sibling window | Keeps all three panels without action |
+| Host drops capture, then pointer returns to Grand last before release | Main menu window | Stock winit leaves a stale press that emits `grand-last` and closes. Forwarding the interruption preserves all three panels and Grand last focus without an action. |
+
+The last row exercises an application-owned capture interruption without moving foreground focus. winit 0.30.13 resets capture inside its Win32 message handler, while its public window event stream carries the later release without the interruption. The consumer example optionally forwards that actual `WM_CAPTURECHANGED` through Slint's `WindowEvent::PointerExited`. It excludes the capture notification nested inside a normal button-up. The same archive is used with both host policies. Each policy repeats all 12 paths twice. The host bridge keeps the runtime independent of the windowing backend.
+
+```powershell
+node reference/menus.mjs "$project/reference" "$out/chromium" --windows-held-capture
+node reference/menus.mjs "$project/reference" "$out/chromium-repeat" --windows-held-capture
+node tools/check-consumer-package.mjs --audit --save-archive "$out/package"
+& tools/check-menu-windows-capture.ps1 -Archive "$out/package/chrovelleaf-0.1.0.crate" -OutputDirectory "$out/stock"
+& tools/check-menu-windows-capture.ps1 -Archive "$out/package/chrovelleaf-0.1.0.crate" -OutputDirectory "$out/bridged" -BridgeCaptureLoss
+node tools/compare-menu-windows-capture.mjs "$out/chromium" "$out/chromium-repeat" "$out/stock" "$out/bridged"
+```
+
+The Windows script compiles outside the desktop lock. The lock covers the whole window interaction and restoration sequence. A passing comparison requires successful cursor, foreground, key and DPI restoration. It records the package, lockfile and executable digests and retains raw startup and run failures. Chromium's in-document body path supplies the comparable reference. The Windows top-level capture and host transfer checks are separate platform measurements. These tests use queued synthetic mouse events in the Windows desktop session. Hardware mouse, touch, pen and capture across processes and other window systems remain open.
+
 One initial Windows reversal missed its sampling window. The child was at opacity 0.137 when Escape arrived and was gone 26.9 ms later when the next key arrived. The Chromium reference closed at about 0.39. The external fixture now waits for **Target** focus and an entering opacity of at least 0.35 before Escape in the reopen and exit-hit cases. It still requires a visible, partially transparent child on the next input. The library timing is unchanged.
 
 ## Known differences

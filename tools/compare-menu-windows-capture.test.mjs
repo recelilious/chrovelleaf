@@ -10,18 +10,20 @@ function interrupted() {
   const shield = [317, 25];
   const focus = 'Grand last';
   const state = {levels, focus, screen, callbacks: [['open', true]]};
+  const up = {type:'after-up', window:'menu', state:structuredClone(state)};
   return {
     name: 'lost-return', geometricReceiver: 'menu', screen, start: shield,
     ready: {levels, foreground: 'menu', targets: {leaf, shield}, bounds: [[], [], [364,184]]},
     before: {...state, capture: 'none'},
-    up: {window: 'menu', state: structuredClone(state)},
+    up,
     settled: structuredClone(state),
     interruption: {capture: 'none'},
     input: [
       {type:'down', window:'menu', point:shield},
       {type:'capture-changed', target:'none', normalRelease:false, interrupted:true},
       {type:'capture-cancelled'},
-      {type:'up', window:'menu', point:leaf, state:{screen}}
+      {type:'up', window:'menu', point:leaf, state:structuredClone(state)},
+      up
     ]
   };
 }
@@ -41,6 +43,6 @@ test('rejects a spurious command or a substituted release recipient', () => {
   trace.settled.callbacks.push(['action', 'grand-last']);
   assert.throws(() => checkNative(trace, true), /settled callback order/);
   trace.settled.callbacks.pop();
-  trace.input.at(-1).window = 'peer';
+  trace.input.find(event => event.type === 'up').window = 'peer';
   assert.throws(() => checkNative(trace, true), /one queued release/);
 });

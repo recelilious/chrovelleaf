@@ -55,6 +55,7 @@ export function checkBrowser(report) {
     assert.deepEqual(release.point, end, name + ' browser release point');
     assert.deepEqual([release.receiver, release.hit], browserTargets[name], name + ' real DOM receiver');
     assert.deepEqual(host, [], name + ' host clicks');
+    assert.deepEqual(release.events, [open], name + ' browser callbacks before pointer-up propagation');
     assert.deepEqual(marks['before-up'].levels, want.beforeLevels, name + ' browser levels before release');
     assert.equal(marks.up.focus, want.beforeFocus, name + ' browser release focus');
     assert.equal(marks.settled.focus, want.finalFocus, name + ' browser settled focus');
@@ -79,6 +80,7 @@ export function checkNative(trace, bridged) {
   assert.equal(trace.geometricReceiver, expectedHit, note('geometric receiver'));
   assert.equal(before.capture, capture, note('Win32 capture before release'));
   assert.deepEqual(before.screen, screen, note('Win32 cursor at destination'));
+  assert.deepEqual(before.callbacks, [open], note('callbacks while the button is held'));
   assert.deepEqual(before.levels, want.beforeLevels, note('levels before release'));
   assert.equal(before.focus, want.beforeFocus, note('focus before release'));
   assert.equal(up.window, expectedOwner, note('release recipient'));
@@ -86,8 +88,10 @@ export function checkNative(trace, bridged) {
   const releases = input.filter(event => event.type === 'up');
   assert.deepEqual(presses.map(event => event.window), ['menu'], note('one press in main window'));
   assert.deepEqual(releases.map(event => event.window), [expectedOwner], note('one queued release'));
+  assert.deepEqual(input.filter(event => event.type === 'after-up'), [up], note('actual post-dispatch sample'));
   assert.deepEqual(presses[0].point, trace.start.map(Math.round), note('winit press coordinates'));
   assert.deepEqual(releases[0].state.screen, screen, note('Win32 cursor at actual winit release'));
+  assert.deepEqual(releases[0].state.callbacks, [open], note('no action before release dispatch'));
 
   const pad = [ready.targets.leaf[0], ready.bounds[2][1] + 3];
   const point = intended[name] ? ready.targets[intended[name]] : name === 'padding' ? pad : ready.targets.shield;
@@ -102,6 +106,11 @@ export function checkNative(trace, bridged) {
     assert.deepEqual(captureChanges.map(({target, normalRelease, interrupted}) =>
       [target,normalRelease,interrupted]), [[capture,false,true]], note('actual interrupted WM_CAPTURECHANGED'));
     assert.equal(cancelled.length, bridged ? 1 : 0, note('cancellation forwarded exactly once'));
+    assert.ok(input.indexOf(captureChanges[0]) < input.indexOf(releases[0]), note('capture interrupted before release'));
+    if (bridged) {
+      assert.ok(input.indexOf(captureChanges[0]) < input.indexOf(cancelled[0]) &&
+        input.indexOf(cancelled[0]) < input.indexOf(releases[0]), note('interruption forwarded before release'));
+    }
   } else {
     assert.deepEqual(captureChanges.map(({target, normalRelease, interrupted}) =>
       [target,normalRelease,interrupted]), [['none',true,false]], note('capture closes normally inside button up'));
