@@ -95,7 +95,7 @@ From the application directory, run the following command.
 cargo run
 ```
 
-Click **Save**, or focus the button with Tab and press Space. Its label changes to **Saved**. Keep the generated `Cargo.lock` to build the same dependency versions again with `cargo build --locked`. [Runnable consumer example](https://github.com/recelilious/chrovelleaf/tree/main/examples/consumer) · [Find your next control](components.md)
+Click **Save**, or focus the button with Tab and press Space. Its label changes to **Saved**. Commit the `Cargo.lock` that Cargo creates on the first build. It records the versions of transitive dependencies for your application. Rebuild those versions with `cargo build --locked`. [Windows verification with Rust 1.95.0](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-verification.md#rust-195-on-windows) · [Runnable consumer example](https://github.com/recelilious/chrovelleaf/tree/main/examples/consumer) · [Find your next control](components.md)
 
 ## Use the release archive
 

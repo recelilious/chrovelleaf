@@ -12,6 +12,21 @@ On Windows 11, each executable ran twice with `-FocusWithTab`. UI Automation obs
 
 Three altered applications checked the probe. An initially focused button failed the Tab precondition. A button excluded from Tab navigation timed out waiting for focus. A button whose callback left the label unchanged timed out waiting for **Saved**. The input in these runs was simulated and the window contained one focusable control.
 
+### Rust 1.95 on Windows
+
+On 2026-12-12, the two [quick-start dependency options](build.md#build-the-first-window) built from fresh Cargo projects on Windows 11 x64 with Rust and Cargo 1.95.0 (MSVC). Each project kept the manifest header from `cargo new` and used the guide's Rust and Slint code. The first build used the registry with no application lockfile. The second ran `cargo +1.95.0 build --locked --offline` against the lockfile the first build created.
+
+Both projects resolved Slint 1.19.1 and the same 317 registry packages in the Windows dependency graph. Cargo selected `parlance` 0.1.1 because 0.1.2 requires Rust 1.96. The build dependency came from the pinned Git commit in one project and the verified source archive in the other. Each executable ran twice through the Tab and Space check above.
+
+A separate archived consumer built the Preview 7 [public API example](https://github.com/recelilious/chrovelleaf/blob/4afdc7c9214517cb6abaaea8842981c584c1fdcb/examples/consumer/examples/public-api.rs) with its checked-in `Cargo.lock` and the same Rust 1.95.0 toolchain. Both visible Windows processes traversed all 20 pages, mounted 136 distinct components and verified the Collection row. The observer matched each window to the built executable and recorded software-rendered frames and a successful exit.
+
+To reproduce the full example, use the Preview 7 source checkout and unpack its verified crate into an empty directory outside the checkout. From the checkout root, run these PowerShell commands with `$outside` set to that directory.
+
+```powershell
+node --input-type=module -e "import {stageFixture} from './tools/distribution/consumer.mjs'; stageFixture(process.cwd(), 'consumer', process.argv[1], 'chrovelleaf-0.1.0');" $outside
+cargo +1.95.0 run --locked --manifest-path "$outside/fixture/Cargo.toml" --features public-api --example public-api
+```
+
 ## Stock application at 2f588d9
 
 [This revision](https://github.com/recelilious/chrovelleaf/tree/2f588d911955c28a6dae6c52a6d5807d35f352da) includes the [interrupted submenu focus fix](menus-verification.md#focus-after-an-interrupted-child-action). The packaged README links to the three [official Adobe repositories](../README.md#adobe-spectrum-2-sources). Check those links against the source locks and the [distribution credits](distribution.md) with `node --test tools/distribution/distribution.test.mjs`. This local check compares link targets and revisions. It does not contact GitHub.
@@ -54,7 +69,7 @@ The same six Linux executables ran separately on headless Weston 15.0.1 with Pix
 
 Fedora checked the library with all features and the external public API and native preference examples for both Apple Silicon and Intel macOS targets. These were locked, offline Cargo checks. No macOS process ran.
 
-Windows completed the [103-entry local plan](https://github.com/recelilious/chrovelleaf/blob/0761b9eef9e0a9dffa5675a97d6376cdd40f1a66/project/local-ci.json) with 96 passes and seven platform exclusions. The signed result identified the archive revision and matching plan.
+Windows 11 completed 96 checks and Fedora 44 under WSL2 completed 84 in the same 103-entry local plan. The plan excluded seven checks on Windows and 19 on Fedora. Both signed results matched the archive revision and every ordered entry in the plan. [Local plan](https://github.com/recelilious/chrovelleaf/blob/0761b9eef9e0a9dffa5675a97d6376cdd40f1a66/project/local-ci.json) · [Verified results](https://github.com/recelilious/chrovelleaf/issues/11#issuecomment-7644304423)
 
 These runs exercise the public import and rendering path. They do not measure physical presentation latency or verify every component interaction.
 
