@@ -1,0 +1,53 @@
+import { NumberField, NumericFormat, NumericValue, RangeSlider, Slider } from "@chrovelleaf";
+
+export component WideIntegers inherits Window {
+    title: "Chrovelleaf wide numeric values";
+    width: 550px;
+    height: 220px;
+
+    in property <string> locale;
+    in property <NumericFormat> options;
+    in-out property <float> minimum <=> field.minimum;
+    in-out property <float> maximum <=> field.maximum;
+    in property <float> step;
+    in-out property <NumericValue> model;
+    out property <string> display: field.draft-text;
+    out property <bool> editor-focused: field.has-focus;
+    out property <string> slider-display: slider.display-text;
+    out property <string> range-display: interval.display-text;
+    callback committed(NumericValue);
+
+    public function focus-editor() { field.focus-editor(); }
+    public function select-text() { field.select-all(); }
+    public function focus-next() { next.focus(); }
+
+    VerticalLayout {
+        padding: 12px;
+        spacing: 8px;
+        field := NumberField {
+            label: "Amount";
+            locale: root.locale;
+            format-options: root.options;
+            step: root.step;
+            value <=> root.model;
+            changed(value) => { root.committed(value); }
+        }
+        slider := Slider {
+            label: "Single value";
+            locale: root.locale;
+            format-options: root.options;
+            minimum: min(0, root.model.value);
+            maximum: max(0, root.model.value);
+            value: root.model.value;
+        }
+        interval := RangeSlider {
+            label: "Value range";
+            locale: root.locale;
+            format-options: root.options;
+            minimum: slider.minimum;
+            maximum: slider.maximum;
+            value: { start: slider.minimum, end: slider.maximum };
+        }
+        next := FocusScope { height: 10px; }
+    }
+}
