@@ -1608,13 +1608,13 @@
       "title": "Preserve currency minor units and symbols in native numeric controls",
       "owner": "numbers",
       "branch": "codex/numeric-currency-units",
-      "pr": null,
+      "pr": 487,
       "needs": [
         "numbers"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare pinned S2 and packaged controls for currency precision, symbols, explicit overrides, editing and commit behavior across Windows and both WSLg clients.",
-      "resume": "Root observed eight default currency display discrepancies in an eleven-code en-US NumberField comparison. Determine the contract and check the native numeric families sharing the formatter."
+      "resume": "PR #487 verified currency minor units for NumberField, Slider and RangeSlider. Root replayed 11 assignments, 11 keyboard edits and 22 Windows UI Automation writes through focus and blur."
     },
     {
       "id": "numberfield-focus-modality",
