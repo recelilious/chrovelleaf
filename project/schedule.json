@@ -1603,6 +1603,20 @@
       "pr": 397
     },
     {
+      "id": "numeric-currency-units",
+      "issue": 482,
+      "title": "Preserve currency minor units and symbols in native numeric controls",
+      "owner": "numbers",
+      "branch": "codex/numeric-currency-units",
+      "pr": null,
+      "needs": [
+        "numbers"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare pinned S2 and packaged controls for currency precision, symbols, explicit overrides, editing and commit behavior across Windows and both WSLg clients.",
+      "resume": "Root observed eight default currency display discrepancies in an eleven-code en-US NumberField comparison. Determine the contract and check the native numeric families sharing the formatter."
+    },
+    {
       "id": "numberfield-focus-modality",
       "issue": 221,
       "title": "Match NumberField focus indication across editor and stepper input",
