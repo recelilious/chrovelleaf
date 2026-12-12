@@ -10,7 +10,10 @@ export component ReopenFocusWindow inherits Window {
     in property <bool> reduced;
     in property <string> shape;
     in property <string> release-policy;
-    private property <bool> nested: self.shape == "nested" || self.shape == "child-release";
+    in property <length> deep-x: 174px;
+    in property <bool> deep-rtl;
+    private property <bool> deep: self.shape == "deep-drag";
+    private property <bool> nested: self.shape == "nested" || self.shape == "child-release" || self.deep;
     out property <bool> open: commands.open;
     out property <string> active-key: commands.focused-key;
     out property <OverlayAnchor> popup: commands.popup-bounds;
@@ -58,14 +61,15 @@ export component ReopenFocusWindow inherits Window {
         }
 
         before := ActionButton {
-            x: 48px; y: 48px; width: 74px; height: 32px;
+            x: 48px; y: root.deep ? 372px : 48px; width: 74px; height: 32px;
             text: "Before";
             activated => { root.host-press("before"); }
         }
 
         commands := MenuTrigger {
             trigger-mode: root.mode;
-            trigger-x: 174px; trigger-y: 48px; trigger-width: 120px;
+            trigger-x: root.deep-x; trigger-y: 48px; trigger-width: 120px;
+            rtl: root.deep-rtl;
             trigger-text: "Commands";
             menu-width: 180px;
             reduced-motion: root.reduced;
@@ -81,6 +85,11 @@ export component ReopenFocusWindow inherits Window {
                 { key: "child-first", label: "Child first", parent-key: "branch", enabled: true },
                 { key: "child-disabled", label: "Child disabled",
                     parent-key: root.shape == "child-release" ? "branch" : "unused-fixture-parent" },
+                { key: "inner", label: "Inner", parent-key: root.deep ? "branch" : "unused-fixture-parent",
+                    kind: MenuRowKind.submenu, enabled: true },
+                { key: "grand-first", label: "Grand first", parent-key: "inner", enabled: true },
+                { key: "grand-disabled", label: "Grand disabled", parent-key: "inner" },
+                { key: "grand-last", label: "Grand last", parent-key: "inner", enabled: true },
                 { key: "child-last", label: "Child last", parent-key: "branch", enabled: true },
             ];
             action(key) => {
@@ -92,7 +101,7 @@ export component ReopenFocusWindow inherits Window {
         }
 
         after := ActionButton {
-            x: 326px; y: 48px; width: 74px; height: 32px;
+            x: 326px; y: root.deep ? 372px : 48px; width: 74px; height: 32px;
             text: "After";
             activated => { root.host-press("after"); }
         }

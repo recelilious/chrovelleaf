@@ -112,9 +112,20 @@ fn main() -> Result<(), slint::PlatformError> {
     let startup = flags.iter().any(|argument| argument == "--escape-startup");
     let outside = flags.iter().any(|argument| argument == "--outside");
     let child_release = flags.iter().any(|argument| argument == "--child-release");
+    let deep_drag = if flags
+        .iter()
+        .any(|argument| argument == "--deep-drag-reduced")
+    {
+        Some(true)
+    } else if flags.iter().any(|argument| argument == "--deep-drag") {
+        Some(false)
+    } else {
+        None
+    };
     if startup
         || outside
         || child_release
+        || deep_drag.is_some()
         || flags.iter().any(|argument| argument == "--escape-focus")
     {
         return menu_escape_focus::run(
@@ -123,6 +134,7 @@ fn main() -> Result<(), slint::PlatformError> {
             startup,
             outside,
             child_release,
+            deep_drag,
         );
     }
     if flags.iter().any(|argument| argument == "--locale-filter") {

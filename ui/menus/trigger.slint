@@ -11,7 +11,8 @@ import { MenuSurface } from "surface.slint";
 import { ActionMenuSize, ComboBoxOpenMode, MenuClosePolicy, MenuLabelPosition, MenuLogic, MenuMovement,
     MenuLoadingState, MenuRow, MenuRowKind, MenuSelectionMode, MenuSubmenuSlot, MenuTriggerMode } from "model.slint";
 
-struct CapturedMenuRelease { level: int, key: string, x: length, y: length }
+struct CapturedMenuRelease { level: int, key: string, x: length, y: length, dismiss-miss: bool }
+struct MenuDragPosition { level: int, key: string, x: length, y: length, branches-only: bool }
 
 global MenuViewportState {
     in-out property <OverlayAnchor> bounds;
@@ -118,10 +119,18 @@ export component MenuTrigger inherits MenuStyle {
     private property <length> outside-x;
     private property <length> outside-y;
     private property <bool> outside-travelled;
+    private property <bool> outside-started-deep;
+    private property <bool> opener-armed;
+    private property <bool> row-dragging;
+    private property <bool> drag-opened-descendant;
+    private property <MenuDragPosition> drag-position;
     private property <CapturedMenuRelease> captured-release;
     private property <bool> committing-captured-release;
     private property <bool> suppress-release-hover;
     private property <int> focused-pane;
+    private property <bool> restore-exit-to-window;
+    private property <bool> ordinary-command: !self.option-trigger && !self.editable && !self.inline
+        && self.trigger-mode == MenuTriggerMode.press;
     private property <bool> context-mode: !self.option-trigger && !self.editable && !self.inline
         && self.trigger-mode == MenuTriggerMode.context-menu;
     private property <bool> hold-mode: !self.option-trigger && !self.editable && !self.inline
@@ -294,6 +303,8 @@ export component MenuTrigger inherits MenuStyle {
     function close-menu(restore: bool, revert: bool) {
         if (!root.open) { return; }
         root.outside-armed = false;
+        root.opener-armed = false;
+        root.row-dragging = false;
         root.captured-release = {};
         if (revert) { root.revert-query(); }
         root.open = false;
@@ -324,29 +335,71 @@ export component MenuTrigger inherits MenuStyle {
         }
     }
 
-    function release-captured-command(x: length, y: length) {
+    pure function includes-point(bounds: OverlayAnchor, x: length, y: length) -> bool {
+        return x >= bounds.x && x < bounds.x + bounds.width && y >= bounds.y && y < bounds.y + bounds.height;
+    }
+
+    function move-command-drag(x: length, y: length) {
+        if (!root.open) { return; }
+        if (root.pending-branch != "" && !root.includes-point(root.pending-anchor, x, y)) {
+            root.pending-branch = "";
+        }
+        // A direct underlay-to-command release in the root or its one open
+        // child keeps the existing focus owner. A held path can still grow.
+        let branches-only = root.outside-armed && !root.outside-started-deep && !root.drag-opened-descendant;
+        let level = MenuLogic.default-release-pane(root.submenu-slots, root.submenu-depth, x / 1px, y / 1px);
+        if (level > 0) {
+            root.drag-position = { level: level, key: root.submenu-key(level), x: x, y: y,
+                branches-only: branches-only };
+        } else if (root.includes-point(main.surface-bounds, x, y)) {
+            main.hover-drag-at(x, y, branches-only);
+        }
+    }
+
+    function begin-row-drag() -> bool {
+        if (!root.ordinary-command || !root.open) { return false; }
+        root.drag-opened-descendant = false;
+        root.row-dragging = true;
+        return true;
+    }
+
+    function end-row-drag(x: length, y: length, handled: bool) {
+        if (!root.row-dragging) { return; }
+        root.row-dragging = false;
+        if (!handled) { root.release-captured-command(x, y, false); }
+    }
+
+    function release-captured-command(x: length, y: length, dismiss-miss: bool) {
         root.suppress-release-hover = root.submenu-depth > 0;
         let level = MenuLogic.default-release-pane(root.submenu-slots, root.submenu-depth, x / 1px, y / 1px);
         if (level > 0) {
-            root.captured-release = { level: level, key: root.submenu-key(level), x: x, y: y };
+            root.captured-release = { level: level, key: root.submenu-key(level), x: x, y: y,
+                dismiss-miss: dismiss-miss };
             return;
         }
         if (main.open-branch-at(x, y)) { return; }
         root.committing-captured-release = true;
         let committed = main.release-command-at(x, y);
         root.committing-captured-release = false;
-        if (!committed) { root.dismiss-captured-release(); }
+        if (!committed && dismiss-miss) { root.dismiss-captured-release(); }
     }
 
     function finish-exit-focus() {
         if (root.restore-after-exit && !root.open && main.surface-opacity == 0) {
             root.restore-after-exit = false;
-            root.restore-menu-focus();
+            if (root.restore-exit-to-window) {
+                root.restore-exit-to-window = false;
+                main.clear-menu-focus();
+                cascade.clear-focus();
+            } else { root.restore-menu-focus(); }
         }
     }
 
     function exit-focus-lost() {
-        if (main.surface-opacity > 0) { root.restore-after-exit = false; }
+        if (main.surface-opacity > 0) {
+            root.restore-after-exit = false;
+            root.restore-exit-to-window = false;
+        }
     }
 
     function finalize(key: string, input: string, owns-focus: bool) {
@@ -364,8 +417,12 @@ export component MenuTrigger inherits MenuStyle {
             || (root.close-on-select == MenuClosePolicy.automatic
                 && (input == Key.Return || root.selection-mode == MenuSelectionMode.none
                     || (input == "" && root.selection-mode != MenuSelectionMode.multiple)))) {
-            root.close-with-focus-restoration(owns-focus
-                || (root.committing-captured-release && (main.owns-focus || root.focused-pane > 0)), false);
+            let menu-owns-focus = owns-focus
+                || (root.committing-captured-release && (main.owns-focus || root.focused-pane > 0));
+            let leave-window-focus = menu-owns-focus && root.committing-captured-release && root.drag-opened-descendant;
+            root.restore-exit-to-window = leave-window-focus && !root.reduced-motion;
+            if (leave-window-focus && root.reduced-motion) { root.close-menu(false, false); }
+            else { root.close-with-focus-restoration(menu-owns-focus, false); }
         }
     }
 
@@ -419,6 +476,8 @@ export component MenuTrigger inherits MenuStyle {
         if (!root.open || level > root.submenu-depth || !root.valid-branch(key, root.submenu-key(level))) { return; }
         let old = level < root.submenu-slots.length ? root.submenu-slots[level] : {};
         let slot = { key: key, anchor: anchor, bounds: old.key == key ? old.bounds : {} };
+        if (!keyboard && (root.opener-armed || (root.outside-armed && root.ordinary-command))
+            && level >= root.submenu-depth) { root.drag-opened-descendant = true; }
         root.focus-level = 0;
         if (level == root.submenu-slots.length) { root.submenu-slots.push(slot); }
         else { root.submenu-slots[level] = slot; }
@@ -491,8 +550,11 @@ export component MenuTrigger inherits MenuStyle {
         root.outside-armed = false;
         root.captured-release = {};
         root.suppress-release-hover = false;
+        root.drag-position = {};
         if (root.open) {
             root.restore-after-exit = false;
+            root.restore-exit-to-window = false;
+            root.drag-opened-descendant = false;
             if (!root.focus-pending) {
                 root.has-gesture-anchor = false;
                 root.pointer-panel-on-open = false;
@@ -501,6 +563,8 @@ export component MenuTrigger inherits MenuStyle {
             root.focus-pending = true;
         } else {
             root.focus-pending = false;
+            root.opener-armed = false;
+            root.row-dragging = false;
             root.reset-branches();
         }
     }
@@ -609,6 +673,7 @@ export component MenuTrigger inherits MenuStyle {
             else if (event.kind == PointerEventKind.move && root.outside-armed && root.outside-finger == 0
                      && (x != root.outside-x || y != root.outside-y)) {
                 root.outside-travelled = true;
+                if (root.ordinary-command) { root.move-command-drag(x, y); }
             }
             else if (root.context-mode && event.kind == PointerEventKind.down
                      && (event.button == PointerEventButton.right
@@ -621,12 +686,14 @@ export component MenuTrigger inherits MenuStyle {
                     root.outside-x = x;
                     root.outside-y = y;
                     root.outside-travelled = false;
+                    root.outside-started-deep = root.submenu-depth >= 2;
+                    root.drag-opened-descendant = false;
                 } else if (event.kind == PointerEventKind.up && root.outside-armed
                            && root.outside-finger == event.touch-finger-id) {
                     root.outside-armed = false;
                     if (event.touch-finger-id == 0 && !root.option-trigger && !root.editable) {
                         root.outside-travelled = root.outside-travelled || x != root.outside-x || y != root.outside-y;
-                        root.release-captured-command(x, y);
+                        root.release-captured-command(x, y, true);
                     } else { root.dismiss-outside(); }
                 }
             }
@@ -833,10 +900,19 @@ export component MenuTrigger inherits MenuStyle {
             width: parent.width;
             height: parent.height;
             enabled: root.enabled && !root.inline;
-            pointer-enabled: !root.open || root.option-trigger || root.editable;
+            pointer-enabled: !root.open || root.option-trigger || root.editable || root.opener-armed;
             tab-stop: !root.editable;
             handles-activation-keys: !root.alternate-mode;
-            mouse-start-activated: root.editable;
+            mouse-start-activated: root.editable || root.ordinary-command;
+            track-mouse-grab: root.ordinary-command;
+            mouse-grab-started => { root.opener-armed = root.ordinary-command && !root.open; }
+            mouse-grab-moved(x, y) => { if (root.opener-armed) { root.move-command-drag(x, y); } }
+            mouse-grab-ended(x, y, cancelled) => {
+                if (root.opener-armed) {
+                    root.opener-armed = false;
+                    if (!cancelled) { root.release-captured-command(x, y, false); }
+                }
+            }
             accessible-name: root.editable ? @tr("Show suggestions") : root.field-name;
             accessible-label: self.accessible-name;
             accessible-description: root.hold-mode && root.enabled
@@ -1055,6 +1131,9 @@ export component MenuTrigger inherits MenuStyle {
             branch-dismissed(key) => { if (self.branch-key == key) { root.close-branch(1); } }
             branch-hovered(key) => { root.hover-branch(0, key, self.item-anchor(key)); }
             cancel-hover(key) => { if (root.pending-branch == key) { root.pending-branch = ""; } }
+            begin-mouse-drag => { return root.begin-row-drag(); }
+            move-mouse-drag(x, y) => { if (root.row-dragging) { root.move-command-drag(x, y); } }
+            end-mouse-drag(x, y, handled) => { root.end-row-drag(x, y, handled); }
             keyboard-used => { root.cancel-pointer-navigation(); }
             keyboard-navigated(key) => { root.keyboard-navigated(0, key); }
             close-requested => { root.close-innermost(self.owns-focus); }
@@ -1065,6 +1144,7 @@ export component MenuTrigger inherits MenuStyle {
         for slot[index] in root.submenu-slots: pane := MenuSurface {
             property <int> level: index + 1;
             property <int> release-level: root.captured-release.level;
+            property <MenuDragPosition> drag-point: root.drag-position;
             property <bool> tip: self.open && self.level == root.submenu-depth;
             property <bool> announced;
             property <bool> continuing;
@@ -1108,6 +1188,12 @@ export component MenuTrigger inherits MenuStyle {
             focus-left => {
                 if (root.focused-pane == self.level) { root.focused-pane = 0; }
             }
+            changed drag-point => {
+                let point = self.drag-point;
+                if (self.open && self.level == point.level && self.parent-key == point.key) {
+                    self.hover-drag-at(point.x, point.y, point.branches-only);
+                }
+            }
             changed release-level => {
                 if (self.release-level == self.level) {
                     let release = root.captured-release;
@@ -1118,7 +1204,7 @@ export component MenuTrigger inherits MenuStyle {
                     root.committing-captured-release = true;
                     let committed = self.release-command-at(release.x, release.y);
                     root.committing-captured-release = false;
-                    if (!committed) { root.dismiss-captured-release(); }
+                    if (!committed && release.dismiss-miss) { root.dismiss-captured-release(); }
                 }
             }
             changed valid => { if (!self.valid) { root.close-branch(self.level); } }
@@ -1177,6 +1263,9 @@ export component MenuTrigger inherits MenuStyle {
             branch-dismissed(key) => { if (self.branch-key == key) { root.close-branch(self.level + 1); } }
             branch-hovered(key) => { root.hover-branch(self.level, key, self.item-anchor(key)); }
             cancel-hover(key) => { if (root.pending-branch == key) { root.pending-branch = ""; } }
+            begin-mouse-drag => { return root.begin-row-drag(); }
+            move-mouse-drag(x, y) => { if (root.row-dragging) { root.move-command-drag(x, y); } }
+            end-mouse-drag(x, y, handled) => { root.end-row-drag(x, y, handled); }
             keyboard-used => { root.cancel-pointer-navigation(); }
             keyboard-navigated(key) => { root.keyboard-navigated(self.level, key); }
             close-requested => { root.close-innermost(self.owns-focus); }

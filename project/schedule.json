@@ -694,6 +694,18 @@
       "resume": "PR #431 passed 45 one-child drags and three native policies on all three clients. The nine direct bounds cases cover multi-level overlaps. Under #33 and #31 recheck ordinary clicks while an entering child reverses before the root. Keep cross-window, physical touch and screen reader checks open."
     },
     {
+      "id": "menu-deep-drag-release",
+      "issue": 442,
+      "title": "Match held drag releases across three levels of command menus",
+      "owner": "menus",
+      "branch": "codex/menu-deep-drag-release",
+      "needs": ["menus"],
+      "status": "done",
+      "acceptance": "Verify target identity, callback order, open path and focus for held drags across three surfaces, both directions and collision flips. Compare the locked S2 reference and the unchanged archive, then verify the corrected archive on Windows and both WSLg protocols.",
+      "pr": 444,
+      "resume": "PR #444 verifies three-level held drag and host focus transfer across 30 paths in both motion settings on Windows and both WSLg clients. The native reduced-motion exit clears paint immediately. Cross-window and physical input coverage remains under #33."
+    },
+    {
       "id": "navigation",
       "title": "Navigation and tagging",
       "controls": [

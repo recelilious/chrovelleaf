@@ -242,11 +242,12 @@ function ReopenFocusMenu() {
 function TabCycleMenu() {
   const mode = params.get('tab-cycle');
   const shape = params.get('shape');
+  const deep = shape === 'deep-drag';
   const trigger = {press: 'press', context: 'contextMenu', 'long-press': 'longPress', keyboard: 'press'}[mode];
   window.tabCycleOpen = false;
   return <>
-    <Anchor x={48} y={48}><ActionButton id="before">Before</ActionButton></Anchor>
-    <Anchor x={174} y={48}>
+    <Anchor x={deep ? 8 : 48} y={deep ? 4 : 48}><ActionButton id="before">Before</ActionButton></Anchor>
+    <Anchor x={deep ? Number(params.get('trigger-x')) : 174} y={48}>
       <MenuTrigger trigger={trigger} onOpenChange={open => {
         window.tabCycleOpen = open;
         if (params.has('escape-focus')) {
@@ -261,10 +262,18 @@ function TabCycleMenu() {
         <Menu aria-label="Commands" onAction={action} UNSAFE_style={{width: 180}}>
           {shape !== 'empty' && <MenuItem id="alpha" isDisabled={shape === 'disabled'}>Alpha</MenuItem>}
           {shape !== 'empty' && <MenuItem id="blocked" isDisabled>Blocked</MenuItem>}
-          {['nested', 'child-release'].includes(shape) ? <SubmenuTrigger>
+          {['nested', 'child-release', 'deep-drag'].includes(shape) ? <SubmenuTrigger>
             <MenuItem id="branch">Branch</MenuItem>
             <Menu aria-label="Branch" onAction={action} UNSAFE_style={{width: 180}}>
               <MenuItem id="child-first">Child first</MenuItem>
+              {deep && <SubmenuTrigger>
+                <MenuItem id="inner">Inner</MenuItem>
+                <Menu aria-label="Inner" onAction={action} UNSAFE_style={{width: 180}}>
+                  <MenuItem id="grand-first">Grand first</MenuItem>
+                  <MenuItem id="grand-disabled" isDisabled>Grand disabled</MenuItem>
+                  <MenuItem id="grand-last">Grand last</MenuItem>
+                </Menu>
+              </SubmenuTrigger>}
               {shape === 'child-release' && <MenuItem id="child-disabled" isDisabled>Child disabled</MenuItem>}
               <MenuItem id="child-last">Child last</MenuItem>
             </Menu>
@@ -273,7 +282,7 @@ function TabCycleMenu() {
         </Menu>
       </MenuTrigger>
     </Anchor>
-    <Anchor x={326} y={48}><ActionButton id="after">After</ActionButton></Anchor>
+    <Anchor x={deep ? 540 : 326} y={deep ? 382 : 48}><ActionButton id="after">After</ActionButton></Anchor>
   </>;
 }
 

@@ -36,6 +36,10 @@ export component Menu inherits MenuStyle {
     in-out property <[string]> selected-keys;
     in-out property <string> focused-key;
     out property <bool> has-focus: scope.has-focus;
+    callback begin-mouse-drag() -> bool;
+    callback move-mouse-drag(length, length);
+    callback end-mouse-drag(length, length, bool);
+    begin-mouse-drag => { return false; }
     out property <length> rows-height: root.collection-height + (root.loading-more ? root.loader-height : 0px);
     out property <[MenuRow]> displayed: MenuLogic.visible-rows(root.rows, root.parent-key, root.query);
     callback action(string);
@@ -224,6 +228,19 @@ export component Menu inherits MenuStyle {
         let index = root.pointer-row(x, y);
         if (index >= 0) { root.hover-row(index); }
     }
+
+    public function hover-drag-at(x: length, y: length, branches-only: bool) {
+        // Crossing an already expanded trigger keeps its descendant's focus.
+        if (root.open-branch-at(x, y)) { return; }
+        let index = root.pointer-row(x, y);
+        if (index < 0) { return; }
+        let kind = root.displayed[index].kind;
+        if (!branches-only || kind == MenuRowKind.submenu || kind == MenuRowKind.unavailable) {
+            root.hover-row(index);
+        }
+    }
+
+    public function clear-menu-focus() { scope.clear-focus(); }
 
     // A mouse grab begun on the underlay bypasses the row's own press handler.
     public function release-command-at(x: length, y: length) -> bool {
@@ -456,6 +473,9 @@ export component Menu inherits MenuStyle {
                     }
                     dismiss-branch => { root.branch-dismissed(row-frame.option.key); }
                     mouse-moved(x, y) => { if (root.cascade-pointer) { root.mouse-moved(x, y); } }
+                    begin-mouse-drag => { return root.begin-mouse-drag(); }
+                    move-mouse-drag(x, y) => { root.move-mouse-drag(x, y); }
+                    end-mouse-drag(x, y, cancelled) => { root.end-mouse-drag(x, y, cancelled); }
                     hover-changed(value) => {
                         if (value && root.interactive && !root.scrolling-under-pointer) {
                             root.hover-row(row-frame.index);
