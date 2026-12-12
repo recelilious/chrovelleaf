@@ -10,6 +10,7 @@ mod menu_motion_routing;
 mod menu_tab_cycle;
 mod model_work;
 mod nested_menus;
+mod picker_paging;
 mod pointer_trajectory;
 mod reopen_focus;
 mod trigger_modes;
@@ -153,6 +154,14 @@ fn main() -> Result<(), slint::PlatformError> {
         return menu_locale_filter::run(
             directory.expect("artifact directory").into(),
             flags.iter().any(|argument| argument == "--frameless"),
+        );
+    }
+    if flags.iter().any(|argument| argument == "--picker-async-pagination") {
+        return picker_paging::run(
+            directory.expect("artifact directory").into(),
+            flags.iter().any(|argument| argument == "--frameless"),
+            flags.iter().any(|argument| argument == "--picker-pagination-stock"),
+            flags.iter().any(|argument| argument == "--picker-pagination-provider"),
         );
     }
     if flags.iter().any(|argument| argument == "--async-loading") {
