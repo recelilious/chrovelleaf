@@ -2297,6 +2297,18 @@
       "resume": "PR #441 records 126 Chromium cases and 72 identical native traces per client. The broader action-layout acceptance remains under #10."
     },
     {
+      "id": "segment-selection-commit",
+      "issue": 454,
+      "title": "Match SegmentedControl callbacks on repeated selection",
+      "owner": "actions",
+      "branch": "codex/segment-selection-commit",
+      "pr": 456,
+      "needs": ["action-group-tab-entry"],
+      "status": "done",
+      "acceptance": "Compare segment commits with initial and controlled selection, repeat-press suppression, disabled targets, host rejection and programmatic writes. Verify the same stock consumer on Win32 and both WSLg protocols, including provider actions where available.",
+      "resume": "PR #456 records 90 segment offers and the independent UIA and AT-SPI outcomes on the archived consumers. Other action-family acceptance remains under #10."
+    },
+    {
       "id": "action-group-tab-entry",
       "issue": 448,
       "title": "Match first backward keyboard entry in action groups",

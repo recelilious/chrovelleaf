@@ -281,7 +281,9 @@ component ActionGroup inherits FocusScope {
     }
 
     function choose(key: string, was-selected: bool) {
-        if (kind != ActionGroupKind.plain) {
+        if (segments) {
+            propose-selection(key, true);
+        } else if (kind != ActionGroupKind.plain) {
             let was-last = kind != ActionGroupKind.multiple || multiple-selection.length <= 1;
             if (!was-selected || !keep-selection || !was-last) {
                 propose-selection(key, !was-selected);
@@ -478,7 +480,7 @@ export component SegmentedControl inherits ActionGroup {
         }
     }
     propose-selection(key, _) => {
-        root.selected-key = key;
+        if (root.selected-key != key) { root.selected-key = key; }
         root.selection-changed(key);
     }
 }

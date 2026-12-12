@@ -50,7 +50,7 @@ for (const {kind, rtl, vertical, profile, reverse, stages} of browser.cases) {
     } else if (wrongEndpoint && stage !== 'entry') {
       // The baseline starts on the wrong child, which changes subsequent steps.
       exists(id);
-    } else if (kind === 'segment' && !reverse && profile === 'standard' && stage === 'activate') {
+    } else if (baseline && kind === 'segment' && !reverse && profile === 'standard' && stage === 'activate') {
       assert.deepEqual(snapshot.events, ['selection:a'], id);
       check(id, {...snapshot, events: []});
       repeatSelectionDifferences++;
@@ -88,6 +88,7 @@ for (const {kind, rtl, programmatic, clicked, exit, entry} of browser.pointer) {
 assert.equal(seen.size, 1368);
 assert.equal(native.size, seen.size);
 assert.equal(reverseDifferences, baseline ? 42 : 0);
+assert.equal(repeatSelectionDifferences, baseline ? 2 : 0);
 console.log(JSON.stringify({mode, stages: seen.size, tabCases: browser.cases.length,
   mutations: browser.mutations.length, pointerCases: browser.pointer.length,
   reverseDifferences, repeatSelectionDifferences}, null, 2));

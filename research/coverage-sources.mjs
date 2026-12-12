@@ -48,10 +48,14 @@ const actionVerification = name => {
   const accessibility = name === 'ActionBar' ? actionEvidence.collectionAccessibility.platforms : {};
   const tabEntry = actionEvidence.actionGroupTabEntry;
   const tabPlatforms = tabEntry.controls.includes(name) ? tabEntry.platforms : {};
+  const segmentCommit = actionEvidence.segmentSelectionCommit;
+  const commitPlatforms = segmentCommit.controls.includes(name) ? segmentCommit.platforms : {};
   return Object.fromEntries(Object.entries(actionEvidence.platforms).filter(([, data]) => data.evidence)
     .map(([target, data]) => [target, {
       status,
       evidence: [data.evidence, 'docs/actions.md#known-differences', observation,
+        ...(commitPlatforms[target]?.status === 'passed' ? [segmentCommit.evidence,
+          'Verified unchanged and changed commit notifications, host rejection, silent writes and native provider actions.'] : []),
         ...(tabPlatforms[target]?.status === 'passed' ? [tabEntry.evidence,
           'The archived consumer matched initial directional Tab entry, retained focus, exit and immediate child keyboard handling.'] : []),
         ...(lifecycle[target]?.status === 'passed'

@@ -2,6 +2,70 @@
   "schemaVersion": 1,
   "issue": 29,
   "checkedOn": "2026-12-02",
+  "segmentSelectionCommit": {
+    "issue": 454,
+    "checkedOn": "2026-12-12",
+    "controls": [
+      "SegmentedControl"
+    ],
+    "fixture": "examples/actions/examples/segment-selection-commit.rs",
+    "baseline": {
+      "sourceRevision": "818135b4af2ddae8c5d408736ed14c1ac3a83d38",
+      "sha256": "7b0d0ea64cbb344fbe012144bb0d8d1bc169ef3d7b080e9f2abd0f504e4c526f",
+      "members": 173
+    },
+    "candidate": {
+      "sourceRevision": "7210d263ed17195f1fa6dd0b280f093248d2a9d9",
+      "sha256": "6dfafaac284da4c165ca6e836d4a57374dbd31a04ca11d9683e3ae4529811d51",
+      "members": 173
+    },
+    "browser": {
+      "fixture": "reference/action-group-tab-entry.mjs",
+      "engine": "Chromium 141.0.7390.37",
+      "profiles": 15,
+      "commits": 90
+    },
+    "input": "Directed key and pointer events in displayed winit/software windows; separately invoked UIA and AT-SPI provider actions",
+    "platforms": {
+      "windows-winit": {
+        "status": "passed",
+        "baselineExecutableSha256": "536ab69e6dea09969aa6ae1f6b63d0929042607b12bcab8bfa419baf37ecf9b4",
+        "baselineProposals": 33,
+        "candidateExecutableSha256": "3a368c41714a7aac91940d7902c92eda06bbf2f277b8c750400fc21ce118466e",
+        "candidateProposals": 90,
+        "provider": "UIA SelectionItem.Select",
+        "candidateProviderCommits": 2,
+        "disabledProviderAction": "ElementNotEnabledException"
+      },
+      "linux-wslg-wayland": {
+        "status": "passed",
+        "provider": "AT-SPI click",
+        "baselineExecutableSha256": "980d797aba5ee84493c6c440a66e9f14f72922462008f20ae526091225eee74e",
+        "baselineProposals": 33,
+        "baselineProviderCommits": 2,
+        "candidateExecutableSha256": "b1812f988e69b1249d077c6afed6e34fc8533e28751cc62d6ef20b125058740c",
+        "candidateProposals": 90,
+        "candidateProviderCommits": 6,
+        "disabledActionReturned": true,
+        "window": "configured xdg_toplevel wl_surface#26 committed wl_shm buffer wl_buffer#37",
+        "projectedSocket": "/mnt/wslg/runtime-dir/wayland-0"
+      },
+      "linux-wslg-xwayland": {
+        "status": "passed",
+        "provider": "AT-SPI click",
+        "baselineExecutableSha256": "d8fb099fec974281087d17f36fb0ce4d68897b638b24e7863578d33d38903b0c",
+        "baselineProposals": 33,
+        "baselineProviderCommits": 2,
+        "candidateExecutableSha256": "43d8c47505c208618d4962f5ba6209ecfa5fa8cbaab59e954eacf420e574afb2",
+        "candidateProposals": 90,
+        "candidateProviderCommits": 6,
+        "disabledActionReturned": true,
+        "window": "0x600003 _NET_WM_PID=332846 Map State: IsViewable",
+        "projectedSocket": "/mnt/wslg/.X11-unix/X0"
+      }
+    },
+    "evidence": "docs/segment-selection-commit.md#results"
+  },
   "actionGroupTabEntry": {
     "issue": 448,
     "checkedOn": "2026-12-12",
