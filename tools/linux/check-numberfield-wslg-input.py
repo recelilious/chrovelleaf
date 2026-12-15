@@ -425,14 +425,24 @@ def finish_desktop_capture(output, client, request, rows):
 
 def blank_after_blur(output, client, window, rail, lines, expect):
     request, sample, rows = desktop_exchange(output)
-    points = []
-    for x, y in [(580, 225), (620, 260), (340, 231), (385, 260), (530, 295)]:
-        coords = dict(hwnd=window, x=x, y=y, width=760, height=580)
-        hit = json.loads(rail.send("inspect", **coords))
-        if hit["hit"] == window and hit["foreground"] == window:
-            points.append(coords)
-    if len(points) < 2:
-        raise RuntimeError("Two unobscured points are required in the projected blank fixture surface")
+
+    def visible_points():
+        points = []
+        for x, y in [(580, 225), (620, 260), (340, 231), (385, 260), (530, 295)]:
+            coords = dict(hwnd=window, x=x, y=y, width=760, height=580)
+            hit = json.loads(rail.send("inspect", **coords))
+            if hit["hit"] == window and hit["foreground"] == window:
+                points.append(coords)
+                if len(points) == 2:
+                    return points
+        time.sleep(.25)
+        return None
+
+    points = visible_points()
+    raised = not points
+    if raised:
+        rail.send("raise", hwnd=window, topmost=True)
+        points = wait_for(visible_points, "two unobscured points in the projected blank fixture surface", 5)
 
     def move(point):
         start = len(lines())
@@ -492,6 +502,8 @@ def blank_after_blur(output, client, window, rail, lines, expect):
         sample(case, "before")
         tab()
         sample(case, "reentry", "RAIL Tab")
+    if raised:
+        rail.send("raise", hwnd=window, topmost=False)
     return finish_desktop_capture(output, client, request, rows)
 
 

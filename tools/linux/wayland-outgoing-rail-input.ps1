@@ -1,6 +1,7 @@
 $ErrorActionPreference = 'Stop'
 [Console]::InputEncoding = [Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+. (Join-Path $PSScriptRoot '../fixture-window.ps1')
 
 Add-Type @'
 using System;
@@ -201,6 +202,7 @@ public static class TransferRailInput {
 $held = $false
 $tabHeld = $false
 $shiftHeld = $false
+$raised = [IntPtr]::Zero
 try {
     while ($null -ne ($line = [Console]::ReadLine())) {
         try {
@@ -211,6 +213,14 @@ try {
                 'describe' { $reply = ConvertTo-Json -InputObject ([TransferRailInput]::Describe($message.hwnd)) -Compress }
                 'inspect' { $reply = ConvertTo-Json -InputObject ([TransferRailInput]::InspectPoint($message.hwnd, $message.x, $message.y, $message.width, $message.height)) -Compress }
                 'focus' { $reply = [TransferRailInput]::Focus($message.hwnd) }
+                'raise' {
+                    [void][TransferRailInput]::Describe($message.hwnd)
+                    $handle = [IntPtr]$message.hwnd
+                    if (![Chrovelleaf.FixtureWindow]::SetFixtureTopmost($handle, [bool]$message.topmost)) {
+                        throw 'Could not change the stacking order of the owned projected fixture'
+                    }
+                    $raised = if ($message.topmost) { $handle } else { [IntPtr]::Zero }
+                }
                 'move' { $reply = ConvertTo-Json -InputObject ([TransferRailInput]::Move($message.hwnd, $message.x, $message.y, $message.width, $message.height)) -Compress }
                 'button' {
                     $reply = ConvertTo-Json -InputObject ([TransferRailInput]::Button([bool]$message.down, $message.source)) -Compress
@@ -236,4 +246,7 @@ try {
     if ($held) { [void][TransferRailInput]::Button($false, 0) }
     if ($tabHeld) { [TransferRailInput]::NavigationKey(0, $false, $false) }
     if ($shiftHeld) { [TransferRailInput]::NavigationKey(0, $false, $true) }
+    if ($raised -ne [IntPtr]::Zero -and ([TransferRailInput]::Windows() | Where-Object handle -eq $raised.ToInt64())) {
+        [void][Chrovelleaf.FixtureWindow]::SetFixtureTopmost($raised, $false)
+    }
 }
