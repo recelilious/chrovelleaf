@@ -374,7 +374,7 @@
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
       "branch": "codex/first-window-rust-195",
-      "pr": 529,
+      "pr": 532,
       "needs": [
         "families",
         "linux",
@@ -416,7 +416,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "PR #529 reconciles the GitHub project with the main schedule. Windows and Fedora reproduced both release artifacts at 1e2cc716. Its archived date consumer and all library features passed both Apple target checks. Stock and extended apps at baa4fcaf ran on Windows and both WSLg protocols. Issue #11 records the receipts and outstanding physical-platform work."
+      "resume": "PR #532 enforces the Adobe license and origin on both picker clock translation consumers. The combined Divider and Windows Unicode packet kit at 11413da3 resolved and verified in an external Windows workspace. Windows and Fedora reproduced the standard crate and kit at 1e2cc716. Issue #11 records the archive checks, Apple compile checks and outstanding runtime work."
     },
     {
       "id": "press",
