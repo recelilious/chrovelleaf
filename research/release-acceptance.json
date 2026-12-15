@@ -12,7 +12,8 @@
     "221": "NumberField focus and input modality",
     "299": "Match Breadcrumbs inline and overflow items across resize",
     "340": "Windows Switch redraw latency",
-    "523": "Intrinsic command menu and trigger widths"
+    "523": "Intrinsic command menu and trigger widths",
+    "533": "Extended workspace dependency graph for both Apple desktop targets"
   },
   "availableTargets": [
     "windows-winit",
@@ -66,13 +67,15 @@
         "motion",
         "performance"
       ],
-      "remaining": "Both Apple architecture target checks stopped before linking. There is no native macOS window, VoiceOver, system IME or presentation evidence for the public library.",
+      "observed": "The retained Windows-hosted Cargo graphs from the combined extended source kit at 11413da3 select the prepared Slint backend and registry accesskit_macos 0.27.2 for both Apple desktop targets. Existing stock cross-target checks cover Rust compilation up to linking.",
+      "remaining": "Extended workspace graph verification for both Apple triples is tracked separately from native macOS acceptance. A Mac is required for linking and for native window, VoiceOver, system IME or presentation evidence.",
       "check": "Build a downstream app from the retained candidate archive on actual macOS. Capture the winit/renderer and Retina settings. Run the all-import smoke, then reproduce toolkit focus, Command shortcuts, marked text, VoiceOver actions and reduce-motion cases with the relevant family fixtures.",
       "targets": [
         "macos-winit"
       ],
       "issues": [
-        11
+        11,
+        533
       ],
       "source": "docs/platform-gaps.md#target-checks-from-the-public-api-archive"
     },
