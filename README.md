@@ -59,7 +59,9 @@ Chrovelleaf is an independent implementation of Adobe's Spectrum 2 design system
 
 The respective authors hold copyright in original Chrovelleaf code and documentation. The Apache License 2.0 permits use, modification and redistribution subject to its terms. [Project license](LICENSE)
 
-Adobe design data, derived styles and included icon geometry carry upstream copyright and attribution. Unicode locale data has its own notices. System fonts come from the host. Applications also need a Slint license appropriate to their use. [Third-party credits and redistribution guide](docs/distribution.md) · [Slint license options for binaries](docs/distribution.md#application-binaries)
+Adobe design data, derived styles and the six workflow icons carry upstream copyright and attribution. Unicode locale data has its own notices. If you distribute an application, choose a Slint license for your use and retain the notices for the dependencies and assets you ship. [Third-party credits](docs/distribution.md#cargo-source-package) · [Application licensing](docs/distribution.md#application-binaries)
+
+**Redistributing the extended source tree?** Preparing the optional kit extracts Slint’s copy of the Inter font, © 2020 The Inter Project Authors. Include its copyright notice and the full SIL Open Font License 1.1 in your distribution. For preview 7, download the pinned license text separately. [Preview 7 instructions and checksum](https://github.com/recelilious/chrovelleaf/blob/baa4fcafef357c8c2e64933133a0378730fb7710/docs/extended-workspace.md#inter-font-notices-in-prepared-sources)
 
 ## AI participation
 

@@ -12,4 +12,6 @@ Root review includes package contents, behavior and rendering against the pinned
 
 Run `node tools/sync-board.mjs` from a checkout with an authenticated GitHub CLI. It compares the four scheduling fields on every scheduled issue with `project/schedule.json` and returns a nonzero exit code for drift. Add new issue cards to the project before running the sync.
 
+The check also lists repository issue cards that have no task in the schedule. Add the missing task with its owner, dependencies and acceptance criteria so a coordinator can resume it from the main checkout.
+
 The root coordinator uses `node tools/sync-board.mjs --apply` to create missing text columns and update changed values. The command writes to the owner project named in the schedule. Issue status continues to follow the Kanban workflow. Run the check again to verify convergence after an update. Chat aliases correspond to the local chat map used for recovery.

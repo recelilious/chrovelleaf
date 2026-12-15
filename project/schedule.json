@@ -374,7 +374,7 @@
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
       "branch": "codex/first-window-rust-195",
-      "pr": 494,
+      "pr": 529,
       "needs": [
         "families",
         "linux",
@@ -416,7 +416,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "PR #494 binds the currency table and Unicode notice to the reviewed ICU source and records the 036ac8a5 stock and extended Windows launches. Continue current signed Windows and Fedora validation and the outstanding native platform checks."
+      "resume": "PR #529 reconciles the GitHub project with the main schedule. Windows and Fedora reproduced both release artifacts at 1e2cc716. Its archived date consumer and all library features passed both Apple target checks. Stock and extended apps at baa4fcaf ran on Windows and both WSLg protocols. Issue #11 records the receipts and outstanding physical-platform work."
     },
     {
       "id": "press",
@@ -1523,7 +1523,8 @@
       "status": "in-progress",
       "pr": 526,
       "acceptance": "Compare omitted trigger and panel widths, independent submenu sizing, constrained wrapping and live updates with locked S2. Preserve explicit widths and Picker sizing. Exercise the archived native defaults on Windows and both WSLg protocols.",
-      "resume": "Root compared 16 default-layout cases on both the mounted S2 app and an external Windows Slint consumer. All native roots and submenus remained 192 px wide as the row label changed. Implement content-based defaults, wrapping and independent per-depth widths."
+      "pr": 526,
+      "resume": "PR #526 measures default-width triggers, panels and wrapped rows. The Windows development fixture matched all 56 shared-column row heights with Arial. Verify the exact archived clients and the independent submenu width and input cases across Windows and both WSLg protocols."
     },
     {
       "id": "menu-depth-reader",
@@ -2111,6 +2112,20 @@
       "acceptance": "Verify the overlap between a retained ActionBar and an active modal using a real externally prepared workspace. Compare held actions, counters, visibility, sibling windows and focus across the pinned browser, Windows UIA and both WSLg AT-SPI paths.",
       "resume": "PR 282 verified both close orders in the combined workspace using Windows UIA and both WSLg AT-SPI paths. The stock Windows workspace exposed the covered actions.",
       "pr": 282
+    },
+    {
+      "id": "button-orca-pending",
+      "title": "Verify pending Button announcements with Orca on WSLg Wayland and XWayland",
+      "issue": 516,
+      "owner": "button",
+      "branch": "codex/button-orca-pending",
+      "needs": [
+        "button-pending-reader"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare the mounted S2 Button and an archived external native consumer in an isolated Orca session on both projected protocols. Verify focus, AT-SPI events and speech submission for pending entry, cancellation, completion, repeated transitions and focused name edits.",
+      "resume": "PR #521 restored the public Button's host accessibility bindings. Review stock and extended behavior against the archived corrected build, including the focused Orca name and speech sequence on both WSLg protocols.",
+      "pr": 521
     },
     {
       "id": "button-pending-reader",
@@ -2872,6 +2887,21 @@
       "status": "done",
       "acceptance": "Compare actual typeahead focus, timeout, labels, locale updates and selection against pinned Chromium. Replay stock archive clients on Windows and both WSLg transports.",
       "resume": "Draft PR 458 records 147 matching typeahead transitions and 24 passing navigation profiles on each reviewed archive client. Windows also matched the seven independent collation profiles and 6,912 provider names."
+    },
+    {
+      "id": "picker-clock-validation-feedback",
+      "issue": 505,
+      "title": "Match date-picker clock validation feedback and segment accessibility",
+      "owner": "dates",
+      "branch": "codex/picker-clock-validation-feedback",
+      "pr": 513,
+      "needs": [
+        "picker-validation-timing",
+        "picker-clock-viewport"
+      ],
+      "status": "done",
+      "acceptance": "Compare the localized error, invalid segment state, correction and reopen behavior in mounted S2 and an external native application. Match form and no-form geometry in the same mounted mode and retain the constrained coarse range reopen in both validation modes. Check Windows UIA and each WSLg AT-SPI route and retain existing validation timing and public imports.",
+      "resume": "PR #513 merged at 1e2cc71648c30b28659545b144ffaf6286a353a6, and issue #505 closed as completed. All six archived provider configurations passed 144 feedback, 144 typography and 24 coarse reopen phases each. The three stock clients passed the timing, bounds, viewport and locale holdouts. The live GitHub audit verified all 137 acceptance records. See docs/picker-clock-validation-feedback-verification.md for reproduction and archive provenance."
     }
   ],
   "reviews": [

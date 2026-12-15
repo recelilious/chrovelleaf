@@ -10,7 +10,6 @@ use slint::{ComponentHandle, ModelRc};
 use std::{cell::RefCell, fs, path::Path, rc::Rc};
 
 const ERROR: &str = "Appointment validation error";
-const CLOCK_ERROR: &str = "Time is outside the allowed range";
 
 struct Fixture<'a> {
     app: &'a DatesExample,
@@ -152,7 +151,10 @@ impl Fixture<'_> {
             for (index, (shown, immediate)) in fields.into_iter().enumerate() {
                 let clock = popup_piece(app, &self.surface(), self.clock_label(index));
                 let help = clock.accessible_description().unwrap_or_default();
-                assert_eq!(help, if shown { CLOCK_ERROR } else { "" });
+                assert_eq!(help.starts_with("Value must be "), shown);
+                if !shown {
+                    assert!(help.is_empty());
+                }
                 clocks.push(json!({"shown": shown, "immediate": immediate, "accessibleError": !help.is_empty()}));
             }
         }

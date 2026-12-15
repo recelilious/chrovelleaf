@@ -10,6 +10,7 @@ component SegmentPiece inherits Rectangle {
     in property <string> text;
     in property <string> label;
     in property <string> help;
+    in property <bool> clock-invalid;
     in property <length> font-size;
     in property <float> scale;
     in property <color> ink;
@@ -21,6 +22,9 @@ component SegmentPiece inherits Rectangle {
     in property <int> numeric-maximum;
     in property <bool> wants-focus;
     in property <int> focus-request;
+    in property <bool> clip-ink;
+    in property <length> clip-start;
+    in property <length> clip-width;
     callback focus-change(bool);
     callback key(KeyEvent) -> EventResult;
     callback step(int);
@@ -29,17 +33,22 @@ component SegmentPiece inherits Rectangle {
     private property <length> inset: root.editable ? DateTokens.segment-inline-padding * root.scale : 0px;
     private property <length> block: DateTokens.segment-block-padding * root.scale;
     private property <bool> focused;
+    private property <length> paint-start: root.clip-ink ? clamp(root.clip-start, 0px, root.width) : 0px;
+    private property <length> paint-end: root.clip-ink
+        ? clamp(root.clip-start + root.clip-width, root.paint-start, root.width) : root.width;
     preferred-width: label.preferred-width + 2 * root.inset;
     preferred-height: label.preferred-height + 2 * root.block;
     vertical-stretch: 0;
     horizontal-stretch: 0;
-    border-radius: DateTokens.segment-radius;
-    background: root.focused ? root.highlight : transparent;
 
     if root.editable: FocusScope {
         private property <int> requested: root.focus-request;
-        width: 100%; height: 100%;
+        // Keep logical focus inside the popup even when this segment is outside the strip.
+        width: root.clip-ink ? max(1px, root.paint-end - root.paint-start) : root.width;
+        x: root.clip-ink ? clamp(0px, root.clip-start, root.clip-start + max(0px, root.clip-width - self.width)) : 0px;
+        height: 100%;
         enabled: root.enabled;
+        focus-on-click: false;
         changed requested => { if (root.wants-focus && self.enabled) { self.focus(); } }
         changed enabled => { if (!self.enabled && self.has-focus) { self.clear-focus(); } }
         key-pressed(event) => { return root.key(event); }
@@ -58,22 +67,33 @@ component SegmentPiece inherits Rectangle {
         accessible-action-decrement => { if (root.enabled && !root.read-only) { root.step(-1); } }
         accessible-action-set-value(value) => { if (root.enabled && !root.read-only) { root.input(value); } }
         TouchArea {
-            width: 100%; height: 100%; enabled: root.enabled;
+            x: root.paint-start - parent.x; width: root.paint-end - root.paint-start;
+            height: 100%; enabled: root.enabled && self.width > 0px;
             pointer-event(event) => {
                 if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) { parent.focus(); }
             }
         }
     }
 
-    label := Text {
-        x: root.inset; width: max(0px, root.width - 2 * root.inset); height: 100%;
-        text: root.text;
-        font-family: ChrovelleafTheme.font-family;
-        font-size: root.font-size;
-        vertical-alignment: center;
-        horizontal-alignment: center;
-        color: root.focused ? white : root.ink;
-        accessible-role: none;
+    // Clip painting and hit areas while retaining each logical spin button in the provider tree.
+    Rectangle {
+        x: root.paint-start; width: root.paint-end - root.paint-start; height: 100%;
+        clip: root.clip-ink;
+        Rectangle {
+            x: -root.paint-start; width: root.width; height: 100%;
+            border-radius: DateTokens.segment-radius;
+            background: root.focused ? root.highlight : transparent;
+            label := Text {
+                x: root.inset; width: max(0px, root.width - 2 * root.inset); height: 100%;
+                text: root.text;
+                font-family: ChrovelleafTheme.font-family;
+                font-size: root.font-size;
+                vertical-alignment: center;
+                horizontal-alignment: center;
+                color: root.focused ? white : root.ink;
+                accessible-role: none;
+            }
+        }
     }
 }
 
@@ -90,12 +110,16 @@ export component SegmentedDateInput inherits HorizontalLayout {
     in property <length> font-size: 14px;
     in property <string> label;
     in property <string> help;
+    in property <bool> clock-invalid;
     in property <bool> has-trigger;
+    in property <bool> clip-ink;
+    in property <length> clip-start;
+    in property <length> clip-width;
     out property <bool> has-segment-focus: root.active-slot >= 0;
     out property <bool> incomplete: root.presence != 0 && !root.complete();
     callback value-changed(DateValue);
     callback changed-edit-blurred();
-    callback segment-focus-entered();
+    callback segment-focus-entered(length, length);
     callback picker-shortcut();
     callback crossed-edge(int);
     callback resolve-zoned-value(DateValue) -> DateValue;
@@ -232,10 +256,6 @@ export component SegmentedDateInput inherits HorizontalLayout {
             : kind == SegmentKind.minute ? @tr("Minute") : kind == SegmentKind.second ? @tr("Second") : @tr("AM or PM");
     }
 
-    pure function period(am: bool) -> string {
-        return am ? (root.locale.am == "" ? @tr("AM") : root.locale.am) : (root.locale.pm == "" ? @tr("PM") : root.locale.pm);
-    }
-
     pure function display(kind: SegmentKind, slot: int) -> string {
         if (kind == SegmentKind.date-divider) { return root.locale.date-separator == "" ? "/" : root.locale.date-separator; }
         if (kind == SegmentKind.time-divider) { return root.locale.time-separator == "" ? ":" : root.locale.time-separator; }
@@ -244,7 +264,7 @@ export component SegmentedDateInput inherits HorizontalLayout {
         if (root.active-slot == slot && root.typed-length > 0 && kind != SegmentKind.period) {
             return DateMath.digits(root.typed-number, root.typed-length > 1 && kind != SegmentKind.year, root.locale);
         }
-        if (kind == SegmentKind.period) { return root.period(!root.has(kind) || root.number(kind) == 0); }
+        if (kind == SegmentKind.period) { return DateMath.day-period(!root.has(kind) || root.number(kind) == 0, root.locale); }
         if (!root.has(kind)) {
             return kind == SegmentKind.year ? @tr("yyyy") : kind == SegmentKind.month ? @tr("mm")
                 : kind == SegmentKind.day ? @tr("dd") : "––";
@@ -253,6 +273,8 @@ export component SegmentedDateInput inherits HorizontalLayout {
             || ((kind == SegmentKind.day || kind == SegmentKind.month) && root.locale.order != DateOrder.month-day-year);
         return DateMath.digits(root.number(kind), padded, root.locale);
     }
+
+    pure function period(am: bool) -> string { return DateMath.day-period(am, root.locale); }
 
     function focus-at(slot: int) {
         if (root.enabled && slot >= 0 && slot <= root.final-editable && root.bit(root.kind(slot)) > 0) {
@@ -382,6 +404,7 @@ export component SegmentedDateInput inherits HorizontalLayout {
         text: root.display(self.kind, self.slot);
         label: root.label == "" ? root.name(self.kind) : root.label + ", " + root.name(self.kind);
         help: root.help;
+        clock-invalid: root.clock-invalid;
         font-size: root.font-size;
         scale: root.scale;
         editable: root.bit(self.kind) > 0;
@@ -391,6 +414,9 @@ export component SegmentedDateInput inherits HorizontalLayout {
         numeric-maximum: root.maximum(self.kind);
         wants-focus: root.target-slot == self.slot;
         focus-request: root.request;
+        clip-ink: root.clip-ink;
+        clip-start: root.clip-start - self.x;
+        clip-width: root.clip-width;
         ink: !root.enabled ? (root.dark ? DateTokens.disabled-dark : DateTokens.disabled-light)
             : self.editable && !root.has(self.kind) ? (root.dark ? DateTokens.subdued-dark : DateTokens.subdued-light)
             : root.dark ? DateTokens.text-dark : DateTokens.text-light;
@@ -400,7 +426,7 @@ export component SegmentedDateInput inherits HorizontalLayout {
             if (focused) {
                 if (root.active-slot < 0 && !root.pending-blur) { root.value-on-focus = root.value; }
                 root.active-slot = self.slot; root.remembered-slot = self.slot; root.pending-blur = false;
-                root.segment-focus-entered();
+                root.segment-focus-entered(self.x, self.width);
             }
             else if (root.active-slot == self.slot) { root.active-slot = -1; root.pending-blur = true; }
         }

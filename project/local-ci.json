@@ -39,6 +39,11 @@
     "args": ["tools/generate-date-locale.mjs","--check"]
   },
   {
+    "name": "Generated picker clock short zone names",
+    "program": "node",
+    "args": ["tools/generate-date-clock-zones.mjs","--check"]
+  },
+  {
     "name": "Native date, locale and IANA time-zone contracts",
     "program": "cargo",
     "args": ["test","--locked","--lib","--features","date-locale"]

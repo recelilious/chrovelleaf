@@ -22,6 +22,10 @@ export struct DateLocale {
 struct SearchWindow { low: int, high: int }
 
 export global DateMath {
+    public pure function day-period(am: bool, locale: DateLocale) -> string {
+        return am ? (locale.am == "" ? @tr("AM") : locale.am) : (locale.pm == "" ? @tr("PM") : locale.pm);
+    }
+
     private property <[string]> english-months: ["January", "February", "March", "April", "May", "June",
         "July", "August", "September", "October", "November", "December"];
     private property <[string]> english-weekdays: ["S", "M", "T", "W", "T", "F", "S"];

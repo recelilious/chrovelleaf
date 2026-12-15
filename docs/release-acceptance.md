@@ -165,7 +165,7 @@ NVDA suppressed the same-name completion after 403 ms. Other reader versions, au
 
 **Reproduce** Run the paired isolated-reader fixture across the 1,000 ms visual threshold and edit the focused name after pending. Record Button focus, UIA event delivery and NVDA speech submission separately.
 
-**Areas** accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](button-pending-reader.md#focused-name-edits-after-pending) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
+**Areas** accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](button-pending-reader.md#focused-name-edits-after-pending) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#516](https://github.com/recelilious/chrovelleaf/issues/516)
 
 ## Cards and select boxes
 
@@ -319,9 +319,9 @@ Date segments accept committed digit and shortcut events. Native marked-text rec
 
 ### Date picker time layout and scale
 
-**Recorded evidence** Single and range popup time editors passed Tab and pointer commitment. The archived DatePicker and DateRangePicker passed 39 paired date-time bound states on Windows and both WSLg paths, including hidden precision and cross-day range edits.
+**Recorded evidence** Single and range popup time editors passed Tab and pointer commitment. The archived DatePicker and DateRangePicker passed 39 paired date-time bound states and six constrained clock viewport profiles on Windows and both WSLg paths.
 
-Popup error layout differs. Native read-only guards block the Alt+Down edit allowed by the pinned reference. Glyph, locale-label and multi-scale details remain open.
+The paired popup error layouts cover English and French at scale factor 1. Other glyph and label details, dark and forced-color error states and multiple scale factors still need comparison. Native read-only guards block the Alt+Down edit allowed by the pinned reference.
 
 **Reproduce** Capture both pickers with time granularity and both themes, coarse touch, multiple scale factors and a forced-color profile. Record trigger/pager geometry and focus separately from calendar accent fills.
 
@@ -331,15 +331,15 @@ Popup error layout differs. Native read-only guards block the Alt+Down edit allo
 
 ### Date picker error presentation and accessible feedback
 
-**Recorded evidence** Windows and both WSLg clients each matched 120 validation states and 39 bounds states. Six matched-anchor profiles verified keyboard reveal, error reflow, reopening, scrolling and pointer edits. The constrained views measured 68, 163 and 190 pixels in both clients.
+**Recorded evidence** Windows UI Automation and both WSLg AT-SPI routes each matched 144 same-mode feedback phases, 144 typography phases and 24 coarse range reopen phases per provider configuration. Stock clients matched 120 timing states, 39 bounds states, six windowed viewport profiles and 36 locale and zone holdouts per target.
 
-With room for the complete range popup, the native error layout was one pixel shorter than Chromium. The clocks can settle at different scroll positions. Native clocks expose a generic translated error through an accessible description. The browser presents a localized message and a segment-level invalid state.
+Stock Slint exposes the bound error as text and a segment description. Typed invalidity and the description relation are available through the optional provider. The browser also describes the selected time. Native segment names depend on the Slint translation catalog. Reader speech and multi-scale error layout remain untested.
 
-**Reproduce** Check the clock error text and segment announcements with UI Automation and AT-SPI, including correction and reopening. Repeat the matched-anchor profiles across scale factors and locales.
+**Reproduce** Repeat the paired keyboard and pointer traces with a native screen reader in each provider mode and repeat the constrained viewport profiles at multiple scale factors.
 
 **Entries** `DatePicker`, `DateRangePicker`.
 
-**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](picker-clock-viewport-verification.md#comparable-scenarios) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
+**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](picker-clock-validation-feedback-verification.md#verification-of-the-coarse-reopen-fix) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ## Disclosure, accordion and tabs
 
@@ -951,6 +951,7 @@ Some projected trials missed the initial press or timed out before transfer. Oth
 - NumberField focus and input modality [#221](https://github.com/recelilious/chrovelleaf/issues/221)
 - Match Breadcrumbs inline and overflow items across resize [#299](https://github.com/recelilious/chrovelleaf/issues/299)
 - Windows Switch redraw latency [#340](https://github.com/recelilious/chrovelleaf/issues/340)
+- Pending Button announcements with Orca [#516](https://github.com/recelilious/chrovelleaf/issues/516)
 - Intrinsic command menu and trigger widths [#523](https://github.com/recelilious/chrovelleaf/issues/523)
 
 Issue links reflect the 2026-12-12 acceptance review. Run `node tools/release-acceptance.mjs --check --github` with an authenticated GitHub CLI to check for changes to scheduled issues.

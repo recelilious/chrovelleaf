@@ -33,6 +33,12 @@ const board = gh(['project', 'item-list', ...projectArgs, '--limit', '1000', '--
 if (board.totalCount > board.items.length) throw new Error('The board response is incomplete.');
 const items = new Map(board.items.filter(item => item.content.type === 'Issue' && item.content.repository === schedule.repo)
   .map(item => [item.content.number, item]));
+const scheduledIssues = new Set(schedule.tasks.map(task => task.issue));
+const unscheduled = [...items.keys()].filter(number => !scheduledIssues.has(number));
+if (unscheduled.length) {
+  console.error('Project issues missing from project/schedule.json: ' + unscheduled.map(n => '#' + n).join(', '));
+  process.exitCode = 1;
+}
 const changes = [];
 for (const task of schedule.tasks) {
   const item = items.get(task.issue);
