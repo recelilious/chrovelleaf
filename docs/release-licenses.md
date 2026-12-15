@@ -90,9 +90,60 @@ Windows winit and Fedora WSLg Wayland development previews compiled with the sof
 
 Native preferences resolved `windows-sys` 0.61.2 on Windows and `mundy` 0.2.3 on Fedora. The Transfer preview used `rfd` 0.17.2 and `mime_guess` 2.0.5 and retained the main `rfd` license and its nested XDG window-identifier license. The overlay used Slint 1.19.1 and the Windows or AT-SPI adapter from the pinned AccessKit revision. On Fedora, the observed direct ELF imports were supplied by the `glibc`, `fontconfig` and `libgcc` RPMs.
 
-Both the registry and overlay source records for `i-slint-common` 1.19.1 include `sharedfontique/Inter-VariableFont.ttf.license`. The file records the Inter font's copyright and `OFL-1.1-RFN` identifier. Cargo artifacts identify compiled packages and PE or ELF imports identify direct native dependencies. Inclusion of the Inter font in the preview executables remains unverified. Check the final executable and installer for embedded or shipped fonts and include the applicable license texts and notices. [Pinned source notice](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/common/sharedfontique/Inter-VariableFont.ttf.license) · [Pinned license text](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/LICENSES/OFL-1.1-RFN.txt)
+The registry and overlay source inventories retain the Inter font notice. The exact preview binary and source archive scan is in [Slint Inter fallback font](#slint-inter-fallback-font).
 
 The `review` field covers manifest and notice issues in the package source. The eight package records flagged for review use legacy slash-separated license expressions and their license files are retained. The final distributor still needs to document the chosen Slint terms, the exact installer contents and any bundled system components, toolchain material or downstream resources. Release-profile binaries, a combined optional-feature build, XWayland, native Linux outside WSLg and macOS need their own inventory if distributed. The checks for this candidate covered app compilation and executable inspection. Opening GUI dialogs and inspecting services loaded at runtime require separate evidence.
+
+## Slint Inter fallback font
+
+Slint's `i-slint-common` 1.19.1 registry archive carries a 503,796-byte `sharedfontique/Inter-VariableFont.ttf` attributed to Copyright 2020 The Inter Project Authors. Its sidecar identifies `OFL-1.1-RFN`. The full applicable SIL Open Font License 1.1 text is in the pinned Slint repository. The receipt pins the archive, font, sidecar and full license text by SHA-256. [Registry archive](https://static.crates.io/crates/i-slint-common/i-slint-common-1.19.1.crate) · [Pinned font notice](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/common/sharedfontique/Inter-VariableFont.ttf.license) · [Pinned license text](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/LICENSES/OFL-1.1-RFN.txt)
+
+The `shared-fontique` feature exposes Slint's shared Fontique module. Its production `include_bytes!` for this font is gated to the wasm target family or QNX (`target_os = "nto"`). A second inclusion is a unit test. The pinned Slint Core also reads the font in a test helper and embeds it in a test module. The compiler imports the font in a unit test. Those four source files, the font and the sidecar matched the original registry bytes in both retained integrated overlays and in the independently prepared Preview 7 overlay. [Common fallback implementation](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/common/sharedfontique.rs) · [Core shaping test helper](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/core/textlayout/shaping.rs#L433-L451) · [Core embedded-font test](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/core/textlayout/sharedparley/tests.rs#L27) · [Compiler import test](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/compiler/typeloader.rs#L3198)
+
+The public Preview 7 source crate and the copy inside the extended kit have the same SHA-256. The scan opened both copies and checked each of the 165 files, as well as all 26 kit files. These trees contain no standalone font files, Inter sidecar or full Inter font or table signatures. The kit lists pinned Slint registry archives as separately fetched inputs. Preparing it creates a dependency source tree with the font and its sidecar. Obtain the separate full OFL text from the pinned Slint repository when redistributing that prepared source. The retained Windows downstream source crate at `abcbb439` also had no hits or standalone fonts in its 183 files. [Preview 7 assets](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.7) · [Extended workspace preparation](extended-workspace.md)
+
+The whole pinned font and the complete unmodified `glyf`, `gvar`, and `name` table payloads each returned zero matches across 15 exact executables. The audit covered the eight integrated `8fb8fb9` Windows/Fedora executables, six optimized Preview 7 menu executables, and the stock Windows public consumer at `abcbb439`. The decoder-free scan detects intact bytes even when moved. The positive controls found all four signatures in a Windows executable built to include the actual font and found all three complete tables when copied in another order without the font container. The scope is limited to those exact byte sequences. It leaves compressed, subsetted, converted or otherwise changed fonts, system-loaded fonts, installers, and unmeasured targets open. No wasm or QNX binary was built. [Machine-readable audit](../research/release-licenses-inter-fallback.json) · [Integrated binary inventory](../research/release-licenses-8fb8fb9.json) · [Preview 7 menu inventory](../research/release-licenses-menu-release-4afdc7c.json)
+
+### Redistribution
+
+When distributing a prepared vendor tree that contains this asset, or any other artifact that ships the font, retain the Inter attribution and the full SIL Open Font License 1.1 text. The font stays under the OFL. Follow the OFL requirements for modified fonts and Reserved Font Names where applicable. Review each final application's included fonts, its installer and its separately distributed source. The font terms are independent of the application distributor's choice of Slint license. [Inter copyright notice](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/common/sharedfontique/Inter-VariableFont.ttf.license) · [SIL Open Font License text](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/LICENSES/OFL-1.1-RFN.txt)
+
+### Replay the audit
+
+Use Node 24, a tar executable on `PATH`, the retained audited build outputs, and the four Preview 7 downloads. Extract the kit separately and run its own `workspace.mjs fetch INPUTS` and `workspace.mjs prepare PREPARED INPUTS` commands. Preparation verifies the kit's expected source tree digest and runs offline after the inputs are fetched. Save the full pinned `OFL-1.1-RFN.txt` next to the local audit manifest. The auditor checks each archive, license and executable against its expected SHA-256 before reporting any matches. [Pinned full license text](https://raw.githubusercontent.com/slint-ui/slint/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/LICENSES/OFL-1.1-RFN.txt)
+
+Build the positive control from the checked font under the prepared vendor directory. The fixture is development-only. Keep its executable local.
+
+~~~powershell
+$env:CHROVELLEAF_INTER_FONT = (Resolve-Path 'PREPARED/vendor/i-slint-common-1.19.1/sharedfontique/Inter-VariableFont.ttf').Path
+rustc --edition 2021 -C opt-level=2 -C debuginfo=0 tools/release-licenses/inter-font-control.rs -o INTER_CONTROL.exe
+node tools/release-licenses/inter-fallback.mjs LOCAL_INPUTS.json OUTPUT.json
+~~~
+
+Supply the following absolute paths in `LOCAL_INPUTS.json`. Each integrated and menu binary stays next to its `build-evidence.json` under the original profile directory. The two retained integrated overlay directories also provide their `sources/vendor` trees. The scanner checks the newest Windows binary against the public consumer build and native window receipts.
+
+~~~json
+{
+  "registry": "INPUTS",
+  "license": "OFL-1.1-RFN.txt",
+  "preview": "PUBLIC_PREVIEW_DOWNLOADS",
+  "prepared": "PREPARED",
+  "integrated": "INTEGRATED_8FB8FB9_PROOF",
+  "menu": {
+    "x86_64-pc-windows-msvc": "WINDOWS_MENU_BUILD_ROOT",
+    "x86_64-unknown-linux-gnu": "FEDORA_MENU_BUILD_ROOT"
+  },
+  "latest": {
+    "archive": "ABCBB439_STOCK_CRATE",
+    "binary": "ABCBB439_PUBLIC_API_EXE",
+    "buildReceipt": "ABCBB439_BUILD_RECEIPT",
+    "windowReceipt": "ABCBB439_NATIVE_WINDOW_RECEIPT"
+  },
+  "nativePositive": "INTER_CONTROL.exe"
+}
+~~~
+
+The report uses zero-based offsets and `-1` for an absent sequence. Archive scans match each unpacked file individually, including the files within the bundled stock crate. The positive executable digest may vary with the Rust toolchain. The exact pinned font digest and the four required positive matches stay the same.
 
 ## Date locale and menu overlay follow-up
 
