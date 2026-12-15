@@ -195,6 +195,7 @@ async function main([profile, ...paths]) {
       const receipt = await read(join(path, 'protocol-input.json'));
       assert(receipt.completed === true && receipt.exit_code === 0 && receipt.tab_shift_edges === true,
         'complete projected input capture required');
+      assert.equal(receipt.settle_ms, 210, 'projected border settle interval');
       assert(['wayland', 'x11'].includes(receipt.protocol) && receipt.archive?.source_revision);
       assert.match(receipt.archive.sha256, /^[0-9a-f]{64}$/);
       assert.match(receipt.executable.sha256, /^[0-9a-f]{64}$/);

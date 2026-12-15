@@ -16,6 +16,7 @@ from smoke import executable_identity, session, stop_client, xwayland_extension
 
 
 TITLE = "Chrovelleaf numeric behavior fixture"
+TAB_BLUR_SETTLE_MS = 210
 
 
 def wait_for(find, purpose, seconds=10):
@@ -134,8 +135,8 @@ def exercise(protocol, executable, output, archive, retained=None, tab_blur=None
             expect(rf"sample {id} {state}")
 
         def projected_handle():
-            found = [handle for handle, title in rail.windows().items()
-                     if handle not in occupied and title.startswith(TITLE)]
+            found = [(handle, title) for handle, title in rail.windows().items()
+                     if handle not in occupied and title.removeprefix("[WARN:COPY MODE] ").startswith(TITLE)]
             return found[0] if len(found) == 1 else None
 
         if tab_blur:
@@ -144,7 +145,7 @@ def exercise(protocol, executable, output, archive, retained=None, tab_blur=None
                 lambda: handle_path.read_text() if handle_path.exists() else None, "native window handle")
         else:
             expect("ready")
-        window = wait_for(projected_handle, "the new projected numeric fixture")
+        window, projected_title = wait_for(projected_handle, "the new projected numeric fixture")
         rail.send("focus", hwnd=window)
         rail.send("describe", hwnd=window)
         evidence = {
@@ -155,6 +156,7 @@ def exercise(protocol, executable, output, archive, retained=None, tab_blur=None
         }
         if tab_blur:
             evidence["projected_hwnd"] = window
+            evidence["projected_title"] = projected_title
         if protocol == "wayland":
             if tab_blur:
                 if actual_protocol != "wayland":
@@ -186,7 +188,7 @@ def exercise(protocol, executable, output, archive, retained=None, tab_blur=None
                             raise RuntimeError(f"Missing Wayland key {code} state {state}")
                 evidence["wayland_tab_and_shift"] = True
             evidence.update(completed=True, theme=tab_blur, tab_shift_edges=True, frames=count,
-                            exit_code=client.returncode)
+                            settle_ms=TAB_BLUR_SETTLE_MS, exit_code=client.returncode)
             receipt.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
             print(f"PASS {protocol}/{tab_blur}: {count} tab-after-blur frames through {endpoint}")
             return
@@ -386,6 +388,9 @@ def tab_after_blur(output, client, window, rail, lines, expect):
         return wait_for(lambda: json.loads(response.read_text()) if response.exists() else None, action)
 
     def sample(prefix, phase, source="host"):
+        # Match the Win32 probe's settle time for the 150 ms border transition,
+        # including while the physical Tab key is still down.
+        time.sleep(TAB_BLUR_SETTLE_MS / 1000)
         rows.append({"phase": f"{prefix}/{phase}", "input": source, "state": request("sample")})
 
     def key_edge(name, down):
