@@ -101,7 +101,8 @@ export function verify(mode, steps, speech) {
   assert.equal(published.size, 2, 'Both repeated-label identities must be visited');
   const providerIdentities = new Set([...published.values()].map(id => JSON.stringify(id))).size;
   if (client === 'browser') assert.equal(providerIdentities, 2, 'Repeated-label Chromium provider identity');
-  return {mode, checks: steps.length, providerIdentities, actions: expectedEvents.filter(([event]) => event === 'action')};
+  return {mode, checks: steps.length, falseUnavailable: unavailable.length, providerIdentities,
+    actions: expectedEvents.filter(([event]) => event === 'action')};
 }
 
 export function verifyRetained(mode, trace) {
@@ -122,8 +123,8 @@ function records(directory, name) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  assert([5, 7].includes(process.argv.length),
-    'Pass the Chromium, stock and extended reader directories and optionally both retained UIA directories');
+  assert.equal(process.argv.length, 7,
+    'Pass the Chromium, stock and extended reader directories followed by both retained UIA directories');
   const results = Object.keys(roles).map((mode, index) => {
     const directory = process.argv[index + 2];
     return verify(mode, records(directory, 'steps.jsonl'), records(directory, 'nvda-speech.jsonl'));

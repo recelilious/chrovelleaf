@@ -531,9 +531,11 @@ Six native provider traces cover editable menu recycling in stock and extended m
 
 ### Five-submenu Windows NVDA traversal
 
-Windows NVDA passed the 27-step route in Chromium and the archived stock and extended clients. Native reuses a provider row ID across sibling branches, and speech submissions differ in popup context and during close. Audible speech, braille and other reader configurations remain open.
+**Recorded evidence** Windows NVDA passed the 27-step route in Chromium and both archived native clients with zero false unavailable submissions. Both native providers rejected the retained reference after switching sibling branches and invoked the new command exactly once through a fresh reference.
 
-**Reproduce** Replay the isolated Windows NVDA traversal and compare focus, expanded ancestors, disabled rows, same-label action identities and speech submissions.
+Stock still exposes list-item semantics, and popup context announcements differ across profiles. Audible speech, braille and other reader configurations remain open.
+
+**Reproduce** Replay all five isolated Windows NVDA and UIA profiles. Compare focus, expanded ancestors, disabled rows, same-label action identities, speech submissions and retained-reference invocation.
 
 **Entries** `Menu`, `MenuItem`, `MenuTrigger`, `SubmenuTrigger`.
 

@@ -131,7 +131,11 @@ In all three profiles Down opened the root, Right entered five descendants, Down
 | Stock Slint | Button, ListItem via NVDA's Windows UIA route | Opening and descending could submit expanded state, a named list and the focused row name. |
 | Extended Slint | Button, MenuItem via NVDA's Windows UIA route | Opening and descending submitted expanded state and the focused row name. |
 
-Both native profiles also submitted a transient `unavailable` during some closes before the settled trigger announcement. Browser provider identities distinguished the two `Done` rows. Both native modes reused the same UIA runtime ID when a different branch occupied the same retained submenu slot. The stable application focus and action keys still distinguished the commands, and the settled provider tree omitted all the rows of each closed pane. This route tests keyboard traversal. The lifetime of an independently retained UIA automation element across slot reuse remains open.
+The baseline stock and extended archives submitted five and six false `unavailable` utterances, respectively, for enabled commands during Left, Escape and Enter. Chromium submitted none. On both native configurations, an actual UIA Invoke pattern retained from E's `Done` invoked F's `Done` after the branch switched. The two rows reused one provider ID in the same submenu slot even though keyboard activation emitted different stable keys.
+
+The first candidate replaced the row subtree when a pane changed branches and kept the outgoing rows semantically enabled at nonzero opacity. Extended still submitted `unavailable` twice at the final exit frame. The final change keeps the outgoing enabled commands semantically available until they leave the accessibility tree while ending input at logical close.
+
+The final comparison passed all 27 steps in each of the three profiles with zero false `unavailable` submissions. Rows named `Off` stayed disabled. Both native providers published distinct IDs for the two `Done` rows. Each rejected the retained Invoke without emitting an action or closing the sibling. A fresh Invoke then activated F's command once. Stock returned `ElementNotEnabledException` for the stale reference in this run, and extended returned `ElementNotAvailableException`. The comparator verifies the absence of a stale side effect and the fresh activation. The same native binaries passed all four `--nested` keyboard and pointer profiles in LTR and RTL at fine and coarse density.
 
 ### Reproduce the Windows reader route
 
@@ -151,11 +155,17 @@ foreach ($profile in @('browser', 'stock', 'extended')) {
     & ./tools/with-desktop.ps1 -RequireQuotaGate -Program (Get-Command pwsh).Source -ArgumentList $argsForReader
     if ($LASTEXITCODE) { throw "Reader profile $profile failed." }
 }
-node tools/menu-depth-reader/compare.mjs "$out/browser" "$out/stock" "$out/extended"
+foreach ($profile in @('stock', 'extended')) {
+    & ./tools/with-desktop.ps1 -RequireQuotaGate -Program (Get-Command pwsh).Source -ArgumentList @(
+        '-NoProfile', '-File', $runner, '-NvdaExe', $nvda, '-SessionDir', "$out/$profile-retained",
+        '-Mode', 'native', '-DeepMenu', '-MenuRetainedUia', '-NativeExe', "$out/$profile-client.exe")
+    if ($LASTEXITCODE) { throw "Retained UIA profile $profile failed." }
+}
+node tools/menu-depth-reader/compare.mjs "$out/browser" "$out/stock" "$out/extended" "$out/stock-retained" "$out/extended-retained"
 node --test tools/menu-depth-reader/compare.test.mjs
 ```
 
-Add `-MenuBrowseMode` to a separate Chromium session to preserve the initial browse-mode behavior. The archived native code and consumer fixture were tested at `64ed565547095d20da2d56232940082b4722efc3`, with archive SHA-256 `f8e52e212b1057b8e014d4e32308b292dfac3263a9a8bd169f3cf6291de8753f`. The expanded-ancestor observer and comparator are development tools outside that archive. Audible output, braille, other languages and readers, non-Windows reader sessions, and other Slint backends remain unmeasured.
+Add `-MenuBrowseMode` to a separate Chromium session to preserve the initial browse-mode behavior. The baseline archive was built at `64ed5655` (SHA-256 `f8e52e212b1057b8e014d4e32308b292dfac3263a9a8bd169f3cf6291de8753f`) and the first candidate at `663220df` (SHA-256 `3fa1de410d31b355312305202aa516b8c5a8598fe558d62c46d55769a175969f`). Both final native clients used the audited `7a9af4ec54b0b707b365df4bfb3265df2494d93a` archive (SHA-256 `2e3aceafc244ceec56c31735c2ef37fa920d477a456db9a1a976f38d601b02a9`). The observer and comparator are development tools outside that archive. Audible output, braille, other languages and readers, non-Windows reader sessions, and other Slint backends remain unmeasured.
 
 ## Localized option matching
 
