@@ -173,7 +173,8 @@ export component Breadcrumbs inherits NavigationStyle {
 
     mount-measure := HorizontalLayout {
         visible: false; padding: 0px; spacing: 0px;
-        for row[index] in root.awaiting-initial-fonts && root.initial-fonts-ready ? root.items : []: Rectangle {
+        // Have measurement rows ready before the notification evaluates the Slint layout.
+        for row[index] in root.awaiting-initial-fonts ? root.items : []: Rectangle {
             width: measure.row-width;
             measure := BreadcrumbMeasurement {
                 label: row.label;
