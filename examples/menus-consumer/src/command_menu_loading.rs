@@ -486,6 +486,12 @@ async fn scroll_trace(probe: &Probe<'_>) -> Value {
     probe.save(&mut trace, "reentry", None).await;
     probe.patch(LoadingMore, long_rows(), false);
     probe.save(&mut trace, "pending", None).await;
+    let pending_view = &trace["pending"]["viewport"];
+    let first = number(&pending_view["offset"]);
+    let last = number(&pending_view["content"]) - number(&pending_view["height"]);
+    probe.scroll_to(last as f32);
+    probe.save(&mut trace, "pendingVisible", None).await;
+    probe.scroll_to(first as f32);
     probe.rows.push(row("z", "Last command"));
     probe.ui.set_phase(Idle);
     probe.save(&mut trace, "appended", None).await;

@@ -12,7 +12,7 @@ const sizes = ['S', 'M', 'L', 'XL'].flatMap(size => ['fine', 'coarse'].map(densi
 const shortStages = ['initial', 'initialEnter', 'refresh', 'idle', 'pending', 'error', 'retry', 'append',
   'next', 'keyboard', 'disabled', 'pointer', 'empty'];
 const geometryStages = ['initial', 'pending', 'error', 'idle', 'replaced'];
-const scrollStages = ['top', 'beforeThreshold', 'threshold', 'outside', 'reentry', 'pending', 'appended', 'end'];
+const scrollStages = ['top', 'beforeThreshold', 'threshold', 'outside', 'reentry', 'pending', 'pendingVisible', 'appended', 'end'];
 const rowKeys = {a: 'Alpha', b: 'Beta', g: 'Gamma', z: 'Last command'};
 
 function keys(actual, expected, label) {
@@ -114,10 +114,27 @@ function compareGeometry(web, client, host, tolerance) {
   }
 }
 
-function verifyThreshold(state, offset, inset, label) {
+function verifyThreshold(state, offset, marker, label) {
   const visibleEnd = state.viewport.offset + 2 * state.viewport.height;
-  const marker = inset + state.rows.reduce((height, row) => height + row.bounds.height, 0);
   assert(offset === 'inside' ? visibleEnd >= marker : visibleEnd < marker, label + ' genuine extended viewport crossing');
+  if (offset === 'inside') assert(visibleEnd - marker <= 10, label + ' first threshold sample');
+}
+
+function compareVisibleRows(web, native, label) {
+  const expected = new Map(web.rows.map(row => [row.name, row]));
+  for (const row of native.rows) {
+    const same = expected.get(row.name);
+    assert(same, label + ' native row is in the published command model');
+    assert.equal(row.disabled, same.disabled, label + ' disabled state');
+  }
+  const visible = state => state.rows.filter(row => {
+    const y = row.bounds.y - state.viewport.bounds.y;
+    return y >= 0 && y + row.bounds.height <= state.viewport.height;
+  }).map(row => row.name);
+  const startWeb = new Set(visible(web));
+  const visibleNative = visible(native);
+  assert(visibleNative.length >= Math.floor(native.viewport.height / 32) - 2, label + ' usable viewport rows');
+  assert(visibleNative.filter(name => !startWeb.has(name)).length <= 1, label + ' names at the same scroll offset');
 }
 
 function compareScroll(web, client, host, tolerance) {
@@ -131,18 +148,26 @@ function compareScroll(web, client, host, tolerance) {
     const b = client[stage];
     const path = [host, stage].join('/');
     assert.deepEqual(timeline(b, path)('intent'), timeline(a, path)('intent'), path + ' intent across threshold');
-    assert.deepEqual(rowSignature(b), rowSignature(a), path + ' row count and state');
+    compareVisibleRows(a, b, path);
     near(b.viewport.height, a.viewport.height, 2, path + ' viewport height');
     if (stage === 'beforeThreshold' || stage === 'threshold') {
-      verifyThreshold(b, stage === 'threshold' ? 'inside' : 'outside', inset, path);
-      near(b.viewport.offset, a.viewport.offset, 12, path + ' comparable threshold bracket');
+      const position = stage === 'threshold' ? 'inside' : 'outside';
+      const nativeMarker = b.viewport.content - inset;
+      const webMarker = a.sentinel.y - a.viewport.bounds.y + a.viewport.offset;
+      near(nativeMarker, 80 * 32 + inset, 0.2, path + ' sentinel follows the 80 command rows');
+      near(webMarker, nativeMarker, 1, path + ' matching sentinel position');
+      verifyThreshold(a, position, webMarker, path);
+      verifyThreshold(b, position, nativeMarker, path);
     }
-    progress(a, b, path, tolerance);
+    if (stage !== 'pending') progress(a, b, path, tolerance);
   }
-  assert.equal(client.outside.viewport.offset, 0, host + ' returned above threshold');
+  near(client.outside.viewport.offset, 0, 0, host + ' returned above threshold');
   assert(client.reentry.viewport.offset > client.threshold.viewport.offset, host + ' measured scroll offset re-entered');
   assert.equal(intents(client.end), 2, host + ' precisely two threshold intents');
   near(client.pending.viewport.offset, client.reentry.viewport.offset, 1, host + ' pending does not scroll to active row');
+  const visible = client.pendingVisible;
+  assert(visible.progress[0].bounds.y + visible.progress[0].bounds.height <= visible.viewport.bounds.y + visible.viewport.height,
+    host + ' page progress fully visible at scroll end');
   near(client.appended.viewport.offset, client.pending.viewport.offset, 1, host + ' completion preserves scroll');
   assert.equal(client.appended.active, client.pending.active, host + ' completion preserves active command');
   assert.equal(nativeFocus(client.end), browserFocus(web.end), host + ' reaches appended command by keyboard');

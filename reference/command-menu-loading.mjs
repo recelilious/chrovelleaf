@@ -196,6 +196,9 @@ async function scrollTrace(browser, origin, standalone) {
     trace.reentry = await snapshot();
     await patch('loadingMore', long);
     trace.pending = await snapshot();
+    await step(trace.pending.viewport.content - trace.pending.viewport.height);
+    trace.pendingVisible = await snapshot();
+    await step(trace.pending.viewport.offset);
     await patch('idle', [...long, row('z', 'Last command')]);
     trace.appended = await snapshot();
     await page.keyboard.press('End');

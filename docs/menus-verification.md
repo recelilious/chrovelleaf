@@ -225,6 +225,44 @@ For Wayland, build the layout example with `--no-default-features --features way
 
 The combined Windows archive at `e97e7f6d3a56a3a178acf59e3cff6b210d8f7759` also passed the layout and async reference comparisons. A nested ComboBox probe hid its pane, supplied a new page generation and reflowed the layout. The request count stayed fixed while hidden and after showing the closed ComboBox. Keyboard reopening requested the new generation once, flipped the menu above its new anchor and kept the active row. The reopened list committed the selected option by pointer.
 
+## Command menu loading and pagination
+
+The reference mounts the public S2 Menu both inside MenuTrigger and in a standalone scroll container. The same interaction matrix runs at 640 × 470 logical pixels and scale 1 in pinned Chromium 141.0.7390.37. The fine profile uses English and ordinary motion. The coarse profile uses French, reduced motion and Playwright touchscreen contacts. The unmodified Spectrum font stack and the forced Arial pass record the computed menu font independently. The native consumer uses Arial and applies the host's density, labels and motion properties. [Loading contract](menus-contract.md#command-menu-loading-and-pagination)
+
+An independent run of the unchanged archive at `4cfa3b64`, SHA-256 `19b82382bf8bfbb17b0f68f7dfb96eac10fa621450ca7bfba1c5b345512e41c4`, reproduced both original gaps on Windows. UI Automation exposed empty initial loading as Text named Loading… and exposed zero menu progress nodes during pagination. A separately mounted ProgressCircle provided a positive role check. The pinned S2 menu exposed indeterminate named progress during both phases. Loading with existing rows kept the rows in both clients.
+
+The short trace keeps the same mounted menu through initial loading, live refresh, `idle`, `loadingMore`, `error`, a host retry, append and empty. Enter on the initial status dispatches no command. After append, Down skips Disabled, Enter commits Beta, and a separate pointer press commits Gamma. The triggered menu restores the trigger's focus after each activation. Each size and density profile includes an in-place replacement of the focused command in the native VecModel. The long trace captures an actual directed wheel and independently brackets the sentinel using equivalent scroll offsets. It leaves and re-enters the threshold and delivers another page while the scroll offset and active key are preserved. A fixed 220 px width stays in force through the short profiles.
+
+Raw intents can occur during loading and error, when collection data is published, or on threshold re-entry. The fixture holds the host opt-in open during the raw trace and disables it during its explicit retry and completed page. An application can gate requests by cursor, pending request or user retry without changing the menu view. A separate native run checks hidden, visible, disabled, re-enabled and explicit generation changes.
+
+Reproduce from the public fixture in `examples/menus-consumer` and the same audited archive on every native path. The behavior binary accepts `--command-menu-loading`. UI Automation and AT-SPI consume the stage handshake from a fresh invocation of that executable. The Wayland run uses a frameless client. Runtime captures stay in an ignored output directory.
+
+
+```powershell
+$project = 'E:/Dev/chrovelleaf'
+$out = Join-Path $project '.project-local/command-menu-loading'
+node reference/menus.mjs "$project/reference" "$out/chromium-default" --command-menu-loading
+node reference/menus.mjs "$project/reference" "$out/chromium-arial" --command-menu-loading --command-arial
+node tools/check-consumer-package.mjs --audit --archive $archive
+& "$project/tools/with-desktop.ps1" -RequireQuotaGate -Program $client -ArgumentList @("$out/windows", '--command-menu-loading')
+& "$project/tools/with-desktop.ps1" -RequireQuotaGate -Program pwsh -ArgumentList @(
+  '-NoProfile', '-File', "$PWD/tools/menu-async-loading/check-uia.ps1", '-Client', $client, '-Output', "$out/uia", '-CommandMenu')
+node tools/compare-command-menu-loading.mjs windows "$out/chromium-arial/observed.json" "$out/windows" "$out/uia/uia.json"
+```
+
+On WSLg, build the staged consumer with `--no-default-features --features wayland` or `--no-default-features --features x11`. Run the following sequence under `tools/with-linux.ps1 -Desktop`, using `frames=(--frameless)` for Wayland and `frames=()` for XWayland.
+
+```sh
+python3 tools/linux/smoke.py --timeout 60 --require-exit --logs "$out/frame-$protocol" \
+  "$protocol" -- "$client" "$out/$protocol" --command-menu-loading "${frames[@]}"
+python3 tools/menu-async-loading/check-command-menu-atspi.py "$protocol" "$client" "$out/ax-$protocol"
+node tools/compare-command-menu-loading.mjs "$protocol" "$out/chromium-arial/observed.json" \
+  "$out/$protocol" "$out/ax-$protocol/atspi.json"
+```
+
+Native pointer and wheel events for this comparison are directed to Slint. Chromium uses Playwright mouse, keyboard and touchscreen input. Windows UI Automation and WSLg AT-SPI inspect actual provider roles and focus. Physical input, screen-reader speech, macOS and native Linux compositor sessions remain outside this comparison. The native reduced-motion arc stays stationary while Chromium continues its spinner animations under reduced motion. The DOM progress wrapper and the directly named native progress node differ in tree shape.
+
+
 ## Ordinary Picker loading and pagination
 
 The stock `de4099ad` package reproduces the missing ordinary Picker feedback. In the same standalone client, the Picker reports no field indicator during `loading` and emits zero intents after the short list opens. ComboBox reports the delayed field indicator and emits one intent. The fixture uses only public `@chrovelleaf` imports and the crate's menu installer.
@@ -969,7 +1007,7 @@ node --test tools/compare-menu-coarse-popover.test.mjs
 
 - Nested outside dismissal and programmatic host focus can produce different focus owners.
 - The geometry fixture uses directed input. Separate UI Automation and AT-SPI fixtures cover native roles and actions. [Native menu accessibility](menus-accessibility.md)
-- The full filtered model is materialized even though editable result delegates are bounded by their viewport. Command-menu pagination and spinner pixel and phase parity across sizes remain open. The public localized matching comparison covers `en-US`, `tr-TR`, `sv-SE`, `de-DE`, `ar`, `cs`, `lt` and `th-TH`. Broader locale tailoring across ICU data versions remains unmeasured.
+- The full filtered model is materialized even though editable result delegates are bounded by their viewport. The command menu loading comparison covers logical progress geometry and movement. Per-pixel antialiasing, animation phase and physical presentation timing remain unmeasured. The public localized matching comparison covers `en-US`, `tr-TR`, `sv-SE`, `de-DE`, `ar`, `cs`, `lt` and `th-TH`. Broader locale tailoring across ICU data versions remains unmeasured.
 - Option rows use a fixed height per size. Command menu rows can grow to fit wrapped labels and descriptions. The M option popup comparison uses synthetic labels at scale 1. The [intrinsic width comparison](#intrinsic-command-menu-widths-issue-523) also exercises command menu sizes S through XL. Rich slots, quiet layouts, press-scale motion, physical touch, pen input, interruptions outside the animated submenu fixture and additional scale factors have limited coverage.
 - macOS and native Linux compositor sessions were untested. The WSLg desktop tests use the winit software backend without physical timing or latency measurement.
 
@@ -983,7 +1021,7 @@ The audited integrated runtime archive is `28126b4aea51f9a3ebf5dd5b5bec5f4d14691
 
 The additional fixed-width cases place a disabled row or a sibling submenu under the same point. A disabled row leaves More focused and keeps its child open. A sibling branch receives focus, closes More's child and opens its own after the existing hover delay. Chromium can mount the sibling while More is still exiting. The native reduced-motion trace records an empty descendant slot before the sibling opens. The layout, the next movement and the next click dispatch no command in either case. All three row types keep More at the 85% checkpoint.
 
-The two empty-menu profiles open the default `No results` state. At 390 px the measured S2 panels are 132.05 px fine and 152.64 px coarse. The Windows values are 128 and 147 px. The native fixture also changes the host's empty and loading labels while the same popup stays open, clears the loading state, and closes with Escape. It verifies that the restored label restores the starting bounds and that no command dispatches. S2 uses a progress indicator for initial loading, and the native fixture verifies the existing localized loading text API.
+The two empty-menu profiles open the default `No results` state. At 390 px the measured S2 panels are 132.05 px fine and 152.64 px coarse. The Windows values are 128 and 147 px. The native fixture also changes the host's empty and loading labels while the same popup stays open, clears the loading state, and closes with Escape. It verifies that the restored label restores the starting bounds and that no command dispatches. The earlier archive painted the localized loading label as text. The current fixture verifies the label as the progress node name and the indicator fits independently of the label length.
 
 Windows 11, Fedora WSLg Wayland and Fedora WSLg XWayland each passed the 46 command configurations, two Picker controls, two empty-status controls, 56 matched-font phases and 13 deliberate receipt corruptions. The stationary matrix covered 18 Windows routes and 12 routes per WSLg client, plus one keyboard takeover per client. Each client also passed the 12 earlier fixed-width touch routes. The Windows archive passed all four deep-menu profiles and all 32 existing pointer-trajectory routes. The Wayland receipt verifies a committed software-rendered buffer. The XWayland receipt verifies a viewable window and an Xlib handle. WSLg pointers and touch contacts were directed into Slint. Windows also exercised touch injection and mouse delivery through Win32 and winit.
 

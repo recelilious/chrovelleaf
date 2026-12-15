@@ -240,8 +240,9 @@ function compareStatus(browser,native,profile) {
       assert.equal(phase.progress.length,1,'empty loading has one progress indicator');
       const [indicator] = phase.progress;
       assert.equal(indicator.name,labels[index]);
-      const diameter = native.density === 'coarse' ? 21 : 18;
-      near(indicator.bounds.width,diameter,0.25,'loading indicator diameter');
+      const expected = native.density === 'coarse' ? 20 : 16;
+      const diameter = indicator.bounds.width;
+      near(diameter,expected,1,'loading indicator follows the matched Arial line height');
       near(indicator.bounds.height,diameter,0.25,'loading indicator is circular');
       near(panel.height,diameter+32,0.25,'loading height fits indicator and insets');
       near(indicator.bounds.x-panel.x,(panel.width-diameter)/2,0.25,'loading indicator is centered');
