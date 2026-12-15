@@ -2042,6 +2042,19 @@
       "pr": 282
     },
     {
+      "id": "button-orca-pending",
+      "title": "Verify pending Button announcements with Orca on WSLg Wayland and XWayland",
+      "issue": 516,
+      "owner": "button",
+      "branch": "codex/button-orca-pending",
+      "needs": [
+        "button-pending-reader"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare the mounted S2 Button and an archived external native consumer in an isolated Orca session on both projected protocols. Verify focus, AT-SPI events and speech submission for pending entry, cancellation, completion, repeated transitions and focused name edits.",
+      "resume": "Trace the pinned pending announcement contract, establish the Fedora reader endpoint, and collect matched browser and native receipts."
+    },
+    {
       "id": "button-pending-reader",
       "title": "Verify pending Button announcements with a Windows screen reader",
       "issue": 277,
