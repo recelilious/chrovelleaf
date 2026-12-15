@@ -14,9 +14,9 @@ use i_slint_core::{
 };
 use serde_json::{json, Value};
 use slint::{platform::WindowEvent, ComponentHandle, ModelRc, PlatformError, VecModel, Window};
-use std::{cell::RefCell, fs, path::PathBuf, rc::Rc};
+use std::{cell::RefCell, fs, path::PathBuf, rc::Rc, time::Instant};
 
-#[cfg(all(windows, feature = "windows-touch-observer"))]
+#[cfg(all(windows, feature = "coarse-popover-observer"))]
 #[path = "coarse_popover_windows.rs"]
 mod windows_touch;
 
@@ -160,12 +160,33 @@ fn directed(window: &Window, (x, y): Point, down: bool, input: &Trace) {
     }));
 }
 
+#[cfg(feature = "coarse-popover-observer")]
+fn window_protocol(window: &Window) -> Option<&'static str> {
+    use slint::winit_030::{
+        winit::raw_window_handle::{HasWindowHandle, RawWindowHandle},
+        WinitWindowAccessor,
+    };
+    window.with_winit_window(|native| match native.window_handle().unwrap().as_raw() {
+        RawWindowHandle::Win32(_) => "win32",
+        RawWindowHandle::Wayland(_) => "wayland",
+        RawWindowHandle::Xlib(_) => "xlib",
+        RawWindowHandle::Xcb(_) => "xcb",
+        _ => "other",
+    })
+}
+
+#[cfg(not(feature = "coarse-popover-observer"))]
+fn window_protocol(_window: &Window) -> Option<&'static str> {
+    None
+}
+
 async fn run_case(
     width: u32,
     height: u32,
     edge: &str,
     control: &str,
     taps: &[Value],
+    branch_hold_ms: u64,
     system_touch: bool,
 ) -> Value {
     let ui = CoarseMenuWindow::new().expect("create coarse menu fixture");
@@ -191,21 +212,22 @@ async fn run_case(
     let window = ui.window();
     let actual = window.size().to_logical(window.scale_factor());
     let mut report = json!({"width":width,"height":height,"edge":edge,"control":control,
-        "environment":{"viewport":[actual.width,actual.height],"dpr":window.scale_factor(),"coarse":true},
+        "environment":{"viewport":[actual.width,actual.height],"dpr":window.scale_factor(),"coarse":true,
+            "protocol":window_protocol(window)},
         "steps":[]});
     assert_eq!(
         (actual.width, actual.height),
         (width as f32, height as f32),
         "actual window size"
     );
-    #[cfg(all(windows, feature = "windows-touch-observer"))]
+    #[cfg(all(windows, feature = "coarse-popover-observer"))]
     let observer = system_touch.then(|| windows_touch::Observer::install(window, input.clone()));
     let send = |point, down| {
         if !system_touch {
             directed(window, point, down, &input);
             return;
         }
-        #[cfg(all(windows, feature = "windows-touch-observer"))]
+        #[cfg(all(windows, feature = "coarse-popover-observer"))]
         observer
             .as_ref()
             .unwrap()
@@ -217,18 +239,33 @@ async fn run_case(
             report["missingTarget"] = json!(tap);
             break;
         };
+        let start = Instant::now();
+        let hold = if tap == "more" { branch_hold_ms } else { 35 };
         send(point, true);
-        wait(35).await;
+        #[cfg(all(windows, feature = "coarse-popover-observer"))]
+        if let Some(observer) = &observer {
+            let mut remaining = hold;
+            while remaining > 0 {
+                let frame = remaining.min(40);
+                wait(frame).await;
+                observer.keep_contact();
+                remaining -= frame;
+            }
+            wait(18).await;
+        }
+        if !system_touch {
+            wait(hold).await;
+        }
         let down = sample(&ui, &events, &input);
+        let hold_ms = start.elapsed().as_secs_f64() * 1000.;
         send(point, false);
         wait(50).await;
         let up = sample(&ui, &events, &input);
-        report["steps"]
-            .as_array_mut()
-            .unwrap()
-            .push(json!({"tap":tap, "point":[point.0,point.1], "down":down, "up":up}));
+        report["steps"].as_array_mut().unwrap().push(
+            json!({"tap":tap, "holdMs":hold_ms, "point":[point.0,point.1], "down":down, "up":up}),
+        );
     }
-    #[cfg(all(windows, feature = "windows-touch-observer"))]
+    #[cfg(all(windows, feature = "coarse-popover-observer"))]
     drop(observer);
     ui.hide().expect("hide coarse menu window");
     report
@@ -236,11 +273,11 @@ async fn run_case(
 
 pub(crate) fn run(directory: PathBuf, system_touch: bool) -> Result<(), PlatformError> {
     assert!(
-        !system_touch || cfg!(all(windows, feature = "windows-touch-observer")),
-        "--system-touch needs a Windows consumer built with windows-touch-observer"
+        !system_touch || cfg!(all(windows, feature = "coarse-popover-observer")),
+        "--system-touch needs a Windows consumer built with coarse-popover-observer"
     );
     slint::spawn_local(async move {
-        #[cfg(all(windows, feature = "windows-touch-observer"))]
+        #[cfg(all(windows, feature = "coarse-popover-observer"))]
         let _desktop = system_touch.then(windows_touch::Desktop::begin);
         let plan: Value = serde_json::from_str(include_str!("menu-coarse-cases.json")).unwrap();
         let mut report = json!({"platform":std::env::consts::OS,"backend":"winit/software",
@@ -255,7 +292,8 @@ pub(crate) fn run(directory: PathBuf, system_touch: bool) -> Result<(), Platform
                 for control in plan["controls"].as_array().unwrap() {
                     let edge = edge.as_str().unwrap();
                     let control = control.as_str().unwrap();
-                    let case = run_case(width, height, edge, control, plan["taps"].as_array().unwrap(), system_touch).await;
+                    let case = run_case(width, height, edge, control, plan["taps"].as_array().unwrap(),
+                        plan["branchHoldMs"].as_u64().unwrap(), system_touch).await;
                     report["menuCoarsePopover"].as_array_mut().unwrap().push(case);
                     fs::write(directory.join("observed.json"), serde_json::to_vec_pretty(&report).unwrap()).unwrap();
                     println!("{width}x{height} {edge} {control}");

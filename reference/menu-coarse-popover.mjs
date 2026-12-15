@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {setTimeout as pause} from 'node:timers/promises';
 
 const plan = JSON.parse(await readFile(new URL('../examples/menus-consumer/src/menu-coarse-cases.json', import.meta.url)));
 const names = {more:'More', disabled:'SVG', pdf:'PDF', export:'Export'};
@@ -67,14 +68,17 @@ async function runCase(browser, origin, width, height, edge, control) {
       assert(bounds || tap === 'outside', 'No touch target for ' + tap);
       const point = bounds ? {x:bounds.x + bounds.width / 2, y:bounds.y + bounds.height / 2}
         : {x:width - 20, y:height / 2};
+      const start = performance.now();
       await session.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[point]});
+      if (tap === 'more') await pause(plan.branchHoldMs);
       const down = await sample(page);
+      const holdMs = performance.now() - start;
       await session.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]});
       await settle(page);
       const up = await sample(page);
       assert.deepEqual(down.input, [{type:'pointerdown', source:'touch'}]);
       assert.deepEqual(up.input, [{type:'pointerup', source:'touch'}]);
-      steps.push({tap, down, up});
+      steps.push({tap, holdMs, down, up});
     }
     return {width, height, edge, control, environment, steps};
   } finally {

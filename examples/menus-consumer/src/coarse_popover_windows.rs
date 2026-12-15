@@ -97,6 +97,7 @@ const PT_TOUCH: u32 = 2;
 const POINTER_FLAG_INRANGE: u32 = 0x2;
 const POINTER_FLAG_INCONTACT: u32 = 0x4;
 const POINTER_FLAG_DOWN: u32 = 0x10000;
+const POINTER_FLAG_UPDATE: u32 = 0x20000;
 const POINTER_FLAG_UP: u32 = 0x40000;
 const POINTER_FLAG_CANCELED: u32 = 0x8000;
 const TOUCH_FEEDBACK_NONE: u32 = 3;
@@ -235,7 +236,8 @@ impl Observer {
         let contact = TouchInfo {
             pointer: PointerInfo {
                 device_type: PT_TOUCH,
-                id: 1,
+                // The sole slot reserved by InitializeTouchInjection starts at zero.
+                id: 0,
                 flags,
                 pixel,
                 ..PointerInfo::default()
@@ -254,7 +256,9 @@ impl Observer {
         assert_ne!(
             unsafe { InjectTouchInput(1, &contact) },
             0,
-            "{}",
+            "flags {flags:#x} at ({}, {}): {}",
+            pixel.x,
+            pixel.y,
             io::Error::last_os_error()
         );
     }
@@ -289,6 +293,14 @@ impl Observer {
             Self::inject(down, POINTER_FLAG_UP);
             self.contact.set(None);
         }
+    }
+
+    pub(super) fn keep_contact(&self) {
+        let pixel = self.contact.get().expect("update an active touch contact");
+        Self::inject(
+            pixel,
+            POINTER_FLAG_UPDATE | POINTER_FLAG_INRANGE | POINTER_FLAG_INCONTACT,
+        );
     }
 }
 
