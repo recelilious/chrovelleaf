@@ -370,6 +370,10 @@ The observer samples visible ink and an actual click 2.5 px beyond the host edge
 
 Native keeps the same natural current width in grouped Breadcrumbs, with paint and hit testing governed by the enclosing Slint clip. The example also shows the standalone `Breadcrumb` with a 24 px allocation. It paints an ellipsis inside that width and stays outside the tab order. Each profile keeps its screenshot, raw geometry and ink counts. The tightened geometry comparator rejects the original 6.5736 px difference from the PR #535 archive.
 
+On 2026-12-15, the unpacked Windows 11, WSLg Wayland and WSLg XWayland consumers matched all 28 caption profiles, including 12 with ink beyond the host. With the same fonts, the maximum current-item width difference was 0.015625 px. In the unclipped Windows LTR sample the pixel threshold counted 19 overhanging Chromium pixels and 34 native pixels. Both counts fell to zero under a host clip. The same consumers passed the 48 lifecycle profiles, 2,542 inline box comparisons, 376 hit points, 40 keyboard cases and 88 RTL width samples. The four earlier narrow layouts now meet the same width assertion as the other rows.
+
+The tested archive contains 185 members. Its revision is `8bd61e8946f9d500f70560a62573f90fb2f24ed8` and its SHA-256 is `830c60fe78b62cedc69a0b0c1c779a5cf4ff3b3975f4b4de17ab91d49ad76550`. Both WSLg clients recorded software frames and exit 0 in `wayland-protocol/wayland.receipt.json` and `x11-protocol/x11.receipt.json` under the private current-caption evidence directory. Tab and clicks were directed to the fixture windows.
+
 ```powershell
 $out = "$shared/.project-local/navigation/breadcrumb-current-caption"
 node reference/breadcrumb-intrinsic.mjs "$shared/reference" "$out/browser-final" --current-caption
