@@ -22,6 +22,7 @@ import {pickerAsyncPagination} from './picker-async-pagination.mjs';
 import {virtualRows, virtualProviderFocus} from './menu-virtual-rows.mjs';
 import {listenLoopback} from './listen-loopback.mjs';
 import {menuDepthReader} from './menu-depth-reader.mjs';
+import {menuCoarsePopover} from './menu-coarse-popover.mjs';
 
 const fixture = fileURLToPath(new URL('.', import.meta.url));
 const dependencies = resolve(process.argv[2] ?? fixture);
@@ -52,8 +53,11 @@ const {outputFiles} = await build({
 const files = new Map(outputFiles.map(file => ['/' + basename(file.path), file.contents]));
 const html = '<!doctype html><html lang="en-US"><meta charset="utf-8"><link rel="stylesheet" href="/menus-fixture.css"><style>body{margin:0}</style><div id="app"></div><script type="module" src="/menus-fixture.js"></script></html>';
 const server = createServer((request, response) => {
-  const path = new URL(request.url, 'http://localhost').pathname;
-  if (path === '/') response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}).end(html);
+  const {pathname: path, searchParams} = new URL(request.url, 'http://localhost');
+  if (path === '/') response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}).end(
+    searchParams.has('coarse-menu')
+      ? html.replace('<link', '<meta name="viewport" content="width=device-width,initial-scale=1"><link')
+      : html);
   else if (files.has(path)) response.writeHead(200, {'Content-Type': path.endsWith('.css') ? 'text/css' : 'text/javascript'}).end(files.get(path));
   else response.writeHead(404).end();
 });
@@ -178,6 +182,9 @@ try {
   if (readerMode) {
     assert.equal(report.browser, '141.0.7390.37');
     report.menuDepthReader = await menuDepthReader(browser, origin, output, headedReader);
+  } else if (process.argv[4] === '--coarse-popover') {
+    assert.equal(report.browser, '141.0.7390.37');
+    report.menuCoarsePopover = await menuCoarsePopover(browser, origin);
   } else if (process.argv[4] === '--trigger-modes') {
     report.triggerModes = await triggerModes(browser, origin, output, waitForPaint);
   } else if (process.argv[4] === '--nested') {
