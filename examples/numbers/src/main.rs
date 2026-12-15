@@ -155,10 +155,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(feature = "winit-repeat-probe")]
     if mode
         .as_deref()
-        .is_some_and(|arg| arg == "--mixed-focus-winit")
+        .is_some_and(|arg| arg == "--mixed-focus-winit" || arg == "--retained-siblings-winit")
     {
         let output = args.next().expect("winit mixed focus output");
-        return mixed_winit::run(output.into(), frameless);
+        let retained = mode
+            .as_deref()
+            .is_some_and(|arg| arg == "--retained-siblings-winit");
+        return mixed_winit::run(
+            output.into(),
+            frameless,
+            retained,
+            args.any(|arg| arg == "--dark"),
+        );
     }
     #[cfg(feature = "winit-repeat-probe")]
     if mode
