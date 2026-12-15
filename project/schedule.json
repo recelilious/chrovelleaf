@@ -675,6 +675,21 @@
       "resume": "See the ListView accessibility contract in docs/collections.md. Coordinate provider focus evidence with actions on #220 and use the comparative baseline from #549."
     },
     {
+      "id": "modal-collection-close-focus",
+      "issue": 559,
+      "owner": "overlays",
+      "branch": "codex/modal-collection-close-focus",
+      "title": "Restore focus when a collection Dialog closes",
+      "needs": [
+        "overlays",
+        "integrated-modal-collection-action"
+      ],
+      "status": "in-progress",
+      "acceptance": "Verify automatic opener focus during ordinary and slowed Dialog closes in the prepared collection workspace. Separate callback, modal presentation, foreground and provider focus.",
+      "resume": "Draft PR 562 verifies the corrected isolation probe on Windows UIA and both projected AT-SPI paths. Eight Windows cases and 84 replay negatives confirm the delayed focus return and prove the timeout attribution. Awaiting root review.",
+      "pr": 562
+    },
+    {
       "id": "collections",
       "title": "Collection models and list views",
       "controls": [

@@ -36,6 +36,8 @@ From the external workspace, fetch once for the platform with the overlay config
 
 Invoke the probe through the desktop guard with a new receipt directory. On Windows use `python -B tools/modal-collection-action/check-native.py windows <executable> <new-output-directory> --profile <extended|stock>`. On Fedora use `python3 -B tools/modal-collection-action/check-native.py <wayland|x11> <executable> <new-output-directory> --profile <extended|stock>` through `tools/with-linux.ps1 -Desktop`. The Fedora probe uses a private AT-SPI session and the existing title-checked WSLg foreground path.
 
+The current isolation driver requests immediate Dialog motion in the fixture so the slowed ActionBar remains independently observable across the close. The [close-focus probe](modal-collection-close-focus.md) exercises the ordinary animated Dialog and checks the actual focus callback, foreground window and provider identity separately.
+
 ## Release inputs
 
 | Input | Identity |
