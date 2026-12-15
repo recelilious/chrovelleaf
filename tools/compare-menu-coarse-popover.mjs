@@ -5,6 +5,7 @@ import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const plan = JSON.parse(readFileSync(new URL('../examples/menus-consumer/src/menu-coarse-cases.json', import.meta.url)));
+const {s2} = JSON.parse(readFileSync(new URL('../research/upstreams.json', import.meta.url)));
 const stages = [
   {panels:1, open:true}, {panels:2}, {panels:2}, {panels:0, open:false, action:'pdf'},
   {panels:1, open:true}, {panels:0, open:false, action:'export'}, {panels:1, open:true},
@@ -26,8 +27,11 @@ export function verifyTouchInput(input, source, phase) {
     assert.equal(winit.length, 1, 'One winit contact edge and no promoted mouse edge');
     assert.equal(winit[0].source, 'touch', 'winit must receive touch');
     assert.equal(winit[0].type, phase);
+    assert(Number.isInteger(winit[0].id), 'winit touch contact identity');
     assert(input.some(event => event.layer === 'win32' &&
-      (event.type === 'pointer-' + phase || event.type === 'touch-message')), 'Win32 touch delivery');
+      (event.type === 'pointer-' + phase || event.type === 'touch-message') &&
+      event.device === 4 && event.origin === 2), 'Win32 injected touch delivery');
+    return winit[0].id;
   }
 }
 
@@ -38,7 +42,7 @@ function checkBounds(rect, width, height, description) {
   assert(w > 0 && w < width - 20 && h > 0 && h < height / 2, description + ' is a compact popover');
 }
 
-function checkPanels(up, profile) {
+function checkPanels(up, profile, openingAnchor) {
   const {anchor, panels, rows} = up;
   const {width, height, edge} = profile;
   if (panels.length === 0) return;
@@ -54,7 +58,8 @@ function checkPanels(up, profile) {
   checkBounds(child, width, height, 'child panel');
   const branch = rows.find(row => row.name === 'More');
   assert.equal(branch?.enabled, true, 'submenu branch is enabled');
-  const more = branch.bounds;
+  // The browser positions from the pressed branch frame before its scale feedback clears.
+  const more = openingAnchor ?? branch.bounds;
   near(child.x, more.x + more.width - 2, 'submenu opens at the trailing edge of its branch');
   near(child.y, more.y - 8, 'submenu cross offset');
   near(child.height, 96, 'submenu coarse height');
@@ -72,14 +77,15 @@ export function verifyProfile(profile, source) {
   const events = [];
   let panels = 0;
   let promotedMouse = 0;
+  let openingAnchor;
   for (const [index, {tap, holdMs, down, up}] of steps.entries()) {
     const stage = stages[index];
     try {
       const rootFocus = source === 'browser' && control === 'action-menu' ? 'menu:null' : 'menu:Actions';
       assert(Number.isFinite(holdMs) && holdMs >= 0, 'measured touch duration');
       if (tap === 'more') assert(holdMs >= plan.branchHoldMs - 1, 'branch contact outlasts pointer hover delay');
-      verifyTouchInput(down.input, source, 'down');
-      verifyTouchInput(up.input, source, 'up');
+      const contact = verifyTouchInput(down.input, source, 'down');
+      assert.equal(verifyTouchInput(up.input, source, 'up'), contact, 'touch release belongs to its contact');
       promotedMouse += [...down.input, ...up.input].filter(event => event.promotedTouch).length;
       assert.equal(down.open, panels > 0, 'touch down does not toggle the menu');
       assert.equal(down.panels.length, panels, 'touch down leaves previous panel depth intact');
@@ -87,12 +93,16 @@ export function verifyProfile(profile, source) {
       if (panels > 0) assert.equal(down.focus, rootFocus, 'touch contact preserves menu focus until release');
       if (stage.action) events.push(['action', stage.action]);
       if (stage.open !== undefined) events.push(['open', stage.open]);
+      if (tap === 'more') {
+        openingAnchor = down.rows.find(row => row.name === 'More')?.bounds;
+        assert(openingAnchor, 'measured pressed branch anchor');
+      }
       panels = stage.panels;
       assert.equal(up.open, panels > 0, 'settled root state');
       assert.equal(up.panels.length, panels, 'settled panel depth');
       assert.deepEqual(up.events, events, 'command identity, order and close count');
       assert.equal(up.focus, panels > 0 ? rootFocus : 'trigger', 'settled focus owner');
-      checkPanels(up, profile);
+      checkPanels(up, profile, openingAnchor);
     } catch (error) {
       throw new Error(key(profile) + ' step ' + (index + 1) + ' (' + tap + '): ' + error.message, {cause:error});
     }
@@ -100,21 +110,35 @@ export function verifyProfile(profile, source) {
   return {promotedMouse};
 }
 
-export function verifyReport(report, source) {
+export function verifyReport(report, source, protocol) {
   const expected = plan.sizes.flatMap(([width, height]) => plan.edges.flatMap(edge =>
     plan.controls.map(control => key({width, height, edge, control}))));
   const profiles = report.menuCoarsePopover;
   assert.deepEqual(profiles.map(key).sort(), expected.sort(), 'exact 12-profile matrix');
-  if (source === 'browser') assert.equal(report.browser, '141.0.7390.37');
-  else {
+  if (source === 'browser') {
+    assert.equal(report.browser, '141.0.7390.37');
+    assert.equal(report.upstream?.commit, s2.commit, 'pinned Spectrum source');
+  } else {
     assert.equal(report.backend, 'winit/software');
     assert.equal(report.input, source);
     if (source === 'windows-touch') assert.equal(report.platform, 'windows');
+    if (protocol === 'wayland' || protocol === 'x11') {
+      assert.equal(report.platform, 'linux');
+      const actual = report.display ?? {};
+      assert(protocol === 'wayland' ? actual.wayland && !actual.x11 : actual.x11 && !actual.wayland,
+        'Only the requested display server is available to the client');
+    }
   }
   const issues = [];
   let promotedMouse = 0;
   for (const profile of profiles) {
-    try { promotedMouse += verifyProfile(profile, source).promotedMouse; }
+    try {
+      if (protocol) {
+        const handle = profile.environment.protocol;
+        assert(protocol === 'x11' ? ['xlib', 'xcb'].includes(handle) : handle === protocol, 'native window protocol');
+      }
+      promotedMouse += verifyProfile(profile, source).promotedMouse;
+    }
     catch (error) { issues.push(error.message); }
   }
   assert.equal(issues.length, 0, issues.join('\n'));
@@ -123,11 +147,12 @@ export function verifyReport(report, source) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [, , ...directories] = process.argv;
-  assert(directories.length >= 2, 'Pass Chromium and one or more native receipt directories');
+  assert.equal(directories.length, 4, 'Pass the Chromium, Windows touch, WSLg Wayland and WSLg XWayland directories');
   const reports = directories.map(directory => JSON.parse(readFileSync(join(directory, 'observed.json'), 'utf8')));
+  const inputs = [['browser'], ['windows-touch', 'win32'], ['directed-touch', 'wayland'], ['directed-touch', 'x11']];
   const results = reports.map((report, index) => ({
-    path:directories[index], input:index === 0 ? 'browser' : report.input,
-    ...verifyReport(report, index === 0 ? 'browser' : report.input),
+    path:directories[index], input:inputs[index][0], protocol:inputs[index][1],
+    ...verifyReport(report, ...inputs[index]),
   }));
   console.log(JSON.stringify(results));
 }
