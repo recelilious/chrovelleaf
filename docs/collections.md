@@ -54,6 +54,8 @@ In the pinned Chromium 141 capture, a three-row grid named Items exposed First, 
 
 The stock build uses Slint 1.19.1's List and ListItem roles and exposes the named checkbox and row state. Prepared builds use the existing native semantics distribution to project the public ListView as a grid, with row and cell positions. Keep ordinary lists, standalone ListViewItem, TableView and menus on their existing role paths. Grid navigation stays on the current list focus scope and projects the active realized row while the scope owns focus. Applying a host selection changes state while preserving unrelated focus. User selection and existing row actions continue through the controller. Expose stable row, cell and checkbox identities for realized keys across selection and reorder. A retired provider handle must never act on a recycled row. Keep realization and active identity storage proportional to the realized viewport.
 
+The prepared grid has one column. The container reports the logical row count and the provider exposes only realized rows. A realized row uses the existing accessible label and description. Its cell groups the visible text and the optional selection checkbox. Checkbox presentation and disabled rows follow the same conditions as the rendered control. The controller still owns focus, keyboard selection and actions. Clicking or using the native checkbox triggers the same controller input as before. The prepared UIA SelectionItem actions also use that input and ignore a repeated request for the current state.
+
 ## Build and use
 
 ```powershell
@@ -108,6 +110,16 @@ The browser capture also records requests while hiding and reopening a populated
 Windows 10.0.26200 and Fedora 44 on WSLg used winit software rendering, Slint 1.19.1, Arial and scale 1. Windows, WSLg Wayland and WSLg XWayland matched Chromium's row counts, scroll offsets and progress-ring placements across 11 states. The fixture activated the custom retry button and checked that custom content remained visible during initial loading and an empty append. On all three native backends, the million-row append exercised two scroll operations and one resulting snapshot with 41 model reads, four realized rows and zero geometry lookups. The traces exercise exact prefetch at 158 px and confirm suppression at 159 px, pending-state deduplication, generation-based retry and count-based rearm.
 
 Windows UI Automation exposed a nonfocusable `ProgressBar` inside the list without `RangeValuePattern`. It reported “Loading…” and “Loading more…”, and “Fetching files” when the host customized the label. On both WSLg protocols, AT-SPI exposed a nonfocusable `progress-bar` with the `indeterminate` state, zero list items during initial loading and two list items during append. Neither macOS nor standalone Linux was verified for this change.
+
+### Grid accessibility comparison
+
+Use `node reference/collections-capture.mjs <output-directory> --grid-semantics` to repeat the Chromium 141.0.7390.37 capture. It asserts row and cell names, state updates for empty, single, multiple and cleared selection, and actual focus on Copy. The script checks S2 1.8.2 and the React Aria and React Stately versions and revisions before loading the reference.
+
+Make a Cargo archive with `node tools/check-consumer-package.mjs --audit --save-archive <archive>`. Prepare separate stock and extended downstream collections projects with `node tools/native-semantics/prepare.mjs <stock|extended> <archive> <new-directory> . --collections`. Build each project's `consumer/Cargo.toml`. The example imports the archived package through both the build and runtime dependency.
+
+On Windows, compile `tools/native-semantics/uia.cpp` with the Windows SDK, `/std:c++20`, and `Ole32.lib OleAut32.lib Uiautomationcore.lib User32.lib`. Through `tools/with-desktop.ps1`, run `pwsh -NoProfile -File tools/collections/listview-grid-uia.ps1 -Client <consumer.exe> -Mode <stock|extended> -Probe <uia.exe>`. On WSLg, build the consumer separately with `--no-default-features --features wayland` and with `--no-default-features --features x11`. Through the host queue run `python3 tools/collections/listview-grid-atspi.py <wayland|x11> <stock|extended> <consumer>`. The Wayland test accepts an absolute `WAYLAND_DISPLAY` when the compositor socket lives outside its private accessibility runtime.
+
+Both provider probes read current state from the platform, subscribe to selected-state changes, retain Copy focus through host selection, exercise keyboard selection with focus inside Items, invoke the native checkbox and check the existing row action. They exercise reorder, insertion, deletion and a jump to End in a lazy million-row collection. Prepared identity assertions cover surviving realized rows, cells and checkboxes. The Windows probe also reads native AriaRole, Grid and GridItem metadata and invokes the native SelectionItem actions.
 
 ### Content-height comparison
 

@@ -60,4 +60,21 @@ function Fixture() {
   </>;
 }
 
-createRoot(document.getElementById('app')).render(<Fixture />);
+function GridSemantics() {
+  const [keys, setKeys] = React.useState(new Set());
+  window.setFixtureSelection = ids => setKeys(new Set(ids));
+  return <>
+    <button>Copy</button>
+    <div id="subject" style={{width: 320, height: 176}}>
+      <ListView aria-label="Items" selectionMode="multiple" selectedKeys={keys} onSelectionChange={setKeys}>
+        {['First', 'Second', 'Third'].map((name, index) =>
+          <ListViewItem key={index} id={String(index)} textValue={name}>
+            <Text slot="label">{name}</Text>
+          </ListViewItem>)}
+      </ListView>
+    </div>
+  </>;
+}
+
+const fixture = new URLSearchParams(location.search).has('grid-semantics') ? <GridSemantics /> : <Fixture />;
+createRoot(document.getElementById('app')).render(fixture);

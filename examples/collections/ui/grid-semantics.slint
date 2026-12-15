@@ -7,6 +7,7 @@ export component GridSemanticsWindow inherits Window {
     in property <Collection> collection;
     in property <int> focused-index: -1;
     in property <int> selection-revision;
+    out property <int> realized-count: items.realized-count;
     pure callback is-selected(string, int) -> bool;
     callback dispatch(CollectionEvent) -> bool;
 

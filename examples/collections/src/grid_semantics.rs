@@ -1,11 +1,12 @@
 use super::*;
 use slint::platform::{Key, WindowEvent};
 use slint::{ComponentHandle, Timer, TimerMode};
-use std::{fs, path::Path, path::PathBuf, time::Duration};
+use std::{fs, path::Path, time::Duration};
 
 struct GridState {
     model: Rows,
     items: Rc<VecModel<ListViewRow>>,
+    lazy: Option<Rc<LazyRows>>,
     controller: Controller,
     user_changes: usize,
     actions: Vec<String>,
@@ -40,7 +41,7 @@ impl GridState {
         view.set_selection_revision(view.get_selection_revision().wrapping_add(1));
     }
 
-    fn report(&self) -> String {
+    fn report(&self, view: &GridSemanticsWindow) -> String {
         let keys = self
             .items
             .iter()
@@ -48,11 +49,13 @@ impl GridState {
             .map(|row| row.key.to_string())
             .collect::<Vec<_>>();
         format!(
-            "{}\t{}\t{}\t{}\n",
+            "{}\t{}\t{}\t{}\t{},{}\n",
             keys.join(","),
             self.user_changes,
             self.controller.focused_key().unwrap_or(""),
-            self.actions.join(",")
+            self.actions.join(","),
+            view.get_realized_count(),
+            self.lazy.as_ref().map_or(0, |model| model.reads.get())
         )
     }
 }
@@ -72,6 +75,12 @@ fn command(view: &GridSemanticsWindow, state: &RefCell<GridState>, command: &str
         "space" => press(view, Key::Space),
         "down" => press(view, Key::DownArrow),
         "home" => press(view, Key::Home),
+        "end" => {
+            if let Some(lazy) = &state.borrow().lazy {
+                lazy.reads.set(0);
+            }
+            press(view, Key::End);
+        }
         "enter" => press(view, Key::Return),
         "escape" => press(view, Key::Escape),
         "one" | "two" | "clear" | "reorder" | "insert" | "remove-disabled" => {
@@ -99,6 +108,17 @@ fn command(view: &GridSemanticsWindow, state: &RefCell<GridState>, command: &str
             }
             state.publish(view);
         }
+        "million" => {
+            let items = Rc::new(LazyRows::new(1_000_000, false));
+            let mut state = state.borrow_mut();
+            state.model = Rows::lazy(items.clone());
+            state.lazy = Some(items);
+            state.select(&[]);
+            view.set_collection(Collection {
+                rows: state.model.items.clone(),
+            });
+            state.publish(view);
+        }
         "sample" => {}
         _ => return false,
     }
@@ -120,6 +140,7 @@ pub fn run(directory: &Path) -> Result<(), Box<dyn Error>> {
     let state = Rc::new(RefCell::new(GridState {
         items,
         model,
+        lazy: None,
         controller: Controller::new(Options {
             mode: Mode::Multiple,
             style: Style::Checkbox,
@@ -172,16 +193,17 @@ pub fn run(directory: &Path) -> Result<(), Box<dyn Error>> {
         }
         if command(&view, &state, operation) {
             last = next.clone();
-            record(&receipt, serial, &state.borrow().report()).expect("write grid fixture receipt");
+            record(&receipt, serial, &state.borrow().report(&view))
+                .expect("write grid fixture receipt");
         }
     });
     view.show()?;
     view.invoke_focus_copy();
-    record(&directory.join("receipt"), "ready", "\t0\t\t\n")?;
+    record(&directory.join("receipt"), "ready", "\t0\t\t\t0,0\n")?;
     slint::run_event_loop()?;
     Ok(())
 }
 
-fn record(path: &PathBuf, serial: &str, state: &str) -> std::io::Result<()> {
+fn record(path: &Path, serial: &str, state: &str) -> std::io::Result<()> {
     fs::write(path, format!("{serial}\t{state}"))
 }

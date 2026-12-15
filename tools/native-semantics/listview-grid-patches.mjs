@@ -99,6 +99,16 @@ struct NodeCollection {`],
     }
 
     fn physical_item_for_node_id(&self, id: NodeId) -> Option<ItemRc> {`],
+    ['accesskit.rs', '    fn registered_item_node_id(&self, item: &ItemRc) -> Option<NodeId> {',
+      `    fn registered_item_node_id(&self, item: &ItemRc) -> Option<NodeId> {
+        let physical = self.registered_physical_item_node_id(item)?;
+        let Some((grid, key)) = Self::grid_owner_and_key(item) else { return Some(physical) };
+        let key = GridItemKey { grid: self.registered_physical_item_node_id(&grid)?, key };
+        let id = *self.grid_item_ids.get(&key)?;
+        (self.grid_item_targets.get(&id)?.1 == physical).then_some(id)
+    }
+
+    fn registered_physical_item_node_id(&self, item: &ItemRc) -> Option<NodeId> {`],
     ['accesskit.rs', '    fn encode_item_node_id(&mut self, item: &ItemRc) -> NodeId {',
       `    fn encode_item_node_id(&mut self, item: &ItemRc) -> NodeId {
         let physical = self.encode_physical_item_node_id(item);
