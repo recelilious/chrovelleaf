@@ -519,9 +519,9 @@ Chromium can briefly focus the document body or the parent row while the native 
 
 ### Anchored narrow-view touch menus
 
-**Recorded evidence** Pinned Chromium and the archived Windows consumer passed 12 narrow-view profiles. Windows delivered injected touch to winit without mouse promotion. Holding a branch no longer opens its child early or transfers focus during contact.
+**Recorded evidence** Pinned Chromium and the archived Windows, WSLg Wayland and WSLg XWayland consumers each passed 12 narrow-view profiles with explicit widths. Windows delivered injected touch to winit without mouse promotion. Both WSLg windows rendered software frames and passed directed touch. Holding a branch no longer opens its child early or transfers focus during contact.
 
-The WSLg displays expose no projected touch device. Physical touch, pen, child intrinsic width, and held press-scale geometry remain open.
+The WSLg displays expose no projected touch device. Physical touch, pen, default content sizing and held press-scale geometry remain open.
 
 **Reproduce** Replay the pinned touch matrix, the injected Windows input, and the directed touch path on both mapped WSLg protocols. Check panel bounds, action order, focus restoration and disabled commands.
 

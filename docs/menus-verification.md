@@ -912,9 +912,11 @@ Chromium 141.0.7390.37 mounted the public S2 1.8.2 MenuTrigger and ActionMenu at
 
 The stock baseline native archive (`e0491e7e`, SHA-256 `91dbd492b0ee4c51e0b3d5206cbc135502ea32ec409a8020e2c2f947237e1f79`) opened More during the contact in all 12 Windows profiles and transferred focus to the child during contact on PDF. Slint's TouchArea sets its hover flag during touch. The command rows now reserve hover navigation for mouse input, and child activation still restores trigger focus when the root panel owns focus.
 
-Windows 11 25H2 (26200.8655) ran the external consumer from audited `5f42afdfce28288c025763fff4dc7956fd58ff58`, SHA-256 `f82ebfe9d08b709e645d1e333e886206aff579dc68d4e74464c9612ade98afbc`. All 12 profiles and 96 contacts passed at scale 1. The fixture observed 192 injected Win32 pointer edges and 192 winit touch edges. It observed zero promoted mouse edges. The comparison pairs each down and up from the same winit contact and checks action order, disabled availability and actual Slint focus separately. The same archive passed the four Windows deep-menu keyboard and pointer profiles and the 32 mouse trajectory scenarios. [Win32 touch injection](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-injecttouchinput)
+Windows 11 25H2 (26200.8655) and Fedora 44 WSLg ran external consumers from audited `f7c1b1cd7f78e37cee9d1949cced074af72107fe`, SHA-256 `7088a0e4e75dbb24262cee2a74c0417ea80cf1ae313def9f4bc03f473e6bbd66`. All 12 profiles and 96 contacts passed on Windows at scale 1. The fixture observed 192 injected Win32 pointer edges and 192 winit touch edges, with zero promoted mouse button edges. The comparison pairs each down and up from the same winit contact and checks action order, disabled availability and actual Slint focus separately. The same archive passed the four Windows deep-menu keyboard and pointer profiles and the 32 mouse trajectory scenarios. [Win32 touch injection](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-injecttouchinput)
 
-Both native panels were configured to 114 px with the public `menu-width` property. The browser child fitted its contents at 73.58 px. After a held contact, the browser positioned the child from the branch's pressed scale frame. In the 320 × 480 top profile the browser child began at (125, 112.94) and the native child began at (128, 112). The compare checks each branch offset against that client's measured anchor. On initial trigger contact the native FocusScope already takes focus. Chromium can leave focus on the document until release, after which both focus the root menu.
+Each WSLg client passed the same 12 profiles and 96 Slint-directed contacts. The Wayland client acknowledged its top-level configuration and committed a shared-memory software frame to the projected Wayland socket. The XWayland client connected to the projected X server and mapped a viewable window with the Xlib handle. Both clients reported the software renderer and exited zero. [WSLg transport receipts](linux-wslg.md#keep-a-receipt-beside-an-interaction-trace)
+
+Both native panels were configured to 114 px with the public `menu-width` property, and the text trigger was configured to 90.5 px. The browser child fitted its contents at 73.58 px. Default content sizing for the trigger and each panel is tracked separately. After a held contact, the browser positioned the child from the branch's pressed scale frame. In the 320 × 480 top profile the browser child began at (125, 112.94) and the native child began at (128, 112). The compare checks each branch offset against that client's measured anchor. On initial trigger contact the native FocusScope already takes focus. Chromium can leave focus on the document until release, after which both focus the root menu. [#523](https://github.com/recelilious/chrovelleaf/issues/523)
 
 ### Reproduce the narrow touch comparison
 
@@ -954,8 +956,10 @@ $checkout = (Get-Location).Path
     set -e
     out=/mnt/e/Dev/chrovelleaf/.project-local/menu-coarse-popover-replay
     export SLINT_SCALE_FACTOR=1
-    env -u DISPLAY "$out/client-wayland" "$out/wayland" --coarse-popover
-    env -u WAYLAND_DISPLAY "$out/client-x11" "$out/xwayland" --coarse-popover
+    /usr/bin/python3 -B tools/linux/smoke.py --logs "$out/wayland-smoke" --require-exit \
+        --timeout 75 wayland -- "$out/client-wayland" "$out/wayland" --coarse-popover
+    /usr/bin/python3 -B tools/linux/smoke.py --logs "$out/xwayland-smoke" --require-exit \
+        --timeout 75 x11 -- "$out/client-x11" "$out/xwayland" --coarse-popover
 '
 node tools/compare-menu-coarse-popover.mjs "$out/chromium" "$out/windows" "$out/wayland" "$out/xwayland"
 node --test tools/compare-menu-coarse-popover.test.mjs
