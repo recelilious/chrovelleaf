@@ -65,3 +65,45 @@ The opaque-paint candidate also passed three normal-motion pixel checks with the
 ## Evidence retention
 
 The prepared fixture identifies itself as `01b8fe41541a-windows-overlay-v2` with Slint 1.19.1. The comparison uses Spectrum Rune `c9308560203fb134e3b0f8c1607076985829008e` and Rune `d6d04d3e64180ba34ed4a976bb5fec9ff6769ad0`. The 36 comparison reports passed the archived desktop scorer with all four blocks present for each workload. The private checkout archive `.project-local/switch-desktop-tail` retains the per-arm binary digests in the workload plans, source and build records for the diagnostic and experiment, raw timing, host-load receipts, independent replay outputs and failed attempts.
+
+## Windows queue follow-up
+
+The follow-up leaves the packaged runtime untouched and rebuilds the archived prepared consumer with diagnostic hooks. The four interleaved arms use the frozen #339 overlay, a rebuild with the diagnostic disabled, the same rebuilt executable with diagnostics enabled, and the frozen Rune reference. The stress arm retains 576 Switches, 300 global updates at 8 ms, a 1,300 ms warmup and a 160 ms settling tail. The same observer captures the marker region. Reports separate concurrent activity from trials that start with a quiet preflight and remain within the recorded contention bound.
+
+Each tagged update records app post start, Win32 `PostMessageW` entry and return, delivery of the corresponding Winit wake message to its thread window, and app callback entry and write completion. The diagnostic tags only the benchmark's existing wake messages through an unused Win32 message parameter. Timing spans cover the Winit message wait, redraw, timers after the user callback, Skia surface acquisition, drawing, GPU submission calls and presentation calls. The observer independently matches the first desktop image carrying each committed marker. A desktop image can be absent when a newer update replaces that state. The replay retains these misses, traces lacking a matching present-call tag and DXGI output-wide accumulation.
+
+The non-elevated context-switch trace attempt returned Win32 error 5. The diagnostic instead samples the UI thread's cycle counter while a post is pending and queries its scheduler state and wait reason after 12 ms of backlog. Each query has separate QPC bounds. A waiting snapshot is evidence within the query bounds. Thread cycles show progress across samples and are not converted to milliseconds. Winit and Skia span lengths include possible blocking and preemption. A 50 ms post-to-callback wait flags a new event on the scale of the historical tail. The threshold does not infer a historical cause. [System trace permissions](https://learn.microsoft.com/en-us/windows/win32/etw/configuring-and-starting-a-systemtraceprovider-session) · [Thread cycle counter](https://learn.microsoft.com/en-us/windows/win32/api/realtimeapiset/nf-realtimeapiset-querythreadcycletime) · [Windows thread-state query](https://learn.microsoft.com/en-us/windows/win32/api/winternl/nf-winternl-ntquerysysteminformation)
+
+### Reproduce
+
+Run on Windows x86-64 in PowerShell 7 with the retained #339 archive, Rust 1.96.0 and the Cargo registry's pinned Winit 0.30.13 source. Use fresh output paths outside version control. The preparation step copies only the instrumented dependency sources and keeps their original versions. The observed executable requires the frozen Chrovelleaf package with the same Slint overrides.
+
+```powershell
+$probe = './tools/performance/switch-queue-probe'
+node "$probe/prepare.mjs" $archiveRoot $winitSource $fixtureBuild
+$env:STOCK_SWITCH_REVISION = '01b8fe41541a-windows-overlay-v2-queue'
+cargo +1.96.0 build --offline --release --manifest-path "$fixtureBuild/Cargo.toml" --target-dir $cargoTarget
+node "$probe/plan.mjs" $archiveRoot "$cargoTarget/release/slint-bench.exe" $trialPlan 4 stress
+& "$probe/run.ps1" -Archive $archiveRoot -Plan $trialPlan -Results $results -Quiet
+node "$probe/replay.mjs" $archiveRoot $results
+node --test "$probe/replay.test.mjs"
+```
+
+Omit `-Quiet` for a cohort intended to sample concurrent activity. The runner checks the shared quota gate and acquires the project desktop mutex. The archived scorer verifies executable identities, model state and DXGI chronology. The follow-up also rejects missing arms, unmatched wake messages and dropped trace records before reporting percentiles.
+
+### Concurrent development cohort
+
+On December 15, 2026, all 16 runs replayed in four complete blocks on the 2560 × 1440 output at 164.999 Hz, with a 1024 × 768 client at 96 DPI and normal motion. Other-process CPU during the measured intervals ranged from 4.76 to 8.12 logical core equivalents on the 24-logical-processor host. Windows build activity was visible at the group boundaries. Each arm had 1,200 completed writes.
+
+| Arm | Distinct desktop markers | Seen within two refresh periods | Median per-run deadline-to-image p95 / p99 (ms) |
+| --- | ---: | ---: | ---: |
+| Archived overlay | 883 / 1,200 | 83 | 20.11 / 21.35 |
+| Diagnostic rebuild, disabled | 930 / 1,200 | 71 | 20.20 / 21.85 |
+| Diagnostic rebuild, enabled | 852 / 1,200 | 60 | 20.95 / 22.91 |
+| Archived Rune | 1,120 / 1,200 | 47 | 23.48 / 24.12 |
+
+The longest tagged callback wait was 15.980 ms. The app post call took 0.019 ms, Win32 post return to wake-message delivery took 15.959 ms, and wake delivery to callback entry took 0.003 ms. The preceding draw and timer spans overlapped 6.980 ms and 8.529 ms of the pending interval. The draw included 6.289 ms of Skia canvas work. The UI thread's cycle count advanced across four in-interval samples. That write did not have a matching desktop image.
+
+Six scheduler-state queries returned in the traced runs. None completed wholly within the particular pending interval that triggered it. The query itself took 4.481 ms at the median, so those states cannot be used to identify a wait inside the measured callback tail. The standalone probe verified that the same query can observe an owned Windows thread held in a known waiting state. A different callback wait in the same run lasted 12.409 ms, including 11.993 ms inside timers after an earlier callback. Its write reached the desktop image in another 16.032 ms, including 5.020 ms after the matched present call returned.
+
+The diagnostic enabled arm observed 78 fewer markers than its disabled counterpart under the measured load. Marker coverage and latency therefore remain separate from the timing spans used for attribution.
