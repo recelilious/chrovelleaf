@@ -13,9 +13,10 @@ application-wide theme, `ChrovelleafTheme` from `@chrovelleaf`.
 | `dark` | Follows `ChrovelleafTheme.dark`, which defaults to `false`. Bind it on a Divider for a local override. |
 | `container-color` | Opaque sRGB color under the Divider. Defaults to the selected theme's base surface. Bind it to the effective painted color when using `auto` on another surface. |
 
-The parent provides the major-axis extent. The minor axis is 1, 2 or 4 logical
-pixels for S, M or L at both upstream input densities. The cap radius is half
-the shorter dimension. Regular S/M and L use the selected theme's gray-200 and
+The parent provides the major-axis extent. A layout can supply it through
+stretch. The stroke is 1, 2 or 4 logical pixels for S, M or L. An explicit
+minor extent reserves that much space and centers the stroke. The cap radius
+is half the shorter painted dimension. Regular S/M and L use the selected theme's gray-200 and
 gray-800. White and black use neutral overlays at 14% for S/M and 85% for L.
 Auto uses white for D50 LCH lightness below 49.44 and black above it. Explicit
 static colors are independent of the theme and container.
@@ -516,3 +517,53 @@ Remaining measured opt-in straight-edge differences reached 0.0344 device
 pixels at 1.25× and 0.0152 at 1.5×. This run did not measure rounded cap
 antialiasing, physical presentation, live mixed-DPI changes or redraw
 throughput.
+
+### Absolute sizing in an external Windows client
+
+The pinned S2 `src/Divider.tsx` assigns a fixed logical thickness only to the
+minor axis. In stock Slint 1.19.1, a Rectangle outside a layout defaults both
+dimensions to its parent's dimensions. Supply the minor extent explicitly when
+positioning the stock Divider directly. The prepared compiler applies the
+Divider's minor and major layout limits to those parent defaults. The omitted
+minor extent follows `size` and an omitted major extent follows the parent.
+Divider retains the Rectangle surface properties, authored children and
+clipping. Layouts and explicit dimensions continue to supply their own sizes.
+[Slint 1.19.1 geometry defaults](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/compiler/passes/default_geometry.rs)
+
+Replay with the external client staged from `tools/native-semantics/stage-external-app.mjs`
+and built with the two-option prepared Cargo configuration. From the project
+checkout, set `$client` to its executable and `$output` to a new directory.
+
+```powershell
+& ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @('-NoProfile', '-File', 'tools/check-divider-archive-windows.ps1', '-Client', $client, '-Output', $output)
+```
+
+Run the same consumer with `--divider-compatibility` for the offscreen
+compatibility fixture. Add `--stock` when using the stock build. It checks
+reactive Rectangle bindings and readback, the fill, border, round corner and
+clipped child, dynamic orientation and parent size, explicit sizes, layouts
+with siblings and an unmarked Rectangle.
+
+On 2026-12-15, both clients used the audited Cargo archive from
+`0f9800f3be97d14ff614a991eb2fe533c1584d2f` with SHA-256
+`8936d083ebe3a688d8e758638f78471b7bf7329e12d967869fe713ca0715a9d8`.
+The prepared client used both `--divider-placement` and
+`--windows-unicode-packets`. The extracted bundle's SHA-256 was
+`a5c7163ebc063f6ff9c3f62d6b9390e18f73fac03d3926b648b60f48c9893d54`.
+
+The prepared Windows probe at forced Slint 1× measured the original horizontal
+UIA Separator at client bounds `(490, 380, 90, 2)` in the 640 × 440 window.
+Both native windows exited normally after 21 UIA cases and 297 exact screen
+pixel checks. In a separate reactive fixture, neither dimension was specified
+on the Divider. The five parent-size and orientation states measured 110 × 2,
+2 × 50, 2 × 64, 130 × 2 and 110 × 2 in the prepared client. The stock client
+retained the Rectangle surface and its existing 110 × 50 and 130 × 64 default
+bounds. Both clients passed the reactive style, paint, clipping and layout
+checks. This probe did not exercise live mixed-DPI transitions or hardware
+display presentation.
+
+Stock and opt-in software captures at 1×, 1.25×, 1.5×, 2× and 3× matched their
+retained projected Wayland rasters byte for byte across all 200 snapshots.
+The opt-in comparison passed 1,440 placements, rejected both injected
+translations and stayed within two RGB levels across 507,384 straight-edge
+pixels. The stock comparison retained 516 known fractional placement misses.
