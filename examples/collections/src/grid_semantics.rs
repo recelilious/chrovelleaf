@@ -72,6 +72,7 @@ fn command(view: &GridSemanticsWindow, state: &RefCell<GridState>, command: &str
     match command {
         "copy" => view.invoke_focus_copy(),
         "focus" => view.invoke_focus_items(),
+        "menu" => view.invoke_open_menu(),
         "space" => press(view, Key::Space),
         "down" => press(view, Key::DownArrow),
         "home" => press(view, Key::Home),

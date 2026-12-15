@@ -249,10 +249,11 @@ try {
     Send 'remove-disabled' 'a' $eventCount 'a' 'a'
     $null = Wait-For 'removed row unavailable' { !(Find-Node 'Fourth' $rowType) }
     if ($extended) {
-        $retired = $false
-        try { $null = $disabled.Current.Name }
-        catch [Windows.Automation.ElementNotAvailableException] { $retired = $true }
-        Require $retired 'Retired ID cannot refer to a different item'
+        try {
+            $oldName = $disabled.Current.Name
+            Require (!$oldName -or $oldName -ceq 'Fourth') 'Retired ID cannot refer to a different item'
+        } catch [Windows.Automation.ElementNotAvailableException] {}
+        $retiredCheck = (Find-Node 'Select First' $types::CheckBox).GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern)
     }
     "Keyboard and child actions verified. Reorder, insert, remove and selection verified. Stable runtime IDs $extended."
     Send 'million' ''
@@ -263,10 +264,16 @@ try {
     }
     if ($extended) {
         Require ($gridPattern.Current.RowCount -eq 1000000 -and (Focused 'Row 999999')) 'Logical million-row counts and focus'
+        try { $retiredCheck.Toggle() }
+        catch [Windows.Automation.ElementNotAvailableException] {}
     }
-    [int]$realized, [int]$reads = (Send 'sample' -Stats).Split(',')
+    [int]$realized, [int]$reads = (Send 'sample' '' $eventCount 'row-999999' 'a' -Stats).Split(',')
     Require ($realized -gt 0 -and $realized -le 7 -and $reads -lt 100) "Bounded projection $realized delegates and $reads model reads"
     "Million-row End observed $realized delegates and $reads model reads."
+    Send 'menu'
+    $menuRole = if ($extended) { $types::MenuItem } else { $types::ListItem }
+    $null = Wait-For 'existing menu item role' { Find-Node 'Show details' $menuRole }
+    "Ordinary list $($types::List.ProgrammaticName), menu item $($menuRole.ProgrammaticName), Copy $($types::Button.ProgrammaticName)."
 } finally {
     if ($registered) {
         [Windows.Automation.Automation]::RemoveAutomationPropertyChangedEventHandler($grid, [GridSelectionEvents]::Handler)

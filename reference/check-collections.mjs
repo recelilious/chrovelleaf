@@ -33,6 +33,8 @@ run(node, ['reference/collections-capture.mjs', browser, '--row-heights']);
 gate();
 run(node, ['reference/collections-capture.mjs', browser, '--loading']);
 gate();
+run(node, ['reference/collections-capture.mjs', browser, '--grid-semantics']);
+gate();
 run('pwsh', ['-NoProfile', '-Command',
   '& ./tools/with-desktop.ps1 -Program $env:COLLECTIONS_FIXTURE -ArgumentList @("--trace", $env:COLLECTIONS_NATIVE)']);
 run(node, ['reference/collections-compare.mjs', browser, native]);
