@@ -1,7 +1,25 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {test} from 'node:test';
-import {fontProbes, scanPayload} from './inter-fallback.mjs';
+import {extractPinnedGzip, fontProbes, scanPayload} from './inter-fallback.mjs';
+
+test('extracts a gzip archive from regular-file stdin and verifies its digest', t => {
+  const scratch = mkdtempSync(join(tmpdir(), 'inter-fallback-test-'));
+  t.after(() => rmSync(scratch, {recursive: true, force: true}));
+  const archive = join(scratch, 'example.crate');
+  const output = join(scratch, 'output');
+  writeFileSync(join(scratch, 'asset.txt'), 'known gzip input\n');
+  execFileSync('tar', ['-czf', archive, 'asset.txt'], {cwd: scratch});
+  const digest = createHash('sha256').update(readFileSync(archive)).digest('hex');
+  extractPinnedGzip(archive, digest, output);
+  assert.equal(readFileSync(join(output, 'asset.txt'), 'utf8'), 'known gzip input\n');
+  assert.throws(() => extractPinnedGzip(archive, '0'.repeat(64), output), /SHA-256 mismatch/);
+});
 
 function exampleFont() {
   const tables = {glyf: 'glyph-data', gvar: 'variation-data', name: 'font-name'};

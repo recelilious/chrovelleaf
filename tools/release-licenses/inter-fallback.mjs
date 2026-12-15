@@ -71,12 +71,13 @@ const auditBytes = (file, expected, probes) => {
   return {bytes: bytes.length, sha256: expected, offsets: scanPayload(bytes, probes)};
 };
 
-function extract(archive, expected, directory) {
+export function extractPinnedGzip(archive, expected, directory) {
   fileBytes(archive, expected);
   mkdirSync(directory, {recursive: true});
   const fd = openSync(archive, 'r');
   try {
-    execFileSync('tar', ['-xf', '-'], {cwd: directory, stdio: [fd, 'inherit', 'inherit']});
+    // GNU tar does not reliably autodetect gzip when reading archive bytes from stdin.
+    execFileSync('tar', ['-xzf', '-'], {cwd: directory, stdio: [fd, 'inherit', 'inherit']});
   } finally {
     closeSync(fd);
   }
@@ -119,7 +120,7 @@ function sourceAudit(input, scratch, integrated) {
   const registry = join(scratch, 'registry');
   mkdirSync(registry);
   for (const [pkg, digest] of Object.entries(registryPins)) {
-    extract(join(input.registry, pkg + '.crate'), digest, registry);
+    extractPinnedGzip(join(input.registry, pkg + '.crate'), digest, registry);
     const revision = json(join(registry, pkg, '.cargo_vcs_info.json')).git.sha1;
     assert.equal(revision, slintRevision, pkg + ' source revision');
   }
@@ -177,8 +178,8 @@ function packageAudit(input, scratch, source, probes) {
   const standalone = join(scratch, 'preview-stock');
   const kitTree = join(scratch, 'preview-kit');
   const embedded = join(scratch, 'preview-kit-crate');
-  extract(join(input.preview, crate), previewPins[crate], standalone);
-  extract(join(input.preview, kit), previewPins[kit], kitTree);
+  extractPinnedGzip(join(input.preview, crate), previewPins[crate], standalone);
+  extractPinnedGzip(join(input.preview, kit), previewPins[kit], kitTree);
   fileBytes(join(kitTree, 'source-audit.json'), previewPins['source-audit.json']);
   const manifest = json(join(kitTree, 'bundle.json'));
   assert.equal(manifest.sourceRevision, source.archive.sourceRevision);
@@ -194,7 +195,7 @@ function packageAudit(input, scratch, source, probes) {
     extendedKit: treeScan(kitTree, probes),
     embeddedStockCrateSha256: previewPins[crate],
   };
-  extract(join(kitTree, crate), previewPins[crate], embedded);
+  extractPinnedGzip(join(kitTree, crate), previewPins[crate], embedded);
   assetReport.embeddedStockCrate = treeScan(join(embedded, crateRoot), probes);
   assert.deepEqual(assetReport.stockCrate, assetReport.embeddedStockCrate);
   return assetReport;
@@ -236,7 +237,7 @@ function latestAudit(input, scratch, probes) {
   assert.equal(window.visible, true);
   assert.equal(window.exitCode, 0);
   const tree = join(scratch, 'latest');
-  extract(archive, latestSha, tree);
+  extractPinnedGzip(archive, latestSha, tree);
   assert.equal(json(join(tree, crateRoot, '.cargo_vcs_info.json')).git.sha1, latestRevision);
   return {
     archive: {sourceRevision: latestRevision, sha256: latestSha, ...treeScan(join(tree, crateRoot), probes)},
