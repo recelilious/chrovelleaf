@@ -40,6 +40,17 @@ function Invoke-Request($Request) {
     $window = Find-Window $Request.window
     if (!$window) { return $null }
     if ($Request.op -eq 'window') { return $true }
+    if ($Request.op -eq 'observe-focus') {
+        $focused = $uia::FocusedElement
+        $handle = [IntPtr]$window.Current.NativeWindowHandle
+        return @{
+            windowHwnd = $handle.ToInt64()
+            foregroundHwnd = [Chrovelleaf.FixtureWindow]::GetForegroundWindow().ToInt64()
+            element = if ($focused) {
+                @{ name = $focused.Current.Name; pid = $focused.Current.ProcessId; runtimeId = $focused.GetRuntimeId() }
+            }
+        }
+    }
     if ($Request.op -eq 'activate') {
         $handle = [IntPtr]$window.Current.NativeWindowHandle
         $null = [Chrovelleaf.FixtureWindow]::SetForegroundWindow($handle)
@@ -48,8 +59,9 @@ function Invoke-Request($Request) {
         $modal = Find-Name $window 'Collection modal' $tree::Descendants
         $area = if ($modal) { $modal.Current.BoundingRectangle } else { $window.Current.BoundingRectangle }
         if ($area.IsEmpty) { return $false }
-        $x = if ($modal) { [int]($area.Left + 16) } else { [int]($area.Left + $area.Width * 0.76) }
-        $y = if ($modal) { [int]($area.Top + 10) } else { [int]($area.Top + 90) }
+        $safeTop = $modal -or $Request.window -eq 'Chrovelleaf modal collection sibling'
+        $x = if ($safeTop) { [int]($area.Left + 16) } else { [int]($area.Left + $area.Width * 0.76) }
+        $y = if ($safeTop) { [int]($area.Top + 10) } else { [int]($area.Top + 90) }
         if ([Chrovelleaf.FixtureWindow]::ActivateHitPoint($handle, $x, $y)) { return $true }
         return @{handle = $handle.ToInt64(); foreground = [Chrovelleaf.FixtureWindow]::GetForegroundWindow().ToInt64();
             candidate = "$x,$y"; windowBounds = $window.Current.BoundingRectangle.ToString(); owner = $window.Current.ProcessId}
