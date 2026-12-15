@@ -60,6 +60,7 @@ function checkTable(stage, label) {
   assert.deepEqual([...positions].sort((a, b) => a - b), cells.map((_, index) => index), label);
 }
 
+const fixtureSizes = {initial: [7, 1], end: [6, 1], empty: [0, 0]};
 for (const [name, baseline] of Object.entries(browser.stages)) {
   const prepared = extended.stages[name];
   checkTable(baseline, `Chromium ${name}`);
@@ -69,6 +70,9 @@ for (const [name, baseline] of Object.entries(browser.stages)) {
   assert.deepEqual(prepared.selection, baseline.selection, name);
   for (const stage of [baseline, prepared]) {
     assert.deepEqual(stage.focused.map(node => node.name), ['Copy'], name);
+    if (Object.hasOwn(fixtureSizes, name)) {
+      assert.deepEqual([stage.table.get_n_rows, stage.table.get_n_columns], fixtureSizes[name], name);
+    }
   }
   if (name !== 'end' && name !== 'home') {
     assert.equal(prepared.coordinates['0,0'].get_accessible_at?.name,
