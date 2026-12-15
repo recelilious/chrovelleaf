@@ -25,7 +25,7 @@ function decode(rgb) {
   return digits[0] + digits[1] * 16 + digits[2] * 256;
 }
 
-function summary(values) {
+export function summary(values) {
   const sorted = [...values].sort((a, b) => a - b);
   const quantile = p => sorted[Math.ceil(sorted.length * p) - 1] ?? null;
   return { n: sorted.length, p50: quantile(.50), p95: quantile(.95), p99: quantile(.99), max: sorted.at(-1) ?? null };
