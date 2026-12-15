@@ -34,8 +34,10 @@ class GridReplay(edge.EdgeReplay):
         interfaces = items.get_interfaces()
         members = None
         if "Selection" in interfaces:
-            members = [member.path for index in range(items.get_n_selected_children())
-                       if (member := items.get_selected_child(index)) is not None]
+            count = items.get_n_selected_children()
+            members = [items.get_selected_child(index) for index in range(count)]
+            assert count >= 0 and all(member is not None for member in members), "Invalid Selection member query"
+            members = [member.path for member in members]
         return {"containerPath": items.path, "interfaces": interfaces,
                 "row": capture.describe(row), "cell": capture.describe(cell),
                 "checkbox": capture.describe(checkbox), "selectedProviderPaths": members}
