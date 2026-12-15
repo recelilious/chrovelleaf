@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
-import {mkdir, readFile, writeFile} from 'node:fs/promises';
+import {mkdir, readFile, rename, writeFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {basename, join, resolve} from 'node:path';
 import {createInterface} from 'node:readline';
@@ -9,9 +9,12 @@ import {fileURLToPath} from 'node:url';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const deps = resolve(process.env.ACTIONBAR_REFERENCE_DIR ?? here);
 const [directory, flag, ...rest] = process.argv.slice(2);
-assert((!flag || flag === '--uia') && !rest.length, 'Usage: node reference/action-bar-lifecycle.mjs [OUTPUT_DIRECTORY [--uia]]');
+assert((!flag || ['--uia', '--reader'].includes(flag)) && !rest.length,
+  'Usage: node reference/action-bar-lifecycle.mjs [OUTPUT_DIRECTORY [--uia|--reader]]');
 const native = flag === '--uia';
-assert(!native || process.platform === 'win32', '--uia requires Windows and the desktop guard');
+const reader = flag === '--reader';
+const headed = native || reader;
+assert(!headed || process.platform === 'win32', 'Headed checks require Windows and the desktop guard');
 const out = resolve(directory ?? join(here, 'artifacts/action-bar-lifecycle'));
 const require = createRequire(join(deps, 'package.json'));
 const {build} = require('esbuild');
@@ -41,9 +44,9 @@ const html = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Collec
 .standalone-host{height:220px;display:flex;flex-direction:column;justify-content:end;overflow:hidden}</style>
 <div id="app"></div><script type="module" src="/fixture.js"></script></html>`;
 await mkdir(out, {recursive: true});
-const launchOptions = {headless: !native, args: ['--disable-gpu', '--force-color-profile=srgb']};
-if (native) launchOptions.args.push('--force-renderer-accessibility', '--disable-renderer-backgrounding');
-const server = native ? await chromium.launchServer(launchOptions) : null;
+const launchOptions = {headless: !headed, args: ['--disable-gpu', '--force-color-profile=srgb']};
+if (headed) launchOptions.args.push('--force-renderer-accessibility', '--disable-renderer-backgrounding');
+const server = headed ? await chromium.launchServer(launchOptions) : null;
 const browser = server ? await chromium.connect(server.wsEndpoint()) : await chromium.launch(launchOptions);
 const bridgePath = fileURLToPath(new URL('../tools/modal-collection-action/uia.ps1', import.meta.url));
 const bridge = native ? spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-File', bridgePath,
@@ -97,7 +100,7 @@ async function run(mode, reducedMotion, focus = 'inside') {
   });
   await page.goto(url + '?mode=' + mode);
   const title = `Chrovelleaf ActionBar ${reducedMotion} ${process.pid}`;
-  if (native) {
+  if (headed) {
     await page.evaluate(value => { document.title = value; }, title);
     await page.bringToFront();
   }
@@ -142,6 +145,55 @@ async function run(mode, reducedMotion, focus = 'inside') {
     if (waitForMotion) await page.waitForFunction(() => window.animations().length > 0);
     return {motion: await freeze(time), ...await read()};
   };
+  if (reader) {
+    assert.equal(browser.version(), '141.0.7390.37');
+    assert.equal(await page.evaluate(() => document.compatMode), 'CSS1Compat');
+    console.log(JSON.stringify({event: 'browser-ready', title, processId: server.process().pid,
+      version: browser.version(), s2: s2.commit}));
+    for (let index = 0; ; index++) {
+      const commandPath = join(out, 'actionbar-command-' + index);
+      const deadline = Date.now() + 12000;
+      let command;
+      while (!command) {
+        command = await readFile(commandPath, 'utf8').catch(error => {
+          if (error.code !== 'ENOENT') throw error;
+        });
+        if (!command && Date.now() >= deadline) throw new Error('No reader command ' + index);
+        if (!command) await new Promise(resolve => setTimeout(resolve, 20));
+      }
+      if (command === 'quit') return;
+      let clip;
+      if (command === 'focus-origin') await origin.focus();
+      else if (command === 'open' || command === 'reverse') {
+        if (command === 'open' && await origin.count()) await origin.click();
+        else await set(['0']);
+        await page.locator('#bar').waitFor({state: 'attached'});
+        await page.evaluate(() => { window.originalBar ??= document.querySelector('#bar'); });
+        await page.waitForFunction(() => window.animations().length || window.readBar().bottomFromHost === 8);
+        await finish();
+        await page.evaluate(() => window.frames());
+      } else if (command === 'focus-copy') await page.locator('#copy').focus();
+      else if (command === 'clip') {
+        await page.keyboard.press('Escape');
+        clip = await step(150, true);
+        assert.equal(clip.active, 'copy');
+        assert(clip.copyTopFromHostBottom > 0 && clip.hit === null);
+      } else if (command === 'finish') {
+        await finish();
+        await page.locator('#bar').waitFor({state: 'detached'});
+        await page.evaluate(() => { window.originalBar = null; });
+        await page.evaluate(() => window.frames());
+      } else if (command === 'remove-origin') await page.evaluate(() => window.removeOrigin());
+      else assert.equal(command, 'snapshot');
+      const state = await read();
+      const reply = join(out, 'actionbar-reply-' + index);
+      await writeFile(reply + '.tmp', JSON.stringify({
+        ...state, presented: state.mounted, clip: clip ?? null,
+        copies: state.events.filter(event => event[0] === 'copy').length,
+      }));
+      await rename(reply + '.tmp', reply);
+    }
+  }
   const absent = await read();
   await origin.click();
   await page.locator('#bar').waitFor({state: 'attached'});
@@ -343,7 +395,9 @@ async function runLifecycle() {
 }
 
 try {
-  if (native) {
+  if (reader) {
+    await run('collection', 'no-preference');
+  } else if (native) {
     evidence.provider = 'Chromium Windows UI Automation';
     for (const motion of ['no-preference', 'reduce']) evidence.profiles[motion] = await run('collection', motion);
     await writeFile(join(out, 'browser-uia.json'), JSON.stringify(evidence, null, 2) + '\n');

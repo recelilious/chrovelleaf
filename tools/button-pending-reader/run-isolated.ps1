@@ -6,6 +6,8 @@ param(
     [ValidateSet('both','browser','native')][string]$Mode = 'both',
     [switch]$ObserveUia,
     [switch]$DeepMenu,
+    [switch]$ActionBar,
+    [switch]$ActionBarProviderOnly,
     [switch]$MenuBrowseMode,
     [switch]$MenuRetainedUia,
     [switch]$FormValidation,
@@ -117,6 +119,20 @@ if ($FormValidation) {
         $command += ' -ReferenceDependencies "{0}"' -f $dependencies
     }
 }
+if ($ActionBarProviderOnly -and (!$ActionBar -or $Mode -ne 'native')) {
+    throw 'Provider-only mode requires a native ActionBar fixture.'
+}
+if ($ActionBar) {
+    if ($Mode -eq 'both' -or $ObserveUia -or $FormValidation -or $DeepMenu -or $TabPanel) {
+        throw 'Select one ActionBar fixture per reader session.'
+    }
+    $command += ' -ActionBar'
+    if ($ActionBarProviderOnly) { $command += ' -ActionBarProviderOnly' }
+    if ($Mode -eq 'browser') {
+        $dependencies = (Resolve-Path -LiteralPath $ReferenceDependencies).Path
+        $command += ' -ReferenceDependencies "{0}"' -f $dependencies
+    }
+}
 if ($DeepMenu) {
     if ($Mode -eq 'both' -or $ObserveUia -or $FormValidation) { throw 'Select one deep Menu fixture per reader session.' }
     $command += ' -DeepMenu'
@@ -131,7 +147,7 @@ if ($DeepMenu) {
     }
 }
 if ($TabPanel) {
-    if ($Mode -eq 'both' -or $ObserveUia -or $FormValidation -or $DeepMenu) {
+    if ($Mode -eq 'both' -or $ObserveUia -or $FormValidation -or $DeepMenu -or $ActionBar) {
         throw 'Select one TabPanel fixture per reader session.'
     }
     $command += ' -TabPanel'

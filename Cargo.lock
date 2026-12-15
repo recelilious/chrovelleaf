@@ -502,6 +502,7 @@ dependencies = [
 name = "chrovelleaf"
 version = "0.1.0"
 dependencies = [
+ "i-slint-backend-winit",
  "i-slint-core",
  "icu_collator",
  "icu_locale_core",

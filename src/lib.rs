@@ -21,6 +21,12 @@ pub mod cards;
 mod cards_tokens;
 pub mod notifications;
 
+#[cfg(all(
+    feature = "numeric-window-input",
+    any(target_os = "windows", target_os = "macos", target_os = "linux")
+))]
+pub mod numeric_window_input;
+
 use std::{collections::HashMap, path::PathBuf};
 
 pub mod transfer;

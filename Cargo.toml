@@ -22,6 +22,7 @@ include = [
     "/src/text_fields.rs",
     "/src/collection.rs",
     "/src/notifications.rs",
+    "/src/numeric_window_input.rs",
     "/src/overlays.rs",
     "/src/preferences/*.rs",
     "/src/transfer.rs",
@@ -82,6 +83,7 @@ menu-locale = [
     "dep:icu_provider", "dep:icu_provider_adapters", "dep:icu_provider_blob",
 ]
 native-preferences = ["dep:slint", "dep:mundy", "dep:windows-sys"]
+numeric-window-input = ["dep:slint", "dep:i-slint-backend-winit", "dep:windows-sys"]
 overlay-exit-paint = ["dep:slint"]
 windows-menu-capture = ["dep:slint", "dep:raw-window-handle", "slint/raw-window-handle-06"]
 file-dialog = ["dep:mime_guess", "dep:raw-window-handle", "dep:rfd"]
@@ -110,6 +112,7 @@ rfd = { version = "=0.17.2", optional = true }
 
 [target.'cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))'.dependencies]
 i-slint-core = { version = "=1.19.1", default-features = false, features = ["std"], optional = true }
+i-slint-backend-winit = { version = "=1.19.1", default-features = false, optional = true }
 slint = { version = "=1.19.1", default-features = false, features = ["compat-1-2", "std"], optional = true }
 
 [target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
