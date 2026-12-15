@@ -267,11 +267,21 @@ Native pointer and wheel events for this comparison are directed to Slint. Chrom
 
 ### Motion under system preferences
 
-The reference runs the public S2 Menu inside a standalone scroll container and a MenuTrigger, with the same matched Arial stack as the loading comparison. The size is M. Each host runs an empty initial request and an append request with a menu already open, at fine and coarse density and with each initial system motion preference. Chromium uses an emulated media preference. The native fixture changes the application snapshot in `ChrovelleafTheme.system-preferences`. This isolates the menu policy from the operating system's preference bridge.
+The reference runs the public S2 Menu inside a standalone scroll container and a MenuTrigger, with the same matched Arial stack and light theme as the loading comparison. The size is M. Each host runs an empty initial request and an append request with a menu already open, at fine and coarse density and with each initial system motion preference. Chromium uses an emulated media preference. The native fixture changes the application snapshot in `ChrovelleafTheme.system-preferences`. This isolates the menu policy from the operating system's preference bridge.
 
 The pinned browser pauses and seeks both SVG animations to 0, 100, 220, 300, 440, 650, 800, 999, 1000 and 1250 ms. The controlled Slint renderer advances to the same ticks. Both comparisons inspect actual colored pixels at 72 positions on the ring, including the arc's clockwise movement, its widening and narrowing, and the cycle boundary. The live native clients record elapsed winit driver ticks immediately before software snapshots and compare each captured arc at its recorded time. These are renderer timings. Physical refresh and presentation latency require separate measurements.
 
 The lifecycle trace toggles the system preference during a request, applies and clears the explicit stationary property, then hides and reopens the standalone menu or closes and reopens the trigger popup. It checks that progress carries the same accessible name and that preference changes preserve focus and emit no new page intent or command action. The fixture additionally checks that a normal trigger exit retains its progress while it paints and that a reduced trigger exit clears it. The dedicated native provider run verifies indeterminate progress with the explicit stationary option exercised in the coarse profile. [Motion policy](menus-contract.md#motion-policy)
+
+The audited native archive came from `22732e55`, SHA-256 `4254b4ee97d346798f188880e2b7e11362db47579b714d93f79c489801dc5b48`. The controlled renderer compared all 160 exact-phase frames with Chromium and differed by at most two angular samples out of 72 per frame.
+
+| Live profile | Pixel frames | Pairs within 5 ms | Largest sample delay | Largest arc midpoint error |
+| --- | ---: | ---: | ---: | ---: |
+| Windows 11 25H2 (26200.8655) | 160 | 144 | 29 ms | 5.35° |
+| Fedora 44 WSLg Wayland | 160 | 142 | 33 ms | 6.12° |
+| Fedora 44 WSLg XWayland | 160 | 143 | 41 ms | 7.65° |
+
+Every paired live frame differed by at most two angular samples. The other live frames matched the pinned curves at their recorded times. Rounded stroke caps and raster sampling influence extent measurements, with a largest observed deviation from the centerline model of 23.69°. The Wayland client committed a shared-memory software buffer, and the XWayland client mapped a viewable window. All three native providers passed 16 stages. The Windows client also repeated the earlier command pagination, ordinary Picker and editable-menu loading comparisons. Each motion comparison rejected five deliberate changes to the receipt or frame selection.
 
 To reproduce, audit and stage `examples/menus-consumer` against one archive as described above. Keep capture directories outside the source tree. Windows runs the controlled-clock executable without a display and the live executable under the desktop lease.
 

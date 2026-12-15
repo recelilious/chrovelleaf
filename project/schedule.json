@@ -1544,10 +1544,10 @@
       "owner": "menus",
       "branch": "codex/command-menu-loading-motion",
       "needs": ["command-menu-loading"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Match the two pinned one-second cycles for initial and append progress across native densities and system motion preferences, preserve a separate stationary override and current popup, Picker and editable menu behavior, and compare archived Windows, WSLg Wayland and WSLg XWayland pixels and lifecycle.",
-      "pr": null,
-      "resume": "Probe pinned Menu and ProgressCircle phase, media changes, and hide/reopen behavior before changing the native motion policy."
+      "pr": 555,
+      "resume": "Draft PR #555. The 22732e55 archive passed 160 controlled phase captures and all live Windows, WSLg Wayland and XWayland comparisons. All three providers passed 16 stages. The menus checkpoint retains evidence and replay commands for review."
     },
     {
       "id": "menu-depth-reader",

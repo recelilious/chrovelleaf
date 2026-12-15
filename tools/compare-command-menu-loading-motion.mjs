@@ -111,6 +111,7 @@ export function compareMotion(PNG,web,native,webRoot,nativeRoot,profile) {
     const client=native.profiles[id];
     assert.deepEqual(browser.frames.map(frame=>frame.time),phases);
     assert.deepEqual(client.frames.map(frame=>frame.time),phases);
+    assert(new Set(client.frames.map(frame=>frame.elapsed)).size>=9,id+' samples distinct clock positions');
     assert.deepEqual(Object.keys(client.motion).sort(),[...motionKeys].sort());
     const label = browser.density==='coarse'
       ? (browser.phase==='initial'?'Chargement...':'Chargement supplémentaire...')
@@ -124,6 +125,8 @@ export function compareMotion(PNG,web,native,webRoot,nativeRoot,profile) {
       assert.equal(reference.reduced,browser.reduced,scope+' initial media setting');
       assert.equal(actual.systemReduced,browser.reduced,scope+' initial native preference');
       assert.equal(actual.name,label,scope+' progress name');
+      assert.equal(actual.open,browser.host==='trigger',scope+' intended popup state');
+      assert.equal(actual.focus,'menu',scope+' progress leaves keyboard focus on the menu');
       assert.equal(actual.scale,1,scope+' native DPR');
       near(actual.crop.width,reference.crop.width,1,scope+' matched-font diameter');
       assert(activity(actual).every(event=>event.type!=='action'),scope+' no action during progress');

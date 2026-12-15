@@ -567,12 +567,12 @@
       {
         "id": "command-menu-loading",
         "title": "Command menu loading and pagination",
-        "areas": ["visual", "input", "accessibility"],
+        "areas": ["visual", "motion", "input", "accessibility"],
         "targets": ["windows-winit", "linux-wslg-wayland", "linux-wslg-xwayland"],
         "entries": ["Menu", "MenuTrigger"],
-        "observed": "The pinned reference and the audited native archive exercised initial and append progress, short and scrolling standalone and triggered menus, continued keyboard and pointer actions, live replacement and stable focus. Windows UI Automation and both AT-SPI profiles confirmed the named nonfocusable progress and focus in 16 stages each. The comparison includes all four sizes at both densities, localized labels and re-entry into the paging threshold.",
-        "remaining": "The pinned browser animates progress under reduced motion and wraps it in a DOM menuitem. Native progress stays stationary under reduced motion and exposes the named progress node directly. Physical input, screen-reader speech and presentation timing remain unmeasured.",
-        "check": "Replay the four short, 16 size and two scroll profiles. Inspect named progress, focus and completed empty states through the native provider on each transport.",
+        "observed": "The pinned reference and the audited native archive exercised initial and append progress, short and scrolling standalone and triggered menus, continued keyboard and pointer actions, live replacement and stable focus. Windows UI Automation and both AT-SPI profiles confirmed the named nonfocusable progress and focus in 16 stages each. The comparison includes all four sizes at both densities, localized labels and re-entry into the paging threshold. Controlled frames and all three native transports matched the default one-second animation under both system preferences and verified explicit stationary progress.",
+        "remaining": "The browser uses a DOM menuitem wrapper and the native provider exposes the named progress node directly. Physical input, screen-reader speech, and physical display timing remain unmeasured.",
+        "check": "Replay the four short, 16 size and two scroll profiles. Inspect named progress, focus and completed empty states through the native provider on each transport. Replay fixed phases, live preference changes and the first cycle after reopening.",
         "source": "docs/menus-verification.md#command-menu-loading-and-pagination",
         "issues": [33]
       },
