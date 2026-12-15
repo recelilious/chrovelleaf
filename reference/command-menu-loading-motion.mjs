@@ -129,11 +129,11 @@ export async function commandMenuLoadingMotion(browser, origin, output) {
       const id = [host,density,reduced?'reduce':'normal',phase].join('-');
       const directory = join(output,id);
       await mkdir(directory,{recursive:true});
-      const page = await browser.newPage({viewport:{width:640,height:470}, locale:'en-US',
+      const page = await browser.newPage({viewport:{width:640,height:470}, locale:density==='coarse'?'fr-FR':'en-US',
         hasTouch:density==='coarse', deviceScaleFactor:1, reducedMotion:reduced?'reduce':'no-preference'});
       try {
         await page.route('**/*', route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
-        await page.goto(origin+'/?command-loading='+host);
+        await page.goto(origin+'/?command-loading='+host+(density==='coarse'?'&option-locale=fr-FR':''));
         await page.waitForFunction(()=>Boolean(window.commandMenuLoading));
         const cdp = await page.context().newCDPSession(page);
         await page.addStyleTag({content:'[role=menu] { font-family: Arial !important; }'});
