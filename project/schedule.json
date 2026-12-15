@@ -2121,9 +2121,9 @@
       "needs": [
         "button-pending-reader"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare the mounted S2 Button and an archived external native consumer in an isolated Orca session on both projected protocols. Verify focus, AT-SPI events and speech submission for pending entry, cancellation, completion, repeated transitions and focused name edits.",
-      "resume": "Review draft PR #521 using the corrected archive. The external host-binding probe and all four strict WSLg Orca pairs passed. Windows delivered eight named UIA events and NVDA submitted seven names, with zero live events on the two focused edits.",
+      "resume": "PR #521 merged at e1b84258812d2aadb14938e91054d74d50825c2c. All four strict WSLg Orca comparisons and the external host-binding tests passed. Windows verification recorded eight named UIA events and seven NVDA synth submissions. The measured archive source, checksum and endpoint limits are recorded in docs/button-orca-pending.md.",
       "pr": 521
     },
     {
