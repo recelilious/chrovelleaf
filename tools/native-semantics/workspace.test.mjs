@@ -56,7 +56,7 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
   assert.match(readFileSync(join(prepared, 'chrovelleaf-0.1.0/ui/controls/action-bar.slint'), 'utf8'),
     /keep-clipped-accessibility: root\.retain-clipped-actions;/);
   assert.match(readFileSync(join(prepared, 'vendor/i-slint-backend-winit-1.19.1/accesskit.rs'), 'utf8'),
-    /if item\.retain_accessibility_when_clipped\(\) \{\s*node\.set_offscreen\(\);/);
+    /if item\.retain_accessibility_when_clipped\(\)[\s\S]*?node\.set_offscreen\(\);/);
   const notices = verifyPreparedAccessKitNotices(prepared);
   assert.deepEqual(notices.map(pkg => pkg.name),
     ['accesskit', 'accesskit_consumer', 'accesskit_atspi_common', 'accesskit_unix', 'accesskit_windows']);

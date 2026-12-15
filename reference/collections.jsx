@@ -69,6 +69,7 @@ function GridSemantics() {
   window.setFixtureSelection = ids => setKeys(new Set(ids));
   window.reorderGridItems = () => setItems(([first, second, ...rest]) => [second, first, ...rest]);
   window.removeFirstGridItem = () => setItems(data => data.filter(item => item.id !== '0'));
+  window.emptyGridItems = () => setItems([]);
   return <>
     <button>Copy</button>
     <div id="subject" style={{width: 320, height: 176}}>

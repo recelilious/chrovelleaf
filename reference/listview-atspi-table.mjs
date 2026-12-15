@@ -44,7 +44,8 @@ try {
   const origin = await listenLoopback(server);
   host = await chromium.launchServer({
     channel: 'chromium', headless: false,
-    args: ['--disable-gpu', '--force-renderer-accessibility=complete', '--ozone-platform=' + protocol]
+    args: ['--disable-gpu', '--disable-renderer-backgrounding', '--force-renderer-accessibility=complete',
+      '--ozone-platform=' + protocol]
   });
   const browser = await chromium.connect(host.wsEndpoint());
   assert.equal(browser.version(), '141.0.7390.37');
@@ -52,6 +53,7 @@ try {
   page.on('pageerror', error => console.error(error.message));
   await page.goto(origin + '/?grid-semantics&table-queries');
   await page.getByRole('grid', {name: 'Items'}).waitFor();
+  await page.bringToFront();
   await page.getByRole('button', {name: 'Copy'}).focus();
   const ready = {pid: host.process().pid, browser: browser.version(), spectrum: installed.version};
   const receipt = join(directory, 'receipt.json');
@@ -78,6 +80,7 @@ try {
           case 'clear': window.setFixtureSelection([]); break;
           case 'reorder': window.reorderGridItems(); break;
           case 'remove': window.removeFirstGridItem(); break;
+          case 'empty': window.emptyGridItems(); break;
           case 'end': grid.scrollTop = grid.scrollHeight; break;
           case 'home': grid.scrollTop = 0; break;
           default: throw new Error('Unknown operation ' + operation);

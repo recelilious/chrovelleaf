@@ -61,13 +61,13 @@ def snapshot(grid):
     if "Table" in reported:
         for method in (*TABLE, *TABLE_SELECTION):
             output["table"][method] = query(Atspi.Table, grid, method)
-        for row, column in ((-1, 0), (0, -1), (0, 0), (1, 0), (2, 0), (10, 0), (59, 0),
-                            (60, 0), (0, 1)):
+        indices = dict.fromkeys([-1, 0, 1, 2, 10, 59, 60, len(cells) - 1, len(cells)])
+        for row, column in [*((index, 0) for index in indices), (0, -1), (0, 1)]:
             output["coordinates"][f"{row},{column}"] = {
                 method: query(Atspi.Table, grid, method, row, column)
                 for method in ("get_accessible_at", "get_index_at", "get_row_extent_at",
                                "get_column_extent_at", "is_selected")}
-        for index in (-1, 0, 1, 2, 10, 59, 60):
+        for index in indices:
             output["indices"][index] = {method: query(Atspi.Table, grid, method, index)
                                         for method in ("get_row_at_index", "get_column_at_index",
                                                        "is_row_selected", "is_column_selected",
@@ -178,7 +178,8 @@ def capture(process, runtime, mode):
     if browser:
         output.update(browser=ready["browser"], spectrum=ready["spectrum"])
     native_commands = {"select": "two", "reorder": "table-reorder", "end": "table-end",
-                       "home": "table-home", "remove": "table-remove", "clear": "clear"}
+                       "home": "table-home", "remove": "table-remove", "clear": "clear",
+                       "empty": "table-empty"}
     event_names = ("object:selection-changed", "object:state-changed:selected", "object:state-changed:checked")
     events = []
 
@@ -194,7 +195,8 @@ def capture(process, runtime, mode):
         if not listener.register(event_name):
             raise RuntimeError(f"Could not subscribe to {event_name}")
     try:
-        for name in ("initial", "select", "reorder", "end", "home", "remove", "clear"):
+        returned_first = None
+        for name in ("initial", "select", "reorder", "end", "home", "remove", "clear", "empty"):
             start = len(events)
             model = {} if name == "initial" else send(name if browser else native_commands[name])
             if browser:
@@ -203,6 +205,12 @@ def capture(process, runtime, mode):
             if first is not None:
                 tree["heldFirst"] = {"name": query(Atspi.Accessible, first, "get_name"),
                                      "position": query(Atspi.TableCell, first, "get_position")}
+                if name == "home":
+                    returned_first = next((node for node in atspi.descendants(grid)
+                        if node.get_role() == Atspi.Role.TABLE_CELL and node.get_name() == "Select First First"), None)
+                elif name == "remove" and returned_first is not None:
+                    tree["removedHeld"] = {"name": query(Atspi.Accessible, returned_first, "get_name"),
+                        "position": query(Atspi.TableCell, returned_first, "get_position")}
             tree["focused"] = [summary(node) for node in atspi.descendants(document)
                                if node.get_state_set().contains(Atspi.StateType.FOCUSED)]
             tree["model"] = model
@@ -216,10 +224,13 @@ def capture(process, runtime, mode):
     if not browser:
         other_names = {"Commands", "Show details", "Ordinary list", "Plain item", "Inventory"}
         output["controls"] = [describe(node) for node in atspi.descendants(app) if node.get_name() in other_names]
-        send("focus")
         send("million")
+        send("focus")
         send("end")
-        output["million"] = {"model": send("sample"), "table": snapshot(grid)}
+        before = send("sample")
+        output["million"] = {"before": before, "table": snapshot(grid), "model": send("sample"),
+                             "focused": [summary(node) for node in atspi.descendants(grid)
+                                         if node.get_state_set().contains(Atspi.StateType.FOCUSED)]}
     (runtime / "command").write_text("final\tquit\n", encoding="utf-8")
     process.wait(timeout=12)
     if process.returncode:
