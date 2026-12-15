@@ -10,6 +10,7 @@ use chrovelleaf::date_locale::{
     DateOrder as LocaleOrder, HourCycle, LocaleProfile, WallTime,
 };
 use serde_json::{json, Value};
+use slint::platform::WindowEvent;
 use slint::{ComponentHandle, LogicalPosition, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::{
     fs,
@@ -184,6 +185,23 @@ fn edit(app: &PickerViewportExample, start: bool, up: bool) {
     key(app.window(), if up { Key::UpArrow } else { Key::DownArrow });
 }
 
+fn check_compact_wheel(app: &PickerViewportExample) {
+    let clock = group(app, true);
+    let strip = extent(&clock, "PopupTimeField::strip");
+    let scroll = |delta_x| {
+        app.window().dispatch_event(WindowEvent::PointerScrolled {
+            position: center(strip.clone()),
+            delta_x,
+            delta_y: 0.0,
+        });
+        settle();
+    };
+    scroll(-12.0);
+    assert_eq!(strip.x - extent(&clock, "PopupTimeField::editor").x, 12.0);
+    scroll(12.0);
+    assert_eq!(strip.x, extent(&clock, "PopupTimeField::editor").x);
+}
+
 pub(super) fn use_editor_locale(app: &PickerViewportExample, tag: &str) {
     let profile = LocaleProfile::for_tag(tag).expect("supported editor locale");
     let labels = |values: &[&str]| {
@@ -340,6 +358,9 @@ pub fn run(output: PathBuf, profile: &str) -> Result<(), slint::PlatformError> {
                 1 => {
                     app.invoke_focus_trigger();
                     key(app.window(), Key::Return);
+                    if app.get_in_form() {
+                        check_compact_wheel(&app);
+                    }
                 }
                 2 => edit(&app, true, false),
                 3 | 5 | 7 | 9 => app.invoke_focus_grid(),

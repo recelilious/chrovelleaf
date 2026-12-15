@@ -495,8 +495,9 @@ component PopupTimeField inherits DateFieldFrame {
             TouchArea {
                 enabled: root.compact-clock && root.enabled;
                 scroll-event(event) => {
-                    if (event.delta-x == 0px) { return reject; }
-                    root.strip-offset = clamp(root.scroll-position + event.delta-x, 0px, root.strip-range);
+                    if (abs(event.delta-x) <= abs(event.delta-y)) { return reject; }
+                    let travel = root.locale.rtl ? event.delta-x : -event.delta-x;
+                    root.strip-offset = clamp(root.scroll-position + travel, 0px, root.strip-range);
                     return accept;
                 }
             }
