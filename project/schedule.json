@@ -687,6 +687,18 @@
       "resume": "See the ListView accessibility contract in docs/collections.md. Coordinate provider focus evidence with actions on #220 and use the comparative baseline from #549."
     },
     {
+      "id": "listview-windows-table-pattern",
+      "issue": 568,
+      "title": "Expose Windows Table and TableItem patterns for ListView",
+      "owner": "tables",
+      "branch": "codex/listview-windows-table-pattern",
+      "needs": ["listview-grid-semantics"],
+      "acceptance": "Compare the four header arrays, row-major traversal and realized Grid coordinates with pinned Chromium Windows UIA. Verify prepared, stock, ordinary list and TableView scope, including reorder, removal and a bounded large model.",
+      "status": "in-progress",
+      "pr": 571,
+      "resume": "Draft PR #571 records the matching Chromium and archived native Windows UIA projections plus the million-row check. Review the existing AccessKit Windows adapter change alongside the separate #560 and #567 work."
+    },
+    {
       "id": "modal-collection-close-focus",
       "issue": 559,
       "owner": "overlays",

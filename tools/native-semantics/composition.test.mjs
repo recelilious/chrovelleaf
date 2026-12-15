@@ -37,6 +37,10 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(bridge, /#\[cfg\(target_os = "windows"\)\]\n        if self\.global_property_tracker\.is_dirty\(\) \{\n            self\.rebuild_tree_of_dirty_nodes\(\);\n            return;/);
   assert.match(staged('vendor/accesskit_consumer-0.39.2/src/node.rs'), /pub fn described_by\(/);
   assert.match(staged('vendor/accesskit_windows-0.35.2/src/node.rs'), /UIA_DescribedByPropertyId =>/);
+  assert.match(staged('vendor/accesskit_windows-0.35.2/src/node.rs'),
+    /\(UIA_TablePatternId, ITableProvider, ITableProvider_Impl, is_table_pattern_supported/);
+  assert.match(staged('vendor/accesskit_windows-0.35.2/src/node.rs'),
+    /\(UIA_TableItemPatternId, ITableItemProvider, ITableItemProvider_Impl, is_table_item_pattern_supported/);
   assert.match(staged('vendor/accesskit_windows-0.35.2/src/adapter.rs'), /fn drain_toggle_slice\(/);
   assert.match(staged('vendor/i-slint-backend-winit-1.19.1/event_loop.rs'), /fn queue_windows_redraw\(/);
   assert.match(staged('vendor/i-slint-renderer-skia-1.19.1/lib.rs'), /static CACHE: RefCell\</);

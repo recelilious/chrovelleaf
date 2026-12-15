@@ -131,7 +131,7 @@ export const adapters = {
   ],
   accesskit_windows: [
     ['src/node.rs', '    IRangeValueProvider,\n    IScrollItemProvider,',
-      '    IRangeValueProvider,\n    IGridProvider,\n    IGridItemProvider,\n    IScrollItemProvider,'],
+      '    IRangeValueProvider,\n    IGridProvider,\n    IGridItemProvider,\n    ITableProvider,\n    ITableItemProvider,\n    IScrollItemProvider,'],
     ['src/node.rs', '    fn is_selection_pattern_supported(&self) -> bool {',
       `    fn is_grid_pattern_supported(&self) -> bool {
         table_grid(self.node)
@@ -139,6 +139,14 @@ export const adapters = {
 
     fn is_grid_item_pattern_supported(&self) -> bool {
         table_cell(self.node) && containing_grid(*self.node).is_some()
+    }
+
+    fn is_table_pattern_supported(&self) -> bool {
+        headerless_list_grid(self.node)
+    }
+
+    fn is_table_item_pattern_supported(&self) -> bool {
+        headerless_list_cell(*self.node)
     }
 
     fn grid_row_count(&self) -> i32 {
@@ -172,6 +180,17 @@ fn containing_grid(node: NodeRef<'_>) -> Option<NodeRef<'_>> {
     let row = node.parent()?;
     let grid = row.parent()?;
     (row.role() == Role::Row && table_grid(&grid)).then_some(grid)
+}
+
+// The prepared ListView is the one-column Grid projection. TableView has its
+// own header semantics and uses Role::Table.
+fn headerless_list_grid(node: &NodeRef<'_>) -> bool {
+    node.role() == Role::Grid && table_grid(node) && node.data().column_count() == Some(1)
+}
+
+fn headerless_list_cell(node: NodeRef<'_>) -> bool {
+    node.role() == Role::GridCell && table_cell(&node)
+        && containing_grid(node).is_some_and(|grid| headerless_list_grid(&grid))
 }
 
 patterns! {
@@ -208,7 +227,44 @@ patterns! {
             })
         }
     )),
+    (UIA_TablePatternId, ITableProvider, ITableProvider_Impl, is_table_pattern_supported, (), (
+        fn GetRowHeaders(&self) -> Result<*mut SAFEARRAY> {
+            self.resolve(|node| {
+                if !headerless_list_grid(&node) { return Err(element_not_available()); }
+                Ok(safe_array_from_com_slice(&[]))
+            })
+        },
+        fn GetColumnHeaders(&self) -> Result<*mut SAFEARRAY> { self.GetRowHeaders() },
+        fn RowOrColumnMajor(&self) -> Result<RowOrColumnMajor> {
+            self.resolve(|node| {
+                if !headerless_list_grid(&node) { return Err(element_not_available()); }
+                Ok(RowOrColumnMajor_RowMajor)
+            })
+        }
+    )),
+    (UIA_TableItemPatternId, ITableItemProvider, ITableItemProvider_Impl, is_table_item_pattern_supported, (), (
+        fn GetRowHeaderItems(&self) -> Result<*mut SAFEARRAY> {
+            self.resolve(|node| {
+                if !headerless_list_cell(node) { return Err(element_not_available()); }
+                Ok(safe_array_from_com_slice(&[]))
+            })
+        },
+        fn GetColumnHeaderItems(&self) -> Result<*mut SAFEARRAY> { self.GetRowHeaderItems() }
+    )),
     (UIA_TogglePatternId`],
+    ['src/node.rs', '                    UIA_ControllerForPropertyId => {',
+      `                    UIA_TableRowOrColumnMajorPropertyId if headerless_list_grid(&node) => {
+                        result = RowOrColumnMajor_RowMajor.0.into();
+                    }
+                    UIA_TableRowHeadersPropertyId | UIA_TableColumnHeadersPropertyId
+                        if headerless_list_grid(&node) => {
+                        result = Vec::<IUnknown>::new().into();
+                    }
+                    UIA_TableItemRowHeaderItemsPropertyId | UIA_TableItemColumnHeaderItemsPropertyId
+                        if headerless_list_cell(node) => {
+                        result = Vec::<IUnknown>::new().into();
+                    }
+                    UIA_ControllerForPropertyId => {`],
     ['src/node.rs', '        if let Some(level) = self.node.level() {',
       `        let exposed_level = if self.node.role() == Role::TreeItem {
             self.node.level().and_then(|level| level.checked_add(1))
