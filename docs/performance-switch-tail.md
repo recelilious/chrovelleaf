@@ -109,3 +109,18 @@ Six scheduler-state queries returned in the traced runs. None completed wholly w
 The diagnostic enabled arm observed 78 fewer markers than its disabled counterpart under the measured load. Marker coverage and latency therefore remain separate from the timing spans used for attribution.
 
 Across the four traced runs, all 860 recorded redraws entered with a pending redraw. All 852 observed markers had a matching present-call tag. Across the 1,200 tagged callbacks, the medians of the per-run p95 values were 6.395 ms from post start to callback, 6.378 ms from Win32 post return to wake delivery, 0.004 ms from wake delivery to callback, and 0.419 ms from callback to write completion. For the 852 observed markers, median per-run p95 from write completion to desktop image was 16.842 ms.
+
+### High-contention repeat
+
+A second cohort started after whole-host busy samples of 18.54% and 18.68% with no visible compiler processes. Compilation restarted during sampling. All 24 runs passed replay, but their measured competing CPU was 22.53–90.50% of host capacity. This cohort records a contention burst and does not qualify as a low-load comparison. It used the identical binaries, output, geometry and per-block workload as the first cohort.
+
+The third traced trial reached 90.50% competing CPU. Write 265 spent 189.871 ms from post start to callback. The post call took 0.015 ms, Win32 post return to wake delivery took 189.852 ms, and wake delivery to callback took 0.004 ms. The UI thread processed 21 earlier timer spans overlapping 159.036 ms and a draw overlapping 15.297 ms of this interval. No timed Winit message-wait span overlapped it. Across 22 scheduler snapshots wholly within the pending interval, 17 reported Running, four Ready, and one Waiting. The cycle counter advanced by 522,166,498 cycles between the first and last sample boundaries, about 6.026 ms and 189.112 ms after posting respectively. The snapshots show UI-thread progress with sampled scheduling and waiting states. They do not provide a continuous scheduling timeline or identify the waited object. [Windows thread-state values](https://learn.microsoft.com/en-us/dotnet/api/microsoft.windows.eventtracing.cpu.threadstate?view=trace-processor-dotnet-1.0)
+
+Write 265 had no matching desktop marker. The trace arm in the same trial captured 25 of 300 writes. Across the six blocks the traced arm had 345 callbacks at or beyond the 50 ms flag, and the longest observed waits in the archived overlay and diagnostic-disabled arms were 69.332 ms and 68.799 ms. The disabled and traced arms used the same executable. Their competing load differed, and sampling on the traced arm adds work, so the difference cannot isolate a runtime effect. This new event has the historical delay's scale, and its attribution is limited to the new trial. The original 146.660 ms case still lacks wake and scheduler timestamps.
+
+| Arm | Distinct desktop markers | Seen within two refresh periods | Median per-run deadline-to-image p95 / p99 (ms) |
+| --- | ---: | ---: | ---: |
+| Archived overlay | 977 / 1,800 | 59 | 31.85 / 52.91 |
+| Diagnostic rebuild, disabled | 899 / 1,800 | 55 | 39.35 / 54.06 |
+| Diagnostic rebuild, enabled | 849 / 1,800 | 39 | 39.03 / 60.12 |
+| Archived Rune | 1,651 / 1,800 | 140 | 23.43 / 24.49 |

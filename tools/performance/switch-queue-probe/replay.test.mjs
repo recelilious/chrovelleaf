@@ -61,3 +61,14 @@ test('rejects a lost, duplicated or wrongly attributed Win32 wake receipt', () =
   y.lines[wake] = y.lines[wake].replace('wake\t2\t20\t', 'wake\t2\t21\t');
   assert.throws(() => y.replay(), /wake wrong thread or tick/);
 });
+
+test('a same-thread snapshot can fall inside a newer post even if an older post triggered it', () => {
+  const input = fixture();
+  input.app.updates[0].callback_entry_qpc = 1180;
+  input.app.updates[0].update_finished_qpc = 1181;
+  input.capture.observations[0].desktop_qpc = 1186;
+  input.lines.push('sample\t1\t20\t1176\t1177\t600\t610\t5\t13');
+  const second = input.replay().long_waits[1];
+  assert.deepEqual(second.scheduler_states, [[5, 13], [5, 13], [2, 0]]);
+  assert.equal(second.scheduler_samples_for_oldest_post, 2);
+});

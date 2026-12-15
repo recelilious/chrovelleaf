@@ -82,7 +82,6 @@ export function traceRun(text, app, capture, pid) {
   }
   const samples = stage('sample').sort((a, b) => a.from - b.from);
   assert.ok(samples.length > 0 && samples.every(row => row.tid === ui && appTimes.has(row.tick)));
-  const byTick = Map.groupBy(samples, row => row.tick);
   const updates = app.updates.map(write => {
     const { tick, post_begin_qpc: start, callback_entry_qpc: callback, update_finished_qpc: done } = write;
     const sent = winBegin.get(tick);
@@ -95,7 +94,9 @@ export function traceRun(text, app, capture, pid) {
     const present = timeline.present_call.find(row => row.tick === tick && row.from >= done);
     const image = firstImage.get(tick);
     assert.ok(image == null || image >= done, 'desktop marker precedes completed write');
-    const waiting = (byTick.get(tick) ?? []).filter(row => row.from >= start && row.to <= callback);
+    // The sample's tag identifies the oldest pending post. The thread observation
+    // also applies to a newer post whose pending interval contains the full sample.
+    const waiting = samples.filter(row => row.from >= start && row.to <= callback);
     const states = waiting.filter(row => row.detail >= 0);
     const ownThreadCycles = waiting.filter(row => row.beginCycles > 0 && row.endCycles >= row.beginCycles);
     const cyclesChanged = ownThreadCycles.length > 1
@@ -109,8 +110,12 @@ export function traceRun(text, app, capture, pid) {
       present_return_to_desktop_ms: present && image != null ? ms(image-present.to) : null,
       model_to_desktop_ms: image == null ? null : ms(image-done),
       overlap_ms: Object.fromEntries(Object.entries(timeline).map(([name, spans]) => [name, ms(overlap(spans, start, callback))])),
+      previous_timer_spans: timeline.after_callback_timers.filter(row => row.to > start && row.from < callback).length,
       cycle_delta_over_samples: cyclesChanged, cycle_samples: ownThreadCycles.length,
+      cycle_sample_bounds_ms: ownThreadCycles.length
+        ? [ms(ownThreadCycles[0].from-start), ms(ownThreadCycles.at(-1).to-start)] : null,
       scheduler_states: states.map(row => [row.detail, row.extra]),
+      scheduler_samples_for_oldest_post: states.filter(row => row.tick === tick).length,
     };
   });
   const fields = ['post_to_callback_ms', 'post_call_ms', 'win_post_begin_to_wake_ms', 'win_post_return_to_wake_ms',
@@ -124,7 +129,7 @@ export function traceRun(text, app, capture, pid) {
     observed_without_matched_present_call: updates.filter(row => row.model_to_desktop_ms != null && row.model_to_present_call_ms == null).length,
     draw_count: timeline.draw.length, draw_without_pending: timeline.draw.filter(row => row.detail === 0).length,
     scheduler_samples: samples.filter(row => row.detail >= 0).length,
-    scheduler_samples_inside_pending: updates.reduce((sum, row) => sum + row.scheduler_states.length, 0),
+    scheduler_samples_inside_pending: updates.reduce((sum, row) => sum + row.scheduler_samples_for_oldest_post, 0),
     scheduler_error_samples: samples.filter(row => row.detail === -2).map(row => row.extra),
     sample_query_ms: summary(samples.filter(row => row.detail !== -1).map(row => ms(row.to-row.from))),
     sampling_spacing_ms: summary(samples.slice(1).map((row, index) => ms(row.from - samples[index].from))),
