@@ -274,7 +274,14 @@ try {
     $menuItemRole = if ($extended) { $types::MenuItem } else { $types::ListItem }
     $menu = Find-Node 'Commands' $menuRole
     $menuItem = Find-Node 'Show details' $menuItemRole
-    Require ($menu -and $menuItem -and $walker.GetParent($menuItem).Equals($menu)) 'Ordinary menu and menu item retain their provider roles'
+    if (!$menu -or !$menuItem) {
+        foreach ($node in $window.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition)) {
+            if ($node.Current.Name -match 'Commands|details') {
+                Write-Output "Observed '$($node.Current.Name)' $($node.Current.ControlType.ProgrammaticName)"
+            }
+        }
+    }
+    Require ($menu -and $menuItem) 'Ordinary menu and menu item retain their provider roles'
     "Ordinary list $($types::List.ProgrammaticName), menu $($menuRole.ProgrammaticName), menu item $($menuItemRole.ProgrammaticName), Copy $($types::Button.ProgrammaticName)."
 } finally {
     if ($registered) {

@@ -128,6 +128,7 @@ fn command(view: &GridSemanticsWindow, state: &RefCell<GridState>, command: &str
 pub fn run(directory: &Path) -> Result<(), Box<dyn Error>> {
     fs::create_dir_all(directory)?;
     let view = GridSemanticsWindow::new()?;
+    chrovelleaf::install_menu_logic!(view.global::<MenuLogic>());
     let items = Rc::new(VecModel::from(vec![
         item("a", "First", false),
         item("b", "Second", false),

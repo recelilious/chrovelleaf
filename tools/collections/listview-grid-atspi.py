@@ -4,7 +4,9 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import time
@@ -13,9 +15,10 @@ from types import SimpleNamespace
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "linux"))
 import atspi
+from smoke import mapped_x11_window, session
 
 
-def exercise(process, nodes, directory, extended):
+def exercise(process, nodes, directory, extended, x11_environment):
     Atspi, GLib = atspi.Atspi, atspi.GLib
     app = nodes[0]
     app.set_cache_mask(Atspi.Cache.NONE)
@@ -52,6 +55,12 @@ def exercise(process, nodes, directory, extended):
 
     def focused(name, role):
         return state(find(name, role), Atspi.StateType.FOCUSED)
+
+    if x11_environment and not any(state(node, Atspi.StateType.ACTIVE) for node in nodes
+                                  if node.get_role() == Atspi.Role.FRAME):
+        window = wait("mapped XWayland fixture window", lambda: mapped_x11_window(x11_environment, process.pid))
+        subprocess.run(["xdotool", "windowactivate", "--sync", window.split()[0]],
+                       env=x11_environment, timeout=3, check=True)
 
     def selected():
         return {name for name in ("First", "Second", "Third")
@@ -167,6 +176,7 @@ def exercise(process, nodes, directory, extended):
         wait("removed row becomes unavailable", lambda: row("Fourth") is None)
         if extended:
             require(all(identity(name) == initial_ids[name] for name in names), "surviving node IDs")
+            retired_checkbox = checkbox("First")
         print(json.dumps({"keyboard": "focus, Down, Space, Escape, Home, Enter", "nativeCheckbox": True,
                           "modelMutations": "reorder, insert, remove", "stableIds": initial_ids}), flush=True)
 
@@ -178,7 +188,12 @@ def exercise(process, nodes, directory, extended):
         if extended:
             require(inside("Row 999999"), "End exposes the focused row through AT-SPI")
             require(grid.get_attributes().get("rowcount") == "1000000", "logical million-row extent")
-        realized, reads = map(int, send("sample")[-1].split(","))
+            try:
+                retired_checkbox.do_action(0)
+            except GLib.Error as error:
+                if not error.message.startswith("Unknown object "):
+                    raise
+        realized, reads = map(int, send("sample", "", "3", "row-999999", "a")[-1].split(","))
         require(0 < realized <= 7 and reads < 100, f"bounded projection: {realized} delegates, {reads} reads")
         print(json.dumps({"million": {"realized": realized, "modelReads": reads},
                           "containerInterfaces": grid.get_interfaces()}), flush=True)
@@ -199,6 +214,10 @@ if __name__ == "__main__":
     parser.add_argument("mode", choices=("stock", "extended"))
     parser.add_argument("client", type=Path)
     args = parser.parse_args()
+    environment, _, projected = session(args.protocol)
+    if args.protocol == "wayland":
+        os.environ["WAYLAND_DISPLAY"] = str(projected)
+    print(f"{args.protocol} WSLg endpoint {projected}", flush=True)
     with tempfile.TemporaryDirectory(prefix="grid-atspi-") as temp:
         runtime = Path(temp)
         expected = runtime / "expected.json"
@@ -207,4 +226,5 @@ if __name__ == "__main__":
                                         "role": "table" if extended else "list-box"}]), encoding="utf-8")
         test = SimpleNamespace(expected=expected, activate=None, protocol=args.protocol,
                                client=[str(args.client.resolve()), "--grid-semantics", str(runtime)])
-        atspi.verify(test, runtime, lambda proc, nodes, _: exercise(proc, nodes, runtime, extended))
+        x11_environment = environment if args.protocol == "x11" else None
+        atspi.verify(test, runtime, lambda proc, nodes, _: exercise(proc, nodes, runtime, extended, x11_environment))
