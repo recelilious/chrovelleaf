@@ -9,6 +9,7 @@ import {applyPointerGate} from '../overlay-pointer-gate/apply.mjs';
 import {actionBarWidgets} from './action-bar-patches.mjs';
 import {numberFieldFocusWidgets} from './numberfield-focus-patches.mjs';
 import {clockFormValidationWidgets} from './form-validation-patches.mjs';
+import {listViewGridWidgets} from './listview-grid-patches.mjs';
 import {accessKitLicenses, applyChanges, isAccessKitPackage, upstream, widgets} from './patches.mjs';
 
 export const chrovelleafDirectory = 'chrovelleaf-0.1.0';
@@ -150,6 +151,8 @@ export function prepareSources({archive, destination, registry, requirePointer =
     && readFileSync(dateFields, 'utf8').includes('in property <bool> expose-field-help;');
   const controlChanges = [
     ...widgets,
+    ...(readFileSync(join(chrovelleaf, 'ui/controls/list-view.slint'), 'utf8').includes('in property <bool> grid-row;')
+      ? listViewGridWidgets : []),
     ...(supportsActionBarExit ? actionBarWidgets : []),
     ...(supportsRetainedPaint ? numberFieldFocusWidgets : []),
     ...(supportsClockFeedback ? clockFormValidationWidgets : []),

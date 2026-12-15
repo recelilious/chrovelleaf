@@ -8,6 +8,7 @@ import {actionBarExtensions} from './action-bar-patches.mjs';
 import {disclosureFocusExtensions} from './disclosure-focus-patches.mjs';
 import {disclosureExtensions, disclosureWidgets} from './disclosure-patches.mjs';
 import {formValidationExtensions, formValidationWidgets} from './form-validation-patches.mjs';
+import {listViewGridExtensions} from './listview-grid-patches.mjs';
 import {menuExtensions, menuWidgets} from './menu-patches.mjs';
 import {modalExtensions, modalWidgets} from './modal-patches.mjs';
 import {numberFieldFocusExtensions} from './numberfield-focus-patches.mjs';
@@ -172,6 +173,7 @@ for (const [name, changes] of Object.entries(disclosureExtensions)) upstream[nam
 for (const [name, changes] of Object.entries(disclosureFocusExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(tabsPanelExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(tableExtensions)) upstream[name].changes.push(...changes);
+for (const [name, changes] of Object.entries(listViewGridExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(formValidationExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(actionBarExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(modalExtensions)) upstream[name].changes.push(...changes);
