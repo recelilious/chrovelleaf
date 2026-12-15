@@ -1,0 +1,43 @@
+// SPDX-License-Identifier: Apache-2.0
+import { Divider, DividerOrientation, DividerSize } from "@chrovelleaf";
+
+export component DividerCompatibilityWindow inherits Window {
+    width: 360px; height: 230px;
+    background: white;
+    in property <bool> rotated;
+    in property <bool> larger;
+    private property <DividerOrientation> axis: rotated ? DividerOrientation.vertical : DividerOrientation.horizontal;
+    out property <bool> inherited-values: styled.background == (larger ? #386050 : #205080)
+        && styled.border-color == (larger ? #8020d0 : #d02030) && styled.border-width == (larger ? 3px : 2px)
+        && styled.border-radius == (larger ? 8px : 6px) && styled.clip == !larger;
+    out property <[float]> measured: [direct.width / 1px, direct.height / 1px,
+        styled.width / 1px, styled.height / 1px,
+        row-divider.width / 1px, row-divider.height / 1px,
+        column-divider.width / 1px, column-divider.height / 1px,
+        sentinel.width / 1px, sentinel.height / 1px];
+
+    Rectangle {
+        x: 15px; y: 20px; width: root.larger ? 130px : 110px; height: root.larger ? 64px : 50px;
+        direct := Divider { x: 0px; y: 0px; orientation: root.axis; }
+    }
+    styled := Divider {
+        x: 160px; y: 20px; width: 84px; height: 24px; orientation: root.axis;
+        background: root.larger ? #386050 : #205080; border-color: root.larger ? #8020d0 : #d02030; border-width: root.larger ? 3px : 2px; border-radius: root.larger ? 8px : 6px; clip: !root.larger;
+        Rectangle { x: 80px; y: 9px; width: 10px; height: 4px; background: #00ff00; }
+    }
+    Divider { x: 200px; y: 100px; width: 60px; height: 2px; size: DividerSize.l; clip: !root.larger; }
+    HorizontalLayout {
+        x: 20px; y: 120px; width: 120px; height: 30px;
+        row-divider := Divider { orientation: root.axis; }
+        Rectangle { width: 20px; }
+    }
+    VerticalLayout {
+        x: 20px; y: 164px; width: 120px; height: 60px;
+        column-divider := Divider { orientation: root.axis; }
+        Rectangle { height: 20px; }
+    }
+    Rectangle {
+        x: 200px; y: 150px; width: 70px; height: 50px;
+        sentinel := Rectangle { background: #654321; }
+    }
+}
