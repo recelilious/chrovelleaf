@@ -663,6 +663,18 @@
       "resume": "PR #425 verified retained Popover exit timing in release builds on both WSLg protocols at both scales. Replayed 36 measured cycles and rejected 44 altered records. Distinguish software samples from physical presentation. Decorated Wayland, system setting changes and hardware tests remain open."
     },
     {
+      "id": "listview-grid-semantics",
+      "issue": 553,
+      "title": "Match public ListView grid accessibility semantics",
+      "owner": "collections",
+      "branch": "codex/listview-grid-semantics",
+      "needs": ["collections"],
+      "acceptance": "Verify grid, keyed rows, cells, checkbox and selection semantics on Windows UIA and both WSLg AT-SPI clients while retaining bounded realization and unrelated control behavior.",
+      "status": "in-progress",
+      "pr": null,
+      "resume": "See the ListView accessibility contract in docs/collections.md. Coordinate provider focus evidence with actions on #220 and use the comparative baseline from #549."
+    },
+    {
       "id": "collections",
       "title": "Collection models and list views",
       "controls": [
