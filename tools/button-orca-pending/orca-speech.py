@@ -27,7 +27,10 @@ def observe_locus():
     global last_focus
     try:
         target = json.loads(Path(focus_target).read_text(encoding="utf-8"))
-        focus = focus_manager.get_manager().get_locus_of_focus()
+    except (OSError, ValueError):
+        return True
+    focus = focus_manager.get_manager().get_locus_of_focus()
+    try:
         if focus is None or focus.app is None or focus.app.bus_name != target["bus"]:
             state = {"phase": target["phase"], "scope": "outside"}
         else:
@@ -42,12 +45,13 @@ def observe_locus():
                      "path": focus.path, "name": focus.get_name(), "role": focus.get_role().value_nick}
             if inside_frame:
                 state["frame"] = {"bus": focus.app.bus_name, "window": ancestor.path, "pid": pid}
-        if state != last_focus:
-            with output.with_name("orca-focus.jsonl").open("a", encoding="utf-8") as trace:
-                print(json.dumps(dict(ms=time.time_ns() // 1_000_000, **state)), file=trace)
-            last_focus = state
-    except (OSError, ValueError, GLib.Error):
-        pass
+    except GLib.Error as error:
+        state = {"phase": target["phase"], "scope": "unavailable",
+                 "path": focus.path if focus else None, "error": error.message}
+    if state != last_focus:
+        with output.with_name("orca-focus.jsonl").open("a", encoding="utf-8") as trace:
+            print(json.dumps(dict(ms=time.time_ns() // 1_000_000, **state)), file=trace)
+        last_focus = state
     return True
 
 

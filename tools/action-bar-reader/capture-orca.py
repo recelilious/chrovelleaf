@@ -79,7 +79,8 @@ class Replay:
         self.args = args
         self.output = output
         self.browser = args.profile == "browser"
-        self.copy_name = "Copy" if self.browser else modal.COPY
+        self.mailbox = args.profile != "extended"
+        self.copy_name = "Copy" if self.mailbox else modal.COPY
         self.label_name = modal.COUNT
         self.host = scope
         self.foreground = foreground
@@ -94,7 +95,7 @@ class Replay:
         self.phase = None
 
     def command(self, operation):
-        if self.browser:
+        if self.mailbox:
             index = self.command_index
             self.command_index += 1
             send(self.output / f"actionbar-command-{index}", operation)
@@ -111,7 +112,7 @@ class Replay:
         return self.app()
 
     def app(self):
-        if self.browser:
+        if self.mailbox:
             return self.current
         return common.wait_for(lambda: load(self.output / "state.json"), "native application receipt")
 
@@ -155,7 +156,7 @@ class Replay:
             common.wait_for(lambda: not self.app()["presented"], "removed native ActionBar")
         common.wait_for(lambda: not self.copy(), "absence of Copy after removal")
 
-    def run(self):
+    def open_copy(self):
         self.mark("origin")
         origin = node_of(self.host, modal.SELECT)
         assert origin, "The original Select one control is absent"
@@ -184,6 +185,10 @@ class Replay:
                        and "copy" in re.sub(r"<[^>]+>", "", note["text"]).lower()
                        for note in common.read_trace(self.output / "speech.jsonl"))
         common.wait_for(accepted_name, "Orca's accepted Copy speech baseline")
+        return origin, held, default, initial
+
+    def run(self):
+        origin, held, default, initial = self.open_copy()
         self.phases.append(self.checkpoint())
 
         self.mark("clipped")
@@ -232,7 +237,7 @@ class Replay:
         self.command("quit")
 
 
-def run(args, runtime):
+def run(args, runtime, replay=Replay):
     output = args.output.resolve()
     output.mkdir(parents=True)
     env, point, projected = common.session(args.protocol)
@@ -251,7 +256,9 @@ def run(args, runtime):
         fixture = ["node", "reference/action-bar-lifecycle.mjs", str(output), "--reader"]
     else:
         env["SLINT_SLOW_ANIMATIONS"] = str(SLOWDOWN)
-        fixture = [str(args.executable.resolve()), str(output), "--frameless"]
+        executable = str(args.executable.resolve())
+        fixture = ([executable, str(output), "--frameless"] if args.profile == "extended"
+                   else [executable, "--collection-reader", str(output)])
     traced = ["strace", "-D", "-f", "-qq", "-s", "256", "-e", "trace=connect", "-o", str(trace), "--", *fixture]
     with atspi.accessibility_session(runtime, env), common.speech_session(runtime, output, env):
         orca_env = dict(env)
@@ -264,9 +271,11 @@ def run(args, runtime):
                 ready = common.wait_for(lambda: next((row for row in common.read_trace(stdout)
                                         if row["event"] == "browser-ready"), None), "pinned Chromium process", 60)
                 pid, title = ready["processId"], ready["title"]
-            else:
+            elif args.profile == "extended":
                 pid, title = client.pid, modal.HOST
                 common.wait_for(lambda: support.window(client, modal.SIBLING), "the fixture sibling window")
+            else:
+                pid, title = client.pid, "Chrovelleaf collection ActionBar"
             def window():
                 desktop = Atspi.get_desktop(0)
                 for app in atspi.descendants(desktop):
@@ -303,7 +312,7 @@ def run(args, runtime):
             common.wait_for(lambda: active_host(activate=True), "the foreground fixture frame")
             listener = common.track_provider(host.get_application(), provider,
                                              ("object:selection-changed", "object:state-changed:showing"))
-            Replay(args, output, runtime, host, active_host).run()
+            replay(args, output, runtime, host, active_host).run()
             if client.wait(12) or reader.poll() is not None:
                 raise RuntimeError("The client or Orca stopped unexpectedly")
             if not browser and "Backend: software" not in common.slint_diagnostics(stderr.read_text(errors="replace")):

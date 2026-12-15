@@ -154,10 +154,54 @@ Chromium returned true to the stale request; the extended native AT-SPI
 adapter reported that the application no longer exists, although the host
 remained alive. This is separate from the Windows UIA exception evidence.
 
-The archived modal consumer has no command to remove the Select one
-origin. The removed-origin fallback and the Windows redundant provider
-focus path are covered by the earlier Windows reader replay. The present
-scope is the extended WSLg consumer. Stock fresh discovery, physical
-Wayland or Xorg desktops, audible speech, hardware keyboard input,
-Braille and other readers require separate evidence.
+## Removing the origin
+
+The ActionBar leaves the fallback to its collection host. The existing
+external `examples/actions --collection-reader` fixture hides Select one
+while Copy has focus and restores the Items list after dismissal. The
+browser fixture removes the origin from the DOM and lets the pinned
+React Aria FocusScope finish. Use the guarded WSLg session described
+above, with fresh output directories.
+
+```sh
+python3 -B tools/action-bar-reader/capture-orca-edge.py <wayland|x11> browser <output> --remove-origin
+python3 -B tools/action-bar-reader/capture-orca-edge.py <wayland|x11> stock <output> --executable <client>
+python3 -B tools/action-bar-reader/capture-orca-edge.py <wayland|x11> stock <output> --executable <client> --remove-origin
+```
+
+For the stock profiles, build the named external fixture against the audited
+stock Cargo extract with the respective `wayland` or `x11` feature and run
+its resulting executable. Keep compilation outside the desktop guard.
+The stock check requires that both clipped buttons disappear from fresh
+provider queries and that the held action produces zero callbacks. Specify
+`--remove-origin` for the host fallback instead of normal origin restoration.
+[Archive staging](action-bar-stock-clipping.md#stock-reproducer)
+
+On both browser transports, the DOM fell back to BODY and a fresh AT-SPI
+lookup found neither the origin nor Copy. The subsequent Orca poll still
+returned the previously focused Copy path. Before removal the original
+held action delivered one Copy callback. After removal the stale AT-SPI
+request returned true and delivered zero extra callbacks. The reader
+sample and the fresh provider lookup describe different points of
+observation.
+
+The two stock builds used Slint 1.19.1 and the audited Cargo archive from
+`314288f77536b1c4cdcba78c8a0aedb17916621b`. At 150.22–150.78 ms, all
+four stock captures found the count and omitted Copy and Clear selection.
+The clipped Orca poll reported no focus inside the fixture. The held
+AT-SPI request returned “The application no longer exists” and delivered
+zero Copy callbacks, while the fixture stayed active. The same error and
+zero additional callbacks followed the stale request after removal.
+
+With the origin still present, both stock clients restored provider and
+Orca focus to Select one. With it removed, both clients restored provider
+and Orca focus to Items, and the host recorded one Items restoration
+callback. These are outcomes of the host's fallback policy.
+[Archive and edge receipts](../research/action-bar-orca-edges.json)
+
+The earlier extended WSLg comparison restores the still-present origin.
+The removed-origin extended consumer could not be staged because the
+Fedora build volume ran out of space. Physical Wayland and Xorg desktops,
+audible speech, hardware keyboard input, Braille and other readers require
+separate evidence.
 [Archive and comparison receipt](../research/action-bar-orca.json) · [Windows NVDA replay](action-bar-nvda.md) · [Stock clipping evidence](action-bar-stock-clipping.md)

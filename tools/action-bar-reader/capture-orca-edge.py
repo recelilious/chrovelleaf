@@ -1,0 +1,132 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Check stock clipped discovery and perform the ActionBar's removed-origin sequence."""
+
+import argparse
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import time
+
+
+path = Path(__file__).with_name("capture-orca.py")
+spec = importlib.util.spec_from_file_location("capture", path)
+capture = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(capture)
+common = capture.common
+
+
+class EdgeReplay(capture.Replay):
+    def observed_locus(self):
+        def latest():
+            trace = common.read_trace(self.output / "orca-focus.jsonl")
+            return next((record for record in reversed(trace) if record["phase"] == self.phase), None)
+        try:
+            return common.wait_for(latest, f"Orca observation in {self.phase}", timeout=0.8)
+        except RuntimeError:
+            return None
+
+    def inspect(self, state=None):
+        result = self.checkpoint(state)
+        result["orca"] = self.observed_locus()
+        result["origin"] = capture.describe(capture.node_of(self.host, capture.modal.SELECT))
+        result["items"] = capture.describe(capture.node_of(self.host, "Items"))
+        return result
+
+    def run(self):
+        origin, held, action, _ = self.open_copy()
+        opened = self.inspect()
+        assert opened["active"] and opened["orca"]["scope"] == "fixture"
+        if self.args.remove_origin:
+            self.command("remove-origin")
+            common.wait_for(lambda: not capture.node_of(self.host, capture.modal.SELECT),
+                            "the origin to disappear before dismissal")
+            assert common.focused(held), "Removing the origin moved provider focus from Copy"
+
+        self.mark("clip-start")
+        state = self.command("clip")
+        if not self.browser:
+            def late():
+                current = self.command("snapshot")
+                return current if current["presented"] and not current["shown"] and (
+                    current["exitMs"] >= 150 * capture.SLOWDOWN) else None
+            state = common.wait_for(late, "150 ms of active native exit")
+        self.mark("clipped")
+        clipped = self.inspect(state)
+        assert clipped["active"]
+        stock = self.args.profile == "stock"
+        if stock:
+            assert clipped["copy"] is None and clipped["clear"] is None, "Unexpected stock clipped discovery"
+        else:
+            assert clipped["copy"]["path"] == opened["copy"]["path"]
+            assert "focused" in clipped["copy"]["states"]
+            assert "showing" not in clipped["copy"]["states"]
+        before = clipped["app"]["copies"]
+        result = capture.invoke(held, action)
+        if not stock:
+            assert result is True, result
+            common.wait_for(lambda: self.command("snapshot")["copies"] == before + 1, "the held Copy callback")
+        self.mark("held-after")
+        time.sleep(0.25)
+        after = self.inspect(self.command("snapshot"))
+        assert after["app"]["presented"] and after["active"]
+        assert after["app"]["copies"] - before == int(not stock), "Unexpected held callback count"
+
+        self.mark("removed")
+        self.command("finish")
+
+        def gone():
+            state = self.command("snapshot")
+            return state if not state["presented"] and not self.copy() else None
+        common.wait_for(gone, "the removed ActionBar")
+        if self.args.remove_origin and not self.browser:
+            common.wait_for(lambda: self.command("snapshot")["collection"], "focus restored to the Items list")
+        elif not self.args.remove_origin:
+            common.wait_for(lambda: common.focused(origin), "provider focus restored to Select one")
+        else:
+            common.wait_for(lambda: self.command("snapshot")["active"] == "BODY", "Chromium's body fallback")
+        self.mark("restored")
+        if not self.args.remove_origin:
+            self.locus(capture.modal.SELECT)
+        elif not self.browser:
+            self.locus("Items")
+        else:
+            time.sleep(0.3)
+        removed = self.inspect(self.command("snapshot"))
+        assert removed["active"] and not removed["copy"] and not removed["clear"] and not removed["count"]
+        if self.args.remove_origin:
+            assert not removed["origin"]
+            if not self.browser:
+                assert removed["app"]["restoreCollection"] == 1, removed
+                assert removed["app"]["restoreOrigin"] == 0, removed
+        elif not self.browser:
+            assert removed["app"]["restoreOrigin"] == 1, removed
+        stale = capture.invoke(held, action)
+        time.sleep(0.25)
+        assert self.command("snapshot")["copies"] == after["app"]["copies"], "A stale request reached Copy"
+        receipt = {"profile": self.args.profile, "protocol": self.args.protocol, "removedOrigin": self.args.remove_origin,
+                   "scope": {"window": self.window_path, "bus": self.bus, "pid": self.pid},
+                   "phases": self.markers,
+                   "opened": opened, "clipped": clipped, "heldAction": result, "afterInvoke": after,
+                   "removed": removed, "staleAction": stale}
+        (self.output / "edge.json").write_text(json.dumps(receipt, indent=2), encoding="utf-8")
+        self.command("quit")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("protocol", choices=("wayland", "x11"))
+    parser.add_argument("profile", choices=("browser", "stock"))
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--executable", type=Path)
+    parser.add_argument("--remove-origin", action="store_true")
+    parser.set_defaults(directed_focus=False)
+    args = parser.parse_args()
+    if (args.profile == "browser") == bool(args.executable):
+        parser.error("Supply an executable only for a native profile.")
+    with tempfile.TemporaryDirectory(prefix="bar-orca-edge-", dir="/tmp") as runtime:
+        capture.run(args, Path(runtime), EdgeReplay)
+
+
+if __name__ == "__main__":
+    main()
