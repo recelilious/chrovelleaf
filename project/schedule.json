@@ -631,8 +631,8 @@
       "owner": "disclosure",
       "status": "implemented-with-gaps",
       "pr": 419,
-      "resume": "PR 419 verified independent panel and chevron reversal, dynamic content and focus through 190 clock and 190 live checkpoints on each of Windows and both WSLg paths. Verify physical touch, forced colors, assistive technology and physical frame timing. Keep the two media cancellation differences explicit.",
-      "branch": "codex/disclosure-transition"
+      "resume": "PR 419 verified independent panel and chevron reversal, dynamic content and focus on Windows and both WSLg paths. Compare the stateful responsive TabPanel in pinned Chromium and an archived Windows consumer using isolated NVDA 2026.2.",
+      "branch": "codex/tabpanel-reader"
     },
     {
       "id": "overlays",
