@@ -80,21 +80,31 @@ with the pinned Spectrum 2 dependencies, focus Copy, and apply these
 pairs via `window.setTwinKeys`. Let each update settle before querying
 both Selection interfaces and collecting the owning parent signals.
 
-| Phase | Left selected | Right selected |
-| --- | --- | --- |
-| left | yes | no |
-| right | yes | yes |
-| unchanged | yes | yes |
-| leftClear | no | yes |
-| rightClear | no | no |
-| both | yes | yes |
-| clear | no | no |
+| Phase | Left selected | Right selected | Left parent events | Right parent events |
+| --- | --- | --- | --- | --- |
+| left | yes | no | 1 | 0 |
+| right | yes | yes | 0 | 1 |
+| unchanged | yes | yes | 0 | 0 |
+| leftClear | no | yes | 1 | 0 |
+| rightClear | no | no | 0 | 1 |
+| both | yes | yes | 1 | 1 |
+| clear | no | no | 1 | 1 |
 
 ```sh
 python3 -B tools/collections/listview-twin-parent-events.py wayland "$twins" "$native_wayland"
 node tools/collections/compare-listview-twin-events.mjs \
   "$chromium_twins_wayland" "$chromium_twins_x11" "$native_wayland" "$native_x11"
 ```
+
+Both native sessions and both pinned Chromium sessions reported the event
+counts shown above. Each native parent event originated from the expected
+grid's own provider path. The selected row states matched the writes,
+both AT-SPI Selection member counts remained zero, and Copy kept focus.
+The two Alpha row handles were distinct throughout. The successful native
+run used the completed archived Wayland and XWayland fixture binaries;
+the earlier launcher attempt before those binaries existed supplied no
+provider observations. Direct AT-SPI Selection mutation is tracked
+separately. [Issue #580](https://github.com/recelilious/chrovelleaf/issues/580)
 
 ## Collections provider results
 

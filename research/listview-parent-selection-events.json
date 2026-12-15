@@ -255,6 +255,30 @@
       }
     }
   ],
+  "collectionsBrowser": {
+    "parentCounts": {
+      "wayland": {
+        "select": 1,
+        "reorder": 0,
+        "end": 1,
+        "home": 1,
+        "remove": 1,
+        "clear": 1
+      },
+      "x11": {
+        "select": 1,
+        "reorder": 0,
+        "end": 1,
+        "home": 1,
+        "remove": 1,
+        "clear": 1
+      }
+    },
+    "receipts": {
+      "chromium-wayland.json": "23cea38bb0282ecf231507d2b03c3f84c730683797dd1ba3a8957cdc7cf32f17",
+      "chromium-x11.json": "baf866141479d8e72aa50c9e9669e0731246662433381168457b4b4e995abfc0"
+    }
+  },
   "readerWindows": [
     {
       "protocol": "wayland",
@@ -2133,5 +2157,303 @@
         "client.connect": "58811c93aeb00ea4de6214f6da84bee16825e4b980bad867299d4da4cda1c39d"
       }
     }
-  ]
+  ],
+  "twinScope": {
+    "runs": [
+      {
+        "protocol": "wayland",
+        "executableSha256": "e6fa21d81855600d1153c82c1f4b85b0e2971a22c930ae1cc1b76da9968bebd9",
+        "stages": [
+          {
+            "phase": "left",
+            "selected": [
+              true,
+              false
+            ],
+            "members": [
+              0,
+              0
+            ],
+            "browserParentCounts": [
+              1,
+              0
+            ],
+            "nativeParentCounts": [
+              1,
+              0
+            ]
+          },
+          {
+            "phase": "right",
+            "selected": [
+              true,
+              true
+            ],
+            "members": [
+              0,
+              0
+            ],
+            "browserParentCounts": [
+              0,
+              1
+            ],
+            "nativeParentCounts": [
+              0,
+              1
+            ]
+          },
+          {
+            "phase": "unchanged",
+            "selected": [
+              true,
+              true
+            ],
+            "members": [
+              0,
+              0
+            ],
+            "browserParentCounts": [
+              0,
+              0
+            ],
+            "nativeParentCounts": [
+              0,
+              0
+            ]
+          },
+          {
+            "phase": "leftClear",
+            "selected": [
+              false,
+              true
+            ],
+            "members": [
+              0,
+              0
+            ],
+            "browserParentCounts": [
+              1,
+              0
+            ],
+            "nativeParentCounts": [
+              1,
+              0
+            ]
+          },
+          {
+            "phase": "rightClear",
+            "selected": [
+              false,
+              false
+            ],
+            "members": [
+              0,
+              0
+            ],
+            "browserParentCounts": [
+              0,
+              1
+            ],
+            "nativeParentCounts": [
+              0,
+              1
+            ]
+          },
+          {
+            "phase": "both",
+            "selected": [
+              true,
+              true
+            ],
+            "members": [
+              0,
+              0
+            ],
+            "browserParentCounts": [
+              1,
+              1
+            ],
+            "nativeParentCounts": [
+              1,
+              1
+            ]
+          },
+          {
+            "phase": "clear",
+            "selected": [
+              false,
+              false
+            ],
+            "members": [
+              0,
+              0
+            ],
+            "browserParentCounts": [
+              1,
+              1
+            ],
+            "nativeParentCounts": [
+              1,
+              1
+            ]
+          }
+        ],
+        "receipts": {
+          "chromium": "65d46ff3c021f6c6c5403c8efab1bd5273d16dbe8b9c044c5b2166b4c612bea5",
+          "native": "6ee2ef997ad9da6bdab8493fbb68a7fa49e70353c973a337a34a321fa74b0d36",
+          "events": "28b73b6478048a81ba0eb8521d244f8a8832d9a5e3801c11bacb79bdb0177ef7",
+          "connect": "edda95f3efcf19bb43e5264b9baed9dc5bf32680521a08f148503a8589c421e7"
+        }
+      },
+      {
+        "protocol": "x11",
+        "executableSha256": "f4bf9642672124b07a27a85dc6618abcdd5bc6bdf123cc2066e58c99d1705f11",
+        "stages": [
+          {
+            "phase": "left",
+            "selected": [
+              true,
+              false
+            ],
+            "members": [
+              0,
+              0
+            ],
+            "browserParentCounts": [
+              1,
+              0
+            ],
+            "nativeParentCounts": [
+              1,
+              0
+            ]
+          },
+          {
+            "phase": "right",
+            "selected": [
+              true,
+              true
+            ],
+            "members": [
+              0,
+              0
+            ],
+            "browserParentCounts": [
+              0,
+              1
+            ],
+            "nativeParentCounts": [
+              0,
+              1
+            ]
+          },
+          {
+            "phase": "unchanged",
+            "selected": [
+              true,
+              true
+            ],
+            "members": [
+              0,
+              0
+            ],
+            "browserParentCounts": [
+              0,
+              0
+            ],
+            "nativeParentCounts": [
+              0,
+              0
+            ]
+          },
+          {
+            "phase": "leftClear",
+            "selected": [
+              false,
+              true
+            ],
+            "members": [
+              0,
+              0
+            ],
+            "browserParentCounts": [
+              1,
+              0
+            ],
+            "nativeParentCounts": [
+              1,
+              0
+            ]
+          },
+          {
+            "phase": "rightClear",
+            "selected": [
+              false,
+              false
+            ],
+            "members": [
+              0,
+              0
+            ],
+            "browserParentCounts": [
+              0,
+              1
+            ],
+            "nativeParentCounts": [
+              0,
+              1
+            ]
+          },
+          {
+            "phase": "both",
+            "selected": [
+              true,
+              true
+            ],
+            "members": [
+              0,
+              0
+            ],
+            "browserParentCounts": [
+              1,
+              1
+            ],
+            "nativeParentCounts": [
+              1,
+              1
+            ]
+          },
+          {
+            "phase": "clear",
+            "selected": [
+              false,
+              false
+            ],
+            "members": [
+              0,
+              0
+            ],
+            "browserParentCounts": [
+              1,
+              1
+            ],
+            "nativeParentCounts": [
+              1,
+              1
+            ]
+          }
+        ],
+        "receipts": {
+          "chromium": "83e34245b0c96dab4a9eda5c7cdb084b7614d7966535f6b695cbfe32fd3bf378",
+          "native": "4a802a770386105901b7f3197f995393823ab19110b303bdf539e96667d124c4",
+          "events": "87f7319248eac4547565777df6a5549477edd5367763dd3d2ae8c3749593d257",
+          "connect": "e2285b7906dc86941ca5aee1ba2b304a2583b882249ac62e1ec9981e9607770f"
+        }
+      }
+    ],
+    "workspace": {
+      "public-twins-wayland-workspace.json": "a7a9a6d1dee479c55a1d958d8ec96a5391ad1f776fe6801f2e164be0f04fefeb",
+      "public-twins-x11-workspace.json": "a7a9a6d1dee479c55a1d958d8ec96a5391ad1f776fe6801f2e164be0f04fefeb"
+    }
+  }
 }

@@ -705,10 +705,10 @@
       "owner": "actions",
       "branch": "codex/listview-parent-selection-events",
       "needs": ["listview-grid-semantics", "collection-actionbar-lifecycle"],
-      "status": "in-progress",
+      "status": "done",
       "pr": 578,
       "acceptance": "Replay the prepared #569 adapter and pinned Chromium on both WSLg protocols. Check genuine and unchanged selection, recycled rows, a separate grid, stock list behavior, ActionBar provider and Orca restoration, and the cost of a million-row viewport.",
-      "resume": "PR 569 owns the adapter. PR 578 verifies the four stock and prepared collection probes and six corrected ActionBar Orca sessions against the pinned #564 baseline. The twin ListView replay adds shared-key and per-container notification ownership to the separate Inventory TableView control."
+      "resume": "PR 578 verifies the four stock and prepared collection probes and six corrected ActionBar Orca sessions against the pinned #564 baseline. The seven paired ListView writes matched Chromium parent ownership on both WSLg transports with shared row keys. End on one million rows retained six delegates and 53 model reads. PR 569 owns the adapter. Issue 580 tracks Selection mutation. Issue 220 retains restoration, stock clipping and event-order differences."
     },
     {
       "id": "listview-windows-table-pattern",
