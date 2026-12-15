@@ -2,10 +2,13 @@
 import assert from 'node:assert/strict';
 import {access, readFile} from 'node:fs/promises';
 import {join} from 'node:path';
+import {parseArgs} from 'node:util';
+import {checkXtestCapture} from './numberfield-blank-xtest-evidence.mjs';
 
-const [profile, ...outputs] = process.argv.slice(2);
+const {values: {browser}, positionals: [profile, ...outputs]} =
+  parseArgs({allowPositionals: true, options: {browser: {type: 'string'}}});
 assert(['stock', 'baseline-extended', 'extended'].includes(profile) && outputs.length,
-  'Usage: node reference/compare-numberfield-blank-pointer.mjs <stock|baseline-extended|extended> <capture directories>');
+  'Usage: node reference/compare-numberfield-blank-pointer.mjs <stock|baseline-extended|extended> <capture directories> [--browser <Win32 capture>]');
 const read = async path => JSON.parse(await readFile(path, 'utf8'));
 const themes = {light: {focused: 19, idle: 218}, dark: {focused: 242, idle: 57}};
 const projectedPhases = ['entry', 'blur', 'hover', 'press', 'hold', 'release', 'escape', 'before', 'reentry'];
@@ -15,8 +18,9 @@ const hiddenByPointer = ['press', 'hold', 'release', 'modified', 'second-click']
 const windowsInputs = {entry: 'SendInput Tab', hover: 'Win32 motion', press: 'SendInput mouse down',
   release: 'SendInput mouse up', modified: 'SendInput Ctrl+Left', keyboard: 'SendInput Left',
   'second-click': 'SendInput mouse', escape: 'SendInput Escape', reentry: 'SendInput Tab', 'editor-click': 'SendInput mouse'};
-const projectedInputs = {entry: 'RAIL Tab', hover: 'RAIL motion', press: 'RAIL mouse down', release: 'RAIL mouse up',
-  escape: 'RAIL Escape', reentry: 'RAIL Tab'};
+const projectedInputNames = {entry: 'Tab', hover: 'motion', press: 'mouse down', release: 'mouse up',
+  escape: 'Escape', reentry: 'Tab'};
+const transportNames = {'xwayland-xtest': 'XTEST pointer and RAIL keys', 'nested-weston': 'Weston XTEST'};
 
 function expected(route, phase, currentProfile, theme) {
   const inEditor = ['entry', 'reentry', 'editor-click'].includes(phase);
@@ -63,7 +67,7 @@ function checkRows(rows, currentProfile, theme, endpoint) {
   assert(Object.hasOwn(themes, theme), 'known theme');
   const win32 = endpoint === 'win32';
   const phases = win32 ? windowsPhases : projectedPhases;
-  const inputs = win32 ? windowsInputs : projectedInputs;
+  const inputSource = transportNames[endpoint] ?? 'RAIL';
   const label = [currentProfile, endpoint, theme].join('/');
   assert.deepEqual(rows.map(row => row.phase), ['retained', 'direct'].flatMap(route => phases.map(phase => route + '/' + phase)),
     label + ' frame order');
@@ -71,7 +75,8 @@ function checkRows(rows, currentProfile, theme, endpoint) {
   for (const row of rows) {
     const [route, phase] = row.phase.split('/');
     const point = label + '/' + row.phase;
-    assert.equal(row.input, inputs[phase] ?? 'host', point + ' input route');
+    const input = win32 ? windowsInputs[phase] : projectedInputNames[phase] && inputSource + ' ' + projectedInputNames[phase];
+    assert.equal(row.input, input ?? 'host', point + ' input route');
     const {focus, ring, border, draft, value, disabled, changes} = row.state;
     assert.deepEqual({focus, ring, border, draft, value, disabled, changes},
       expected(route, phase, currentProfile, theme), point + ' focus owner, outline, border and value');
@@ -112,10 +117,26 @@ for (const output of outputs) {
   });
   if (projected) {
     const receipt = await read(join(output, 'protocol-input.json'));
-    assert(receipt.completed && receipt.exit_code === 0 && receipt.blank_pointer_edges && receipt.settle_ms === 210);
+    assert(receipt.completed && receipt.exit_code === 0 && receipt.settle_ms === 210, 'completed native receipt');
     assert.match(receipt.archive.sha256, /^[0-9a-f]{64}$/);
     assert.match(receipt.archive.source_revision, /^[0-9a-f]{40}$/);
     assert.match(receipt.executable.sha256, /^[0-9a-f]{64}$/);
+    const rows = await read(join(output, 'rows.json'));
+    if (receipt.transport) {
+      assert(browser, 'Pass --browser with a full Win32 Chromium blank-pointer capture for XTEST replay');
+      assert(Object.hasOwn(transportNames, receipt.transport), 'known projected input transport');
+      const browserReceipt = await read(join(browser, 'receipt.json'));
+      assert(browserReceipt.completed && browserReceipt.blankPointerOnly && browserReceipt.foregroundRestored,
+        'complete Chromium foreground capture');
+      const chromium = await read(join(browser, 'chromium-' + receipt.theme, 'rows.json'));
+      checkRows(chromium, 'chromium', receipt.theme, 'win32');
+      const result = checkRows(rows, profile, receipt.theme, receipt.transport);
+      await checkXtestCapture(output, receipt, rows, chromium, result.differences);
+      assert.equal(result.frames, receipt.frames, 'sampled frames');
+      checks.push({receipt, comparisons: [result]});
+      continue;
+    }
+    assert.equal(receipt.blank_pointer_edges, true, 'RAIL blank-pointer input receipt');
     const log = await checkMouseTrace(output, 2);
     assert.equal([...log.matchAll(/MouseInput .*state: (?:Pressed|Released), button: Left/g)].length, 4,
       'exact projected mouse sequence');
@@ -139,7 +160,7 @@ for (const output of outputs) {
       const owner = await readFile(join(output, 'xwayland-window.txt'), 'utf8');
       assert.equal(Number(owner.split('=').at(-1)), receipt.client_pid, 'XWayland window owner');
     }
-    const result = checkRows(await read(join(output, 'rows.json')), profile, receipt.theme, receipt.protocol);
+    const result = checkRows(rows, profile, receipt.theme, receipt.protocol);
     assert.equal(result.frames, receipt.frames, 'projected sampled frames');
     checks.push({receipt, comparisons: [result]});
   } else {

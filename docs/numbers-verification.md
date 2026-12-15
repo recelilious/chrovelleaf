@@ -421,7 +421,7 @@ The earlier retained-sibling captures replay in `baseline-extended` mode and fai
 
 #### Blank pointer input after NumberField editor blur
 
-The pinned Chromium fixture starts with a keyboard-focused editor, transfers actual focus from a stepper back to that editor, disables and re-enables the field, and confirms that actual focus is on the document while the group still paints its outline and focused border. A direct-entry disable is the control without retained paint. Win32 captures both themes with `SendInput` and samples 26 frames per theme. The browser records trusted pointer and keyboard events. The native fixture records the actual Slint focus item, software pixels, draft, value and callbacks. An external UI Automation client independently checks the Window, Button and Edit focus owners.
+The pinned Chromium 141.0.7390.37 fixture starts with a keyboard-focused editor, transfers actual focus from a stepper back to that editor, disables and re-enables the field, and confirms that actual focus is on the document while the group still paints its outline and focused border. A direct-entry disable is the control without retained paint. Win32 captures both themes with `SendInput` and samples 26 frames per theme. The browser records trusted pointer and keyboard events. The native fixture records the actual Slint focus item, software pixels, draft, value and callbacks. An external UI Automation client independently checks the Window, Button and Edit focus owners.
 
 In the retained case, hover preserves both paint features. The left-button press hides only the outline while the button is held. Release and Ctrl+Left preserve that state. Unmodified Left and Escape restore the outline with focus still on the document. A second click hides it again. Focusing the ordinary before sibling clears the retained paint, and Tab returns to the actual enabled editor. A final click on that editor hides its fresh keyboard outline. The direct-entry control stays unpainted until the actual keyboard re-entry. The initial stock build differs at six frames per theme, including the ordinary sibling acquisition without its explicit host reset. The earlier prepared build differs at the five blank input frames. The fixed prepared app matches all 26 frames in both themes, with and without the `numeric-window-input` host bindings.
 
@@ -440,7 +440,21 @@ node reference/compare-numberfield-blank-pointer.mjs extended $capture
 
 The strict comparator rejects the earlier prepared capture at `retained/press`. It also rejects a missing held frame, a retained outline on the pressed frame and a browser release that appears before the held sample. Use `baseline-extended` or `stock` to replay the corresponding baseline.
 
-For the Linux window routes, build the host fixture for one display protocol at a time. Use `tools/with-linux.ps1 -Desktop` for the projected input sequence below. The Wayland driver requires pointer and keyboard edges on the Wayland wire. The XWayland driver checks that the native X11 window belongs to the traced process. Both capture the executable's hash, the independently staged archive and the software frames.
+For the Linux window routes, build the standalone fixture for one display protocol at a time using `--no-default-features --features wayland,winit-repeat-probe` or `--no-default-features --features x11,winit-repeat-probe`. Use a fresh output directory, the same audited Cargo archive and the full `-BlankPointerOnly` Win32 capture from the procedure above. Run the XWayland capture through `tools/with-linux.ps1 -Desktop`. Run nested Weston through the ordinary `tools/with-linux.ps1` session. The nested driver starts its own Xvfb and Weston with Bubblewrap and sends input only within that private display. Fedora also needs Python Xlib, `xdotool` and `xauth`.
+
+```sh
+python3 -B tools/linux/check-numberfield-blank-xtest.py xwayland-xtest "$x11_exe" \
+  "$capture/xwayland" --archive "$archive"
+python3 -B tools/linux/check-numberfield-blank-xtest.py nested-weston "$wayland_exe" \
+  "$capture/weston" --archive "$archive"
+node reference/compare-numberfield-blank-pointer.mjs extended \
+  "$capture/xwayland/light" "$capture/xwayland/dark" \
+  "$capture/weston/light" "$capture/weston/dark" --browser "$win32_capture"
+```
+
+Each capture records the loaded executable and archive SHA-256, raw input commands, winit events and the trace position at each software sample. Replay requires all 18 frames in order and checks the pressed and held frames before the button release. It compares the field state against the actual archived Chromium frames for the same theme. XWayland replay verifies the XWayland server extension, XID owner and Windows RAIL key target. Nested Weston replay verifies the Wayland pointer and keyboard wire order and requires a configured toplevel presenting a shared-memory software buffer with a frame callback.
+
+The separate RAIL mouse diagnostic uses the opaque blank surface in the current fixture. It runs through `tools/with-linux.ps1 -Desktop` and requires that the fixture itself own the pointer hit before a press.
 
 ```sh
 python3 -B tools/linux/check-numberfield-wslg-input.py "$protocol" "$exe" "$capture" \

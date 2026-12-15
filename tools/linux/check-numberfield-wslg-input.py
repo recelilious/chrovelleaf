@@ -392,7 +392,7 @@ def verify_wayland_edges(wire, inputs):
                 raise RuntimeError(f"Missing Wayland {operation} {code} state {state}")
 
 
-def desktop_exchange(output):
+def desktop_exchange(output, lines=None):
     serial = 0
     rows = []
 
@@ -410,7 +410,10 @@ def desktop_exchange(output):
         # Match the Win32 probe's settle time for the 150 ms border transition,
         # including while the physical Tab key is still down.
         time.sleep(TAB_BLUR_SETTLE_MS / 1000)
-        rows.append({"phase": f"{prefix}/{phase}", "input": source, "state": request("sample")})
+        sample = {"phase": f"{prefix}/{phase}", "input": source, "state": request("sample")}
+        if lines is not None:
+            sample["winit_lines"] = len(lines())
+        rows.append(sample)
 
     return request, sample, rows
 
@@ -423,14 +426,14 @@ def finish_desktop_capture(output, client, request, rows):
     return len(rows)
 
 
-def blank_after_blur(output, client, window, rail, lines, expect, input_source="RAIL"):
-    request, sample, rows = desktop_exchange(output)
+def blank_after_blur(output, client, window, input_driver, lines, expect, input_source="RAIL"):
+    request, sample, rows = desktop_exchange(output, lines)
 
     def visible_points():
         points = []
         for x, y in [(580, 225), (620, 260), (340, 231), (385, 260), (530, 295)]:
             coords = dict(hwnd=window, x=x, y=y, width=760, height=580)
-            hit = json.loads(rail.send("inspect", **coords))
+            hit = json.loads(input_driver.send("inspect", **coords))
             if hit["hit"] == window and hit["foreground"] == window:
                 points.append(coords)
                 if len(points) == 2:
@@ -442,7 +445,7 @@ def blank_after_blur(output, client, window, rail, lines, expect, input_source="
 
     def move(point):
         start = len(lines())
-        rail.send("move", **point)
+        input_driver.send("move", **point)
 
         def blank_motion():
             for line in lines()[start:]:
@@ -459,15 +462,15 @@ def blank_after_blur(output, client, window, rail, lines, expect, input_source="
 
     def tab():
         start = len(lines())
-        rail.send("tab", source=window, down=True)
+        input_driver.send("tab", source=window, down=True)
         try:
             expect(r"KeyboardInput .*physical_key: Code\(Tab\).*state: Pressed, repeat: false.*is_synthetic: false.*", start)
         finally:
-            rail.send("tab", source=window, down=False)
+            input_driver.send("tab", source=window, down=False)
         expect(r"KeyboardInput .*physical_key: Code\(Tab\).*state: Released, repeat: false.*is_synthetic: false.*", start)
 
     # Establish a starting point for subsequent, visibly distinct hover moves.
-    rail.send("move", **points[0])
+    input_driver.send("move", **points[0])
     for case in ("retained", "direct"):
         request("reset")
         tab()
@@ -481,17 +484,17 @@ def blank_after_blur(output, client, window, rail, lines, expect, input_source="
         move(points[1 if case == "retained" else 0])
         sample(case, "hover", f"{input_source} motion")
         start = len(lines())
-        rail.send("button", source=window, down=True)
+        input_driver.send("button", source=window, down=True)
         try:
             expect(r"MouseInput .*state: Pressed, button: Left.*", start)
             sample(case, "press", f"{input_source} mouse down")
             sample(case, "hold")
         finally:
-            rail.send("button", source=window, down=False)
+            input_driver.send("button", source=window, down=False)
         expect(r"MouseInput .*state: Released, button: Left.*", start)
         sample(case, "release", f"{input_source} mouse up")
         start = len(lines())
-        rail.send("escape", source=window, peer=window)
+        input_driver.send("escape", source=window, peer=window)
         expect(r"KeyboardInput .*logical_key: Named\(Escape\).*state: Released, repeat: false.*is_synthetic: false.*", start)
         sample(case, "escape", f"{input_source} Escape")
         request("host-before")
