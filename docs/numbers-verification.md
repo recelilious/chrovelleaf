@@ -290,11 +290,48 @@ cargo build --locked --features winit-repeat-probe --manifest-path examples/numb
 Use a fresh local output directory for the winit probe. Numeric `--isolated` and `--capture` emit `native-mixed-*.tsv` and `native-paint-lifecycle-*.tsv` for both themes.
 Pass the probe's `winit-modality.log` as the optional third argument to the comparator to check the four plain-sibling observations against Chromium.
 
+#### Win32 foreground input and NVDA
+
+In the light and dark themes, the same Win32 `SendInput` driver clicked the editor, label, Increase and Decrease in headed Chromium 141.0.7390.37 with S2 1.8.2 and in an archived Slint 1.19.1 consumer. Each click ended with `Amount` as the focused UI Automation Edit and a zero-width outline. The two stepper clicks produced one value callback each, first `5` and then `3`. Tab moved focus to the ordinary `After amount` button. Shift+Tab returned to the editor with a 2 px outline, and Tab from the ordinary before button also showed that outline. The driver checked the owned foreground HWND, pointer hit window and 96 DPI. The browser captured trusted DOM events and focus-visible state. The native fixture read the focused Slint item and rendered software pixels. An external UI Automation client sampled the focused provider independently in every frame with a foreground target.
+
+| Sequence after retaining the focus paint through stepper, editor, disable and re-enable | Chromium | Stock | Extended |
+| --- | --- | --- | --- |
+| Programmatically focus a plain sibling | Button focused, idle paint | Button focused, retained paint | Button focused, idle paint |
+| Focus that sibling and synchronously clear focus | Document focused, idle paint | Window focused, retained paint | Window focused, idle paint |
+| Click the same sibling through Win32 | Button focused, idle paint | Button focused, retained paint | Button focused, idle paint |
+
+The first two rows reproduce the four earlier stock frames across the two themes. The click adds two stock frames. The retained 2 px outline and focused border are paint state. The internal owner and UI Automation both show that the editor has lost focus. React Aria 3.53.1 `dist/private/interactions/useFocusWithin.mjs` observes an accepted focus acquisition at document capture. Stock Slint 1.19.1 `i-slint-core/window.rs` dispatches item focus to the old and new items. The already-unfocused NumberField receives no public notification when the unrelated sibling takes focus. The extended observer clears this paint for all three routes. A stock host that owns the focus transfer can call `clear-retained-focus-paint()` afterward. The probe verified that the next sample showed the idle border and zero outline while the outside focus owner stayed the same. At the sampled left edge, focused borders were RGB 19/19/19 and 242/242/242, and idle borders were 218/218/218 and 57/57/57, in light and dark respectively.
+
+The driver also minimized a Tab-focused window and restored it through Win32 without a new key or click. Both consumers regained the external `Amount` Edit and kept value `3` with no callback. Chromium recorded trusted window and editor focus events and painted a zero-width outline on return, with the focused border intact. Stock and extended each kept the 2 px outline in both themes. The browser trace can be read alongside React Aria's `dist/private/interactions/useFocusVisible.mjs` window blur and focus handlers. Slint sends window activation to its remembered focus item through `i-slint-core/window.rs`. The platform result here covers this minimize and restore sequence.
+
+NVDA 2026.2 was sampled in a separate stock run using a new temporary configuration and muted eSpeak `en-us`. The probe recorded `EDITABLETEXT` named `Amount` in both themes. NVDA used its Chromium IAccessible adapter for the browser and UIA for the native consumer. The browser submitted `Amount`, `Number field`, and `selected 3`; the native route submitted `Amount`, `edit`, and `selected 3`. Browser submissions also included `edit`, depending on the sampled transition. The log keeps focus, synthesizer submission, completion and cancellation as separate events. It does not measure audible speech or the localized live announcements during a repeat. Physical input devices, IME and additional window systems were outside this check.
+
+##### Reproduce the foreground comparison
+
+Audit the library archive and prepare separate directories for `stock` and `extended`. Supply the locked Chromium and npm dependencies used by `reference/numbers.mjs`. Set `$local` to the main checkout's ignored `.project-local` directory, `$stage` to a new external directory, and `$exe` to the executable built on the development host. Run these commands once per profile, using a fresh `$capture` each time.
+
+```powershell
+node tools/check-consumer-package.mjs --audit --archive $archive
+node tools/native-semantics/prepare.mjs $profile $archive $stage $PWD --numbers
+Copy-Item examples/numbers/*.tsv "$stage/consumer"
+if ($profile -eq 'extended') {
+    cargo build --offline --features fixture --manifest-path "$stage/consumer/Cargo.toml"
+}
+cargo build --offline --locked --features fixture --manifest-path "$stage/consumer/Cargo.toml"
+$argsForProbe = @('-NoProfile', '-File', 'tools/check-numberfield-windows-focus.ps1',
+    '-Executable', $exe, '-ReferenceDependencies', $referenceDependencies,
+    '-Profile', $profile, '-Output', $capture)
+& ./tools/with-desktop.ps1 -RequireQuotaGate -Program pwsh.exe -ArgumentList $argsForProbe
+node reference/compare-numberfield-windows-focus.mjs $capture
+```
+
+To capture the reader trace, append `-NvdaExe` and a portable NVDA executable path to `$argsForProbe`, with `$capture` under `$local` and no other screen reader running. The driver restores the previous foreground window and pointer and records the executable hash. The comparator requires all 36 paired checkpoints in order and reports the known paint differences. The audited library archive came from `c0a5dc86b3e733f7d82b84fc9f8e048c9c61afea` with SHA-256 `ceb7eeee337e4ea73f3c409bdce2b5ebf27345efb5bd8cbaaf9cc438b875873d`. The stock and extended executable hashes were `f8cd8637f731fe880888a276cc79983aebb2b942ad29a40cf41d36c3c34c9424` and `4f6cfb960bcc919b2dea6b32cca199c745f046a73370cef0d26ac433d7b02c5a`. Both profiles and the stock NVDA run passed the 36-point comparison with the documented differences.
+
 ## Known differences
 
 - Pressed Slider and RangeSlider thumb edges account for all four interactive pixel differences. Chromium uses a CSS perspective transform with subpixel sampling. The native software renderer uses contracted geometry and produces a solid stroke at the probe point. The rest of each thumb's pressed color follows the captured reference.
 - The native number formatter covers the locales and options listed in the contract. It uses Slint floats and supports at most six displayed fractional digits. The built-in range formatter uses a compact en dash for decimal ranges, uses a locale-specific approximate sign for coincident labels, and applies the locale's percent and currency affixes. Hosts can supply format and parse callbacks for other conventions and use the explicit value and name properties for form integration.
-- The reference uses localized slider value text and NumberField live announcements. Slint uses a numeric slider value with optional localized description, and a native editor with separate step buttons. The [disabled stepper checks](#disabled-stepper-platform-accessibility) cover external UI Automation and AT-SPI focus, state and activation. Speech remains untested.
+- The reference uses localized slider value text and NumberField live announcements. Slint uses a numeric slider value with optional localized description, and a native editor with separate step buttons. The [disabled stepper checks](#disabled-stepper-platform-accessibility) cover external UI Automation and AT-SPI focus, state and activation. The [Win32 foreground check](#win32-foreground-input-and-nvda) records NVDA focus and muted synthesis submissions. Audible speech and localized live announcements remain untested.
 - Physical mouse and keyboard devices, system IME candidate positioning, native Linux, macOS, coarse-pointer behavior, forced colors and display presentation latency remain untested. The vertical slider is a native extension verified with window-directed events.
 ## Currency precision
 
