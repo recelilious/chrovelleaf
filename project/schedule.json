@@ -663,6 +663,18 @@
       "resume": "PR #425 verified retained Popover exit timing in release builds on both WSLg protocols at both scales. Replayed 36 measured cycles and rejected 44 altered records. Distinguish software samples from physical presentation. Decorated Wayland, system setting changes and hardware tests remain open."
     },
     {
+      "id": "listview-grid-semantics",
+      "issue": 553,
+      "title": "Match public ListView grid accessibility semantics",
+      "owner": "collections",
+      "branch": "codex/listview-grid-semantics",
+      "needs": ["collections"],
+      "acceptance": "Verify grid, keyed rows, cells, checkbox and selection semantics on Windows UIA and both WSLg AT-SPI clients while retaining bounded realization and unrelated control behavior.",
+      "status": "in-progress",
+      "pr": 557,
+      "resume": "See the ListView accessibility contract in docs/collections.md. Coordinate provider focus evidence with actions on #220 and use the comparative baseline from #549."
+    },
+    {
       "id": "collections",
       "title": "Collection models and list views",
       "controls": [
@@ -1838,14 +1850,14 @@
       "issue": 221,
       "title": "Match NumberField focus indication across editor and stepper input",
       "owner": "numbers",
-      "branch": "codex/numberfield-retained-sibling-focus",
-      "pr": 554,
+      "branch": "codex/numberfield-tab-after-blur",
+      "pr": 558,
       "needs": [
         "numbers"
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "PR 554 removed six stock Slider and RangeSlider paint differences per theme on both WSLg protocols. Each stock route retains eight differences and extended retains four. Keep the stock reset for ordinary siblings. Resume with the Tab origin after implicit blur, blank-pointer outline, and live WSLg window restore and repeat cancellation."
+      "resume": "Draft PR #558 restores forward and reverse Tab after implicit editor blur in prepared Slint. Both themes passed on Win32, WSLg Wayland and WSLg XWayland. Keep the stock fallback and track blank-pointer paint and WSLg reactivation and repeat evidence."
     },
     {
       "id": "numeric-window-input-consumer",

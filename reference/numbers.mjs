@@ -42,6 +42,7 @@ const html = `<!doctype html><html lang="en-US"><meta charset="utf-8"><title>Spe
   <link rel="stylesheet" href="/numbers.css"><style>${css}</style>
   <div id="app"></div><script type="module" src="/numbers.js"></script></html>`;
 const files = new Map(outputFiles.map(file => ['/' + basename(file.path), file.text]));
+const desktopTabBlur = process.argv.includes('--tab-blur');
 const desktopFocusOnly = process.argv.includes('--windows-system-focus');
 const observeWindowBlur = desktopFocusOnly || (process.argv.includes('--stepper-repeat-only') && process.env.NUMBERS_REFERENCE_HEADFUL === '1');
 const currencyOnly = process.argv.includes('--currency-only');
@@ -870,7 +871,7 @@ try {
   if (desktopFocusOnly) {
     const {desktopFocus} = await import('./numberfield-desktop-focus.mjs');
     await desktopFocus({makePage, browser, output, PNG: require('pngjs').PNG,
-      theme: process.argv.includes('--dark') ? 'dark' : 'light'});
+      theme: process.argv.includes('--dark') ? 'dark' : 'light', tabBlur: desktopTabBlur});
   } else if (process.argv.includes('--retained-siblings-only')) {
     const {captureRetainedSiblings} = await import('./numberfield-retained-siblings.mjs');
     const reference = {version: s2.version, commit: s2.commit, chromium: browser.version()};

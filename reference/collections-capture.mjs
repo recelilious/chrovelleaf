@@ -8,11 +8,12 @@ import {chromium} from 'playwright';
 import {PNG} from 'pngjs';
 import {captureRowHeights} from './collections-row-heights.mjs';
 import {captureLoading} from './collections-loading.mjs';
+import {captureGridSemantics} from './collections-grid-semantics.mjs';
 import {listenLoopback} from './listen-loopback.mjs';
 
 const [output, scenario] = process.argv.slice(2);
-assert(output && (!scenario || ['--row-heights', '--loading'].includes(scenario)),
-  'Usage: node reference/collections-capture.mjs <output-directory> [--row-heights|--loading]');
+assert(output && (!scenario || ['--row-heights', '--loading', '--grid-semantics'].includes(scenario)),
+  'Usage: node reference/collections-capture.mjs <output-directory> [--row-heights|--loading|--grid-semantics]');
 const dir = fileURLToPath(new URL('.', import.meta.url));
 const json = async path => JSON.parse(await readFile(join(dir, path), 'utf8'));
 const {s2} = await json('../research/upstreams.json');
@@ -216,6 +217,7 @@ try {
   browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
   if (scenario === '--row-heights') await captureRowHeights(browser, origin, output);
   else if (scenario === '--loading') await captureLoading(browser, origin, output);
+  else if (scenario === '--grid-semantics') await captureGridSemantics(browser, origin, output);
   else await captureStates();
 } finally {
   await browser?.close();

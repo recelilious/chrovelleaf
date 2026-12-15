@@ -16,6 +16,7 @@ from smoke import executable_identity, session, stop_client, xwayland_extension
 
 
 TITLE = "Chrovelleaf numeric behavior fixture"
+TAB_BLUR_SETTLE_MS = 210
 
 
 def wait_for(find, purpose, seconds=10):
@@ -92,21 +93,24 @@ def archive_identity(path):
     return {"path": str(path), "sha256": digest, "source_revision": revision}
 
 
-def exercise(protocol, executable, output, archive, retained=None):
+def exercise(protocol, executable, output, archive, retained=None, tab_blur=None):
     environment, endpoint, projected = session(protocol)
     environment.update(SLINT_SCALE_FACTOR="1")
     wire = output / "native-wire.log"
-    trace = output / "winit-modality.log"
+    trace = output / ("winit.log" if tab_blur else "winit-modality.log")
     command = output / "command.txt"
 
     with ExitStack() as stack:
         rail = Rail(stack, output)
         occupied = set(rail.windows())
         diagnostic = stack.enter_context(wire.open("wb"))
-        arguments = [executable, "--retained-siblings-winit" if retained else "--mixed-focus-winit", output]
-        if protocol == "wayland" or retained:
+        if tab_blur:
+            arguments = [executable, "--desktop-system-focus", output, "--window-input", "--tab-blur"]
+        else:
+            arguments = [executable, "--retained-siblings-winit" if retained else "--mixed-focus-winit", output]
+        if protocol == "wayland" or retained or tab_blur:
             arguments.append("--frameless")
-        if retained == "dark":
+        if retained == "dark" or tab_blur == "dark":
             arguments.append("--dark")
         client = subprocess.Popen(
             arguments, env=environment, stdout=diagnostic, stderr=diagnostic, start_new_session=True,
@@ -131,12 +135,17 @@ def exercise(protocol, executable, output, archive, retained=None):
             expect(rf"sample {id} {state}")
 
         def projected_handle():
-            found = [handle for handle, title in rail.windows().items()
-                     if handle not in occupied and title.startswith(TITLE)]
+            found = [(handle, title) for handle, title in rail.windows().items()
+                     if handle not in occupied and title.removeprefix("[WARN:COPY MODE] ").startswith(TITLE)]
             return found[0] if len(found) == 1 else None
 
-        expect("ready")
-        window = wait_for(projected_handle, "the new projected numeric fixture")
+        if tab_blur:
+            handle_path = output / "protocol.txt"
+            actual_protocol = wait_for(
+                lambda: handle_path.read_text() if handle_path.exists() else None, "native window handle")
+        else:
+            expect("ready")
+        window, projected_title = wait_for(projected_handle, "the new projected numeric fixture")
         rail.send("focus", hwnd=window)
         rail.send("describe", hwnd=window)
         evidence = {
@@ -145,18 +154,44 @@ def exercise(protocol, executable, output, archive, retained=None):
             "executable": executable_identity(client.pid), "archive": archive_identity(archive),
             "completed": False,
         }
+        if tab_blur:
+            evidence["projected_hwnd"] = window
+            evidence["projected_title"] = projected_title
         if protocol == "wayland":
-            expect("protocol wayland")
+            if tab_blur:
+                if actual_protocol != "wayland":
+                    raise RuntimeError(f"Wrong native window handle: {actual_protocol}")
+            else:
+                expect("protocol wayland")
         else:
-            xid = expect(r"protocol x11 (0x[0-9a-f]+)").group(1)
+            xid = (re.fullmatch(r"x11 (0x[0-9a-f]+)", actual_protocol) if tab_blur
+                   else expect(r"protocol x11 (0x[0-9a-f]+)")).group(1)
             server = subprocess.check_output(["xdpyinfo", "-queryExtensions"], text=True, env=environment)
             properties = subprocess.check_output(["xprop", "-id", xid, "_NET_WM_PID"],
                                                  text=True, env=environment)
             if not xwayland_extension(server) or int(properties.split("=")[-1]) != client.pid:
                 raise RuntimeError("The reported X11 window does not belong to the fixture on XWayland")
+            if tab_blur:
+                (output / "xwayland-window.txt").write_text(properties, encoding="utf-8")
             evidence.update(xwayland=True, xid=xid)
         receipt = output / "protocol-input.json"
         receipt.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
+
+        if tab_blur:
+            count = tab_after_blur(output, client, window, rail, lines, expect)
+            if protocol == "wayland":
+                log = wire.read_text(errors="replace")
+                for code in [15, 42]:
+                    for state in [0, 1]:
+                        pattern = rf"wl_keyboard[#@]\d+\.key\(\d+,\s*\d+,\s*{code},\s*{state}\)"
+                        if not re.search(pattern, log):
+                            raise RuntimeError(f"Missing Wayland key {code} state {state}")
+                evidence["wayland_tab_and_shift"] = True
+            evidence.update(completed=True, theme=tab_blur, tab_shift_edges=True, frames=count,
+                            settle_ms=TAB_BLUR_SETTLE_MS, exit_code=client.returncode)
+            receipt.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
+            print(f"PASS {protocol}/{tab_blur}: {count} tab-after-blur frames through {endpoint}")
+            return
 
         if retained:
             retained_siblings(protocol, retained, output, client, window, rail, lines, expect)
@@ -338,13 +373,94 @@ def retained_siblings(protocol, theme, output, client, window, rail, lines, expe
         raise RuntimeError(f"Retained sibling fixture exited with {client.returncode}.")
 
 
+def tab_after_blur(output, client, window, rail, lines, expect):
+    serial = 0
+    rows = []
+
+    def request(action):
+        nonlocal serial
+        path = output / f"{serial}.req"
+        response = output / f"{serial}.json"
+        pending = path.with_suffix(".next")
+        pending.write_text(action + "\n", encoding="utf-8")
+        pending.replace(path)
+        serial += 1
+        return wait_for(lambda: json.loads(response.read_text()) if response.exists() else None, action)
+
+    def sample(prefix, phase, source="host"):
+        # Match the Win32 probe's settle time for the 150 ms border transition,
+        # including while the physical Tab key is still down.
+        time.sleep(TAB_BLUR_SETTLE_MS / 1000)
+        rows.append({"phase": f"{prefix}/{phase}", "input": source, "state": request("sample")})
+
+    def key_edge(name, down):
+        start = len(lines())
+        rail.send(name, source=window, down=down)
+        physical = "ShiftLeft" if name == "shift" else "Tab"
+        state = "Pressed" if down else "Released"
+        expect(rf"KeyboardInput .*physical_key: Code\({physical}\).*state: {state}, repeat: false.*is_synthetic: false.*", start)
+
+    def tab(reverse=False, held=None):
+        if reverse:
+            key_edge("shift", True)
+        try:
+            try:
+                key_edge("tab", True)
+                if held:
+                    held()
+            finally:
+                key_edge("tab", False)
+        finally:
+            if reverse:
+                key_edge("shift", False)
+
+    for case in ("normal", "direct-disabled", "direct-reenabled", "retained-disabled",
+                 "retained-reenabled", "host-focus", "host-clear"):
+        for direction in ("forward", "reverse"):
+            reverse = direction == "reverse"
+            prefix = f"{case}/{direction}"
+            source = "RAIL Shift+Tab" if reverse else "RAIL Tab"
+            request("reset")
+            tab()
+            sample(prefix, "entry", "RAIL Tab")
+            if case.startswith("retained-"):
+                request("setup-stepper")
+                request("setup-editor")
+            if case != "normal":
+                request("disable")
+                sample(prefix, "blur")
+                if not case.endswith("-disabled"):
+                    request("enable")
+                    sample(prefix, "enable")
+            if case == "host-focus":
+                request("outside" if reverse else "host-before")
+                sample(prefix, "host")
+            elif case == "host-clear":
+                request("outside-clear")
+                sample(prefix, "host")
+            tab(reverse, lambda: sample(prefix, "press", source))
+            sample(prefix, "release", source)
+            if case.endswith("-reenabled"):
+                tab(not reverse)
+                sample(prefix, "return", "RAIL Tab" if reverse else "RAIL Shift+Tab")
+
+    request("quit")
+    if client.wait(timeout=5) != 0:
+        raise RuntimeError(f"Desktop focus fixture exited with {client.returncode}.")
+    (output / "rows.json").write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
+    return len(rows)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("protocol", choices=("wayland", "x11"))
     parser.add_argument("executable", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--archive", type=Path, help="the source archive used by the staged consumer")
-    parser.add_argument("--retained", choices=("light", "dark"), help="probe retained paint on outside focus")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--retained", choices=("light", "dark"), help="probe retained paint on outside focus")
+    mode.add_argument("--tab-blur", choices=("light", "dark"), help="probe held traversal after editor blur")
     args = parser.parse_args()
     args.output.mkdir(parents=True)
-    exercise(args.protocol, args.executable.resolve(strict=True), args.output.resolve(), args.archive, args.retained)
+    exercise(args.protocol, args.executable.resolve(strict=True), args.output.resolve(), args.archive,
+             args.retained, args.tab_blur)

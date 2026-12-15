@@ -1,0 +1,191 @@
+// SPDX-License-Identifier: Apache-2.0
+
+export const listViewGridExtensions = {
+  'i-slint-compiler': [
+    ['typeregister.rs', '        ("accessible-table-role", Type::Int32),',
+      `        ("accessible-table-role", Type::Int32),
+        ("accessible-grid-item-key", Type::String),
+        ("accessible-grid-multiselectable", Type::Bool),
+        ("accessible-action-focus-grid", noarg_callback_type()),`],
+  ],
+  'i-slint-core': [
+    ['accessibility.rs', '    SortDirection,\n}', '    SortDirection,\n    GridItemKey,\n    GridMultiselectable,\n}'],
+    ['accessibility.rs', '    DeselectRow,\n', '    DeselectRow,\n    FocusGrid,\n'],
+    ['accessibility.rs', '        const DeselectRow = 1 << 9;',
+      '        const DeselectRow = 1 << 9;\n        const FocusGrid = 1 << 10;'],
+    ['accessibility.rs', '        if candidate.is_accessible() {',
+      `        // A reusable ListViewItem only projects its cell inside a ListView.
+        // Promote the wrapper's accessible descendants in standalone rows.
+        let transparent_grid_cell = candidate.accessible_string_property(AccessibleStringProperty::TableRole)
+            .is_some_and(|role| role == "6");
+        if candidate.is_accessible() && !transparent_grid_cell {`],
+  ],
+  'i-slint-backend-winit': [
+    ['accesskit.rs', '                text_state: Default::default(),',
+      `                text_state: Default::default(),
+                grid_item_ids: Default::default(),
+                grid_item_targets: Default::default(),
+                next_grid_item_id: 1,`],
+    ['accesskit.rs', '                Some(4) => Role::ColumnHeader,',
+      '                Some(4) => Role::ColumnHeader,\n                Some(5) => Role::Grid,'],
+    ['accesskit.rs', '        let mut node = Node::new(role);',
+      `        let mut node = Node::new(role);
+        if role == Role::Grid
+            && item.accessible_string_property(AccessibleStringProperty::GridMultiselectable)
+                .is_some_and(|value| value == "true")
+        {
+            node.set_multiselectable();
+        }`],
+    ['accesskit.rs', '        if supported.contains(SupportedAccessibilityAction::Default) {',
+      `        if supported.contains(SupportedAccessibilityAction::FocusGrid) && !node.is_disabled() {
+            node.add_action(Action::Focus);
+        }
+        if supported.contains(SupportedAccessibilityAction::Default) {`],
+    ['accesskit.rs', `                return self
+                    .nodes
+                    .item_rc_for_node_id(request.target_node)
+                    .map(DeferredAccessKitAction::SetFocus);`,
+      `                let item = self.nodes.item_rc_for_node_id(request.target_node)?;
+                if item.supported_accessibility_actions().contains(SupportedAccessibilityAction::FocusGrid) {
+                    return Some(DeferredAccessKitAction::InvokeAccessibleAction(item, AccessibilityAction::FocusGrid));
+                }
+                return Some(DeferredAccessKitAction::SetFocus(item));`],
+    ['accesskit.rs', 'struct NodeCollection {',
+      `// Reserve the top bit of a regular node ID. Text-run IDs can still encode
+// regular parents, and physical slots cannot alias a retired collection item.
+const GRID_ITEM_NODE_TAG: u64 = 1 << (NODE_ID_PARENT_BITS - 1);
+
+#[derive(Clone, Eq, Hash, PartialEq)]
+struct GridItemKey {
+    grid: NodeId,
+    key: SharedString,
+}
+
+struct NodeCollection {`],
+    ['accesskit.rs', 'impl NodeCollection {',
+      `impl NodeCollection {
+    fn grid_owner_and_key(item: &ItemRc) -> Option<(ItemRc, SharedString)> {
+        let key = item.accessible_string_property(AccessibleStringProperty::GridItemKey)?;
+        if key.is_empty() {
+            return None;
+        }
+        let mut parent = item.parent_item(ParentItemTraversalMode::StopAtPopups);
+        while let Some(item) = parent {
+            if item.accessible_string_property(AccessibleStringProperty::TableRole)
+                .is_some_and(|role| role == "5")
+            {
+                return Some((item, key));
+            }
+            parent = item.parent_item(ParentItemTraversalMode::StopAtPopups);
+        }
+        None
+    }
+`],
+    ['accesskit.rs', '    all_nodes: Vec<CachedNode>,',
+      `    all_nodes: Vec<CachedNode>,
+    grid_item_ids: HashMap<GridItemKey, NodeId>,
+    grid_item_targets: HashMap<NodeId, (GridItemKey, NodeId)>,
+    next_grid_item_id: u64,`],
+    ['accesskit.rs', '    fn item_rc_for_node_id(&self, id: NodeId) -> Option<ItemRc> {',
+      `    fn item_rc_for_node_id(&self, id: NodeId) -> Option<ItemRc> {
+        if id.0 & GRID_ITEM_NODE_TAG == 0 {
+            return self.physical_item_for_node_id(id);
+        }
+
+        let (known, physical) = self.grid_item_targets.get(&id)?;
+        let item = self.physical_item_for_node_id(*physical)?;
+        let (grid, key) = Self::grid_owner_and_key(&item)?;
+        (key == known.key && self.physical_item_for_node_id(known.grid)? == grid).then_some(item)
+    }
+
+    fn physical_item_for_node_id(&self, id: NodeId) -> Option<ItemRc> {`],
+    ['accesskit.rs', '    fn registered_item_node_id(&self, item: &ItemRc) -> Option<NodeId> {',
+      `    fn registered_item_node_id(&self, item: &ItemRc) -> Option<NodeId> {
+        let physical = self.registered_physical_item_node_id(item)?;
+        let Some((grid, key)) = Self::grid_owner_and_key(item) else { return Some(physical) };
+        let key = GridItemKey { grid: self.registered_physical_item_node_id(&grid)?, key };
+        let id = *self.grid_item_ids.get(&key)?;
+        (self.grid_item_targets.get(&id)?.1 == physical).then_some(id)
+    }
+
+    fn registered_physical_item_node_id(&self, item: &ItemRc) -> Option<NodeId> {`],
+    ['accesskit.rs', '    fn encode_item_node_id(&mut self, item: &ItemRc) -> NodeId {',
+      `    fn encode_item_node_id(&mut self, item: &ItemRc) -> NodeId {
+        let physical = self.encode_physical_item_node_id(item);
+        let Some((grid, key)) = Self::grid_owner_and_key(item) else { return physical };
+        let key = GridItemKey { grid: self.encode_physical_item_node_id(&grid), key };
+        let id = *self.grid_item_ids.entry(key.clone()).or_insert_with(|| {
+            assert!(self.next_grid_item_id < GRID_ITEM_NODE_TAG, "collection node IDs exhausted");
+            let id = NodeId(GRID_ITEM_NODE_TAG | self.next_grid_item_id);
+            self.next_grid_item_id += 1;
+            id
+        });
+        self.grid_item_targets.insert(id, (key, physical));
+        id
+    }
+
+    fn encode_physical_item_node_id(&mut self, item: &ItemRc) -> NodeId {`],
+    ['accesskit.rs', '        NodeId((component_id as u64) << NODE_ID_INDEX_BITS | (index as u64 & NODE_ID_INDEX_MASK))',
+      `        let id = (component_id as u64) << NODE_ID_INDEX_BITS | (index as u64 & NODE_ID_INDEX_MASK);
+        assert!(id < GRID_ITEM_NODE_TAG, "physical node IDs exhausted");
+        NodeId(id)`],
+    ['accesskit.rs', '        self.all_nodes.clear();\n        let mut nodes',
+      '        self.all_nodes.clear();\n        self.grid_item_targets.clear();\n        let mut nodes'],
+    ['accesskit.rs', '        self.root_node_id = root_id;\n        self.forget_destroyed_components();',
+      `        self.root_node_id = root_id;
+        self.grid_item_ids.retain(|_, id| self.grid_item_targets.contains_key(id));
+        self.forget_destroyed_components();`],
+    ['accesskit.rs', '        let window = window_adapter.window();\n\n        if self.nodes.modal_scope_changed(&self.window_adapter_weak) {',
+      `        let window = window_adapter.window();
+
+        // A reused Slint slot may now represent a different model key, even if
+        // its item count and item tree are unchanged. Rebuild the child IDs.
+        if self.nodes.modal_scope_changed(&self.window_adapter_weak)
+            || self.nodes.grid_item_targets.keys().any(|id| self.nodes.item_rc_for_node_id(*id).is_none())
+        {`],
+  ],
+  accesskit_windows: [
+    ['src/node.rs', '    node.role() == Role::Table && node.data().row_count().is_some()',
+      '    matches!(node.role(), Role::Table | Role::Grid) && node.data().row_count().is_some()'],
+  ],
+};
+
+export const listViewGridWidgets = [
+  ['ui/controls/list-view.slint', '    accessible-id: grid-row ? "row/" + row-data.key : "";',
+    `    accessible-id: grid-row ? "row/" + row-data.key : "";
+    accessible-table-role: grid-row ? 1 : 0;
+    accessible-row-index: grid-row ? row-index : -1;
+    accessible-grid-item-key: self.accessible-id;`],
+  ['ui/controls/list-view.slint', '    cell := Rectangle {',
+    `    cell := Rectangle {
+        accessible-role: groupbox;
+        accessible-table-role: root.grid-row ? 2 : 6;
+        accessible-row-index: root.grid-row ? root.row-index : -1;
+        accessible-column-index: root.grid-row ? 0 : -1;
+        accessible-id: root.grid-row ? "cell/" + root.row-data.key : "";
+        accessible-grid-item-key: self.accessible-id;
+        accessible-enabled: root.active-row;
+        accessible-label: (root.show-checkbox && root.active-row ? @tr("Select {0}", root.row-data.label) + " " : "")
+            + root.row-data.label + (root.row-data.description == "" ? "" : " " + root.row-data.description);`],
+  ['ui/controls/list-view.slint', '            accessible-id: root.grid-row ? "checkbox/" + root.row-data.key : "";',
+    `            accessible-id: root.grid-row ? "checkbox/" + root.row-data.key : "";
+            accessible-grid-item-key: self.accessible-id;`],
+  ['ui/controls/list-view.slint', '    accessible-role: list;\n    accessible-label: accessible-name;',
+    `    accessible-role: table;
+    accessible-table-role: 5;
+    accessible-row-count: count;
+    accessible-column-count: 1;
+    accessible-grid-multiselectable: selection-mode == CollectionSelectionMode.multiple;
+    accessible-delegate-focus: focused ? focused-index : -1;
+    accessible-action-focus-grid => { if (enabled) { grab-focus(); } }
+    accessible-label: accessible-name;`],
+  ['ui/controls/list-view.slint', '            grid-row: true;',
+    `            grid-row: true;
+            accessible-action-select-row => { self.set-native-selection(true); }
+            accessible-action-deselect-row => { self.set-native-selection(false); }
+            function set-native-selection(selected: bool) {
+                if (root.enabled && self.selectable && !self.row-data.disabled && self.selected != selected) {
+                    root.emit-input(CollectionIntent.checkbox, self.row-index, self.row-data.key, "", {});
+                }
+            }`],
+];

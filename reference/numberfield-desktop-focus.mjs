@@ -9,8 +9,8 @@ async function atomic(directory, file, record) {
   await rename(path + '.writing', path);
 }
 
-export async function desktopFocus({makePage, browser, output, PNG, theme}) {
-  const page = await makePage(theme, 1, '?focus');
+export async function desktopFocus({makePage, browser, output, PNG, theme, tabBlur}) {
+  const page = await makePage(theme, 1, tabBlur ? '?tab-blur' : '?focus');
   const field = page.locator('.number [role=group]');
   const targets = {
     editor: page.getByRole('textbox', {name: 'Amount', exact: true}),
@@ -67,6 +67,8 @@ export async function desktopFocus({makePage, browser, output, PNG, theme}) {
       await targets.editor.evaluate(el => el.focus());
     } else if (action === 'disable' || action === 'enable') {
       await page.evaluate(disabled => window.setNumericDisabled(disabled), action === 'disable');
+    } else if (action === 'host-before') {
+      await targets.before.evaluate(el => el.focus());
     } else if (action === 'outside' || action === 'outside-clear') {
       await targets.after.evaluate((el, clear) => {
         el.focus();
@@ -92,9 +94,11 @@ export async function desktopFocus({makePage, browser, output, PNG, theme}) {
       const active = document.activeElement;
       const names = [[editor, 'editor'], [group.querySelector('[slot=increment]'), 'increase'],
         [group.querySelector('[slot=decrement]'), 'decrease'], [document.getElementById('after-amount'), 'after'],
-        [document.getElementById('before'), 'before'], [document.body, 'body']];
+        [document.getElementById('before'), 'before'], [document.body, 'body'],
+        [document.getElementById('first'), 'first'], [document.getElementById('last'), 'last']];
       const focus = names.find(([node]) => node === active)?.[1] ?? 'other';
       return {focus, documentFocused: document.hasFocus(), draft: editor.value,
+        value: window.getNumericNumber(), disabled: editor.disabled,
         browserFocusVisible: group.hasAttribute("data-focus-visible"),
         browserFocusEvents: sample ? window.desktopFocusEvents.splice(0) : [],
         changes: (sample ? window.numericEvents.splice(0) : []).filter(([name]) => name === 'number').map(([, value]) => value)};
