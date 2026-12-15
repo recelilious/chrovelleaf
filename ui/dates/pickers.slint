@@ -559,14 +559,12 @@ component DatePopover inherits Popover {
     out property <bool> has-time: root.time-settings.granularity != DateGranularity.day;
     out property <bool> time-enabled: root.has-time && root.interactive && !root.time-settings.disabled;
     out property <length> time-gap: DateTokens.popup-time-inline-gap;
-    out property <length> clock-row-width: root.months * (7 * DateTokens.cell-size * root.scale + 12 * DateTokens.cell-inline-padding)
-        + (root.months - 1) * root.month-gap;
-    out property <length> range-time-inset: DateTokens.popup-range-time-block-gap * root.scale;
+    out property <length> range-time-inset: DateTokens.popup-range-time-block-gap;
     out property <int> months: max(1, min(root.settings.max-visible-months,
         floor((root.width - 2 * root.container-padding - 2 * root.panel-padding + root.month-gap) / (root.month-width + root.month-gap))));
     private property <float> scale: ChrovelleafTheme.coarse-input ? DateTokens.coarse-scale : 1;
-    private property <length> month-width: root.scale * (7 * DateTokens.cell-size + 12 * DateTokens.cell-inline-padding);
-    private property <length> month-gap: root.scale * DateTokens.calendar-gap;
+    private property <length> month-width: 7 * DateTokens.cell-size * root.scale + 12 * DateTokens.cell-inline-padding;
+    private property <length> month-gap: DateTokens.calendar-gap;
 
     rtl: root.settings.locale.rtl;
     dark: root.settings.dark;
@@ -576,8 +574,8 @@ component DatePopover inherits Popover {
     alignment: OverlayAlignment.start;
     hide-arrow: true;
     reset-scroll-on-open: true;
-    panel-padding: DateTokens.popup-inline-padding * root.scale;
-    panel-block-padding: DateTokens.popup-block-padding * root.scale;
+    panel-padding: DateTokens.popup-inline-padding;
+    panel-block-padding: DateTokens.popup-block-padding;
     requested-width: root.months * root.month-width + (root.months - 1) * root.month-gap + 2 * root.panel-padding;
 
     changed content-height => { root.reveal-focused-clock(); }
@@ -611,6 +609,8 @@ export component DatePickerPopover inherits DatePopover {
     reveal-focused-clock => { time.reveal-if-focused(); }
 
     calendar := Calendar {
+        popup-metrics: true;
+        min-height: self.preferred-height;
         label: root.accessible-name;
         min-date: root.settings.min-date; max-date: root.settings.max-date; today: root.settings.today;
         locale: root.settings.locale; first-weekday: root.settings.first-weekday; unavailable-dates: root.settings.unavailable-dates;
@@ -683,6 +683,8 @@ export component DateRangePickerPopover inherits DatePopover {
     }
 
     calendar := RangeCalendar {
+        popup-metrics: true;
+        min-height: self.preferred-height;
         label: root.accessible-name;
         min-date: root.settings.min-date; max-date: root.settings.max-date; today: root.settings.today;
         locale: root.settings.locale; first-weekday: root.settings.first-weekday; unavailable-dates: root.settings.unavailable-dates;
@@ -697,7 +699,7 @@ export component DateRangePickerPopover inherits DatePopover {
         range-activated(value) => { root.range-selected(value); }
     }
     row := Rectangle {
-        private property <length> field-width: max(0px, (min(row.width, root.clock-row-width) - root.time-gap) / 2);
+        private property <length> field-width: max(0px, (row.width - root.time-gap) / 2);
         height: root.has-time ? root.range-time-inset + max(start-time.preferred-height, end-time.preferred-height) : 0px;
         visible: root.has-time;
         start-time := PopupTimeField {

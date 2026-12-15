@@ -43,7 +43,10 @@ component SegmentPiece inherits Rectangle {
 
     if root.editable: FocusScope {
         private property <int> requested: root.focus-request;
-        width: 100%; height: 100%;
+        // Keep logical focus inside the popup even when this segment is outside the strip.
+        width: root.clip-ink ? max(1px, root.paint-end - root.paint-start) : root.width;
+        x: root.clip-ink ? clamp(0px, root.clip-start, root.clip-start + max(0px, root.clip-width - self.width)) : 0px;
+        height: 100%;
         enabled: root.enabled;
         focus-on-click: false;
         changed requested => { if (root.wants-focus && self.enabled) { self.focus(); } }
@@ -64,7 +67,7 @@ component SegmentPiece inherits Rectangle {
         accessible-action-decrement => { if (root.enabled && !root.read-only) { root.step(-1); } }
         accessible-action-set-value(value) => { if (root.enabled && !root.read-only) { root.input(value); } }
         TouchArea {
-            x: root.paint-start; width: root.paint-end - root.paint-start;
+            x: root.paint-start - parent.x; width: root.paint-end - root.paint-start;
             height: 100%; enabled: root.enabled && self.width > 0px;
             pointer-event(event) => {
                 if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) { parent.focus(); }

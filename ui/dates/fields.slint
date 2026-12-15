@@ -111,7 +111,8 @@ export component DateFieldFrame inherits Rectangle {
             horizontal-alignment: root.visual-end ? right : left;
             overflow: root.compact-clock ? clip : elide;
             wrap: root.compact-clock ? word-wrap : no-wrap;
-            line-height-factor: root.compact-clock ? (root.label-line + root.scale * 1px) / root.font-line : 1;
+            line-height-factor: root.compact-clock
+                ? (root.label-line + (ChrovelleafTheme.coarse-input ? 0px : 1px)) / root.font-line : 1;
             accessible-role: none;
         }
         marker := SpectrumGlyph {

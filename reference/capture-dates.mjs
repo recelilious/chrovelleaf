@@ -45,10 +45,10 @@ const diagnostics = [];
 await mkdir(output, {recursive: true});
 let browser;
 
-async function open({theme = 'light', locale = 'en-US', dpr = 1, coarse = false, zoned = false,
+async function open({theme = 'light', locale = 'en-US', dpr = 1, coarse = false, mobile = coarse, zoned = false,
   segmentRegression = false, popupTime, browserLocale, dimensions = viewport} = {}) {
   const context = await browser.newContext({viewport: dimensions, timezoneId, colorScheme: theme, deviceScaleFactor: dpr,
-    reducedMotion: 'reduce', hasTouch: coarse, isMobile: coarse, locale: browserLocale});
+    reducedMotion: 'reduce', hasTouch: coarse, isMobile: mobile, locale: browserLocale});
   const page = await context.newPage();
   page.setDefaultTimeout(10000);
   page.on('pageerror', error => diagnostics.push(error.message));
@@ -144,11 +144,12 @@ async function verifySegmentRegression() {
 
 try {
   browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
-  if (process.argv.includes('--picker-clock-feedback')) {
-    const traces = await capturePickerClockFeedback(open, output);
-    const formatHoldouts = await capturePickerClockFormatHoldouts(open);
+  if (process.argv.includes('--picker-clock-feedback') || process.argv.includes('--picker-clock-coarse-reopen')) {
+    const coarse = process.argv.includes('--picker-clock-coarse-reopen');
+    const traces = await capturePickerClockFeedback(open, output, coarse);
+    const formatHoldouts = coarse ? undefined : await capturePickerClockFormatHoldouts(open);
     assert.deepEqual(diagnostics, []);
-    await writeFile(join(output, 'picker-clock-feedback.json'), JSON.stringify({
+    await writeFile(join(output, coarse ? 'picker-clock-coarse-reopen.json' : 'picker-clock-feedback.json'), JSON.stringify({
       browser: browser.version(), upstream: s2, fixedTime, timezoneId, traces, formatHoldouts,
     }, null, 2) + '\n');
   } else if (process.argv.includes('--picker-clock-viewport')) {

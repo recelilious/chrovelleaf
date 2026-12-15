@@ -112,21 +112,23 @@ async function captureClockLayout(page, state, output) {
   return state;
 }
 
-export async function capturePickerClockFeedback(open, output) {
+export async function capturePickerClockFeedback(open, output, coarse = false) {
   const result = {};
-  for (const locale of ['en-GB', 'fr-FR']) {
-    for (const kind of ['single', 'range']) {
-      for (const validation of ['native', 'aria', 'form-native']) {
+  for (const locale of coarse ? ['fr-FR'] : ['en-GB', 'fr-FR']) {
+    for (const kind of coarse ? ['range'] : ['single', 'range']) {
+      for (const validation of coarse ? ['aria', 'form-native'] : ['native', 'aria', 'form-native']) {
         const popupTime = {kind, min, max, granularity: 'second', start: min, end: max, 'clock-feedback': ''};
         if (validation !== 'native') popupTime.validation = validation === 'aria' ? 'aria' : 'native';
         if (kind === 'range') popupTime['host-error'] = '';
-        const {page, context} = await open({locale, browserLocale: locale, popupTime});
+        if (coarse) popupTime['public-form'] = '';
+        const {page, context} = await open({locale, browserLocale: locale, popupTime, coarse, mobile: false});
         const session = await context.newCDPSession(page);
         const key = name => page.keyboard.press(name);
         const snap = () => capture(page, session);
         const paint = async phase => captureClockLayout(page, await snap(), join(output, `${locale}-${kind}-${validation}-${phase}.png`));
-        const show = async () => {
-          await page.locator(trigger).click();
+        const show = async (keyboard = false) => {
+          if (keyboard) await key('Enter');
+          else await page.locator(trigger).click();
           await page.locator(`${dialog} [role="grid"]`).waitFor();
           // Finish finite CSS transitions before recording the mounted layout and its ink.
           await page.screenshot({animations: 'disabled'});
@@ -173,8 +175,9 @@ export async function capturePickerClockFeedback(open, output) {
           await blur();
           await key('Escape');
           await page.locator(dialog).waitFor({state: 'hidden'});
+          if (coarse) await page.waitForFunction(selector => document.activeElement === document.querySelector(selector), trigger);
           const closed = await paint('closed');
-          await show();
+          await show(coarse);
           const reopened = await paint('reopened');
           assert.equal(opened.clocks.length, kind === 'range' ? 2 : 1);
           result[`${locale}.${kind}.${validation}`] = {opened, startEdited, startBlurred, startRepaired, repairBlurred,

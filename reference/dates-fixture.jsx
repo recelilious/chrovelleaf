@@ -1,6 +1,6 @@
 import React from 'react';
 import {createRoot} from 'react-dom/client';
-import {Calendar, DateField, DatePicker, DateRangePicker, Provider, RangeCalendar, TimeField} from '@react-spectrum/s2';
+import {Calendar, DateField, DatePicker, DateRangePicker, Form, Provider, RangeCalendar, TimeField} from '@react-spectrum/s2';
 import {CalendarDate, CalendarDateTime, Time, parseDate, parseDateTime, parseZonedDateTime} from '@internationalized/date';
 import {FormContext} from 'react-aria-components/Form';
 import '@react-spectrum/s2/page.css';
@@ -84,8 +84,10 @@ function PopupTimeApp() {
     if (invalid !== undefined) setInvalid(invalid === null ? undefined : invalid);
   };
   const Picker = kind === 'range' ? DateRangePicker : DatePicker;
+  const FormHost = options.has('public-form') ? Form : FormContext.Provider;
+  const formProps = options.has('public-form') ? form : {value: form};
   const picker = <div id="popup-time-picker">
-    <FormContext.Provider value={form}>
+    <FormHost {...formProps}>
       <Picker label="Appointment" value={value} granularity={granularity} isOpen={open} {...bounds}
         {...(options.has('clock-feedback') && options.has('host-error') ? {errorMessage: 'Host appointment error'} : {})}
         {...(options.has('no-flip') ? {shouldFlip: options.get('no-flip') !== '1'} : {})}
@@ -95,7 +97,7 @@ function PopupTimeApp() {
         placeholderValue={placeholder}
         onChange={next => { record('value')(next); setValue(next); }}
         onOpenChange={next => { record('open')(next); setOpen(next); }} />
-    </FormContext.Provider>
+    </FormHost>
   </div>;
   return <Provider locale={options.get('locale') ?? 'en-US'} colorScheme="light">
     <main aria-label="Popup time fields fixture">

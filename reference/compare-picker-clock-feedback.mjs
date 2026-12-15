@@ -262,7 +262,71 @@ function verifyRejectedClockTypography(browser, readNative) {
   assert.throws(() => verifyClockTypography(wrongMode, readNative), /fr-FR\.range\.aria\.opened.*mounted field width/);
 }
 
+function verifyCoarseReopen(browser, readNative, readExternal, readFocus) {
+  assert.equal(browser.browser, '141.0.7390.37');
+  assert.equal(browser.upstream.commit, '064154814f6de5cd96968947b982431f8e6ff605');
+  const cases = ['fr-FR.range.aria', 'fr-FR.range.form-native'];
+  sameKeys(browser.traces, cases, 'coarse mounted range profiles');
+  const results = [];
+  for (const profile of cases) {
+    const trace = browser.traces[profile];
+    const rows = readExternal(profile);
+    sameKeys(trace, phases, profile);
+    sameKeys(rows, phases.map((_, i) => String(i + 1)), `${profile} external phases`);
+    for (const [i, phase] of phases.entries()) {
+      const step = i + 1;
+      const expected = trace[phase];
+      const actual = readNative(profile, step);
+      const context = `${profile}.${phase}`;
+      assert.deepEqual(actual.value, expected.value, `${context} value`);
+      assert.deepEqual(actual.events, expected.events, `${context} callbacks`);
+      assert.equal(actual.open, step !== 11, context);
+      assert.equal(actual.clocks.length, step === 11 ? 0 : 2, context);
+      assert.deepEqual(rows[step].map(row => row.name),
+        step === 11 ? [] : fieldsFor('fr-FR', true).flatMap(label => parts.map(part => `${label}, ${part}`)), context);
+      if (step === 11) {
+        assert.equal(expected.focus, 'Calendrier', context);
+        if (readFocus) assert.equal(readFocus(profile)[11], 'Calendar', context);
+      }
+      if (step === 12 && readFocus) assert.equal(readFocus(profile)[12], 'février 2024', context);
+      if (![1, 12].includes(step)) continue;
+      for (const [index, clock] of actual.clocks.entries()) {
+        const {box, panel, strip, scrollX} = clock.geometry;
+        const mounted = expected.geometry[index];
+        assert.deepEqual([box.width, box.height], [40, 40], context);
+        assert.deepEqual([mounted.box.width, mounted.box.height], [40, 40], context);
+        assert.equal(scrollX, 0, `${context} initial strip position`);
+        assert.equal(strip.width, mounted.strip.width, `${context} initial visible strip`);
+        assert.ok(Math.abs(box.y - mounted.box.y) <= 1, `${context} box y: ${box.y}, browser ${mounted.box.y}`);
+        const visible = Math.min(box.height, panel.y + panel.height - box.y);
+        const mountedVisible = Math.min(mounted.box.height, mounted.panel.y + mounted.panel.height - mounted.box.y);
+        assert.ok(visible > 0 && Math.abs(visible - mountedVisible) <= 1, `${context} viewport intersection`);
+        if (step === 12) assert.ok(visible < box.height, `${context} genuinely constrained viewport`);
+        results.push({profile, phase, clock: index + 1, boxY: box.y, mountedBoxY: mounted.box.y, visible, mountedVisible});
+      }
+    }
+  }
+  return {passed: cases.length * phases.length, checkedBoxes: results.length, results};
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (process.argv[2] === '--coarse-reopen') {
+    const [browserPath, nativePath, platform, reportPath, ...extra] = process.argv.slice(3);
+    assert.ok(browserPath && nativePath && ['uia', 'atspi'].includes(platform) && reportPath && !extra.length,
+      'Usage: node reference/compare-picker-clock-feedback.mjs --coarse-reopen BROWSER_JSON NATIVE_DIR uia|atspi REPORT');
+    const focus = platform === 'uia' ? profile => Object.fromEntries(
+      readFileSync(join(nativePath, profile, 'focus.tsv'), 'utf8').trimEnd().split(/\r?\n/).map(row => {
+        const [step, foreground, name] = row.split('\t');
+        assert.equal(foreground, '1', `${profile} phase ${step} focus must come from the fixture window`);
+        return [step, name];
+      })) : undefined;
+    const report = verifyCoarseReopen(readJSON(browserPath),
+      (profile, step) => readJSON(join(nativePath, profile, `phase-${step}.json`)),
+      profile => readProvider(join(nativePath, profile), platform), focus);
+    writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n');
+    console.log(`${report.passed} coarse keyboard and provider phases passed (${report.checkedBoxes} measured at open and reopen)`);
+    process.exit(0);
+  }
   if (process.argv[2] === '--typography') {
     const [browserPath, nativePath, reportPath, ...extra] = process.argv.slice(3);
     assert.ok(browserPath && nativePath && reportPath && !extra.length,

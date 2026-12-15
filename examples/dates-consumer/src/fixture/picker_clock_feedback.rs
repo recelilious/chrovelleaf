@@ -287,9 +287,9 @@ pub fn run(output: PathBuf, profile: &str) -> Result<(), slint::PlatformError> {
     app.set_coarse(std::env::var_os("CHROVELLEAF_CLOCK_FEEDBACK_COARSE").is_some());
     app.set_provider_probe(true);
     app.set_range(range);
-    // Match the mounted popup's stable origin (24, 135) in the 720 × 650 feedback capture.
+    // Match the mounted popup's stable origins (24, 135) and (24, 148) at 720 × 650.
     app.set_anchor_left(24.0);
-    app.set_anchor_top(95.0);
+    app.set_anchor_top(if app.get_coarse() { 100.0 } else { 95.0 });
     if locale == "fr-FR" {
         // S2 1.8.2, dist/private/intl/fr-FR.mjs, datepicker.*Time (Apache-2.0).
         app.set_clock_label("Heure".into());
