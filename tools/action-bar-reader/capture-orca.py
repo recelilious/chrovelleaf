@@ -206,7 +206,9 @@ class Replay:
             state = self.command("snapshot") if self.browser else self.app()
             return state if state["copies"] > before else None
         common.wait_for(action_arrived, "one Copy callback through the held AT-SPI object")
+        self.mark("held-after")
         time.sleep(0.28)
+        self.locus()
         late["afterInvoke"] = self.checkpoint(self.command("snapshot"))
         self.phases.append(late)
         self.mark("removed")

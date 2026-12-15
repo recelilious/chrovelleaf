@@ -5,10 +5,11 @@ import {verifyOrcaFocus} from './verify-orca-focus.mjs';
 
 function session(profile) {
   const frame = {window: '/window', bus: ':1.10', pid: 101};
-  const phases = {copy: 10, clipped: 20, reversed: 30, 'held-action': 40, removed: 50};
-  const samples = Object.entries(phases).map(([phase, ms]) => ({phase, ms: ms + 5}));
+  const phases = {copy: 10, clipped: 20, reversed: 30, 'held-action': 40, 'held-after': 46, removed: 50};
+  const samples = Object.entries(phases).filter(([phase]) => phase !== 'held-after')
+    .map(([phase, ms]) => ({phase, ms: ms + 5}));
   samples[0].copy = {path: '/copy'};
-  samples[3].afterInvoke = {phase: 'held-action', ms: 48};
+  samples[3].afterInvoke = {phase: 'held-after', ms: 48};
   samples[4].origin = {path: '/origin'};
   const trace = samples.map(({phase, ms}) => {
     const item = profile === 'extended' && ['reversed', 'held-action'].includes(phase);
@@ -16,6 +17,7 @@ function session(profile) {
     const path = item ? '/item' : phase === 'removed' ? '/origin' : '/copy';
     return {phase, ms: ms - 1, scope: 'fixture', frame: {...frame}, name, path, role: item ? 'list-item' : 'button'};
   });
+  trace.splice(4, 0, {...trace[3], phase: 'held-after', ms: 47});
   return {raw: {profile, scope: frame, phases, samples, firstOrcaCopy: trace[0]}, trace};
 }
 
@@ -42,7 +44,15 @@ test('rejects a late sample and a transition out of the frame after held activat
   assert.throws(() => verifyOrcaFocus(late.raw, late.trace), /Clipped requires a current Orca sample/);
 
   const {raw, trace} = session('extended');
-  trace.splice(4, 0, {phase: 'held-action', ms: 47, scope: 'same-app'});
+  trace[4] = {phase: 'held-after', ms: 47, scope: 'same-app'};
+  assert.throws(() => verifyOrcaFocus(raw, trace), /after invocation requires a current Orca sample/);
+});
+
+test('rejects inferring post-invocation focus from a pre-invocation-only trace', () => {
+  const {raw, trace} = session('extended');
+  assert.throws(() => verifyOrcaFocus(raw, trace.filter(note => note.phase !== 'held-after')),
+    /after invocation requires a current Orca sample/);
+  trace[4].ms = raw.samples[3].ms;
   assert.throws(() => verifyOrcaFocus(raw, trace), /after invocation requires a current Orca sample/);
 });
 
@@ -56,7 +66,7 @@ test('requires Copy while first clipped and throughout the retained browser acti
   reversal.trace[2].path = '/other';
   assert.throws(() => verifyOrcaFocus(reversal.raw, reversal.trace), /through reversal/);
   const {raw, trace} = session('browser');
-  trace.splice(4, 0, {...trace[3], path: '/other', ms: 47});
+  trace[4].path = '/other';
   assert.throws(() => verifyOrcaFocus(raw, trace), /after held invocation/);
 });
 

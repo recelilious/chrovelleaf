@@ -51,7 +51,8 @@ function readSession(dir, browser) {
       assert.equal(sample.activeXid, open.activeXid, 'The same PID-owned frame is focused');
     }
     if (sample === removed) continue;
-    for (const role of ['copy', 'clear', 'count']) {
+    const retained = sample === action.afterInvoke ? ['copy'] : ['copy', 'clear', 'count'];
+    for (const role of retained) {
       assert.equal(sample[role]?.path, open[role]?.path, role + ' identity through ' + sample.phase);
       assert(sample[role]?.states.includes('visible'));
       assert(sample[role]?.bounds.height > 0);
@@ -72,6 +73,7 @@ function readSession(dir, browser) {
   }
   assert(reverse.copy.states.includes('showing'));
   assert.equal(action.heldAction, true);
+  assert.equal(action.afterInvoke.app.presented, true, 'Copy was sampled before the toolbar was removed');
   assert.equal(action.afterInvoke.app.copies - action.app.copies, 1);
   if (!browser) assert.equal(action.afterInvoke.app.exitingCopies - action.app.exitingCopies, 1);
   assert.equal(removed.app.presented, false);
@@ -101,6 +103,7 @@ function readSession(dir, browser) {
     lateAnimationMs: browser ? 150 : Number((clip.app.exitMs / raw.slowdown).toFixed(2)),
     ...readerFocus,
     providerFocusAfterHeld: action.afterInvoke.copy?.states.includes('focused') ?? false,
+    countPresentAfterHeld: action.afterInvoke.count != null,
     callbackCount: removed.app.copies,
     staleAction: removed.staleAction,
     availabilityWithoutLinkedEventMs,

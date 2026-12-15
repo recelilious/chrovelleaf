@@ -21,6 +21,8 @@ export function verifyOrcaFocus(raw, locus) {
   assert.equal(at(clip, 'Clipped').path, copy, 'Orca retains Copy during the first clipped exit');
   const afterReverse = at(reverse, 'Reversal');
   const beforeHeld = at(action, 'Held action before invocation');
+  assert.equal(action.afterInvoke?.phase, 'held-after', 'Held action requires a separate post-invocation phase');
+  assert(raw.phases['held-after'] > action.ms, 'Post-invocation phase must start after invoking Copy');
   const afterHeld = at(action.afterInvoke, 'Held action after invocation');
   if (raw.profile === 'browser') {
     assert.equal(afterReverse.path, copy, 'Browser Orca retains Copy through reversal');

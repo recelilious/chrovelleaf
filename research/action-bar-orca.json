@@ -37,10 +37,11 @@
       "readerAfterHeld": "Copy",
       "restored": "Select one",
       "providerFocusAfterHeld": true,
+      "countPresentAfterHeld": true,
       "callbackCount": 1,
       "staleAction": true,
       "availabilityWithoutLinkedEventMs": [
-        401
+        464
       ],
       "initialCopySpeech": [
         "Copy",
@@ -54,11 +55,11 @@
         "Browse mode"
       ],
       "receipts": {
-        "captureSha256": "13e7f99f1cd91bd725baaa5d354cf6e1b27a615ae088956a7637376e2947dd82",
-        "displaySha256": "e5098c2d3bea3b2bc54073e826f671aa2feeb7711dd071696548629f9bc05efa",
-        "orcaFocusSha256": "9c09dccb61c58d754892cf54f0e8d171c85daa0af5a49eb4f3b50c3394c995bc",
-        "providerSha256": "ba491e89aa3d2b39f3eba606f00e56d06c99cf792a04a3c31b1de8dccfaf11fe",
-        "speechSha256": "3de953656b5d6c88a71ba8d88cb16d585143c5c0994b1f93a21e8b726d3a690c"
+        "captureSha256": "9b644e8c482cb0127150451bb734cc6ef7756e8cd31e78d270f9dc26b9df7127",
+        "displaySha256": "8e6c1f49e3e64c5c7d5e4649b62b23d5d21e6bf64236713ebab238288c3cadf3",
+        "orcaFocusSha256": "8263283084f95df9d4532cdaf763957f6cd8533d483f17ae6599d089344db74e",
+        "providerSha256": "809102f17bc583a3cf3cd8613c0d974825900e5acb88408d82c83df3bba3ded3",
+        "speechSha256": "9a27cb606a1ca846060e92b0bfaf0065f1e50ae35a1dad8a95b3f4703ed39321"
       }
     },
     {
@@ -68,13 +69,14 @@
       "projectedSocket": "/mnt/wslg/runtime-dir/wayland-0",
       "focusSetup": "AT-SPI GrabFocus",
       "phaseCount": 5,
-      "lateAnimationMs": 150,
+      "lateAnimationMs": 150.06,
       "copyReaderAtClip": true,
       "copyReaderAtReversal": false,
       "readerAtReversal": "Item 1",
       "readerAfterHeld": "Item 1",
       "restored": "Select one",
       "providerFocusAfterHeld": true,
+      "countPresentAfterHeld": false,
       "callbackCount": 1,
       "staleAction": "The application no longer exists",
       "availabilityWithoutLinkedEventMs": [],
@@ -91,16 +93,13 @@
         "Select Item 1",
         "check box checked."
       ],
-      "originSpeech": [
-        "Select one",
-        "button."
-      ],
+      "originSpeech": [],
       "receipts": {
-        "captureSha256": "95fac6ff57cabb297610fa10d87cd4db3cf497e9e0b6c8dc2b0bae402c4a4973",
-        "displaySha256": "c3edfb7acb795a9c6517c7efc6a7dcaa4643c0739446a993c2b3dc98239ec0c1",
-        "orcaFocusSha256": "8bc231a475be56634cad9c084c573ad74482116c127858acb96d294c77736492",
-        "providerSha256": "d682050a93e2e8ac4d01cb0be252048d788aee1081867cb6893b9e977e502cba",
-        "speechSha256": "5311c552aa541209066e69b08fa1128cff793f237c7d1001061526b0cf61c4ca"
+        "captureSha256": "c55635d3ba9ecc845fcd24fbe937e1b72a140baa3053e25dedf302de36d881da",
+        "displaySha256": "0d0f1fb5bab19888a2e7a7add9b20cc1bfdc8f79658e2b949bc33c711d5b826b",
+        "orcaFocusSha256": "5a3cd1815578ab26f95021fe29f4637a6f9ce57e2569b6ed25b2dd2c6c250ac7",
+        "providerSha256": "678d50914a2787e836fac3e64024f2240319f61944c7d9338d302a406c0edb48",
+        "speechSha256": "e9d2607df77fa14ecbbadd39787512d9661cc3912e2b269f8de1b358b03cf360"
       }
     },
     {
@@ -117,10 +116,11 @@
       "readerAfterHeld": "Copy",
       "restored": "Select one",
       "providerFocusAfterHeld": true,
+      "countPresentAfterHeld": true,
       "callbackCount": 1,
       "staleAction": true,
       "availabilityWithoutLinkedEventMs": [
-        467
+        468
       ],
       "initialCopySpeech": [
         "Copy",
@@ -134,11 +134,11 @@
         "Browse mode"
       ],
       "receipts": {
-        "captureSha256": "7d7f298292957b58ecc337f27fda750ad2fafccea995402cbf6aadc4e14f2ff9",
-        "displaySha256": "1e2ccfbd694e1dfe7c00932b7b1a937640f6bfd2aa33db5d2ed353c22db1482a",
-        "orcaFocusSha256": "f167b87caee24adc78c67beb61db52cb150e2809619c232d03f3c4527bb9f78b",
-        "providerSha256": "3a70cfe68103bdcecb4c8dac2ce29f92750e83856eea0935d72593776e3feabb",
-        "speechSha256": "f585d8ec34042f008e932a4d6ca3efed1b9ee5965b96770ea10a621bba24ee4c"
+        "captureSha256": "946e31c76d058a901e079d8d882684342dfb088c92b4e20041350bbfaef94b91",
+        "displaySha256": "a22a0e8d3325fb7011859376df98468b51249ed87e13305be7c07c3d099b1337",
+        "orcaFocusSha256": "d3649483f9b8a1b713bc2fd9f8ecf0d4594fb2c91ad86cb5ee34be510258ce3c",
+        "providerSha256": "11c67f0c454574154400a9dd64e197e9377dd3b4aed9677f79baed9897e99bb6",
+        "speechSha256": "2d6e47d4b1e9da77d9e77f9579e6231a463b9b0acde7217702041ee67e4bddf4"
       }
     },
     {
@@ -148,13 +148,14 @@
       "projectedSocket": "/mnt/wslg/.X11-unix/X0",
       "focusSetup": "AT-SPI GrabFocus",
       "phaseCount": 5,
-      "lateAnimationMs": 150.19,
+      "lateAnimationMs": 150.72,
       "copyReaderAtClip": true,
       "copyReaderAtReversal": false,
       "readerAtReversal": "Item 1",
       "readerAfterHeld": "Item 1",
       "restored": "Select one",
       "providerFocusAfterHeld": true,
+      "countPresentAfterHeld": true,
       "callbackCount": 1,
       "staleAction": "The application no longer exists",
       "availabilityWithoutLinkedEventMs": [],
@@ -176,11 +177,11 @@
         "button."
       ],
       "receipts": {
-        "captureSha256": "eb8a1ab174be3669b013eb71b706a7c4e5c76192fc241a258efe47ba17e107e1",
-        "displaySha256": "24549a9abe5dced3763e8e1a34aa1dc86a38a35d4cbd6ba36b068db98e339f40",
-        "orcaFocusSha256": "9a8c01f561a1b28afbc83727d01953df01a04ee183d96e4a96d868384e2e71fb",
-        "providerSha256": "58a1b3ed43c32feca48cbe80a99ebf188e9a6e9b57369384895f8aa9a81d7ede",
-        "speechSha256": "81b8d26f587b7b8bb5578ae803dc9e8bd2677a1665942c5c0f4d4deb961af0a7"
+        "captureSha256": "8c2f3c9eae2d8e001a3ac8d39f20ac9b4ffe00ef9a381a070eb247899f1c295c",
+        "displaySha256": "a9d3a022c22e15eb7053056dc2a922a389d991f55505bf555327ea512aa338ef",
+        "orcaFocusSha256": "a7cb301d266c2cc7575210923935a03bf24f7bba710ebc36039c3127fb522713",
+        "providerSha256": "87d6ed2d6a049df4335a2f51f50283131a8c99a809379e6e72eb199c91bee0de",
+        "speechSha256": "64340af3b91c97bc35f2e3bb7ae67b1a9c599fb1321691035d47d0216cf4991f"
       }
     }
   ],
