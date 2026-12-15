@@ -561,6 +561,7 @@ async function captureCurrentCaption(context, chromiumVersion) {
             }
           }
           await page.mouse.click(geometry.probe.x, geometry.probe.y);
+          const neighborFocusedOnClick = await page.evaluate(() => document.activeElement?.id === 'neighbor');
           await page.locator('#before').focus();
           const tab = [];
           for (let stop = 0; stop < 6; stop++) {
@@ -573,7 +574,7 @@ async function captureCurrentCaption(context, chromiumVersion) {
             if (tab.at(-1) === 'after') break;
           }
           const events = await page.evaluate(() => window.breadcrumbProbe.events);
-          cases[name] = {...geometry, insideInk, outsideInk, tab, events};
+          cases[name] = {...geometry, insideInk, outsideInk, neighborFocusedOnClick, tab, events};
         } finally {
           await page.close();
         }

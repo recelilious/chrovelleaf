@@ -73,7 +73,8 @@ for (const id of profiles) {
   const events = hit === 'adjacent' ? [{kind: 'neighbor', value: 'adjacent'}] : [];
   assert.deepEqual(ref.events, events, id);
   assert.deepEqual(app.events, events, id);
-  assert.equal(app.neighborFocusedOnClick, hit === 'adjacent', id);
+  assert.equal(ref.neighborFocusedOnClick, hit === 'adjacent', id);
+  assert.equal(app.neighborFocusedOnClick, ref.neighborFocusedOnClick, id);
   const startDelta = logicalStart(app.row, app.host, rtl) - logicalStart(ref.row, ref.host, rtl);
   const widthDelta = app.row.width - ref.row.width;
   assert(Math.abs(startDelta) <= 0.125, `${id} row start ${startDelta}`);
