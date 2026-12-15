@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: Apache-2.0
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+
+const paths = process.argv.slice(2);
+assert.equal(paths.length, 3, 'pass Chromium, stock and prepared receipts for one protocol');
+const [reference, stock, prepared] = paths.map(path => JSON.parse(readFileSync(path, 'utf8')));
+assert.equal(reference.browser, '141.0.7390.37');
+assert.equal(reference.spectrum, '1.8.2');
+for (const [receipt, mode] of [[reference, 'browser'], [stock, 'stock'], [prepared, 'extended']]) {
+  assert.equal(receipt.mode, mode);
+  assert.equal(receipt.protocol, reference.protocol);
+  assert.equal(receipt.endpoint, reference.endpoint);
+  assert.ok(receipt.selectionMethods);
+}
+
+const selectedRows = ['First', 'Third'];
+const selectedCheckboxes = ['Select First', 'Select Third'];
+const matching = (requests, method, index, selectedSeed) =>
+  requests.find(row => row.method === method && row.index === index && row.selectedSeed === selectedSeed);
+
+function checkGrid(receipt) {
+  const {grid, childCount, requests, transitions} = receipt.selectionMethods;
+  assert.equal(grid.role, 'table');
+  assert.equal(childCount, 7);
+  const booleans = {
+    select_child: false, deselect_child: false, deselect_selected_child: false,
+    select_all: true, clear_selection: true,
+    add_row_selection: false, remove_row_selection: false,
+    add_column_selection: false, remove_column_selection: false,
+  };
+  for (const item of requests) {
+    const {method, index, selectedSeed, before, after, events, reply} = item;
+    const label = [receipt.mode, method, index, selectedSeed].join(' ');
+    assert.deepEqual(before, {
+      rows: selectedSeed ? selectedRows : [],
+      checked: selectedSeed ? selectedCheckboxes : [],
+      members: 0,
+      focus: ['Copy'],
+    }, label);
+    assert.deepEqual(after, before, label);
+    assert.deepEqual(events, [], label);
+    if (method === 'get_selected_child') {
+      assert.equal(reply, null, label);
+    } else if (method === 'is_child_selected') {
+      assert.equal(reply, [0, 2].includes(index), label);
+    } else {
+      assert.ok(Object.hasOwn(booleans, method), label);
+      assert.equal(reply, booleans[method], label);
+    }
+  }
+  for (const [method, seeds] of [
+    ['select_child', [false, true]], ['deselect_child', [true]], ['deselect_selected_child', [true]],
+    ['is_child_selected', [true]], ['get_selected_child', [true]],
+  ]) {
+    for (const seed of seeds) {
+      for (const index of [-1, 0, 1, 2, childCount - 1, childCount, 59, 60, 2_147_483_647]) {
+        assert.ok(matching(requests, method, index, seed), [receipt.mode, method, index, seed].join(' '));
+      }
+    }
+  }
+  for (const [name, expected, flag] of [['selectTwo', selectedRows, true], ['clear', [], false]]) {
+    const stage = transitions[name];
+    assert.deepEqual(stage.after.rows, expected);
+    assert.deepEqual(stage.after.focus, ['Copy']);
+    assert.equal(stage.after.members, 0);
+    assert.equal(stage.events.filter(event => event.type === 'object:selection-changed'
+      && event.source.path === grid.path).length, 1, name);
+    for (const row of selectedRows) {
+      assert.ok(stage.events.some(event => event.type === 'object:state-changed:selected'
+        && event.source.name === row && Boolean(event.value) === flag), name);
+      assert.ok(stage.events.some(event => event.type === 'object:state-changed:checked'
+        && event.source.name === 'Select ' + row && Boolean(event.value) === flag), name);
+    }
+  }
+  assert.deepEqual(transitions.repeatTwo.after, transitions.selectTwo.after);
+  assert.deepEqual(transitions.repeatTwo.events, []);
+  return requests;
+}
+
+assert.deepEqual(
+  checkGrid(prepared).map(({events, ...data}) => data),
+  checkGrid(reference).map(({events, ...data}) => data),
+);
+const stockControl = stock.selectionMethods;
+assert.equal(stockControl.grid.role, 'list-box');
+for (const [method, index, seed, rows] of [
+  ['select_child', 0, false, ['First']],
+  ['deselect_child', 0, true, ['Third']],
+]) {
+  const item = matching(stockControl.requests, method, index, seed);
+  assert.equal(item.reply, true, method);
+  assert.deepEqual(item.after.rows, rows, method);
+}
+for (const receipt of [stock, prepared]) {
+  const {controls, ordinaryRequests, checkboxAction, rowAction} = receipt.selectionMethods;
+  assert.equal(controls['Ordinary list'].role, 'list-box');
+  assert.equal(controls.Inventory.role, 'table');
+  assert.ok(!controls.Inventory.interfaces.includes('Table'));
+  assert.equal(controls.Commands.role, receipt === stock ? 'list-box' : 'menu');
+  assert.equal(ordinaryRequests.select_all, false);
+  assert.equal(ordinaryRequests.clear_selection, false);
+  assert.equal(ordinaryRequests.get_n_selected_children, 0);
+  assert.equal(checkboxAction.reply, true);
+  assert.deepEqual(checkboxAction.after.rows, ['First']);
+  assert.equal(rowAction.actions, 'a');
+}
+assert.deepEqual(prepared.selectionMethods.ordinaryRequests, stockControl.ordinaryRequests);
+console.log(`${reference.protocol}: matched ListView Selection and Table requests, row actions and model transitions`);

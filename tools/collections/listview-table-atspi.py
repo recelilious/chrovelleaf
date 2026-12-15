@@ -126,7 +126,7 @@ def selection_requests(grid, document, mode, send, pump, events):
                 "reply": reply, "before": before, "after": after, "events": changes}
 
     size = grid.get_child_count()
-    indices = (-1, 0, 1, size - 1, size, 59, 60, 2_147_483_647)
+    indices = (-1, 0, 1, 2, size - 1, size, 59, 60, 2_147_483_647)
     requests = [
         run_case(Atspi.Selection, method, index, seed)
         for method, seed in (("select_child", "clear"), ("select_child", selected),
@@ -163,6 +163,7 @@ def selection_requests(grid, document, mode, send, pump, events):
         reply, after, changes = observe(lambda: query(Atspi.Action, checkbox, "do_action", 0))
         result["checkboxAction"] = {"reply": reply, "after": after, "events": changes}
         send("focus")
+        send("home")
         result["rowAction"] = send("enter")
     return result
 
