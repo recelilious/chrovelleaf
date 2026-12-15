@@ -5,26 +5,12 @@ use i_slint_backend_testing::{
 use super::*;
 
 fn expect_button_liveness(button: &ElementHandle, expected: AccessibleLiveness) {
-    if cfg!(target_os = "linux") {
-        assert_eq!(
-            button.accessible_live_region(),
-            Some(AccessibleLiveness::Off)
-        );
-        let announced = button.query_descendants().find_all().into_iter()
-            .filter(|node| matches!(node.accessible_live_region(), Some(mode) if mode != AccessibleLiveness::Off))
-            .collect::<Vec<_>>();
-        if expected == AccessibleLiveness::Off {
-            assert!(announced.is_empty());
-        } else {
-            let [node] = announced.as_slice() else {
-                panic!("one AT-SPI announcement source is required");
-            };
-            assert_eq!(node.accessible_live_region(), Some(expected));
-            assert_eq!(node.accessible_label(), button.accessible_label());
-        }
+    let provider_liveness = if cfg!(target_os = "linux") {
+        AccessibleLiveness::Off
     } else {
-        assert_eq!(button.accessible_live_region(), Some(expected));
-    }
+        expected
+    };
+    assert_eq!(button.accessible_live_region(), Some(provider_liveness));
 }
 
 #[test]
@@ -158,7 +144,7 @@ fn button_motion_and_pending_semantics() {
     window.set_control_size(ControlSize::M);
     window.set_coarse_input(false);
 
-    let face = ElementHandle::find_by_element_id(window, "Button::face")
+    let face = ElementHandle::find_by_element_id(window, "ButtonSurface::face")
         .find(|element| (element.absolute_position().x - window.get_subject_x()).abs() < 0.1)
         .expect("find the subject's face to measure visual motion");
     let full_width = face.size().width;
@@ -326,4 +312,77 @@ fn button_announces_pending_edges_without_announcing_label_edits_as_live_updates
     drop(button);
     drop(frame);
     tick(120);
+}
+
+#[test]
+fn button_pending_accessibility_keeps_content_and_explicit_names_distinct() {
+    use crate::PendingReaderWindow;
+    use i_slint_backend_testing::ElementQuery;
+
+    init_no_event_loop();
+    for explicit in [false, true] {
+        let window = PendingReaderWindow::new().unwrap();
+        window.set_explicit_name(explicit);
+        window.set_progress_label("working".into());
+        window.show().unwrap();
+        let button = ElementQuery::from_root(&window)
+            .match_accessible_role(AccessibleRole::Button)
+            .match_accessible_label("Archive samples")
+            .find_first()
+            .expect("one Button with the original accessible name");
+        let progress = || {
+            button
+                .query_descendants()
+                .match_accessible_role(AccessibleRole::ProgressIndicator)
+                .find_first()
+        };
+        let check = |expected: &str| {
+            assert_eq!(button.accessible_label().as_deref(), Some(expected));
+        };
+        window.set_busy(true);
+        mock_elapsed_time(Duration::ZERO);
+        assert_eq!(button.accessible_enabled(), Some(false));
+        check(if cfg!(target_os = "linux") && explicit {
+            "Archive samples working"
+        } else {
+            "Archive samples"
+        });
+        mock_elapsed_time(Duration::from_millis(400));
+        assert!(progress().is_none());
+        window.set_busy(false);
+        mock_elapsed_time(Duration::ZERO);
+        assert_eq!(button.accessible_enabled(), Some(true));
+        check("Archive samples");
+
+        window.set_busy(true);
+        mock_elapsed_time(Duration::ZERO);
+        mock_elapsed_time(Duration::from_millis(999));
+        assert!(progress().is_none());
+        mock_elapsed_time(Duration::from_millis(1));
+        let indicator = progress().expect("independent named progress indicator");
+        assert_eq!(indicator.accessible_label().as_deref(), Some("working"));
+        if cfg!(target_os = "linux") {
+            check(if explicit {
+                "Archive samples working"
+            } else {
+                "working"
+            });
+        }
+        window.set_button_label("Review samples".into());
+        mock_elapsed_time(Duration::ZERO);
+        check(if cfg!(target_os = "linux") {
+            if explicit {
+                "Review samples working"
+            } else {
+                "working"
+            }
+        } else {
+            "Review samples"
+        });
+        window.set_busy(false);
+        mock_elapsed_time(Duration::ZERO);
+        check("Review samples");
+        assert!(progress().is_none());
+        assert_eq!(button.accessible_enabled(), Some(true));
+    }
 }

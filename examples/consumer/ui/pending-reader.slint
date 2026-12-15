@@ -6,6 +6,8 @@ export component PendingReaderWindow inherits Window {
     height: 240px;
     background: white;
     in property <bool> busy;
+    in property <bool> explicit-name;
+    in property <string> progress-label: @tr("pending");
     in property <string> button-label: "Archive samples";
     out property <bool> button-focused: subject.has-focus;
     callback start();
@@ -13,9 +15,11 @@ export component PendingReaderWindow inherits Window {
     subject := Button {
         x: 24px;
         y: 24px;
-        text: root.button-label;
+        text: root.explicit-name ? "Archive samples" : root.button-label;
+        accessible-label: root.explicit-name ? root.button-label : "";
         font-family: "Arial";
         pending: root.busy;
+        pending-label: root.progress-label;
         activated => { root.start(); }
     }
     Button {
