@@ -88,7 +88,7 @@ pub fn run(
     atomic_write(
         &output.join("ready.json"),
         &format!(
-            r#"{{"pid":{},"editor":{:?},"increase":{:?},"decrease":{:?},"label":[41,46],"before":[26,18],"after":[460,155]}}"#,
+            r#"{{"pid":{},"editor":{:?},"increase":{:?},"decrease":{:?},"label":[41,46],"before":[26,18],"after":[460,155],"blank":[580,225]}}"#,
             std::process::id(),
             editor,
             center("Increase Amount"),
@@ -187,6 +187,7 @@ fn watch_window(app: &NumericBehavior, output: &Path) -> Result {
                 | WindowEvent::CursorEntered { .. }
                 | WindowEvent::CursorLeft { .. }
                 | WindowEvent::CursorMoved { .. }
+                | WindowEvent::MouseInput { .. }
                 | WindowEvent::KeyboardInput { .. }
         ) {
             writeln!(trace, "{event:?} {:?}", bindings(state.state()).0)
