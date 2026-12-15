@@ -72,7 +72,7 @@ async function run() {
                     await page.evaluate(rows => window.replaceRows(rows), operations[operation]);
                     await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
                 }
-                await fs.writeFile(path.join(output, 'receipt'), serial + '\t' + operation);
+                await fs.writeFile(path.join(output, 'receipt'), serial + '\t' + operation + '\n');
                 previous = command;
             }
             await new Promise(done => setTimeout(done, 25));

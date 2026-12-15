@@ -50,10 +50,19 @@ function Send([string]$Operation) {
     $script:serial++
     [IO.File]::WriteAllText((Join-Path $directory 'command-next'), "$serial`t$Operation")
     Move-Item -LiteralPath (Join-Path $directory 'command-next') -Destination $command -Force
+    $receipt = Join-Path $directory 'receipt'
     Wait-For $Operation {
-        try { $reply = [IO.File]::ReadAllText((Join-Path $directory 'receipt')) }
+        try {
+            # The fixture can overwrite or replace its receipt while UIA is polling.
+            $stream = [IO.File]::Open($receipt, 'Open', 'Read', [IO.FileShare]'ReadWrite, Delete')
+            try {
+                $reader = [IO.StreamReader]::new($stream)
+                try { $reply = $reader.ReadToEnd() }
+                finally { $reader.Dispose() }
+            } finally { $stream.Dispose() }
+        }
         catch [IO.IOException] { return $false }
-        if ($reply.StartsWith("$serial`t")) { $reply.TrimEnd() }
+        if ($reply.StartsWith("$serial`t") -and $reply.EndsWith("`n")) { $reply.TrimEnd() }
     }
 }
 
