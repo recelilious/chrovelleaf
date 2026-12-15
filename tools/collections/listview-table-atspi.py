@@ -134,6 +134,8 @@ def selection_requests(grid, document, mode, send, pump, events):
                              ("deselect_child", selected), ("deselect_selected_child", selected),
                              ("is_child_selected", selected), ("get_selected_child", selected))
         for index in indices
+        # An invalid negative member index terminated the Chromium reference.
+        if not (browser and method == "get_selected_child" and index < 0)
     ]
     for method in ("select_all", "clear_selection"):
         for seed in ("clear", selected):
