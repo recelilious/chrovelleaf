@@ -537,3 +537,33 @@ checkout, set `$client` to its executable and `$output` to a new directory.
 ```powershell
 & ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @('-NoProfile', '-File', 'tools/check-divider-archive-windows.ps1', '-Client', $client, '-Output', $output)
 ```
+
+Run the same consumer with `--divider-compatibility` for the offscreen
+compatibility fixture. Add `--stock` when using the stock build. It checks
+reactive Rectangle bindings and readback, the fill, border, round corner and
+clipped child, dynamic orientation and parent size, explicit sizes, layouts
+with siblings and an unmarked Rectangle.
+
+On 2026-12-15, both clients used the audited Cargo archive from
+`0f9800f3be97d14ff614a991eb2fe533c1584d2f` with SHA-256
+`8936d083ebe3a688d8e758638f78471b7bf7329e12d967869fe713ca0715a9d8`.
+The prepared client used both `--divider-placement` and
+`--windows-unicode-packets`. The extracted bundle's SHA-256 was
+`a5c7163ebc063f6ff9c3f62d6b9390e18f73fac03d3926b648b60f48c9893d54`.
+
+The prepared Windows probe at forced Slint 1× measured the original horizontal
+UIA Separator at client bounds `(490, 380, 90, 2)` in the 640 × 440 window.
+Both native windows exited normally after 21 UIA cases and 297 exact screen
+pixel checks. In a separate reactive fixture, neither dimension was specified
+on the Divider. The five parent-size and orientation states measured 110 × 2,
+2 × 50, 2 × 64, 130 × 2 and 110 × 2 in the prepared client. The stock client
+retained the Rectangle surface and its existing 110 × 50 and 130 × 64 default
+bounds. Both clients passed the reactive style, paint, clipping and layout
+checks. This probe did not exercise live mixed-DPI transitions or hardware
+display presentation.
+
+Stock and opt-in software captures at 1×, 1.25×, 1.5×, 2× and 3× matched their
+retained projected Wayland rasters byte for byte across all 200 snapshots.
+The opt-in comparison passed 1,440 placements, rejected both injected
+translations and stayed within two RGB levels across 507,384 straight-edge
+pixels. The stock comparison retained 516 known fractional placement misses.

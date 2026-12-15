@@ -327,7 +327,7 @@
       "branch": "codex/divider-projected-coverage",
       "pr": 539,
       "acceptance": "Match every upstream divider size, orientation, static color and theme, round ends and native accessibility. Ship documented Slint example, deterministic visual comparison and per-platform records.",
-      "resume": "External Windows archive verified intrinsic Divider bounds and screen pixels for direct placement, layouts, and dynamic changes. Retained five-scale stock and opt-in coverage. See docs/divider.md for this result and the projected WSLg Wayland record. Live mixed-DPI and physical presentation remain open.",
+      "resume": "The prepared Windows archive verified intrinsic Divider geometry and preserved Rectangle bindings, paint, and clipping. Stock retains its existing Rectangle defaults. See docs/divider.md and draft #539 for scope and evidence. Live mixed-DPI and physical presentation remain open.",
       "controls": [
         "Divider"
       ]
