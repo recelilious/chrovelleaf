@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: Apache-2.0
+import { Button, NumberField, NumericFocusModality, NumericValue } from "@chrovelleaf";
+
+export component AppWindow inherits Window {
+    in property <string> marker;
+    in property <bool> frameless;
+    in property <bool> tracking;
+    in property <bool> pointer;
+    in property <bool> active;
+    in property <int> repeat-generation;
+    in property <int> host-commands;
+    in-out property <NumericValue> amount;
+    callback amount-changed(float);
+
+    title: "Numeric window input " + root.marker;
+    no-frame: root.frameless;
+    width: 284px;
+    height: 188px;
+    VerticalLayout {
+        padding: 12px;
+        spacing: 8px;
+        Button { text: "Before " + root.marker; }
+        NumberField {
+            label: "Amount " + root.marker;
+            value <=> root.amount;
+            focus-entry-modality: !root.tracking ? NumericFocusModality.local
+                : root.pointer ? NumericFocusModality.pointer : NumericFocusModality.keyboard;
+            stepper-repeat-state: {
+                tracked: root.tracking, active: root.active, generation: root.repeat-generation
+            };
+            changed(value) => { if value.has-value { root.amount-changed(value.value); } }
+        }
+        Button { text: "After " + root.marker; }
+        Text { text: "F6 shortcuts: " + root.host-commands; }
+    }
+}

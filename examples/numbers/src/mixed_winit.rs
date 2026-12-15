@@ -1,17 +1,17 @@
-use crate::{window_input::WindowInput, NumericBehavior};
+use crate::{window_input::bindings, NumericBehavior};
+use chrovelleaf::numeric_window_input::{winit, EventResult, WindowInput, WinitWindowAccessor};
 use i_slint_backend_testing::ElementHandle;
-use i_slint_backend_winit::winit::{
-    event::WindowEvent,
-    keyboard::{Key, NamedKey},
-    raw_window_handle::{HasWindowHandle, RawWindowHandle},
-};
-use i_slint_backend_winit::{EventResult, WinitWindowAccessor};
 use slint::{ComponentHandle, Timer, TimerMode};
 use std::{
     fs,
     io::Write,
     path::{Path, PathBuf},
     time::Duration,
+};
+use winit::{
+    event::WindowEvent,
+    keyboard::{Key, NamedKey},
+    raw_window_handle::{HasWindowHandle, RawWindowHandle},
 };
 
 fn append(path: &Path, message: impl std::fmt::Display) {
@@ -33,8 +33,9 @@ pub fn run(output: PathBuf, frameless: bool) -> Result<(), Box<dyn std::error::E
     app.set_focus_fixture(true);
     app.set_frameless(frameless);
     let mut state = WindowInput::default();
-    app.set_window_modality(state.modality);
-    app.set_window_stepper_repeat(state.repeat.clone());
+    let (modality, repeat) = bindings(state.state());
+    app.set_window_modality(modality);
+    app.set_window_stepper_repeat(repeat);
     let weak = app.as_weak();
     let event_log = log.clone();
     app.window().on_winit_window_event(move |window, event| {
@@ -58,12 +59,13 @@ pub fn run(output: PathBuf, frameless: bool) -> Result<(), Box<dyn std::error::E
                 }
                 _ => {}
             }
-            let previous = state.modality;
-            if state.observe(window, event) {
-                app.set_window_modality(state.modality);
-                app.set_window_stepper_repeat(state.repeat.clone());
-                if previous != state.modality {
-                    append(&event_log, format_args!("modality {:?}", state.modality));
+            let previous = state.state().pointer;
+            if let Some(state) = state.observe(window, event) {
+                let (modality, repeat) = bindings(state);
+                app.set_window_modality(modality);
+                app.set_window_stepper_repeat(repeat);
+                if previous != state.pointer {
+                    append(&event_log, format_args!("modality {modality:?}"));
                 }
             }
         }
