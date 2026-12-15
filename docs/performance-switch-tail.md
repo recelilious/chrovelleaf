@@ -68,7 +68,7 @@ The prepared fixture identifies itself as `01b8fe41541a-windows-overlay-v2` with
 
 ## Windows queue follow-up
 
-The follow-up leaves the packaged runtime untouched and rebuilds the archived prepared consumer with diagnostic hooks. The four interleaved arms use the frozen #339 overlay, a rebuild with the diagnostic disabled, the same rebuilt executable with diagnostics enabled, and the frozen Rune reference. The stress arm retains 576 Switches, 300 global updates at 8 ms, a 1,300 ms warmup and a 160 ms settling tail. The same observer captures the marker region. Reports separate concurrent activity from trials that start with a quiet preflight and remain within the recorded contention bound.
+The follow-up rebuilds the archived prepared consumer with diagnostic hooks. The four interleaved arms use the frozen #339 overlay, a rebuild with the diagnostic disabled, the same rebuilt executable with diagnostics enabled, and the frozen Rune reference. The rebuilt executable SHA-256 was `dfa3dbe365b4292675821958f1eb8bb4238313181574ee797e98b9cc616609f4`. The stress arm retains 576 Switches, 300 global updates at 8 ms, a 1,300 ms warmup and a 160 ms settling tail. The same observer captures the marker region. Reports separate concurrent activity from trials that start with a quiet preflight and remain within the recorded contention bound.
 
 Each tagged update records app post start, Win32 `PostMessageW` entry and return, delivery of the corresponding Winit wake message to its thread window, and app callback entry and write completion. The diagnostic tags only the benchmark's existing wake messages through an unused Win32 message parameter. Timing spans cover the Winit message wait, redraw, timers after the user callback, Skia surface acquisition, drawing, GPU submission calls and presentation calls. The observer independently matches the first desktop image carrying each committed marker. A desktop image can be absent when a newer update replaces that state. The replay retains these misses, traces lacking a matching present-call tag and DXGI output-wide accumulation.
 
@@ -89,7 +89,7 @@ node "$probe/replay.mjs" $archiveRoot $results
 node --test "$probe/replay.test.mjs"
 ```
 
-Omit `-Quiet` for a cohort intended to sample concurrent activity. The runner checks the shared quota gate and acquires the project desktop mutex. The archived scorer verifies executable identities, model state and DXGI chronology. The follow-up also rejects missing arms, unmatched wake messages and dropped trace records before reporting percentiles.
+Omit `-Quiet` for a cohort intended to sample concurrent activity. The runner checks the shared quota gate and acquires the project desktop mutex. Quiet mode checks for compiler processes and host CPU both before and after acquiring the mutex. Replay uses per-trial competition during the measured interval, with 20% of host CPU as the low-load bound. The archived scorer verifies executable identities, model state and DXGI chronology. The follow-up also rejects missing arms, unmatched wake messages and dropped trace records before reporting percentiles.
 
 ### Concurrent development cohort
 
@@ -116,7 +116,7 @@ A second cohort started after whole-host busy samples of 18.54% and 18.68% with 
 
 The third traced trial reached 90.50% competing CPU. Write 265 spent 189.871 ms from post start to callback. The post call took 0.015 ms, Win32 post return to wake delivery took 189.852 ms, and wake delivery to callback took 0.004 ms. The UI thread processed 21 earlier timer spans overlapping 159.036 ms and a draw overlapping 15.297 ms of this interval. No timed Winit message-wait span overlapped it. Across 22 scheduler snapshots wholly within the pending interval, 17 reported Running, four Ready, and one Waiting. The cycle counter advanced by 522,166,498 cycles between the first and last sample boundaries, about 6.026 ms and 189.112 ms after posting respectively. The snapshots show UI-thread progress with sampled scheduling and waiting states. They do not provide a continuous scheduling timeline or identify the waited object. [Windows thread-state values](https://learn.microsoft.com/en-us/dotnet/api/microsoft.windows.eventtracing.cpu.threadstate?view=trace-processor-dotnet-1.0)
 
-Write 265 had no matching desktop marker. The trace arm in the same trial captured 25 of 300 writes. Across the six blocks the traced arm had 345 callbacks at or beyond the 50 ms flag, and the longest observed waits in the archived overlay and diagnostic-disabled arms were 69.332 ms and 68.799 ms. The disabled and traced arms used the same executable. Their competing load differed, and sampling on the traced arm adds work, so the difference cannot isolate a runtime effect. This new event has the historical delay's scale, and its attribution is limited to the new trial. The original 146.660 ms case still lacks wake and scheduler timestamps.
+Write 265 began posting 0.328 ms after its deadline and had no matching desktop marker. Its neighboring observed markers were 263 and 288, separated by 175.566 ms on the desktop clock. The trace arm in the same trial captured 25 of 300 writes. Across the six blocks the traced arm had 345 callbacks at or beyond the 50 ms flag, and the longest observed waits in the archived overlay and diagnostic-disabled arms were 69.332 ms and 68.799 ms. The disabled and traced arms used the same executable. Their competing load differed, and sampling on the traced arm adds work, so the difference cannot isolate a runtime effect. This new event has the historical delay's scale, and its attribution is limited to the new trial. The original 146.660 ms case still lacks wake and scheduler timestamps.
 
 | Arm | Distinct desktop markers | Seen within two refresh periods | Median per-run deadline-to-image p95 / p99 (ms) |
 | --- | ---: | ---: | ---: |
@@ -124,3 +124,11 @@ Write 265 had no matching desktop marker. The trace arm in the same trial captur
 | Diagnostic rebuild, disabled | 899 / 1,800 | 55 | 39.35 / 54.06 |
 | Diagnostic rebuild, enabled | 849 / 1,800 | 39 | 39.03 / 60.12 |
 | Archived Rune | 1,651 / 1,800 | 140 | 23.43 / 24.49 |
+
+### Repeat after desktop queueing
+
+Another four-block cohort qualified at preflight with whole-host busy samples of 19.85% and 18.89%. The desktop queue delayed launch and the timed runs measured 33.79–82.91% competing CPU. All 16 passed replay as high-contention observations. The runner now retests host activity after the desktop lock is acquired, which avoids launching a quiet attempt on a stale preflight.
+
+In the second traced run, write 183 spent 218.164 ms from app post start to callback, with 218.034 ms between Win32 post return and wake delivery and 0.004 ms after wake delivery. Twenty-five earlier timer spans overlapped 184.465 ms, and a draw overlapped 15.213 ms. Twenty-four in-window scheduler snapshots recorded 20 Running, three Ready and one Waiting state. The UI cycle counter advanced by 590,837,181 cycles across the sampled boundaries. This write had no matching desktop marker. The trial measured 82.91% competing CPU and saw 21 of 300 markers. Its largest observed marker gap was 230.653 ms.
+
+The archived and trace-disabled comparators reached maxima of 72.742 ms and 82.626 ms in this cohort. Distinct marker counts were 448/1,200 for the archived overlay, 432/1,200 for the disabled build, 434/1,200 for the traced build and 1,017/1,200 for Rune. These counts retain all completed updates. The measured host conditions and diagnostic overhead do not establish a runtime change.
