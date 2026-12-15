@@ -1,12 +1,12 @@
-use crate::{fixture::focus_fixture_item, window_input::WindowInput, NumericBehavior};
-use i_slint_backend_winit::winit::{
-    event::{ElementState, WindowEvent},
-    keyboard::{Key, NamedKey},
-};
-use i_slint_backend_winit::{EventResult, WinitWindowAccessor};
+use crate::{fixture::focus_fixture_item, window_input::bindings, NumericBehavior};
+use chrovelleaf::numeric_window_input::{winit, EventResult, WindowInput, WinitWindowAccessor};
 use i_slint_core::{items::FocusReason, window::WindowInner};
 use slint::ComponentHandle;
 use std::{fs::OpenOptions, io::Write, path::PathBuf};
+use winit::{
+    event::{ElementState, WindowEvent},
+    keyboard::{Key, NamedKey},
+};
 
 fn record(log: &PathBuf, event: &str, value: f32) {
     let mut output = OpenOptions::new().append(true).open(log).unwrap();
@@ -22,15 +22,18 @@ pub fn run(log: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     let first = focus_fixture_item(app.window(), "Increase First count");
     let output = log.clone();
     let mut state = WindowInput::default();
-    app.set_window_modality(state.modality);
-    app.set_window_stepper_repeat(state.repeat.clone());
+    let (modality, repeat) = bindings(state.state());
+    app.set_window_modality(modality);
+    app.set_window_stepper_repeat(repeat);
     app.window().on_winit_window_event(move |window, event| {
         let Some(app) = weak.upgrade() else {
             return EventResult::Propagate;
         };
-        if state.observe(window, event) {
-            app.set_window_modality(state.modality);
-            app.set_window_stepper_repeat(state.repeat.clone());
+        let previous_generation = state.state().repeat_generation;
+        if let Some(state) = state.observe(window, event) {
+            let (modality, repeat) = bindings(state);
+            app.set_window_modality(modality);
+            app.set_window_stepper_repeat(repeat);
         }
         match event {
             WindowEvent::Focused(active) => {
@@ -40,8 +43,8 @@ pub fn run(log: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
                     app.get_first_count().value,
                 );
             }
-            WindowEvent::KeyboardInput { event, .. }
-                if WindowInput::is_activation_release(event) =>
+            WindowEvent::KeyboardInput { .. }
+                if state.state().repeat_generation != previous_generation =>
             {
                 record(&output, "release", app.get_first_count().value);
             }

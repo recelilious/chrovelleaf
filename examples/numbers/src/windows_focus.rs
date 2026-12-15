@@ -118,20 +118,26 @@ pub fn run(output: PathBuf, dark: bool, window_input: bool) -> Result {
 
 #[cfg(feature = "window-input")]
 fn watch_window(app: &NumericBehavior, output: &Path) -> Result {
-    use crate::window_input::WindowInput;
-    use i_slint_backend_winit::{winit::event::WindowEvent, EventResult, WinitWindowAccessor};
+    use crate::window_input::bindings;
+    use chrovelleaf::numeric_window_input::{
+        winit::event::WindowEvent, EventResult, WindowInput, WinitWindowAccessor,
+    };
     use std::io::Write;
 
     let mut trace = fs::File::create(output.join("winit.log"))?;
     let mut state = WindowInput::default();
+    let (modality, repeat) = bindings(state.state());
+    app.set_window_modality(modality);
+    app.set_window_stepper_repeat(repeat);
     let weak = app.as_weak();
     app.window().on_winit_window_event(move |window, event| {
         let Some(app) = weak.upgrade() else {
             return EventResult::Propagate;
         };
-        if state.observe(window, event) {
-            app.set_window_modality(state.modality);
-            app.set_window_stepper_repeat(state.repeat.clone());
+        if let Some(state) = state.observe(window, event) {
+            let (modality, repeat) = bindings(state);
+            app.set_window_modality(modality);
+            app.set_window_stepper_repeat(repeat);
         }
         if matches!(
             event,
@@ -141,7 +147,8 @@ fn watch_window(app: &NumericBehavior, output: &Path) -> Result {
                 | WindowEvent::CursorMoved { .. }
                 | WindowEvent::KeyboardInput { .. }
         ) {
-            writeln!(trace, "{event:?} {:?}", state.modality).expect("write winit input record");
+            writeln!(trace, "{event:?} {:?}", bindings(state.state()).0)
+                .expect("write winit input record");
         }
         EventResult::Propagate
     });

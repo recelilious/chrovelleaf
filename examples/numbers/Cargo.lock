@@ -691,6 +691,7 @@ dependencies = [
 name = "chrovelleaf"
 version = "0.1.0"
 dependencies = [
+ "i-slint-backend-winit",
  "icu_collator",
  "icu_locale_core",
  "icu_locale_fallback",
@@ -698,6 +699,8 @@ dependencies = [
  "icu_provider",
  "icu_provider_adapters",
  "icu_provider_blob",
+ "slint",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -706,12 +709,10 @@ version = "0.1.0"
 dependencies = [
  "chrovelleaf",
  "i-slint-backend-testing",
- "i-slint-backend-winit",
  "i-slint-core",
  "png",
  "slint",
  "slint-build",
- "windows-sys 0.61.2",
 ]
 
 [[package]]
