@@ -908,7 +908,58 @@ Each process and build receipt remains local. The comparator requires both sets 
 
 ## Narrow touch viewports
 
-Chromium 141.0.7390.37 mounted the public S2 1.8.2 MenuTrigger and ActionMenu at 320 × 480, 390 × 844 and 820 × 600 CSS pixels with a coarse primary pointer, touch emulation, a device-width viewport and scale 1. Each trigger was placed 24 px from the left edge and either 24 px from the top or 24 px from the bottom. All 12 profiles opened an anchored panel measuring 113.48 × 96 px for the two-row fixture. The panel opened below the top trigger and above the bottom trigger. Tapping More opened the submenu on the right. Tapping PDF dispatched its command once and closed the menu. Captured pointer events reported touch. The matching native input comparison is tracked in [#517](https://github.com/recelilious/chrovelleaf/issues/517).
+Chromium 141.0.7390.37 mounted the public S2 1.8.2 MenuTrigger and ActionMenu at 320 × 480, 390 × 844 and 820 × 600 CSS pixels with a coarse primary pointer, touch emulation, a device-width viewport and scale 1. Each trigger was 24 px from the left edge and 24 px from the top or bottom. The two-row root measured 113.48 × 96 px and opened 8 px below the top trigger or 8 px above the bottom trigger. The child opened beside More only on release, including when the contact exceeded the 200 ms mouse hover delay. The root retained focus through the disabled SVG tap and through contact on PDF. Release on PDF or Export dispatched that command once before close. An outside release closed without dispatching a command. Settled focus returned to the trigger in each case. [#517](https://github.com/recelilious/chrovelleaf/issues/517)
+
+The stock baseline native archive (`e0491e7e`, SHA-256 `91dbd492b0ee4c51e0b3d5206cbc135502ea32ec409a8020e2c2f947237e1f79`) opened More during the contact in all 12 Windows profiles and transferred focus to the child during contact on PDF. Slint's TouchArea sets its hover flag during touch. The command rows now reserve hover navigation for mouse input, and child activation still restores trigger focus when the root panel owns focus.
+
+Windows 11 25H2 (26200.8655) ran the external consumer from audited `5f42afdfce28288c025763fff4dc7956fd58ff58`, SHA-256 `f82ebfe9d08b709e645d1e333e886206aff579dc68d4e74464c9612ade98afbc`. All 12 profiles and 96 contacts passed at scale 1. The fixture observed 192 injected Win32 pointer edges and 192 winit touch edges. It observed zero promoted mouse edges. The comparison pairs each down and up from the same winit contact and checks action order, disabled availability and actual Slint focus separately. The same archive passed the four Windows deep-menu keyboard and pointer profiles and the 32 mouse trajectory scenarios. [Win32 touch injection](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-injecttouchinput)
+
+Both native panels were configured to 114 px with the public `menu-width` property. The browser child fitted its contents at 73.58 px. After a held contact, the browser positioned the child from the branch's pressed scale frame. In the 320 × 480 top profile the browser child began at (125, 112.94) and the native child began at (128, 112). The compare checks each branch offset against that client's measured anchor. On initial trigger contact the native FocusScope already takes focus. Chromium can leave focus on the document until release, after which both focus the root menu.
+
+### Reproduce the narrow touch comparison
+
+Use a fresh output directory in the main checkout's ignored `.project-local`. Build Windows stock with the fixture's `coarse-popover-observer` feature, then run the external executable under the Windows desktop guard. Windows injections use fixed client positions derived from the real bounds and verify the foreground and the window under each point.
+
+```powershell
+$project = 'E:/Dev/chrovelleaf'
+$out = "$project/.project-local/menu-coarse-popover-replay"
+$env:CARGO_TARGET_DIR = "$project/.project-local/cargo-target"
+node reference/menus.mjs "$project/reference" "$out/chromium" --coarse-popover
+node tools/check-consumer-package.mjs --audit --save-archive "$out/package"
+$archive = "$out/package/chrovelleaf-0.1.0.crate"
+node tools/native-semantics/prepare.mjs stock $archive "$out/windows-stage" --menus
+cargo build --offline --locked -j2 --manifest-path "$out/windows-stage/consumer/Cargo.toml" --features coarse-popover-observer
+$env:SLINT_SCALE_FACTOR = '1'
+& "$project/tools/with-desktop.ps1" -RequireQuotaGate -Program "$env:CARGO_TARGET_DIR/debug/chrovelleaf-menus-consumer.exe" -ArgumentList @(
+    "$out/windows", '--coarse-popover', '--system-touch'
+)
+```
+
+The report identifies the actual native window handle. The WSLg Wayland seat in this environment has no touch capability and none of the eight queried XI2 devices exposed a touch class. The fixture directs touch phases into Slint in the mapped WSLg windows. Physical touch, pen, projected `wl_touch` and XInput2 touch input remain unmeasured.
+
+```powershell
+node tools/native-semantics/prepare.mjs stock $archive "$out/linux-stage" --menus
+$checkout = (Get-Location).Path
+& "$project/tools/with-linux.ps1" -Worktree $checkout -Command '
+    set -e
+    out=/mnt/e/Dev/chrovelleaf/.project-local/menu-coarse-popover-replay
+    export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"
+    for protocol in wayland x11; do
+        cargo build --offline --locked -j2 --manifest-path "$out/linux-stage/consumer/Cargo.toml" \
+            --no-default-features --features "$protocol,coarse-popover-observer"
+        cp "$CARGO_TARGET_DIR/debug/chrovelleaf-menus-consumer" "$out/client-$protocol"
+    done
+'
+& "$project/tools/with-linux.ps1" -Worktree $checkout -Desktop -Command '
+    set -e
+    out=/mnt/e/Dev/chrovelleaf/.project-local/menu-coarse-popover-replay
+    export SLINT_SCALE_FACTOR=1
+    env -u DISPLAY "$out/client-wayland" "$out/wayland" --coarse-popover
+    env -u WAYLAND_DISPLAY "$out/client-x11" "$out/xwayland" --coarse-popover
+'
+node tools/compare-menu-coarse-popover.mjs "$out/chromium" "$out/windows" "$out/wayland" "$out/xwayland"
+node --test tools/compare-menu-coarse-popover.test.mjs
+```
 
 ## Known differences
 

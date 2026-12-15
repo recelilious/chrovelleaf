@@ -529,13 +529,22 @@
           "motion"
         ],
         "observed": "Positioned and nested Picker and ComboBox layouts matched at M and scale 1. Windows and both WSLg clients each passed 24 animated submenu paths, eight host transfers, 30 root boundary paths, 45 paired child releases, three native policy cases, 28 Tab paths and 26 Escape paths. The trigger regained focus after an interrupted child closed before its parent. Earlier builds passed 32 reduced-motion routes and 66 reopening paths. Early Escape reverses from observed opacity. Eleven paired Wayland runs isolated startup input before the first compositor callback.",
-        "remaining": "Chromium can briefly focus the document body or the parent row while the native cascade holds focus without an active row. Chromium can leave focus on the document body after nested dismissal or interrupted reopening, block host focus inside a callback and animate under reduced motion. The anchored popover on narrow touch viewports still needs a matched native input comparison. Physical touch, pen, system shortcuts and cross-window cancellation also need coverage.",
+        "remaining": "Chromium can briefly focus the document body or the parent row while the native cascade holds focus without an active row. Chromium can leave focus on the document body after nested dismissal or interrupted reopening, block host focus inside a callback and animate under reduced motion. Physical touch, pen, system shortcuts and cross-window cancellation also need coverage.",
         "check": "Exercise deep drags, system shortcuts and physical hold gestures across sizes and scales. Check cross-window transfers with real operating system input.",
         "source": "docs/menus-verification.md#focus-after-an-interrupted-child-action",
-        "issues": [
-          33,
-          517
-        ]
+        "issues": [33]
+      },
+      {
+        "id": "menu-coarse-popover",
+        "title": "Anchored narrow-view touch menus",
+        "areas": ["visual", "input"],
+        "targets": ["windows-winit", "linux-wslg-wayland", "linux-wslg-xwayland"],
+        "entries": ["MenuTrigger", "ActionMenu", "SubmenuTrigger"],
+        "observed": "Pinned Chromium and the archived Windows consumer passed 12 narrow-view profiles. Windows delivered injected touch to winit without mouse promotion. Holding a branch no longer opens its child early or transfers focus during contact.",
+        "remaining": "The WSLg displays expose no projected touch device. Physical touch, pen, child intrinsic width, and held press-scale geometry remain open.",
+        "check": "Replay the pinned touch matrix, the injected Windows input, and the directed touch path on both mapped WSLg protocols. Check panel bounds, action order, focus restoration and disabled commands.",
+        "source": "docs/menus-verification.md#narrow-touch-viewports",
+        "issues": [33, 517]
       },
       {
         "id": "menu-async-model",
