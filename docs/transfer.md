@@ -81,6 +81,34 @@ Windows and Fedora 44 on projected WSLg Wayland and XWayland each passed 288 cas
 
 All coordinates in the table are logical pixels from the wrapper's left edge. The candidate keeps the 40 and 62.5 px fine and coarse front minimums. At fractional scale, raster extents can differ by one or two physical pixels. The captures use English text, browser pointer media emulation, and a Slint render-scale override. Physical touch, operating system DPI transitions, and rendering outside the tested Windows and WSLg configurations remain unmeasured. [Allocated alignment issue](https://github.com/recelilious/chrovelleaf/issues/572)
 
+### DragPreview height in vertical flow
+
+The preview reports the front card's height as its preferred height. A zero-spacing vertical layout places the next sibling at the front bottom, even when the rear paints six logical pixels farther down. A directly constrained host reserves its assigned height before that sibling. The cards keep their content heights and paint outside a shorter host unless the host clips them. A native drag-image crop still includes the full rear. The transfer example keeps the bitmap capture in its own surface. On Windows, the archived example presented a 206 × 46 px system OLE drag image. The separate target window measured card and badge pixels beyond the pointer glyph. Scripted desktop input verified Copy, Link, target rejection and Escape. The previous 288-case horizontal allocation comparison also passed with the corrected archive.
+
+Use the archive staging procedure above, starting with the final #576 archive as the stock input. Once the external executables are built, use the same font for the browser and native app.
+
+```sh
+node reference/dragpreview-geometry.mjs <new-browser-dir> --stack-flow
+node reference/capture-dragpreview-native.mjs <stock-executable> <new-stock-dir> --stack-flow
+node reference/capture-dragpreview-native.mjs <candidate-executable> <new-candidate-dir> --stack-flow
+node reference/compare-dragpreview-stack-flow.mjs <browser-dir> <stock-dir> <candidate-dir> <report.json>
+```
+
+The fixture runs 256 paired cases per backend. It covers short and wrapped descriptions with single and stacked previews, both directions and densities, light and dark, at scales 1 and 1.25. It measures the following sibling in natural and explicitly preferred vertical layouts and in 32 px and 136 px directly constrained hosts. A one-pixel marker on the actual sibling sits alongside the preview paint. This leaves both the absolute painted bounds and the independently measured sibling visible. [Stack flow issue](https://github.com/recelilious/chrovelleaf/issues/577)
+
+| Natural-flow case | Density | Chromium sibling | Stock Slint sibling | Corrected Slint sibling |
+| --- | --- | ---: | ---: | ---: |
+| Short single | Fine | 40 | 40 | 40 |
+| Short single | Coarse | 62.5 | 62.5 | 62.5 |
+| Short stack | Fine | 52 | 58 | 52 |
+| Short stack | Coarse | 62.5 | 68.5 | 62.5 |
+| Wrapped stack | Fine | 100 | 106 | 100 |
+| Wrapped stack | Coarse | 112 | 115 | 109 |
+
+The offsets are logical pixels from the host top. Windows and Fedora 44 clients on both projected WSLg paths each passed 256 archive pairs. Each backend matched 224 browser sibling positions exactly. The remaining 32 cases used natural-height coarse wrapped Arial descriptions, with the native sibling three logical pixels above Chromium in both directions and with either one or two items. The stock renderer had the same text-height difference. The front and rear raster crops are identical between native archives in all cases.
+
+The projected X11 witness connected to the WSLg XWayland server on `DISPLAY=:0` through `/tmp/.X11-unix/X0`. The same executable used in the matrix presented a viewable window, reported a software-rendered frame and exited zero. The projected Wayland witness committed a shared-memory buffer, received a compositor frame callback and exited zero. Independent review replayed all three raw matrices and matched each projected executable's digest to its protocol receipt. Browser pointer media and native render scale were set by the fixture. Physical touch and operating system DPI changes were outside this run.
+
 ### Paste into a focused DropZone
 
 Enable `clipboard-paste-enabled` and implement `clipboard-items(mode)` in the application. Return `ClipboardContent { available: true, items }` after a successful clipboard read. For `ClipboardPasteMode.standard` (Ctrl+V or Shift+Insert), reuse the item key for alternate formats such as plain text and HTML. For `ClipboardPasteMode.plain-text` (Ctrl+Shift+V), return only the exact plain-text representation. If the host knows the clipboard is HTML-only, plain-text paste returns an available empty batch. An empty string is one plain-text item. An unavailable snapshot signals a failed or unavailable read.

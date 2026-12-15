@@ -71,12 +71,15 @@ fn main() -> Result<(), Box<dyn Error>> {
         .renderer_name("software".into())
         .select()?;
     if let [mode, geometry, font, output] = args.as_slice() {
-        if mode == "--preview-geometry" || mode == "--preview-allocation" {
+        if matches!(
+            mode.to_str(),
+            Some("--preview-geometry" | "--preview-allocation" | "--preview-stack-flow")
+        ) {
             return preview_geometry::run(
                 &geometry.to_string_lossy(),
                 &font.to_string_lossy(),
                 output.into(),
-                mode == "--preview-allocation",
+                mode,
             );
         }
     }

@@ -45,9 +45,8 @@ export component DragPreview inherits Rectangle {
     private property <length> content-end: T.preview-border-width + 10px * scale
         + (multiple ? badge-text.preferred-width + 16px : 0px);
 
-    private property <length> rear-extent: multiple ? T.preview-offset + 2 * T.preview-border-width : 0px;
     preferred-width: card-width;
-    preferred-height: card-height + rear-extent;
+    preferred-height: card-height;
     accessible-role: none;
 
     label-line := Text {

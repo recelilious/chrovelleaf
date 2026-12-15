@@ -1002,6 +1002,18 @@
       "resume": "Draft PR 576 matches the independent front and rear placement. Windows and both projected WSLg client paths passed 288 paired cases each. Root reviews the candidate and the updated wrapper-width and crop contracts."
     },
     {
+      "id": "dragpreview-stack-flow",
+      "issue": 577,
+      "title": "Match stacked DragPreview height in normal vertical layout",
+      "owner": "transfer",
+      "branch": "codex/dragpreview-stack-flow",
+      "pr": 579,
+      "needs": ["dragpreview-rtl-allocation"],
+      "status": "in-progress",
+      "acceptance": "Match the natural flow height and following sibling position, preserve absolute rear paint and system drag-image crops, and compare short and wrapped descriptions in intrinsic and constrained heights on Windows and both projected WSLg paths.",
+      "resume": "PR 579 is ready for root merge. Independent review replayed 256 archive pairs each on Windows, projected WSLg Wayland and XWayland; each had 224 exact sibling positions and 32 known coarse wrapped cases three pixels shorter. Both projected binary digests match the live receipts."
+    },
+    {
       "id": "tables",
       "title": "Table and tree views",
       "controls": [
