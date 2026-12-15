@@ -14,6 +14,7 @@ const traceRenderer = mode === '--trace-renderer' || options.includes('--trace-r
 const probeMount = mode === '--mount';
 const probeFontLifecycle = mode === '--font-lifecycle';
 const probeActivationFocus = mode === '--activation-focus';
+const probeCurrentCaption = mode === '--current-caption';
 const probeFolder = mode === '--folder-keys';
 const probeBoundaries = mode === '--folder-boundaries';
 const probeRtlFonts = mode === '--rtl-fonts';
@@ -499,6 +500,89 @@ async function captureActivationFocus(context, chromiumVersion) {
   return {upstream: s2, chromium: chromiumVersion, cases};
 }
 
+async function captureCurrentCaption(context, chromiumVersion) {
+  const {PNG} = load('pngjs');
+  const cases = {};
+  for (const direction of ['ltr', 'rtl']) {
+    for (const [layout, width, clip] of [
+      ['tight', 200, 'none'], ['tight', 200, 'host'], ['tight', 200, 'outer'],
+      ['embedded', 200, 'none'], ['embedded', 200, 'host'], ['embedded', 200, 'outer'],
+      ['roomy', 230, 'none'],
+    ]) {
+      for (const layer of ['back', 'front']) {
+        const params = new URLSearchParams({width, 'caption-edge': layout, clip, locale: 'en-US'});
+        if (direction === 'rtl') params.set('rtl', '');
+        if (layer === 'front') params.set('front', '');
+        const name = [direction, layout, clip, layer].join('-');
+        const page = await context.newPage();
+        try {
+          await page.goto(origin + '/?' + params);
+          await settle(page);
+          await page.evaluate(() => {
+            window.breadcrumbProbe.replaceLabel();
+            window.breadcrumbProbe.append();
+          });
+          await settle(page);
+          const geometry = await page.evaluate(() => {
+            const box = node => {
+              const {x, y, width, height} = node.getBoundingClientRect();
+              return {x, y, width, height};
+            };
+            const host = document.getElementById('edge-host');
+            const outer = document.getElementById('edge-outer');
+            const list = host.querySelector('ol');
+            const row = list.querySelector(':scope > li[data-current]');
+            const caption = row.querySelector('[data-probe-key]');
+            const text = document.createRange();
+            text.selectNodeContents(caption);
+            const rail = box(host);
+            const rtl = getComputedStyle(host).direction === 'rtl';
+            const edge = rtl ? rail.x : rail.x + rail.width;
+            const captionBox = box(text);
+            const probe = {x: edge + (rtl ? -2.5 : 2.5), y: captionBox.y + captionBox.height / 2};
+            const hit = document.elementFromPoint(probe.x, probe.y);
+            const computed = getComputedStyle(caption.parentElement);
+            return {host: rail, outer: box(outer), list: box(list), row: box(row), caption: captionBox,
+              probe, hit: hit?.closest('#neighbor') ? 'adjacent' : hit?.closest('li[data-current]') ? 'current' : hit?.nodeName,
+              textOverflow: computed.textOverflow, textOverflowX: computed.overflowX,
+              hostOverflow: getComputedStyle(host).overflowX, outerOverflow: getComputedStyle(outer).overflowX,
+              flexShrink: getComputedStyle(row).flexShrink, currentLink: Boolean(row.querySelector('a,button,[tabindex="0"]'))};
+          });
+          const raster = PNG.sync.read(await page.screenshot({path: join(output, name + '.png')}));
+          const {host: hostBox, caption} = geometry;
+          let insideInk = 0;
+          let outsideInk = 0;
+          for (let y = Math.floor(caption.y); y < Math.ceil(caption.y + caption.height); y++) {
+            for (let x = Math.floor(caption.x); x < Math.ceil(caption.x + caption.width); x++) {
+              const offset = (y * raster.width + x) * 4;
+              if (Math.max(...raster.data.subarray(offset, offset + 3)) >= 190) continue;
+              if (x < hostBox.x || x >= hostBox.x + hostBox.width) outsideInk++;
+              else insideInk++;
+            }
+          }
+          await page.mouse.click(geometry.probe.x, geometry.probe.y);
+          await page.locator('#before').focus();
+          const tab = [];
+          for (let stop = 0; stop < 6; stop++) {
+            await page.keyboard.press('Tab');
+            tab.push(await page.evaluate(() => {
+              const active = document.activeElement;
+              if (active.matches('ol > li > button')) return 'folder';
+              return active.querySelector('[data-probe-key]')?.dataset.probeKey ?? active.id;
+            }));
+            if (tab.at(-1) === 'after') break;
+          }
+          const events = await page.evaluate(() => window.breadcrumbProbe.events);
+          cases[name] = {...geometry, insideInk, outsideInk, tab, events};
+        } finally {
+          await page.close();
+        }
+      }
+    }
+  }
+  return {upstream: s2, chromium: chromiumVersion, cases};
+}
+
 async function captureFontLifecycle(context, chromiumVersion) {
   const cases = {};
   const profiles = ['M', 'L'].flatMap(size => ['ltr', 'rtl'].flatMap(direction =>
@@ -816,7 +900,11 @@ try {
   const context = await browser.newContext({viewport: {width: 680, height: 440}, deviceScaleFactor: 1,
     locale: 'en-US', colorScheme: 'light', reducedMotion: 'reduce'});
   await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-  if (probeActivationFocus) {
+  if (probeCurrentCaption) {
+    const captions = await captureCurrentCaption(context, browser.version());
+    await writeFile(join(output, 'current-caption.json'), JSON.stringify(captions, null, 2) + '\n');
+    console.log(`Captured ${Object.keys(captions.cases).length} Breadcrumbs caption and clipping profiles.`);
+  } else if (probeActivationFocus) {
     const focus = await captureActivationFocus(context, browser.version());
     await writeFile(join(output, 'activation-focus.json'), JSON.stringify(focus, null, 2) + '\n');
     console.log(`Captured ${Object.keys(focus.cases).length} Breadcrumbs activation and focus traces.`);

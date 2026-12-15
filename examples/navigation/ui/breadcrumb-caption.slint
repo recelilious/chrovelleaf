@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: Apache-2.0
+import { Breadcrumb, Breadcrumbs, BreadcrumbData, ContentSettings, ContentDirection, NavigationModel,
+    NavigationEntry, SideNavPlacement, TagLayout, TagPlacement } from "@chrovelleaf";
+export { BreadcrumbData, NavigationModel, NavigationEntry, SideNavPlacement, TagLayout, TagPlacement }
+
+export component BreadcrumbCaptionWindow inherits Window {
+    title: "Chrovelleaf Breadcrumbs clip and hit order";
+    width: 680px; height: 180px;
+    background: white;
+    in property <bool> frameless;
+    no-frame: frameless;
+    in property <bool> rtl;
+    in property <bool> embedded;
+    in property <bool> clip-host;
+    in property <bool> clip-outer;
+    in property <bool> front;
+    in property <length> host-width: 200px;
+    in property <[BreadcrumbData]> crumbs;
+    out property <bool> folder-open: trail.overflow-open;
+    out property <bool> adjacent-focused: adjacent.has-focus;
+    out property <bool> after-focused: after.has-focus;
+    callback activated(string, string);
+    callback neighbor-activated();
+    public function focus-before() { before.focus(); }
+    private property <ContentSettings> environment: {
+        font-family: "Arial",
+        direction: root.rtl ? ContentDirection.rtl : ContentDirection.ltr,
+        reduced-motion: true,
+    };
+    pure function logical-x(start: length, extent: length) -> length {
+        return root.rtl ? root.width - 24px - start - extent : 24px + start;
+    }
+
+    before := FocusScope { width: 1px; height: 1px; x: 16px; y: 70px; }
+    outer := Rectangle {
+        z: 1;
+        x: root.logical-x(0px, self.width); y: 16px;
+        width: root.embedded ? 420px : root.host-width; height: 44px;
+        clip: root.clip-outer;
+        host := Rectangle {
+            x: root.rtl ? outer.width - self.width : 0px; y: 0px;
+            width: root.host-width; height: 44px;
+            clip: root.clip-host;
+            trail := Breadcrumbs {
+                x: 0px; y: 0px; width: parent.width; height: self.preferred-height;
+                items: root.crumbs; settings: root.environment; accessible-name: "Location";
+                activated(key, target) => { root.activated(key, target); }
+            }
+        }
+    }
+    adjacent := FocusScope {
+        z: root.front ? 2 : 0;
+        x: root.logical-x(root.host-width, self.width); y: 16px;
+        width: 24px; height: 32px;
+        accessible-role: button; accessible-label: "Adjacent control";
+        key-released(event) => {
+            if (event.text == Key.Return) { root.neighbor-activated(); return accept; }
+            return reject;
+        }
+        TouchArea {
+            clicked => { adjacent.focus(); root.neighbor-activated(); }
+        }
+    }
+    after := FocusScope { width: 1px; height: 1px; x: 16px; y: 88px; }
+    standalone := Breadcrumb {
+        x: root.logical-x(0px, self.width); y: 100px;
+        width: 24px; height: self.preferred-height;
+        current: true;
+        item: { label: "Final" };
+        settings: root.environment;
+    }
+}
