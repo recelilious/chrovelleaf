@@ -131,11 +131,11 @@ ActionBar delegates an announcement and restoration policy to the host. Multiple
 
 ### ActionBar accessibility during exit
 
-**Recorded evidence** At 150 ms of the 200 ms exit, the extended runtime kept Copy, Clear selection and the count discoverable as offscreen nodes on Windows UI Automation and both WSLg AT-SPI paths. Copy retained focus and its original identity through reversal. A held action worked while clipped and stopped after removal. Both modal close orders passed.
+**Recorded evidence** At 150 ms of the 200 ms exit, the extended runtime kept Copy, Clear selection and the count discoverable as offscreen nodes on Windows UI Automation and both WSLg AT-SPI paths. Copy retained provider focus and its original identity through reversal. A held action worked while clipped and stopped after removal. Both modal close orders passed. Real WSLg Orca followed Copy through clipping and returned to Select one after removal on both protocols. Native row reselection moved Orca's own locus to Item 1 while AT-SPI maintained Copy focus.
 
-Stock Slint omits the clipped buttons from fresh queries. Earlier XWayland attempts did not confirm provider focus. After removal the Windows provider reports a different error from Chromium. Screen-reader speech and physical Linux desktops remain untested.
+Stock Slint omits the clipped buttons from fresh queries. Earlier XWayland attempts lost the host's foreground focus. The native stale action result differs from Chromium on UIA and AT-SPI. WSLg fallback with a removed origin, stock Orca behavior, physical Linux desktops and audible playback remain unverified.
 
-**Reproduce** Compare fresh and held providers before clipping, during exit, after reversal and after removal. Verify offscreen state, focus restoration, pointer rejection and modal isolation.
+**Reproduce** Compare fresh and held providers before clipping, during exit, after reversal and after removal. Verify offscreen state, focus restoration, pointer rejection and modal isolation. Keep reader locus and muted speech separate from provider focus.
 
 **Entries** `ActionBar`.
 

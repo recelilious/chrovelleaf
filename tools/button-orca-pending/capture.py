@@ -179,7 +179,7 @@ def observe(button, locator, stdout, output):
     wait_for(advance, "the complete pending and rename sequence", 28)
 
 
-def track_provider(app, context):
+def track_provider(app, context, extra_events=()):
     owner = app.app.bus_name
 
     def record(event):
@@ -191,7 +191,7 @@ def track_provider(app, context):
     listener = Atspi.EventListener.new(record)
     for event in ("object:announcement", "object:property-change:accessible-name",
                   "object:state-changed:focused", "object:state-changed:enabled",
-                  "object:state-changed:sensitive", "object:children-changed", "object:text-changed"):
+                  "object:state-changed:sensitive", "object:children-changed", "object:text-changed", *extra_events):
         if not listener.register(event):
             raise RuntimeError(f"Could not subscribe to {event}")
     return listener

@@ -1,0 +1,204 @@
+{
+  "issue": 220,
+  "reference": {
+    "spectrum2": "064154814f6de5cd96968947b982431f8e6ff605",
+    "reactAria": "740c6c5c4a717ca8c82fc4d15d199f6166cd42dc",
+    "chromium": "141.0.7390.37",
+    "playwright": "1.56.1"
+  },
+  "environment": {
+    "distribution": "Fedora 44",
+    "projection": "WSLg 1.0.73",
+    "orca": "50.3",
+    "atspi": "2.60.6",
+    "speechDispatcher": "0.12.1",
+    "speechModule": "eSpeak NG through ALSA null PCM"
+  },
+  "nativeArchive": {
+    "sourceRevision": "16e6009e3b031d35467673f3e2fb763a42fb4760",
+    "cargoSha256": "4e779905e0e356fedc948c49194c1b487d3a8bf94b01fffd20a5f1b705ec9742",
+    "overlaySha256": "e8d6ec2fff3224c062fb924995129cf860366dd927957c8ce7fe44de1793dec8",
+    "animationSlowdown": 36,
+    "slint": "1.19.1",
+    "renderer": "winit/software"
+  },
+  "profiles": [
+    {
+      "profile": "browser",
+      "executableSha256": "85918a9937192b78da8edb51c38a7af4920ac6bd9ba19939ecb0bb724d5a1a95",
+      "protocol": "wayland",
+      "projectedSocket": "/mnt/wslg/runtime-dir/wayland-0",
+      "focusSetup": "browser DOM",
+      "phaseCount": 5,
+      "lateAnimationMs": 150,
+      "copyReaderAtClip": true,
+      "copyReaderAtReversal": true,
+      "readerAtReversal": "Copy",
+      "readerAfterHeld": "Copy",
+      "restored": "Select one",
+      "providerFocusAfterHeld": true,
+      "countPresentAfterHeld": true,
+      "callbackCount": 1,
+      "staleAction": true,
+      "availabilityWithoutLinkedEventMs": [
+        464
+      ],
+      "initialCopySpeech": [
+        "Copy",
+        "button.",
+        "Focus mode"
+      ],
+      "reversalListSpeech": [],
+      "originSpeech": [
+        "Select one",
+        "button.",
+        "Browse mode"
+      ],
+      "receipts": {
+        "captureSha256": "9b644e8c482cb0127150451bb734cc6ef7756e8cd31e78d270f9dc26b9df7127",
+        "displaySha256": "8e6c1f49e3e64c5c7d5e4649b62b23d5d21e6bf64236713ebab238288c3cadf3",
+        "orcaFocusSha256": "8263283084f95df9d4532cdaf763957f6cd8533d483f17ae6599d089344db74e",
+        "providerSha256": "809102f17bc583a3cf3cd8613c0d974825900e5acb88408d82c83df3bba3ded3",
+        "speechSha256": "9a27cb606a1ca846060e92b0bfaf0065f1e50ae35a1dad8a95b3f4703ed39321"
+      }
+    },
+    {
+      "profile": "extended",
+      "executableSha256": "13d3a104c4a4025851ba3823f4422847d7659aede5b99ea2c73dafc7fe228100",
+      "protocol": "wayland",
+      "projectedSocket": "/mnt/wslg/runtime-dir/wayland-0",
+      "focusSetup": "AT-SPI GrabFocus",
+      "phaseCount": 5,
+      "lateAnimationMs": 150.06,
+      "copyReaderAtClip": true,
+      "copyReaderAtReversal": false,
+      "readerAtReversal": "Item 1",
+      "readerAfterHeld": "Item 1",
+      "restored": "Select one",
+      "providerFocusAfterHeld": true,
+      "countPresentAfterHeld": false,
+      "callbackCount": 1,
+      "staleAction": "The application no longer exists",
+      "availabilityWithoutLinkedEventMs": [],
+      "initialCopySpeech": [
+        "Actions",
+        "panel",
+        "Collection Copy",
+        "button."
+      ],
+      "reversalListSpeech": [
+        "Collection items",
+        "List with 6 items",
+        "Item 1.",
+        "Select Item 1",
+        "check box checked."
+      ],
+      "originSpeech": [],
+      "receipts": {
+        "captureSha256": "c55635d3ba9ecc845fcd24fbe937e1b72a140baa3053e25dedf302de36d881da",
+        "displaySha256": "0d0f1fb5bab19888a2e7a7add9b20cc1bfdc8f79658e2b949bc33c711d5b826b",
+        "orcaFocusSha256": "5a3cd1815578ab26f95021fe29f4637a6f9ce57e2569b6ed25b2dd2c6c250ac7",
+        "providerSha256": "678d50914a2787e836fac3e64024f2240319f61944c7d9338d302a406c0edb48",
+        "speechSha256": "e9d2607df77fa14ecbbadd39787512d9661cc3912e2b269f8de1b358b03cf360"
+      }
+    },
+    {
+      "profile": "browser",
+      "executableSha256": "85918a9937192b78da8edb51c38a7af4920ac6bd9ba19939ecb0bb724d5a1a95",
+      "protocol": "x11",
+      "projectedSocket": "/mnt/wslg/.X11-unix/X0",
+      "focusSetup": "browser DOM",
+      "phaseCount": 5,
+      "lateAnimationMs": 150,
+      "copyReaderAtClip": true,
+      "copyReaderAtReversal": true,
+      "readerAtReversal": "Copy",
+      "readerAfterHeld": "Copy",
+      "restored": "Select one",
+      "providerFocusAfterHeld": true,
+      "countPresentAfterHeld": true,
+      "callbackCount": 1,
+      "staleAction": true,
+      "availabilityWithoutLinkedEventMs": [
+        468
+      ],
+      "initialCopySpeech": [
+        "Copy",
+        "button.",
+        "Focus mode"
+      ],
+      "reversalListSpeech": [],
+      "originSpeech": [
+        "Select one",
+        "button.",
+        "Browse mode"
+      ],
+      "receipts": {
+        "captureSha256": "946e31c76d058a901e079d8d882684342dfb088c92b4e20041350bbfaef94b91",
+        "displaySha256": "a22a0e8d3325fb7011859376df98468b51249ed87e13305be7c07c3d099b1337",
+        "orcaFocusSha256": "d3649483f9b8a1b713bc2fd9f8ecf0d4594fb2c91ad86cb5ee34be510258ce3c",
+        "providerSha256": "11c67f0c454574154400a9dd64e197e9377dd3b4aed9677f79baed9897e99bb6",
+        "speechSha256": "2d6e47d4b1e9da77d9e77f9579e6231a463b9b0acde7217702041ee67e4bddf4"
+      }
+    },
+    {
+      "profile": "extended",
+      "executableSha256": "6052fb7b67275d8592bdd8bc6b6933c6d55452ce02ff7795af0ba180dcedccb1",
+      "protocol": "x11",
+      "projectedSocket": "/mnt/wslg/.X11-unix/X0",
+      "focusSetup": "AT-SPI GrabFocus",
+      "phaseCount": 5,
+      "lateAnimationMs": 150.72,
+      "copyReaderAtClip": true,
+      "copyReaderAtReversal": false,
+      "readerAtReversal": "Item 1",
+      "readerAfterHeld": "Item 1",
+      "restored": "Select one",
+      "providerFocusAfterHeld": true,
+      "countPresentAfterHeld": true,
+      "callbackCount": 1,
+      "staleAction": "The application no longer exists",
+      "availabilityWithoutLinkedEventMs": [],
+      "initialCopySpeech": [
+        "Actions",
+        "panel",
+        "Collection Copy",
+        "button."
+      ],
+      "reversalListSpeech": [
+        "Collection items",
+        "List with 6 items",
+        "Item 1.",
+        "Select Item 1",
+        "check box checked."
+      ],
+      "originSpeech": [
+        "Select one",
+        "button."
+      ],
+      "receipts": {
+        "captureSha256": "8c2f3c9eae2d8e001a3ac8d39f20ac9b4ffe00ef9a381a070eb247899f1c295c",
+        "displaySha256": "a9d3a022c22e15eb7053056dc2a922a389d991f55505bf555327ea512aa338ef",
+        "orcaFocusSha256": "a7cb301d266c2cc7575210923935a03bf24f7bba710ebc36039c3127fb522713",
+        "providerSha256": "87d6ed2d6a049df4335a2f51f50283131a8c99a809379e6e72eb199c91bee0de",
+        "speechSha256": "64340af3b91c97bc35f2e3bb7ae67b1a9c599fb1321691035d47d0216cf4991f"
+      }
+    }
+  ],
+  "earlierXWaylandAttempts": [
+    {
+      "observation": "The sibling became active before initial Copy focus. The accepted GrabFocus request did not establish provider focus.",
+      "captureCompleted": false
+    },
+    {
+      "observation": "The sibling became active before initial Copy focus. Synchronous X11 window activation timed out before GrabFocus.",
+      "captureCompleted": false
+    }
+  ],
+  "outsideCapture": [
+    "Stock Orca lifecycle",
+    "Restoration after the host removes the origin",
+    "Physical Linux desktops and hardware input",
+    "Braille and audible playback"
+  ]
+}

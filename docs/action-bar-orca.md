@@ -1,0 +1,121 @@
+# Collection ActionBar with WSLg Orca
+
+## Reference and procedure
+
+The pinned Spectrum 2 ActionBar uses React Aria's FocusScope. A collection
+selection mounts the scope and announces Actions available. Clearing the
+selection starts the 200 ms transform exit. When the origin still exists,
+FocusScope restores it after unmount. Use the same control and accessible
+handle across clipping and reversal, then start a separate exit to invoke
+the held Copy and test its removal. [Spectrum 2 ActionBar](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/ActionBar.tsx) · [React Aria FocusScope](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria/src/focus/FocusScope.tsx) · [Provider contract](action-bar-offscreen.md)
+
+Use Fedora 44 with the WSLg projection, the locked reference dependencies
+and Chromium 141.0.7390.37 from Playwright 1.56.1. The native fixture is the
+archived external modal collection consumer built with Slint 1.19.1 and
+winit/software. Run its host in frameless mode with the sibling window
+available; the capture uses the collection without opening the modal. Use
+the existing protocol-specific executables when their hashes match the
+receipt. For an independent rebuild, stage the audited archive and extended
+source bundle at the recorded source revision and build the respective
+Wayland and X11 Cargo features before acquiring the desktop guard.
+[Pinned archive and overlay](action-bar-offscreen.md#archive-and-notice-evidence) · [External workspace](modal-collection-action.md#native-fixture) · [Reader setup](button-orca-pending.md#reproduce)
+
+On the guarded Fedora session, export the locked `PLAYWRIGHT_BROWSERS_PATH`,
+`DISPLAY=:0` and `WAYLAND_DISPLAY=/mnt/wslg/runtime-dir/wayland-0`. Set
+`ACTIONBAR_REFERENCE_DIR` if the locked npm dependencies are staged outside
+`reference`. Run each pair through `tools/with-linux.ps1 -Desktop` with
+fresh output directories under the main checkout's ignored
+`.project-local` directory.
+
+```sh
+python3 -B tools/action-bar-reader/capture-orca.py <wayland|x11> browser <browser-output>
+python3 -B tools/action-bar-reader/capture-orca.py <wayland|x11> extended <native-output> --executable <archived-client>
+node tools/action-bar-reader/compare-orca.mjs <wayland|x11> <browser-output> <native-output>
+```
+
+The browser pauses the actual transition at 150 ms; the native consumer
+samples a live exit slowed by 36×. The browser sets focus within its fixture.
+The native capture requests AT-SPI GrabFocus after establishing the owned
+foreground frame and waiting for Orca to process selection on entry. The
+optional `--directed-focus` variant establishes keyboard focus with a
+fixture-directed pointer press and release outside Copy. Its output
+identifies the input path separately from provider GrabFocus. Both paths
+require real provider focus and Orca's locus on Copy before proceeding.
+Use `--diagnose-directed-focus` on the comparator only for the directed
+capture; the default comparison requires GrabFocus on the native side.
+The held activation and stale request use the original AT-SPI action index
+in both clients.
+
+The display records tie the frame and successful socket connection to the
+loaded executable and the AT-SPI process ID. Wayland checks a configured
+toplevel with a shared-memory buffer commit. XWayland also checks the
+PID-owned host's exact X11 active and focused window at sampling time.
+Orca's own focus manager supplies its locus of focus; ancestry must place
+the locus inside the expected AT-SPI frame. The comparison requires a
+current locus sample from that exact frame, bus and process at every
+checkpoint. It requires Copy on the first clipped exit in both clients
+and through reversal and held activation in Chromium. Once the fixture
+confirms the held Copy callback, a new phase requires a fresh Orca poll.
+The native comparison records the verified locus at those later checkpoints.
+Run `node --test tools/action-bar-reader/verify-orca-focus.test.mjs` to
+check that dropping a phase, reusing a pre-invocation sample or substituting
+a different frame fails. A separate AT-SPI listener observes actual provider
+events. The speech probe associates each accepted
+submission with the AT-SPI source event Orca was processing, assigning
+phases by event receipt time. `225 OK MESSAGE QUEUED` measures acceptance by
+the isolated Speech Dispatcher 0.12.1 endpoint with eSpeak NG and ALSA null
+PCM. Raw focus, provider and speech traces stay in the ignored directory.
+
+## Observations
+
+The capture used Orca 50.3, AT-SPI 2.60.6 and WSLg 1.0.73. The initial
+Copy name and button role reached the muted queue. The Chromium name was
+Copy and the native fixture supplied Collection Copy. The natural clipped
+bounds, AT-SPI showing state, runtime paths and held action are independent
+of what Orca chooses to read.
+
+| Session | Late exit | Orca while clipped | Orca after reversal and after held activation | Provider focus after held activation |
+| --- | ---: | --- | --- | --- |
+| Chromium Wayland | 150 ms | Copy | Copy | Copy |
+| Archived extended Wayland | 150.06 ms | Collection Copy | Item 1 | Collection Copy |
+| Chromium XWayland | 150 ms | Copy | Copy | Copy |
+| Archived extended XWayland | 150.72 ms | Collection Copy | Item 1 | Collection Copy |
+
+Both native rows use strict AT-SPI GrabFocus. On XWayland, earlier attempts
+lost focus to the fixture's sibling after opening the collection. One
+GrabFocus request succeeded without establishing provider focus and one
+synchronous X11 activation timed out. The successful run brought the newly
+projected host forward through WSLg and then confirmed the PID-owned host
+XID. The same host remained active and focused at all measured stages.
+
+In the native collection, reselecting a row raises the list's AT-SPI
+selection-changed signal. Orca moved its locus to Item 1 and submitted the
+list/row context while the actual provider keyboard focus stays on Copy.
+The native event describes a real host selection change. This replay
+preserves the list selection event and the ActionBar's keyboard focus.
+
+Chromium's private queue accepted Actions available at 464 ms on Wayland
+and 468 ms on XWayland from the opening checkpoint. Orca submitted the
+phrase asynchronously without an attached AT-SPI trigger in the speech
+hook. The native host's queue recorded the Actions panel when Copy received
+focus. An explicit availability announcement remains host-owned.
+
+The held action delivered one Copy callback in each session. Before the
+held invocation, all four clients still exposed the count. In the native
+Wayland sample after the callback, a lookup for the count returned no
+match at 178.8 ms of exit while Copy still had provider focus.
+After removal,
+the provider and Orca returned to the still-mounted Select one origin, and
+the muted queue accepted Select one and button.
+An AT-SPI request on the stale Copy handle delivered no extra callbacks.
+Chromium returned true to the stale request; the extended native AT-SPI
+adapter reported that the application no longer exists, although the host
+remained alive. This is separate from the Windows UIA exception evidence.
+
+The archived modal consumer has no command to remove the Select one
+origin. The removed-origin fallback and the Windows redundant provider
+focus path are covered by the earlier Windows reader replay. The present
+scope is the extended WSLg consumer. Stock fresh discovery, physical
+Wayland or Xorg desktops, audible speech, hardware keyboard input,
+Braille and other readers require separate evidence.
+[Archive and comparison receipt](../research/action-bar-orca.json) · [Windows NVDA replay](action-bar-nvda.md) · [Stock clipping evidence](action-bar-stock-clipping.md)
