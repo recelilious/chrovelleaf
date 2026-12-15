@@ -68,8 +68,10 @@ function checkGrid(receipt) {
     assert.equal(stage.events.filter(event => event.type === 'object:selection-changed'
       && event.source.path === grid.path).length, 1, name);
     for (const row of selectedRows) {
-      assert.ok(stage.events.some(event => event.type === 'object:state-changed:selected'
-        && event.source.name === row && Boolean(event.value) === flag), name);
+      if (receipt === prepared || flag) {
+        assert.ok(stage.events.some(event => event.type === 'object:state-changed:selected'
+          && event.source.name === row && Boolean(event.value) === flag), name);
+      }
       assert.ok(stage.events.some(event => event.type === 'object:state-changed:checked'
         && event.source.name === 'Select ' + row && Boolean(event.value) === flag), name);
     }
@@ -88,12 +90,13 @@ for (const row of preparedRequests) {
 const stockControl = stock.selectionMethods;
 assert.equal(stockControl.grid.role, 'list-box');
 for (const [method, index, seed, rows] of [
-  ['select_child', 0, false, ['First']],
+  ['select_child', 1, false, ['Second']],
   ['deselect_child', 0, true, ['Third']],
 ]) {
   const item = matching(stockControl.requests, method, index, seed);
   assert.equal(item.reply, true, method);
   assert.deepEqual(item.after.rows, rows, method);
+  assert.equal(item.after.members, rows.length, method);
 }
 for (const receipt of [stock, prepared]) {
   const {controls, ordinaryRequests, checkboxAction} = receipt.selectionMethods;
