@@ -31,7 +31,8 @@ test('the extracted kit verifies both Apple desktop graphs and rejects a local m
   mkdirSync(kit);
   execFileSync('tar', ['-xzf', '-'], {cwd: kit, input: readFileSync(bundle)});
   const cli = join(kit, 'tools', 'native-semantics', 'workspace.mjs');
-  const options = {encoding: 'utf8', cwd: scratch, env: {...process.env, CARGO_NET_OFFLINE: 'true'}};
+  const options = {encoding: 'utf8', cwd: scratch, maxBuffer: 16 * 1024 * 1024,
+    env: {...process.env, CARGO_NET_OFFLINE: 'true'}};
   const kitCommand = (...args) => execFileSync(process.execPath, [cli, ...args], options);
   const fails = (args, expected) => {
     const result = spawnSync(process.execPath, [cli, ...args], options);
