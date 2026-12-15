@@ -126,18 +126,25 @@ function compareSession(dir) {
       processedMs: note.trigger.processedMs - phases[phase],
       acceptedMs: note.acceptedMs - phases[phase]}];
   });
+  const fallback = removedOrigin ? removed.fallbackProvider : removed.origin;
   return {directory: dir, topology, protocol, removedOrigin,
     executableSha256: display.executable.sha256,
     container: opened.items.role, row: opened.selection.row.role,
     cell: opened.selection.cell?.role ?? null, checkbox: opened.selection.checkbox.name,
-    fallbackProvider: removedOrigin ? removed.fallbackProvider?.name ?? removed.app.active : removed.origin.name,
+    fallbackProvider: fallback ? {name: fallback.name, role: fallback.role} : {dom: removed.app.active},
+    selectionInterface: opened.selection.interfaces.includes('Selection'),
+    selectionSignals: {
+      parent: selectionEvents.filter(event => event.subject === 'collection' && event.type === 'object:selection-changed').length,
+      row: selectionEvents.filter(event => event.subject === 'row' && event.type === 'object:state-changed:selected').length,
+      checkbox: selectionEvents.filter(event => event.subject === 'checkbox' && event.type === 'object:state-changed:checked').length,
+    },
     callbackCount: removed.app.copies, staleAction: run.staleAction, stages, selectionEvents, speech};
 }
 
 function observations(records, phases, description) {
   return phases.map(phase => {
     const values = records.map(row => row.stages[phase].reader);
-    const identities = [...new Set(values.map(value => value.originalCopy ? 'retained Copy' :
+    const identities = [...new Set(values.map(value => value.originalCopy ? 'original Copy' :
       [value.role, value.name].filter(Boolean).join(': ')))];
     const verdict = records.length < 2 ? 'single-observation' : identities.length === 1 ? 'repeated' : 'ambiguous';
     return {phase, description, verdict, identities};
@@ -160,8 +167,22 @@ for (const protocol of protocols) {
     ]});
   }
 }
-console.log(JSON.stringify({groups, runs}, null, 2));
-if (groups.some(group => group.results.some(result => result.verdict === 'ambiguous'))) {
+const ambiguous = groups.filter(group => group.results.some(result => result.verdict === 'ambiguous'))
+  .map(({protocol, topology}) => ({protocol, topology}));
+const gridSelectionGaps = runs.flatMap(run => {
+  if (run.topology !== 'grid') return [];
+  const missingSelectionInterface = !run.selectionInterface;
+  const emptyMembership = ['copy', 'reversed'].filter(phase =>
+    run.stages[phase].selected && run.stages[phase].providerSelectedCount === 0);
+  const missingParentSignals = run.selectionSignals.parent === 0;
+  return missingSelectionInterface || emptyMembership.length || missingParentSignals ?
+    [{directory: run.directory, missingSelectionInterface, emptyMembership, missingParentSignals}] : [];
+});
+console.log(JSON.stringify({groups, runs, ambiguous, gridSelectionGaps}, null, 2));
+if (ambiguous.length || gridSelectionGaps.length) process.exitCode = 1;
+if (ambiguous.length) {
   console.error('Repeated captures disagreed on Orca locus. The report retains each observation.');
-  process.exitCode = 1;
+}
+if (gridSelectionGaps.length) {
+  console.error('Prepared grid selection membership or parent signals were missing. Row and checkbox findings remain in the report.');
 }

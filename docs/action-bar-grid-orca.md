@@ -58,6 +58,8 @@ node tools/action-bar-reader/compare-orca-grid.mjs <session-directories>
 Add `--remove-origin` for the fallback cases. Run at least two fallback
 captures and one live-origin control for every profile and protocol. The
 comparator prints the repeated and single observations separately. It
-returns a failure if a repeated reader locus disagrees and preserves the
-individual results. It assigns speech to the phase of the source AT-SPI
-event and preserves the separate time of acceptance by Speech Dispatcher.
+returns a failure if a repeated reader locus disagrees or the prepared
+grid exposes an empty Selection query or no parent selection signal
+through the measured changes. It preserves the individual results, assigns
+speech to the phase of the source AT-SPI event and preserves the separate
+time of acceptance by Speech Dispatcher.
