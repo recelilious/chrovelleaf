@@ -3,6 +3,7 @@
 
 import argparse
 from collections import Counter
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -95,6 +96,24 @@ def verify(args, runtime, inspect=None):
             raise RuntimeError("X11 requires DISPLAY")
         client_env.pop("WAYLAND_DISPLAY", None)
 
+    with accessibility_session(runtime, client_env) as client_env:
+        process = subprocess.Popen(args.client, env=client_env)
+        try:
+            nodes = assert_tree(process, expected)
+            if inspect is not None:
+                inspect(process, nodes, expected)
+            if args.activate:
+                button, = [node for node in nodes if node.get_name() == args.activate
+                           and node.get_role() == Atspi.Role.BUTTON]
+                if button.get_n_actions() != 1 or not button.do_action(0):
+                    raise RuntimeError("The expected Button action could not be invoked")
+                assert_tree(process, post_action)
+        finally:
+            stop(process)
+
+
+@contextmanager
+def accessibility_session(runtime, client_env):
     # Activate bus services with no display, a private runtime directory and in-memory settings.
     address = "unix:path=" + str(runtime / "session.sock")
     for key in ("DISPLAY", "WAYLAND_DISPLAY", "AT_SPI_BUS_ADDRESS", "DBUS_STARTER_ADDRESS"):
@@ -129,19 +148,9 @@ def verify(args, runtime, inspect=None):
         client_env.update(DBUS_SESSION_BUS_ADDRESS=address, AT_SPI_BUS_ADDRESS=atspi_address,
                           XDG_RUNTIME_DIR=str(runtime), GSETTINGS_BACKEND="memory")
         Atspi.init()
-        process = subprocess.Popen(args.client, env=client_env)
         try:
-            nodes = assert_tree(process, expected)
-            if inspect is not None:
-                inspect(process, nodes, expected)
-            if args.activate:
-                button, = [node for node in nodes if node.get_name() == args.activate
-                           and node.get_role() == Atspi.Role.BUTTON]
-                if button.get_n_actions() != 1 or not button.do_action(0):
-                    raise RuntimeError("The expected Button action could not be invoked")
-                assert_tree(process, post_action)
+            yield client_env
         finally:
-            stop(process)
             Atspi.exit()
     finally:
         stop(daemon)

@@ -79,7 +79,6 @@ export component LinkButton inherits Button {
     callback navigate(string, string, KeyboardModifiers);
 
     accepts-space: false;
-    accessible-label: self.accessible-name == "" ? self.text : self.accessible-name;
     committing(modifiers) => {
         if (root.href != "") {
             root.navigate(root.href, root.target, modifiers);
