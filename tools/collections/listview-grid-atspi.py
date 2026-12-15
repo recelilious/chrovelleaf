@@ -191,7 +191,8 @@ def exercise(process, nodes, directory, extended, x11_environment):
             try:
                 retired_checkbox.do_action(0)
             except GLib.Error as error:
-                if not error.message.startswith("Unknown object "):
+                if (error.message != "The application no longer exists"
+                        and not error.message.startswith("Unknown object ")):
                     raise
         realized, reads = map(int, send("sample", "", "3", "row-999999", "a")[-1].split(","))
         require(0 < realized <= 7 and reads < 100, f"bounded projection: {realized} delegates, {reads} reads")
