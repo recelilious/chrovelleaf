@@ -66,7 +66,7 @@ export component DividerGeometryWindow inherits Window {
     private property <int> phase;
     private property <DividerSize> size: phase == 0 ? DividerSize.m
         : phase == 1 ? DividerSize.s : DividerSize.l;
-    private property <DividerOrientation> orientation: phase % 2 == 0
+    private property <DividerOrientation> orientation: Math.mod(phase, 2) == 0
         ? DividerOrientation.horizontal : DividerOrientation.vertical;
 
     Divider {
