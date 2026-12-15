@@ -245,7 +245,8 @@ def retained_siblings(theme, output, client, window, rail, lines, expect):
         def row():
             if client.poll() is not None:
                 raise RuntimeError(f"Retained sibling fixture exited with {client.returncode}.")
-            return next((line for line in samples.read_text().splitlines() if line.startswith(prefix)), None)
+            return next((line.rstrip("\n") for line in samples.read_text().splitlines(keepends=True)
+                         if line.startswith(prefix) and line.endswith("\n")), None)
 
         result = wait_for(row, f"native sample {serial}/{action}")
         _, owner, ring, border, draft, value, changes, accepted = result.split("\t")
