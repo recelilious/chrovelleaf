@@ -193,15 +193,17 @@ function Start-Fixture([string]$name) {
             if ($found -ne [IntPtr]::Zero) { return $found }
         }
     } 10000
-    $script:fixtureWindow = $window
     $owner = 0
     [void][ReaderWindow]::GetWindowThreadProcessId($window, [ref]$owner)
     if ($name -eq 'native' -and $owner -ne $process.Id) { throw 'A different process owns the native fixture title.' }
+    if ($ActionBar -and $name -eq 'browser' -and $ready.processId -ne $owner) {
+        throw 'Unexpected Chromium HWND owner.'
+    }
+    $script:fixtureWindow = $window
     $target = @{ phase = $name; window = $window.ToInt64(); process = $owner } | ConvertTo-Json -Compress
     [IO.File]::WriteAllText($targetFile, $target)
     [void][ReaderWindow]::ShowWindow($window, 5)
     if ($ActionBar) {
-        if ($name -eq 'browser' -and $ready.processId -ne $owner) { throw 'Unexpected Chromium HWND owner.' }
         [void](Wait-For "$name foreground" { Switch-Foreground $window } 3000)
         if (!$ActionBarProviderOnly) { Start-Reader }
         Invoke-ActionBarSequence $name $window $owner
