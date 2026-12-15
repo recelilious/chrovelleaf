@@ -117,6 +117,56 @@ The external trace opens a Picker and a ComboBox with Alpha active, then disable
 
 The two WSLg receipts confirm the protocol socket, a drawable window, a software-rendered frame and a clean fixture exit. The window traces use directed input. Physical touch, screen-reader traversal at depth, macOS and Linux desktop sessions outside WSLg remain untested for this comparison.
 
+## Windows NVDA traversal through five submenus
+
+[#514](https://github.com/recelilious/chrovelleaf/issues/514) replayed the same 27-step keyboard route in locked S2 1.8.2 with Chromium 141.0.7390.37 and in external stock and extended consumers of the same audited Chrovelleaf Cargo archive. All three ran on Windows 11 25H2 (26200.8655) with portable NVDA 2026.3.2, eSpeak en-US, and a fresh fixture-scoped profile. Native used Slint 1.19.1 with winit and software rendering. The capture verified speech submissions at the synthesizer boundary with volume set to zero.
+
+Chromium in NVDA's initial browse mode intercepted ArrowDown on the trigger. The matched route uses the normal NVDA+Space command to enter focus mode on that trigger and asserts that mode before sending application input. The driver uses dedicated cursor keys with extended scans. The first harness attempt sent keypad-style arrows, and the first native run reproduced the base fixture's intentionally blank trigger name. The reader fixture uses the visible trigger label as its accessible name. Both initial observations are retained locally.
+
+In all three profiles Down opened the root, Right entered five descendants, Down skipped the disabled `Off` row, Left and Escape restored their branch focus, and root Escape restored the `Nested` trigger. Each `Done` row produced its own action key once before root close. The comparison checks focused names, expanded ancestor states, disabled rows, provider focus and a name submitted to the synth on focus changes.
+
+| Client | Observed focus roles | Submitted speech during the route |
+| --- | --- | --- |
+| Chromium | Button, MenuItem via NVDA's Chromium UIA route | Opening and descending submitted dialog context, row names and positions such as `Done, 2 of 2`. |
+| Stock Slint | Button, ListItem via NVDA's Windows UIA route | Opening and descending could submit expanded state, a named list and the focused row name. |
+| Extended Slint | Button, MenuItem via NVDA's Windows UIA route | Opening and descending submitted expanded state and the focused row name. |
+
+The baseline stock and extended archives submitted five and six false `unavailable` utterances, respectively, for enabled commands during Left, Escape and Enter. Chromium submitted none. On both native configurations, an actual UIA Invoke pattern retained from E's `Done` invoked F's `Done` after the branch switched. The two rows reused one provider ID in the same submenu slot even though keyboard activation emitted different stable keys.
+
+The first candidate replaced the row subtree when a pane changed branches and kept the outgoing rows semantically enabled at nonzero opacity. Extended still submitted `unavailable` twice at the final exit frame. The final change keeps the outgoing enabled commands semantically available until they leave the accessibility tree while ending input at logical close.
+
+The final comparison passed all 27 steps in each of the three profiles with zero false `unavailable` submissions. Rows named `Off` stayed disabled. Both native providers published distinct IDs for the two `Done` rows. Each rejected the retained Invoke without emitting an action or closing the sibling. A fresh Invoke then activated F's command once. Stock returned `ElementNotEnabledException` for the stale reference in this run, and extended returned `ElementNotAvailableException`. The comparator verifies the absence of a stale side effect and the fresh activation. The same native binaries passed all four `--nested` keyboard and pointer profiles in LTR and RTL at fine and coarse density.
+
+### Reproduce the Windows reader route
+
+Use the stock and extended Windows staging commands in [Native menu accessibility](menus-accessibility.md#windows-ui-automation) with an audited archive and fresh directories. Use the project desktop guard for each isolated reader run. Set `$out` to a private directory in the main checkout, `$nvda` to the pinned portable executable, and `$reference` to the existing pinned reference dependency directory. Save the staged binaries as `stock-client.exe` and `extended-client.exe` under `$out`.
+
+```powershell
+$runner = (Resolve-Path tools/button-pending-reader/run-isolated.ps1).Path
+foreach ($profile in @('browser', 'stock', 'extended')) {
+    $mode = if ($profile -eq 'browser') { 'browser' } else { 'native' }
+    $argsForReader = @('-NoProfile', '-File', $runner, '-NvdaExe', $nvda,
+        '-SessionDir', "$out/$profile", '-Mode', $mode, '-DeepMenu')
+    $argsForReader += if ($profile -eq 'browser') {
+        @('-ReferenceDependencies', $reference)
+    } else {
+        @('-NativeExe', "$out/$profile-client.exe")
+    }
+    & ./tools/with-desktop.ps1 -RequireQuotaGate -Program (Get-Command pwsh).Source -ArgumentList $argsForReader
+    if ($LASTEXITCODE) { throw "Reader profile $profile failed." }
+}
+foreach ($profile in @('stock', 'extended')) {
+    & ./tools/with-desktop.ps1 -RequireQuotaGate -Program (Get-Command pwsh).Source -ArgumentList @(
+        '-NoProfile', '-File', $runner, '-NvdaExe', $nvda, '-SessionDir', "$out/$profile-retained",
+        '-Mode', 'native', '-DeepMenu', '-MenuRetainedUia', '-NativeExe', "$out/$profile-client.exe")
+    if ($LASTEXITCODE) { throw "Retained UIA profile $profile failed." }
+}
+node tools/menu-depth-reader/compare.mjs "$out/browser" "$out/stock" "$out/extended" "$out/stock-retained" "$out/extended-retained"
+node --test tools/menu-depth-reader/compare.test.mjs
+```
+
+Add `-MenuBrowseMode` to a separate Chromium session to preserve the initial browse-mode behavior. The baseline archive was built at `64ed5655` (SHA-256 `f8e52e212b1057b8e014d4e32308b292dfac3263a9a8bd169f3cf6291de8753f`) and the first candidate at `663220df` (SHA-256 `3fa1de410d31b355312305202aa516b8c5a8598fe558d62c46d55769a175969f`). Both final native clients used the audited `7a9af4ec54b0b707b365df4bfb3265df2494d93a` archive (SHA-256 `2e3aceafc244ceec56c31735c2ef37fa920d477a456db9a1a976f38d601b02a9`). The observer and comparator are development tools outside that archive. Audible output, braille, other languages and readers, non-Windows reader sessions, and other Slint backends remain unmeasured.
+
 ## Localized option matching
 
 Pinned Chromium 141.0.7390.37 exercised 28 cases each through the public S2 ComboBox and an Autocomplete configured with the pinned search matcher. They cover NFC in the option and query, supplementary characters and literal U+FFFD, accents, English and Turkish I, Swedish Å, Arabic alef, Czech and Lithuanian carons, fixed-length German expansion behavior, Thai punctuation, and custom filtering. The S2 ComboBox uses controlled `items` for its custom case, and S2 Autocomplete uses its `filter` prop. A separate unconfigured Autocomplete retains the candidate for an unrelated query. [Source contract](menus-contract.md#localized-option-matching)
@@ -856,9 +906,68 @@ The compared runtime was the audited `d8a27e07` archive with SHA-256 `be72d1f705
 
 Each process and build receipt remains local. The comparator requires both sets of OS routing events, two repetitions of each path in each capture mode, archive and executable digests, independent-click recovery, and successful restoration of cursor, foreground, input state and DPI context. Physical devices, other window systems and other Windows display scales remain outside this measurement.
 
+## Narrow touch viewports
+
+Chromium 141.0.7390.37 mounted the public S2 1.8.2 MenuTrigger and ActionMenu at 320 × 480, 390 × 844 and 820 × 600 CSS pixels with a coarse primary pointer, touch emulation, a device-width viewport and scale 1. Each trigger was 24 px from the left edge and 24 px from the top or bottom. The two-row root measured 113.48 × 96 px and opened 8 px below the top trigger or 8 px above the bottom trigger. The child opened beside More only on release, including when the contact exceeded the 200 ms mouse hover delay. The root retained focus through the disabled SVG tap and through contact on PDF. Release on PDF or Export dispatched that command once before close. An outside release closed without dispatching a command. Settled focus returned to the trigger in each case. [#517](https://github.com/recelilious/chrovelleaf/issues/517)
+
+The stock baseline native archive (`e0491e7e`, SHA-256 `91dbd492b0ee4c51e0b3d5206cbc135502ea32ec409a8020e2c2f947237e1f79`) opened More during the contact in all 12 Windows profiles and transferred focus to the child during contact on PDF. Slint's TouchArea sets its hover flag during touch. The command rows now reserve hover navigation for mouse input, and child activation still restores trigger focus when the root panel owns focus.
+
+Windows 11 25H2 (26200.8655) and Fedora 44 WSLg ran external consumers from audited `f7c1b1cd7f78e37cee9d1949cced074af72107fe`, SHA-256 `7088a0e4e75dbb24262cee2a74c0417ea80cf1ae313def9f4bc03f473e6bbd66`. All 12 profiles and 96 contacts passed on Windows at scale 1. The fixture observed 192 injected Win32 pointer edges and 192 winit touch edges, with zero promoted mouse button edges. The comparison pairs each down and up from the same winit contact and checks action order, disabled availability and actual Slint focus separately. The same archive passed the four Windows deep-menu keyboard and pointer profiles and the 32 mouse trajectory scenarios. [Win32 touch injection](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-injecttouchinput)
+
+Each WSLg client passed the same 12 profiles and 96 Slint-directed contacts. The Wayland client acknowledged its top-level configuration and committed a shared-memory software frame to the projected Wayland socket. The XWayland client connected to the projected X server and mapped a viewable window with the Xlib handle. Both clients reported the software renderer and exited zero. [WSLg transport receipts](linux-wslg.md#keep-a-receipt-beside-an-interaction-trace)
+
+Both native panels were configured to 114 px with the public `menu-width` property, and the text trigger was configured to 90.5 px. The browser child fitted its contents at 73.58 px. Default content sizing for the trigger and each panel is tracked separately. After a held contact, the browser positioned the child from the branch's pressed scale frame. In the 320 × 480 top profile the browser child began at (125, 112.94) and the native child began at (128, 112). The compare checks each branch offset against that client's measured anchor. On initial trigger contact the native FocusScope already takes focus. Chromium can leave focus on the document until release, after which both focus the root menu. [#523](https://github.com/recelilious/chrovelleaf/issues/523)
+
+### Reproduce the narrow touch comparison
+
+Use a fresh output directory in the main checkout's ignored `.project-local`. Build Windows stock with the fixture's `windows-touch-observer` feature, then run the external executable under the Windows desktop guard. Windows injections use fixed client positions derived from the real bounds and verify the foreground and the window under each point.
+
+```powershell
+$project = 'E:/Dev/chrovelleaf'
+$out = "$project/.project-local/menu-coarse-popover-replay"
+$env:CARGO_TARGET_DIR = "$project/.project-local/cargo-target"
+node reference/menus.mjs "$project/reference" "$out/chromium" --coarse-popover
+node tools/check-consumer-package.mjs --audit --save-archive "$out/package"
+$archive = "$out/package/chrovelleaf-0.1.0.crate"
+node tools/native-semantics/prepare.mjs stock $archive "$out/windows-stage" --menus
+cargo build --offline --locked -j2 --manifest-path "$out/windows-stage/consumer/Cargo.toml" --features windows-touch-observer
+$env:SLINT_SCALE_FACTOR = '1'
+& "$project/tools/with-desktop.ps1" -RequireQuotaGate -Program "$env:CARGO_TARGET_DIR/debug/chrovelleaf-menus-consumer.exe" -ArgumentList @(
+    "$out/windows", '--coarse-popover', '--system-touch'
+)
+```
+
+The report identifies the actual native window handle through Slint's raw window handle feature. Keep the Windows-only winit observer disabled for the Linux builds. Its feature enables both winit transports, which made the first Wayland attempt select X11 under WSL. The WSLg Wayland seat in this environment has no touch capability and none of the eight queried XI2 devices exposed a touch class. The fixture directs touch phases into Slint in the mapped WSLg windows. Physical touch, pen, projected `wl_touch` and XInput2 touch input remain unmeasured.
+
+```powershell
+node tools/native-semantics/prepare.mjs stock $archive "$out/linux-stage" --menus
+$checkout = (Get-Location).Path
+& "$project/tools/with-linux.ps1" -Worktree $checkout -Command '
+    set -e
+    out=/mnt/e/Dev/chrovelleaf/.project-local/menu-coarse-popover-replay
+    export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"
+    for protocol in wayland x11; do
+        cargo build --offline --locked -j2 --manifest-path "$out/linux-stage/consumer/Cargo.toml" \
+            --no-default-features --features "$protocol,coarse-popover-observer"
+        cp "$CARGO_TARGET_DIR/debug/chrovelleaf-menus-consumer" "$out/client-$protocol"
+    done
+'
+& "$project/tools/with-linux.ps1" -Worktree $checkout -Desktop -Command '
+    set -e
+    out=/mnt/e/Dev/chrovelleaf/.project-local/menu-coarse-popover-replay
+    export SLINT_SCALE_FACTOR=1
+    /usr/bin/python3 -B tools/linux/smoke.py --logs "$out/wayland-smoke" --require-exit \
+        --timeout 75 wayland -- "$out/client-wayland" "$out/wayland" --coarse-popover
+    /usr/bin/python3 -B tools/linux/smoke.py --logs "$out/xwayland-smoke" --require-exit \
+        --timeout 75 x11 -- "$out/client-x11" "$out/xwayland" --coarse-popover
+'
+node tools/compare-menu-coarse-popover.mjs "$out/chromium" "$out/windows" "$out/wayland" "$out/xwayland"
+node --test tools/compare-menu-coarse-popover.test.mjs
+```
+
 ## Known differences
 
-- Nested outside dismissal and programmatic host focus can produce different focus owners. A native touch tray still needs implementation.
+- Nested outside dismissal and programmatic host focus can produce different focus owners.
 - The geometry fixture uses directed input. Separate UI Automation and AT-SPI fixtures cover native roles and actions. [Native menu accessibility](menus-accessibility.md)
 - The full filtered model is materialized even though editable result delegates are bounded by their viewport. Command-menu pagination and spinner pixel and phase parity across sizes remain open. The public localized matching comparison covers `en-US`, `tr-TR`, `sv-SE`, `de-DE`, `ar`, `cs`, `lt` and `th-TH`. Broader locale tailoring across ICU data versions remains unmeasured.
 - Menu and option rows use a fixed height per size. Rich slots, long labels, quiet layouts and press-scale motion have limited coverage. The popup geometry comparison covers M controls at scale 1 with synthetic labels. Physical touch, pen input, interruptions outside the animated submenu fixture, other control sizes and additional scale factors were untested.

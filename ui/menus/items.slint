@@ -18,7 +18,7 @@ export component MenuItem inherits MenuStyle {
     in property <bool> interactive: true;
     in property <bool> branch: row-data.kind == MenuRowKind.submenu || row-data.kind == MenuRowKind.unavailable;
     in property <bool> unavailable: row-data.kind == MenuRowKind.unavailable;
-    out property <bool> hovered: hit.has-hover;
+    out property <bool> hovered: hit.has-hover && (root.command-role == 0 || root.pointer-is-mouse);
     callback activated();
     callback activate-accessibly();
     callback dismiss-branch();
@@ -28,10 +28,11 @@ export component MenuItem inherits MenuStyle {
     callback move-mouse-drag(length, length);
     callback end-mouse-drag(length, length, bool);
     begin-mouse-drag => { return false; }
+    private property <bool> pointer-is-mouse: true;
 
     min-height: root.control-height;
     border-radius: 4px;
-    background: root.row-data.enabled && (root.active || root.expanded || hit.has-hover)
+    background: root.row-data.enabled && (root.active || root.expanded || hit.pressed || root.hovered)
         ? (hit.pressed ? root.active-color : root.resting-color) : transparent;
     accessible-role: list-item;
     accessible-label: root.row-data.label;
@@ -139,6 +140,8 @@ export component MenuItem inherits MenuStyle {
         property <bool> inside: self.mouse-x >= 0px && self.mouse-x < self.width
             && self.mouse-y >= 0px && self.mouse-y < self.height;
         pointer-event(event) => {
+            // Slint also sets TouchArea.has-hover while a finger is in contact.
+            if (event.kind != PointerEventKind.cancel) { root.pointer-is-mouse = event.touch-finger-id == 0; }
             if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
                 root.pressed-key = root.row-data.key;
                 root.pointer-armed = true;
@@ -166,8 +169,9 @@ export component MenuItem inherits MenuStyle {
                 && root.pressed-key == root.row-data.key) { root.activated(); }
             root.pointer-armed = false;
         }
-        changed has-hover => { root.hover-changed(self.has-hover); }
     }
+
+    changed hovered => { root.hover-changed(self.hovered); }
 }
 
 export component PickerItem inherits MenuItem { selectable: true; command-role: 0; }

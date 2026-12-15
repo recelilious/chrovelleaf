@@ -711,6 +711,7 @@ dependencies = [
  "i-slint-backend-winit",
  "i-slint-core",
  "png",
+ "raw-window-handle",
  "serde_json",
  "slint",
  "slint-build",

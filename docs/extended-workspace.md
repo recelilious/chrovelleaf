@@ -11,7 +11,7 @@ on GitHub at the tools' commit. You can prepare and verify a workspace offline
 once you have the bundle, the pinned input archives and the application's
 Cargo dependencies.
 
-The version 1 source preparation bundle contains the exact audited Chrovelleaf `.crate`, a manifest identifying the source revision and file digests, the preparation commands, the reviewed overlay changes and the applicable notices. The copies under `licenses/slint/` come from the checksum-verified Slint compiler package. Keep the archive SHA-256 from the release alongside the downloaded archive and check it before extraction or execution. The bundle contains source preparation code. The application needs its ordinary Rust and Slint dependencies at runtime.
+The version 1 source preparation bundle contains the exact audited Chrovelleaf `.crate`, a manifest identifying the source revision and file digests, the preparation commands, the reviewed overlay changes and the applicable notices. The Slint notices under `licenses/slint/` come from the checksum-verified compiler package and the pinned upstream Inter font license. Keep the archive SHA-256 from the release alongside the downloaded archive and check it before extraction or execution. The bundle contains source preparation code. The application needs its ordinary Rust and Slint dependencies at runtime.
 
 Use Node.js, Git, `tar`, and the application's Cargo toolchain. The `fetch` command populates a directory with the checksum-pinned Slint and AccessKit registry archives. The application fetches its own dependencies with Cargo. `prepare` and `verify` work offline. Preparation leaves the release archive, input cache, application source and manifests untouched. It creates a source directory and `cargo-overlay.toml`. An identical prepared directory can be verified and reused. A changed input or edited prepared directory is an error. Use a new destination to prepare a different bundle.
 
@@ -23,6 +23,12 @@ node /path/to/bundle/tools/native-semantics/workspace.mjs prepare /path/to/exten
 The application, bundle, input cache and prepared source directories can have spaces and non-ASCII characters with current preparation tools. Quote each path when invoking the commands from a shell.
 
 **Using the published preview 7 bundle on Windows?** Extract the bundle into a directory with a plain ASCII path, such as `C:\dev\chrovelleaf\bundle`. Use its physical path and place both the input cache and prepared sources under the same ASCII parent. Check that `prepare` prints the path to an existing `cargo-overlay.toml` before connecting your application. The preview 7 tools can exit silently through a directory junction, and the Windows inbox tar can fail when an archive or destination path contains non-ASCII characters.
+
+### Inter font notices in prepared sources
+
+New bundles carry the full SIL Open Font License 1.1 text at `licenses/slint/OFL-1.1-RFN.txt`. `prepare` verifies the pinned license and stages it at `<extended>/vendor/i-slint-common-1.19.1/LICENSES/OFL-1.1-RFN.txt`. It also verifies the font and preserves its copyright sidecar at `sharedfontique/Inter-VariableFont.ttf.license` in that vendor package. Keep both notices when redistributing the prepared source. The standard Chrovelleaf archive uses the normal host font path and contains no copy of Inter. [Inter font scope and attribution](release-licenses.md#slint-inter-fallback-font)
+
+For an already-published Preview 7 kit, obtain the [exact upstream OFL text](https://raw.githubusercontent.com/slint-ui/slint/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/LICENSES/OFL-1.1-RFN.txt) separately and verify SHA-256 `8eea8287e5876b539670cadb82e99f9a7afddec6f6730811be1daf25d2e9bcfd`. Keep it beside the font's copyright notice in your source distribution. If you distribute a copy of the prepared tree, add the full text under `vendor/i-slint-common-1.19.1/LICENSES/` in that distribution copy. The original prepared tree stays available for Preview 7's exact-tree verification. [Published Preview 7 checksums](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.7)
 
 ## Connect an existing application
 

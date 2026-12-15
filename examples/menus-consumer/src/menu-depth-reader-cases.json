@@ -1,0 +1,193 @@
+[
+  {
+    "id": "initial",
+    "key": null,
+    "focus": "trigger",
+    "name": "Nested",
+    "levels": 0
+  },
+  {
+    "id": "open",
+    "key": "ArrowDown",
+    "focus": "branch-1",
+    "name": "A",
+    "levels": 1
+  },
+  {
+    "id": "b",
+    "key": "ArrowRight",
+    "focus": "branch-2",
+    "name": "B",
+    "levels": 2
+  },
+  {
+    "id": "c",
+    "key": "ArrowRight",
+    "focus": "branch-3",
+    "name": "C",
+    "levels": 3
+  },
+  {
+    "id": "d",
+    "key": "ArrowRight",
+    "focus": "branch-4",
+    "name": "D",
+    "levels": 4
+  },
+  {
+    "id": "e",
+    "key": "ArrowRight",
+    "focus": "branch-5",
+    "name": "E",
+    "levels": 5
+  },
+  {
+    "id": "primary",
+    "key": "ArrowRight",
+    "focus": "deep-leaf",
+    "name": "Done",
+    "levels": 6
+  },
+  {
+    "id": "skip-off",
+    "key": "ArrowDown",
+    "focus": "deep-leaf",
+    "name": "Done",
+    "levels": 6
+  },
+  {
+    "id": "left-e",
+    "key": "ArrowLeft",
+    "focus": "branch-5",
+    "name": "E",
+    "levels": 5
+  },
+  {
+    "id": "next-f",
+    "key": "ArrowDown",
+    "focus": "reader-peer",
+    "name": "F",
+    "levels": 5
+  },
+  {
+    "id": "alternate",
+    "key": "ArrowRight",
+    "focus": "reader-peer-leaf",
+    "name": "Done",
+    "levels": 6
+  },
+  {
+    "id": "escape-f",
+    "key": "Escape",
+    "focus": "reader-peer",
+    "name": "F",
+    "levels": 5
+  },
+  {
+    "id": "previous-e",
+    "key": "ArrowUp",
+    "focus": "branch-5",
+    "name": "E",
+    "levels": 5
+  },
+  {
+    "id": "reenter-primary",
+    "key": "ArrowRight",
+    "focus": "deep-leaf",
+    "name": "Done",
+    "levels": 6
+  },
+  {
+    "id": "commit-primary",
+    "key": "Enter",
+    "focus": "trigger",
+    "name": "Nested",
+    "levels": 0,
+    "action": "deep-leaf"
+  },
+  {
+    "id": "reopen",
+    "key": "ArrowDown",
+    "focus": "branch-1",
+    "name": "A",
+    "levels": 1
+  },
+  {
+    "id": "repeat-b",
+    "key": "ArrowRight",
+    "focus": "branch-2",
+    "name": "B",
+    "levels": 2
+  },
+  {
+    "id": "repeat-c",
+    "key": "ArrowRight",
+    "focus": "branch-3",
+    "name": "C",
+    "levels": 3
+  },
+  {
+    "id": "repeat-d",
+    "key": "ArrowRight",
+    "focus": "branch-4",
+    "name": "D",
+    "levels": 4
+  },
+  {
+    "id": "repeat-e",
+    "key": "ArrowRight",
+    "focus": "branch-5",
+    "name": "E",
+    "levels": 5
+  },
+  {
+    "id": "repeat-f",
+    "key": "ArrowDown",
+    "focus": "reader-peer",
+    "name": "F",
+    "levels": 5
+  },
+  {
+    "id": "reenter-alternate",
+    "key": "ArrowRight",
+    "focus": "reader-peer-leaf",
+    "name": "Done",
+    "levels": 6
+  },
+  {
+    "id": "commit-alternate",
+    "key": "Enter",
+    "focus": "trigger",
+    "name": "Nested",
+    "levels": 0,
+    "action": "reader-peer-leaf"
+  },
+  {
+    "id": "open-for-escape",
+    "key": "ArrowDown",
+    "focus": "branch-1",
+    "name": "A",
+    "levels": 1
+  },
+  {
+    "id": "b-for-escape",
+    "key": "ArrowRight",
+    "focus": "branch-2",
+    "name": "B",
+    "levels": 2
+  },
+  {
+    "id": "escape-a",
+    "key": "Escape",
+    "focus": "branch-1",
+    "name": "A",
+    "levels": 1
+  },
+  {
+    "id": "escape-trigger",
+    "key": "Escape",
+    "focus": "trigger",
+    "name": "Nested",
+    "levels": 0
+  }
+]

@@ -29,7 +29,8 @@
       "--test",
       "tools/release-licenses/build.test.mjs",
       "tools/release-licenses/graph.test.mjs",
-      "tools/release-licenses/inventory.test.mjs"
+      "tools/release-licenses/inventory.test.mjs",
+      "tools/release-licenses/inter-fallback.test.mjs"
     ]
   },
   {
@@ -343,7 +344,7 @@
   {
     "name": "Disclosure and table accessibility overlay composition",
     "program": "node",
-    "args": ["--test", "tools/native-semantics/composition.test.mjs", "tools/native-semantics/bundle-archive.test.mjs", "tools/native-semantics/check-public-api.test.mjs", "tools/native-semantics/compare-public-launches.test.mjs", "tools/windows-unicode-packets/prepare.test.mjs"]
+    "args": ["--test", "tools/native-semantics/composition.test.mjs", "tools/native-semantics/bundle-archive.test.mjs", "tools/native-semantics/inter-source.test.mjs", "tools/native-semantics/check-public-api.test.mjs", "tools/native-semantics/compare-public-launches.test.mjs", "tools/windows-unicode-packets/prepare.test.mjs"]
   },
   {
     "name": "Packaged menus consumer",

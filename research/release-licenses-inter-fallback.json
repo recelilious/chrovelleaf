@@ -1,0 +1,429 @@
+{
+  "inventories": {
+    "integrated": "research/release-licenses-8fb8fb9.json",
+    "preview7Menu": "research/release-licenses-menu-release-4afdc7c.json"
+  },
+  "source": {
+    "slintRevision": "5d235f5fbf237c74d18c1c6af4dd1821fe46acd0",
+    "registryArchives": {
+      "i-slint-common-1.19.1": "676891b286d16a92564780d48b8890f2eca3a49f02b5ecdaa0201e84cb9c10b0",
+      "i-slint-core-1.19.1": "8764dedbc051cd5813c320dfe91e0c5be99169f171e1385c6fc183ae7e1b90ba",
+      "i-slint-compiler-1.19.1": "1667da24d1930e9f28e41a987e74611c6c923598d7c67a338ed585ad8b43a900"
+    },
+    "asset": {
+      "path": "sharedfontique/Inter-VariableFont.ttf",
+      "bytes": 503796,
+      "sha256": "c333e1de6d6241530a473f480cd1f59a2578cd509825828b89a751c09fb9b61c"
+    },
+    "notice": {
+      "path": "sharedfontique/Inter-VariableFont.ttf.license",
+      "sha256": "ca9503edfbd471111ee0beffef07104aa45c5ded6764ba3e8c1f381bcaa641c1",
+      "copyright": "Copyright 2020 The Inter Project Authors",
+      "identifier": "OFL-1.1-RFN"
+    },
+    "license": {
+      "path": "LICENSES/OFL-1.1-RFN.txt",
+      "bytes": 4016,
+      "sha256": "8eea8287e5876b539670cadb82e99f9a7afddec6f6730811be1daf25d2e9bcfd",
+      "sourceLicenseCopies": {
+        "registry": [],
+        "integratedWindowsOverlay": [],
+        "integratedFedoraOverlay": [],
+        "preview7Prepared": []
+      }
+    },
+    "embeddingSites": [
+      {
+        "path": "i-slint-common-1.19.1/sharedfontique.rs",
+        "lines": [
+          51,
+          266
+        ],
+        "use": "shared-fontique feature: production wasm or QNX fallback and a unit-test include",
+        "sha256": "921f40e29c2a0498a5b2f5d8f23d77907ea8d783f7b9088184ebd62fd3d12c6e"
+      },
+      {
+        "path": "i-slint-compiler-1.19.1/typeloader.rs",
+        "lines": [
+          3198,
+          3208
+        ],
+        "use": "unit-test Slint font import and filename check",
+        "sha256": "c3037fc3ba87f61bf884d8c0071e824900ccb8a1c4c74daf57deffcbae151235"
+      },
+      {
+        "path": "i-slint-core-1.19.1/textlayout/shaping.rs",
+        "lines": [
+          440
+        ],
+        "use": "test-only runtime file read",
+        "sha256": "ee155453d2f80d4fa74b676bc4681e4dfa1c856a4c7ff59b2009c5fc8a9ce302"
+      },
+      {
+        "path": "i-slint-core-1.19.1/textlayout/sharedparley/tests.rs",
+        "lines": [
+          27
+        ],
+        "use": "test-only embedded font",
+        "sha256": "3e79dc59da737bf3893c95e00cf5f3f5d7d104ffe947e6f05168f36d3f6f93e2"
+      }
+    ],
+    "matchingPreparedTrees": [
+      "integratedWindowsOverlay",
+      "integratedFedoraOverlay",
+      "preview7Prepared"
+    ]
+  },
+  "probes": {
+    "font": {
+      "bytes": 503796,
+      "sha256": "c333e1de6d6241530a473f480cd1f59a2578cd509825828b89a751c09fb9b61c"
+    },
+    "glyf": {
+      "bytes": 118918,
+      "sha256": "42bf4df8a444862323a7088d7e9adff9b110ff81106941776a61807d95a74cb6"
+    },
+    "gvar": {
+      "bytes": 189158,
+      "sha256": "b7f6812bc4bdb21e90cec4e3e0744cfcc0206b53ac30fdba4b27fcd76c14a799"
+    },
+    "name": {
+      "bytes": 792,
+      "sha256": "8f1e860433f6b37a38b313cc37eaf983173243b324e4a0af715375d91f339a19"
+    }
+  },
+  "positiveControls": {
+    "relocatedWholeFont": {
+      "font": 20,
+      "glyf": 368,
+      "gvar": 314656,
+      "name": 157016
+    },
+    "isolatedReorderedTablePayloads": {
+      "font": -1,
+      "glyf": 190010,
+      "gvar": 832,
+      "name": 20
+    },
+    "executable": {
+      "format": "PE",
+      "sha256": "64d5a5b125fd8f19b8a885f00ff9f57fa90de01a880ddf656b7527888ce3a2b4",
+      "bytes": 633856,
+      "offsets": {
+        "font": 92528,
+        "glyf": 92876,
+        "gvar": 407164,
+        "name": 249524
+      }
+    }
+  },
+  "preview7": {
+    "publicAssetSha256": {
+      "chrovelleaf-0.1.0.crate": "d57d3dbb4520e15d6d9bfbecf24e449068bee079ba668a46f92c4075fc240ee7",
+      "chrovelleaf-extended-0.1.0-v1.tar.gz": "034eec86c3afe87cfbb77808630c47e1bf802d89879562f80fb7ccb627fec34e",
+      "source-audit.json": "c63430d084c01537141b56e0a0fbd06decef6fb543821b9adbddcabb0107485e",
+      "SHA256SUMS": "d615d9524c39bc0e1e4b328c6a95dbf85b03f10091c41d167bfb15b769380916"
+    },
+    "sourceRevision": "4afdc7c9214517cb6abaaea8842981c584c1fdcb",
+    "preparedSha256": "2c06f206954844c4f65870fc09b763d3f102bd5f5f431bbae5d714a7d49bcbeb",
+    "externalRegistryInputs": [
+      {
+        "file": "i-slint-common-1.19.1.crate",
+        "sha256": "676891b286d16a92564780d48b8890f2eca3a49f02b5ecdaa0201e84cb9c10b0"
+      },
+      {
+        "file": "i-slint-compiler-1.19.1.crate",
+        "sha256": "1667da24d1930e9f28e41a987e74611c6c923598d7c67a338ed585ad8b43a900"
+      },
+      {
+        "file": "i-slint-core-1.19.1.crate",
+        "sha256": "8764dedbc051cd5813c320dfe91e0c5be99169f171e1385c6fc183ae7e1b90ba"
+      },
+      {
+        "file": "i-slint-backend-winit-1.19.1.crate",
+        "sha256": "2d170c0918bd38f3afd3dcced2056f8741b8652867ab2554d58a47ad870eab09"
+      },
+      {
+        "file": "accesskit_consumer-0.39.2.crate",
+        "sha256": "f3da8f27636015191b2264ee1df681503170a632cafd832fdc1edfdd4e3a2fd3"
+      },
+      {
+        "file": "accesskit_atspi_common-0.21.1.crate",
+        "sha256": "24f5baf62e34a4a6c30e3d697e4782f821a7337049c44c3b40576a27dfbb580d"
+      },
+      {
+        "file": "accesskit_windows-0.35.2.crate",
+        "sha256": "498668b90da9995302a0055aaecad4756932333da2ddef6baee1c00844c430fc"
+      }
+    ],
+    "stockCrate": {
+      "members": 165,
+      "fontMembers": [],
+      "interNamedMembers": [],
+      "hits": []
+    },
+    "extendedKit": {
+      "members": 26,
+      "fontMembers": [],
+      "interNamedMembers": [],
+      "hits": []
+    },
+    "embeddedStockCrateSha256": "d57d3dbb4520e15d6d9bfbecf24e449068bee079ba668a46f92c4075fc240ee7",
+    "embeddedStockCrate": {
+      "members": 165,
+      "fontMembers": [],
+      "interNamedMembers": [],
+      "hits": []
+    }
+  },
+  "integratedBinaries": [
+    {
+      "target": "x86_64-pc-windows-msvc",
+      "profile": "consumer",
+      "archive": {
+        "sourceRevision": "8fb8fb918dff1109aec75fe8c7dc6d5edfa11e55",
+        "sha256": "306e27141aae8d3df5c8b05496115bdbf9e7c1565424e66f1f1c8bf14dd3e7d8"
+      },
+      "bytes": 25328640,
+      "sha256": "e599dec6b6ded9c319567fd46b29494e45905934a67423e5a5511162e9cd0821",
+      "offsets": {
+        "font": -1,
+        "glyf": -1,
+        "gvar": -1,
+        "name": -1
+      }
+    },
+    {
+      "target": "x86_64-pc-windows-msvc",
+      "profile": "preferences",
+      "archive": {
+        "sourceRevision": "8fb8fb918dff1109aec75fe8c7dc6d5edfa11e55",
+        "sha256": "306e27141aae8d3df5c8b05496115bdbf9e7c1565424e66f1f1c8bf14dd3e7d8"
+      },
+      "bytes": 24801280,
+      "sha256": "11b5cb7e284f180d265fc43e8c954ac3de60243a23c4eeebbf2e50ff34c2869e",
+      "offsets": {
+        "font": -1,
+        "glyf": -1,
+        "gvar": -1,
+        "name": -1
+      }
+    },
+    {
+      "target": "x86_64-pc-windows-msvc",
+      "profile": "overlay",
+      "archive": {
+        "sourceRevision": "8fb8fb918dff1109aec75fe8c7dc6d5edfa11e55",
+        "sha256": "306e27141aae8d3df5c8b05496115bdbf9e7c1565424e66f1f1c8bf14dd3e7d8"
+      },
+      "bytes": 26258432,
+      "sha256": "1243b0ad58502d6d2ba30d1ef9e34e26f6ab54b4c97f2a3c51f2840504e9ce08",
+      "offsets": {
+        "font": -1,
+        "glyf": -1,
+        "gvar": -1,
+        "name": -1
+      }
+    },
+    {
+      "target": "x86_64-pc-windows-msvc",
+      "profile": "file-dialog",
+      "archive": {
+        "sourceRevision": "8fb8fb918dff1109aec75fe8c7dc6d5edfa11e55",
+        "sha256": "306e27141aae8d3df5c8b05496115bdbf9e7c1565424e66f1f1c8bf14dd3e7d8"
+      },
+      "bytes": 31133696,
+      "sha256": "2862dac9bd73f99bfc8cf1415cf26cbd0998f76915352f2a7cf8595b06873cb4",
+      "offsets": {
+        "font": -1,
+        "glyf": -1,
+        "gvar": -1,
+        "name": -1
+      }
+    },
+    {
+      "target": "x86_64-unknown-linux-gnu",
+      "profile": "consumer",
+      "archive": {
+        "sourceRevision": "8fb8fb918dff1109aec75fe8c7dc6d5edfa11e55",
+        "sha256": "306e27141aae8d3df5c8b05496115bdbf9e7c1565424e66f1f1c8bf14dd3e7d8"
+      },
+      "bytes": 298361768,
+      "sha256": "176f83bec8cec891a6c9f95077095419487c6395028f3586dadf483554c68fd5",
+      "offsets": {
+        "font": -1,
+        "glyf": -1,
+        "gvar": -1,
+        "name": -1
+      }
+    },
+    {
+      "target": "x86_64-unknown-linux-gnu",
+      "profile": "preferences",
+      "archive": {
+        "sourceRevision": "8fb8fb918dff1109aec75fe8c7dc6d5edfa11e55",
+        "sha256": "306e27141aae8d3df5c8b05496115bdbf9e7c1565424e66f1f1c8bf14dd3e7d8"
+      },
+      "bytes": 273060272,
+      "sha256": "10c7f62d2cea3da50c4ccb71d741a44603c12f7b4f2a1b72618fe1e90690f789",
+      "offsets": {
+        "font": -1,
+        "glyf": -1,
+        "gvar": -1,
+        "name": -1
+      }
+    },
+    {
+      "target": "x86_64-unknown-linux-gnu",
+      "profile": "overlay",
+      "archive": {
+        "sourceRevision": "8fb8fb918dff1109aec75fe8c7dc6d5edfa11e55",
+        "sha256": "306e27141aae8d3df5c8b05496115bdbf9e7c1565424e66f1f1c8bf14dd3e7d8"
+      },
+      "bytes": 298456632,
+      "sha256": "a33f910349e2b03d7190ef9be20becfb10ea73277dab01b15fd13ec082570082",
+      "offsets": {
+        "font": -1,
+        "glyf": -1,
+        "gvar": -1,
+        "name": -1
+      }
+    },
+    {
+      "target": "x86_64-unknown-linux-gnu",
+      "profile": "file-dialog",
+      "archive": {
+        "sourceRevision": "8fb8fb918dff1109aec75fe8c7dc6d5edfa11e55",
+        "sha256": "306e27141aae8d3df5c8b05496115bdbf9e7c1565424e66f1f1c8bf14dd3e7d8"
+      },
+      "bytes": 290134848,
+      "sha256": "d88b335d2afdcf265b7ae754764b6cf89bb55df2dd4dd8e3305883701f54756c",
+      "offsets": {
+        "font": -1,
+        "glyf": -1,
+        "gvar": -1,
+        "name": -1
+      }
+    }
+  ],
+  "preview7MenuBinaries": [
+    {
+      "target": "x86_64-pc-windows-msvc",
+      "profile": "menu-default",
+      "archive": {
+        "sourceRevision": "4afdc7c9214517cb6abaaea8842981c584c1fdcb",
+        "sha256": "d57d3dbb4520e15d6d9bfbecf24e449068bee079ba668a46f92c4075fc240ee7"
+      },
+      "bytes": 10211840,
+      "sha256": "52e40e8b17ea933189e3013c6727b01e75c486b8e4c271785b49f2d9e5681214",
+      "offsets": {
+        "font": -1,
+        "glyf": -1,
+        "gvar": -1,
+        "name": -1
+      }
+    },
+    {
+      "target": "x86_64-pc-windows-msvc",
+      "profile": "menu-rust-fallback",
+      "archive": {
+        "sourceRevision": "4afdc7c9214517cb6abaaea8842981c584c1fdcb",
+        "sha256": "d57d3dbb4520e15d6d9bfbecf24e449068bee079ba668a46f92c4075fc240ee7"
+      },
+      "bytes": 9038336,
+      "sha256": "ef19e280e917dc8f426c21ac38d540717d531128bda362161b32b2256fad6582",
+      "offsets": {
+        "font": -1,
+        "glyf": -1,
+        "gvar": -1,
+        "name": -1
+      }
+    },
+    {
+      "target": "x86_64-pc-windows-msvc",
+      "profile": "menu-build-only",
+      "archive": {
+        "sourceRevision": "4afdc7c9214517cb6abaaea8842981c584c1fdcb",
+        "sha256": "d57d3dbb4520e15d6d9bfbecf24e449068bee079ba668a46f92c4075fc240ee7"
+      },
+      "bytes": 8988160,
+      "sha256": "5f2216102e767facb30a8a98550b837439faf72088be83e45c96db3ea97b0edb",
+      "offsets": {
+        "font": -1,
+        "glyf": -1,
+        "gvar": -1,
+        "name": -1
+      }
+    },
+    {
+      "target": "x86_64-unknown-linux-gnu",
+      "profile": "menu-default",
+      "archive": {
+        "sourceRevision": "4afdc7c9214517cb6abaaea8842981c584c1fdcb",
+        "sha256": "d57d3dbb4520e15d6d9bfbecf24e449068bee079ba668a46f92c4075fc240ee7"
+      },
+      "bytes": 12094064,
+      "sha256": "cb836d52b16845b0d774d2ff08f7010713decfa60746c46b6e1505c2fce5aeb2",
+      "offsets": {
+        "font": -1,
+        "glyf": -1,
+        "gvar": -1,
+        "name": -1
+      }
+    },
+    {
+      "target": "x86_64-unknown-linux-gnu",
+      "profile": "menu-rust-fallback",
+      "archive": {
+        "sourceRevision": "4afdc7c9214517cb6abaaea8842981c584c1fdcb",
+        "sha256": "d57d3dbb4520e15d6d9bfbecf24e449068bee079ba668a46f92c4075fc240ee7"
+      },
+      "bytes": 10844856,
+      "sha256": "ab3c90960268abef5aba9e500bd24b3b18aaf59b3bfc39f1126f5994f6e55b0f",
+      "offsets": {
+        "font": -1,
+        "glyf": -1,
+        "gvar": -1,
+        "name": -1
+      }
+    },
+    {
+      "target": "x86_64-unknown-linux-gnu",
+      "profile": "menu-build-only",
+      "archive": {
+        "sourceRevision": "4afdc7c9214517cb6abaaea8842981c584c1fdcb",
+        "sha256": "d57d3dbb4520e15d6d9bfbecf24e449068bee079ba668a46f92c4075fc240ee7"
+      },
+      "bytes": 10780968,
+      "sha256": "14b880c58b9a814d6b8c6e5bfda3d15f1bb9ef48c5bdcd5cca20e71929b8f4f1",
+      "offsets": {
+        "font": -1,
+        "glyf": -1,
+        "gvar": -1,
+        "name": -1
+      }
+    }
+  ],
+  "downstreamWindows": {
+    "archive": {
+      "sourceRevision": "abcbb4394d72be1f6e845fa1207dadeccdee3fe6",
+      "sha256": "5fab572bfc9b2ec9df8fa78c1989c77d65ff8345479899c89e38d817151dafff",
+      "members": 183,
+      "fontMembers": [],
+      "interNamedMembers": [],
+      "hits": []
+    },
+    "executable": {
+      "target": "x86_64-pc-windows-msvc",
+      "lockSha256": "99f8aa4e56c0a9a762e87f3fea4fbc56aef8331866aa78f7e9f8f14161496099",
+      "bytes": 77630464,
+      "sha256": "06acdeab65d1c092ce1e4d2fa7f828ca4260fbc5d9f4b038c3775302f470b9ee",
+      "offsets": {
+        "font": -1,
+        "glyf": -1,
+        "gvar": -1,
+        "name": -1
+      }
+    }
+  }
+}

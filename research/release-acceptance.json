@@ -11,7 +11,8 @@
     "220": "Collection ActionBar clipping, focus and accessibility",
     "221": "NumberField focus and input modality",
     "299": "Match Breadcrumbs inline and overflow items across resize",
-    "340": "Windows Switch redraw latency"
+    "340": "Windows Switch redraw latency",
+    "523": "Intrinsic command menu and trigger widths"
   },
   "availableTargets": [
     "windows-winit",
@@ -19,6 +20,24 @@
     "linux-wslg-xwayland"
   ],
   "shared": [
+    {
+      "id": "native-inter-fallback",
+      "title": "Slint fallback font in downstream native binaries",
+      "areas": [
+        "runtime"
+      ],
+      "observed": "The pinned Inter font and sidecar are present in prepared Slint vendor sources. The public Preview 7 crate and extended kit carry no standalone font. All 15 audited Windows and Fedora executables lacked the complete pinned font and each of its unmodified glyf, gvar and name tables. New extended kits stage the full pinned OFL text beside the dependency sources.",
+      "remaining": "Inspect each downstream installer and any separately shipped, converted, compressed or subsetted font. The current binary scan covers specific files and exact unmodified byte sequences.",
+      "check": "Verify stock and extended archive members, the hashes of the font, notice and full OFL, and all native positive controls. Replay the independently unpacked kit offline, including its missing and altered license cases.",
+      "targets": [
+        "windows-winit",
+        "linux-wslg-wayland"
+      ],
+      "issues": [
+        11
+      ],
+      "source": "docs/release-licenses.md#slint-inter-fallback-font"
+    },
     {
       "id": "display-endpoints",
       "title": "Physical Windows presentation and input",
@@ -528,12 +547,22 @@
           "motion"
         ],
         "observed": "Positioned and nested Picker and ComboBox layouts matched at M and scale 1. Windows and both WSLg clients each passed 24 animated submenu paths, eight host transfers, 30 root boundary paths, 45 paired child releases, three native policy cases, 28 Tab paths and 26 Escape paths. The trigger regained focus after an interrupted child closed before its parent. Earlier builds passed 32 reduced-motion routes and 66 reopening paths. Early Escape reverses from observed opacity. Eleven paired Wayland runs isolated startup input before the first compositor callback.",
-        "remaining": "Chromium can briefly focus the document body or the parent row while the native cascade holds focus without an active row. Chromium can leave focus on the document body after nested dismissal or interrupted reopening, block host focus inside a callback and animate under reduced motion. Physical touch, pen, the touch tray, system shortcuts and cross-window cancellation need coverage.",
+        "remaining": "Chromium can briefly focus the document body or the parent row while the native cascade holds focus without an active row. Chromium can leave focus on the document body after nested dismissal or interrupted reopening, block host focus inside a callback and animate under reduced motion. Physical touch, pen, system shortcuts and cross-window cancellation also need coverage.",
         "check": "Exercise deep drags, system shortcuts and physical hold gestures across sizes and scales. Check cross-window transfers with real operating system input.",
         "source": "docs/menus-verification.md#focus-after-an-interrupted-child-action",
-        "issues": [
-          33
-        ]
+        "issues": [33]
+      },
+      {
+        "id": "menu-coarse-popover",
+        "title": "Anchored narrow-view touch menus",
+        "areas": ["visual", "input"],
+        "targets": ["windows-winit", "linux-wslg-wayland", "linux-wslg-xwayland"],
+        "entries": ["MenuTrigger", "ActionMenu", "SubmenuTrigger"],
+        "observed": "Pinned Chromium and the archived Windows, WSLg Wayland and WSLg XWayland consumers each passed 12 narrow-view profiles with explicit widths. Windows delivered injected touch to winit without mouse promotion. Both WSLg windows rendered software frames and passed directed touch. Holding a branch no longer opens its child early or transfers focus during contact.",
+        "remaining": "The WSLg displays expose no projected touch device. Physical touch, pen, default content sizing and held press-scale geometry remain open.",
+        "check": "Replay the pinned touch matrix, the injected Windows input, and the directed touch path on both mapped WSLg protocols. Check panel bounds, action order, focus restoration and disabled commands.",
+        "source": "docs/menus-verification.md#narrow-touch-viewports",
+        "issues": [33, 523]
       },
       {
         "id": "menu-async-model",
@@ -568,8 +597,8 @@
           "input",
           "accessibility"
         ],
-        "remaining": "Six native provider traces cover editable menu recycling in stock and extended modes. The corrected extended Windows provider opened and invoked the named submenu child. An initial Collapse probe timeout remains recorded. Deep screen-reader traversal and native Linux desktop IME candidate rendering remain open.",
-        "check": "Use the native tree probes with spoken interaction in deeply nested menus. Recheck candidate-window placement, composition cancellation and committed selection in the editable fixtures with a desktop IME.",
+        "remaining": "Six native provider traces cover editable menu recycling in stock and extended modes. The corrected extended Windows provider opened and invoked the named submenu child. An initial Collapse probe timeout remains recorded. Native Linux desktop IME candidate rendering remains open.",
+        "check": "Recheck candidate-window placement, composition cancellation and committed selection in the editable fixtures with a desktop IME.",
         "entries": [
           "Menu",
           "MenuItem",
@@ -581,6 +610,26 @@
           33
         ],
         "source": "docs/native-ime-verification.md#fedora-wslg-x11-protocol"
+      },
+      {
+        "id": "menu-depth-windows-reader",
+        "title": "Five-submenu Windows NVDA traversal",
+        "targets": ["windows-winit"],
+        "areas": [
+          "input",
+          "accessibility"
+        ],
+        "observed": "Windows NVDA passed the 27-step route in Chromium and both archived native clients with zero false unavailable submissions. Both native providers rejected the retained reference after switching sibling branches and invoked the new command exactly once through a fresh reference.",
+        "remaining": "Stock still exposes list-item semantics, and popup context announcements differ across profiles. Audible speech, braille and other reader configurations remain open.",
+        "check": "Replay all five isolated Windows NVDA and UIA profiles. Compare focus, expanded ancestors, disabled rows, same-label action identities, speech submissions and retained-reference invocation.",
+        "entries": [
+          "Menu",
+          "MenuItem",
+          "MenuTrigger",
+          "SubmenuTrigger"
+        ],
+        "issues": [33],
+        "source": "docs/menus-verification.md#windows-nvda-traversal-through-five-submenus"
       }
     ],
     "navigation": [
