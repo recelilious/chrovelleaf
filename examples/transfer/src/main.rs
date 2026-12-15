@@ -73,7 +73,12 @@ fn main() -> Result<(), Box<dyn Error>> {
     if let [mode, geometry, font, output] = args.as_slice() {
         if matches!(
             mode.to_str(),
-            Some("--preview-geometry" | "--preview-allocation" | "--preview-stack-flow")
+            Some(
+                "--preview-geometry"
+                    | "--preview-allocation"
+                    | "--preview-stack-flow"
+                    | "--preview-multiline"
+            )
         ) {
             return preview_geometry::run(
                 &geometry.to_string_lossy(),

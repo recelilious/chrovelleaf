@@ -1026,6 +1026,18 @@
       "resume": "PR 579 is ready for root merge. Independent review replayed 256 archive pairs each on Windows, projected WSLg Wayland and XWayland; each had 224 exact sibling positions and 32 known coarse wrapped cases three pixels shorter. Both projected binary digests match the live receipts."
     },
     {
+      "id": "dragpreview-wrapped-line-height",
+      "issue": 583,
+      "title": "Match native DragPreview line spacing and height for multiline text",
+      "owner": "transfer",
+      "branch": "codex/dragpreview-wrapped-line-height",
+      "pr": 584,
+      "needs": ["dragpreview-stack-flow"],
+      "status": "in-progress",
+      "acceptance": "Match both accumulated preferred height and the painted line advance of both text slots. Verify glyph ascenders and descenders, wrap thresholds, directions, densities, scales and earlier transfer regressions through prepared archives and both WSLg projections.",
+      "resume": "Draft PR 584 calibrates the measured font advance for both wrapped slots. Browser fixture and archive builds passed. Guarded Win32 raster and projected Linux verification remain."
+    },
+    {
       "id": "tables",
       "title": "Table and tree views",
       "controls": [

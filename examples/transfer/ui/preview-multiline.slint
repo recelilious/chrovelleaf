@@ -1,0 +1,62 @@
+import { DragPreview, DragPreviewOverflow } from "@chrovelleaf";
+
+export struct PreviewMultilineCase {
+    label: string,
+    description: string,
+    stack: bool,
+}
+
+export component DragPreviewMultiline inherits Window {
+    title: "Chrovelleaf DragPreview Multiline";
+    no-frame: true;
+    width: 1120px;
+    height: 752px;
+    background: #253545;
+
+    in property <bool> dark;
+    in property <bool> coarse;
+    in property <bool> rtl;
+    in property <[PreviewMultilineCase]> cases;
+    private property <int> measurement;
+    callback measured(int, float);
+
+    public function request-metrics() {
+        measurement += 1;
+    }
+
+    for sample[index] in cases: VerticalLayout {
+        x: (16 + mod(index, 4) * 272) * 1px;
+        y: (12 + floor(index / 4) * 184) * 1px;
+        width: 260px;
+        height: 180px;
+        alignment: start;
+        padding: 0px;
+        spacing: 0px;
+
+        private property <int> read-request: root.measurement;
+        changed read-request => { root.measured(index, preview.height / 1px); }
+
+        preview := DragPreview {
+            width: self.preferred-width;
+            height: self.preferred-height;
+            coarse-input: root.coarse;
+            dark: root.dark;
+            right-to-left: root.rtl;
+            label: sample.label;
+            description: sample.description;
+            overflow: DragPreviewOverflow.wrap;
+            items: sample.stack ? [{ key: "first", label: "ID" }, { key: "second", label: "ID" }]
+                : [{ key: "first", label: "ID" }];
+        }
+        Rectangle {
+            height: 1px;
+            Rectangle {
+                background: #ec5795;
+                x: root.coarse ? 260px : 210px;
+                y: 0px;
+                width: 8px;
+                height: 1px;
+            }
+        }
+    }
+}

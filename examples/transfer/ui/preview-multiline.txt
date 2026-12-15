@@ -1,0 +1,16 @@
+label-1|label|single|1|Stone
+label-5|label|single|5|Stone
+label-10|label|single|10|Stone
+label-15|label|single|15|Stone
+label-20|label|single|20|Stone
+label-25|label|single|25|Stone
+description-1|description|single|1|Stone
+description-5|description|single|5|Stone
+description-10|description|single|10|Stone
+description-15|description|single|15|Stone
+description-20|description|single|20|Stone
+description-25|description|single|25|Stone
+glyph-label-8|label|single|8|Ågyp
+glyph-label-9|label|single|9|Ågyp
+glyph-description-10|description|stack|10|Ågyp
+glyph-description-11|description|stack|11|Ågyp
