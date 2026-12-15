@@ -115,15 +115,26 @@ for (const {name, dpr, cases, coarse} of report.reports) {
         label + ' candidate front rows ' + candidateRaster.frontRows);
       assert(stockRaster.frontRows < candidateRaster.frontRows, label + ' stock mismatch not reproduced');
     }
-    if (sample.graphic) {
-      assert(candidateRaster.graphic, label + ' graphic paint missing');
-      assert.equal(candidateRaster.graphic.x > width * dpr / 2, sample.direction === 'rtl', label);
+    for (const part of ['graphic', 'badge']) {
+      if (!sample[part]) continue;
+      const actual = candidateRaster[part];
+      const rect = sample[part];
+      assert(actual, label + ' ' + part + ' paint missing');
+      for (const [key, expected] of Object.entries({x: rect.x - x, y: rect.y - y,
+        width: rect.width, height: rect.height})) {
+        assert(Math.abs(actual[key] - expected * dpr) <= 2,
+          label + ' ' + part + ' ' + key + ': ' + actual[key]);
+      }
     }
-    if (sample.badge) {
-      assert(candidateRaster.badge, label + ' badge paint missing');
-      assert.equal(candidateRaster.badge.x < width * dpr / 2, sample.direction === 'rtl', label);
-      assert(candidateRaster.paint.width > width * dpr + 2, label + ' rear overhang missing');
+    if (sample.rear) {
+      assert(Math.abs(candidateRaster.paint.height - candidateRaster.frontRows - 6 * dpr) <= 2,
+        label + ' rear-card bottom overhang');
     }
+    // The forced RTL wrapper aligns the web front to its right while the rear
+    // stays at the physical left. Compare the intrinsic card and rear widths.
+    const stackWidth = sample.rear ? 4 + sample.rear.width : width;
+    assert(Math.abs(candidateRaster.paint.width - stackWidth * dpr) <= 2,
+      label + ' front or stack width ' + candidateRaster.paint.width);
     const stockAllocation = before.allocation.slice(index * 2, index * 2 + 2);
     const candidateAllocation = after.allocation.slice(index * 2, index * 2 + 2);
     if (sample.name === 'allocated-stack') assert.deepEqual(candidateAllocation, [288, 144]);
