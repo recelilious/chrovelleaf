@@ -979,6 +979,8 @@ The pinned Chromium 141.0.739.0.37 run exercises 46 mounted S2 profiles. It vari
 
 The earlier Windows archive measured 192 px at both menu depths in all 16 coarse default cases. The new comparison checks the actual text layout boxes of the native Text items, row bounds, the branch offset and chosen side, the activation sequence and focus. For the M long-label case, the root cap is 320 px fine, 366 px coarse at a 390 px viewport, and 400 px coarse at an 820 px viewport. A short child on the narrow route has 56 px fine or 40 px coarse available. The minimum-width coarse child can extend beyond the client edge. The test inserts its press within the visible client. The input source record separates Windows injected touch from directed Slint input. The Fedora WSLg seats in this environment expose no projected touch device. The browser's fine-density fixed-width update can dismiss the child during collection replacement. The native fixture retains the stable branch and verifies that the renamed child still dispatches its original key.
 
+The audited runtime archive is `2b97648e4ed7bebe702b733a7482ef0b9fd76f98`, SHA-256 `4701c16eb66207a46d984a8f067bce97d8ae433b4126bc4b90bd6fe451d7d0ca`. The Windows 11 consumer's 56 matched-font phases agree on the Save row height, including all four 95 px coarse rows, with a maximum panel-width difference of 0.922 px. The final reset returns every row and panel to its initial bounds. The Windows run also exercised 71 Win32-injected contacts in the intrinsic comparison, the 12 earlier fixed-width touch profiles and the four five-level keyboard and pointer profiles. Fine-density pointer sequences are directed into Slint.
+
 ### Reproduce the intrinsic width comparison
 
 Use a new ignored output directory in the main checkout. Run the reference and package audit from this checkout at the revision under review. Use the same audited archive for every external consumer.
@@ -1007,7 +1009,9 @@ node tools/native-semantics/prepare.mjs stock $archive "$out/linux-stage" --menu
 & "$project/tools/with-linux.ps1" -Worktree $checkout -Command '
     set -e
     out=/mnt/e/Dev/chrovelleaf/.project-local/menu-intrinsic-width-replay
-    export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"
+    mkdir -p "$out/linux-target" "$out/linux-tmp"
+    export CARGO_TARGET_DIR="$out/linux-target" TMPDIR="$out/linux-tmp"
+    export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
     for protocol in wayland x11; do
         cargo build --offline --locked -j2 --manifest-path "$out/linux-stage/consumer/Cargo.toml" \
             --no-default-features --features "$protocol,coarse-popover-observer"

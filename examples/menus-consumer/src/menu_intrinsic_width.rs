@@ -121,8 +121,22 @@ fn case_window(case: &Value, rows: Rc<VecModel<MenuRow>>) -> (IntrinsicMenuWindo
     (ui, trace)
 }
 
-fn environment(ui: &IntrinsicMenuWindow) -> Value {
+async fn environment(ui: &IntrinsicMenuWindow) -> Value {
     let window = ui.window();
+    let mut protocol = window_protocol(window);
+    if cfg!(feature = "coarse-popover-observer") {
+        for _ in 0..60 {
+            if protocol.is_some() {
+                break;
+            }
+            wait(16).await;
+            protocol = window_protocol(window);
+        }
+        assert!(
+            protocol.is_some(),
+            "mapped native window did not expose its handle"
+        );
+    }
     let scale = window.scale_factor();
     let actual = window.size().to_logical(scale);
     assert_eq!(
@@ -130,7 +144,7 @@ fn environment(ui: &IntrinsicMenuWindow) -> Value {
         [ui.get_viewport_width(), ui.get_viewport_height()]
     );
     json!({"viewport":[actual.width,actual.height], "dpr":scale,
-        "requestedFontFamily":FONT, "protocol":window_protocol(window)})
+        "requestedFontFamily":FONT, "protocol":protocol})
 }
 
 struct Gesture<'a> {
@@ -216,7 +230,7 @@ async fn measure_cascade(mut case: Value, plan: &Value, system_touch: bool) -> V
     }));
     let (ui, events) = case_window(&case, rows.clone());
     wait(80).await;
-    case["environment"] = environment(&ui);
+    case["environment"] = environment(&ui).await;
     let gesture = Gesture::new(ui.window(), ui.get_coarse(), system_touch);
     gesture
         .tap(center(node(ui.window(), AccessibleRole::Button, "Actions")))
@@ -282,7 +296,7 @@ async fn measure_columns(mut case: Value) -> Value {
     ]));
     let (ui, events) = case_window(&case, rows.clone());
     wait(80).await;
-    case["environment"] = environment(&ui);
+    case["environment"] = environment(&ui).await;
     let window = ui.window();
     let gesture = Gesture::new(window, false, false);
     gesture
