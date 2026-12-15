@@ -11,11 +11,12 @@ import {parseArgs} from 'node:util';
 export const format = 'chrovelleaf-extended-source-v1';
 export const bundleName = 'chrovelleaf-extended-0.1.0-v1.tar.gz';
 export const bundledCrate = 'chrovelleaf-0.1.0.crate';
+export const bundledInterFontLicense = 'licenses/slint/OFL-1.1-RFN.txt';
 export const slintNotices = ['Apache-2.0.txt', 'CC-BY-ND-4.0.txt', 'GPL-3.0-only.txt',
   'LicenseRef-Slint-Royalty-free-2.0.md', 'LicenseRef-Slint-Software-3.0.md', 'MIT.txt'];
 export const bundledFiles = [
   'LICENSE', 'README.md', bundledCrate, 'source-audit.json',
-  ...slintNotices.map(file => `licenses/slint/${file}`),
+  ...slintNotices.map(file => `licenses/slint/${file}`), bundledInterFontLicense,
   'tools/native-semantics/workspace.mjs', 'tools/native-semantics/sources.mjs',
   'tools/native-semantics/patches.mjs', 'tools/native-semantics/action-bar-patches.mjs',
   'tools/native-semantics/divider-placement-1.19.1.patch',
@@ -131,7 +132,8 @@ function prepare(root, destination, inputs, manifest, preparation) {
     const staging = mkdtempSync(join(dirname(destination), '.chrovelleaf-extended-'));
     try {
       preparation.prepareSources({archive: join(root, bundledCrate), destination: staging, registry,
-        requirePointer: true, dividerPlacement: manifest.dividerPlacement, windowsUnicodePackets: manifest.windowsUnicodePackets});
+        requirePointer: true, dividerPlacement: manifest.dividerPlacement, windowsUnicodePackets: manifest.windowsUnicodePackets,
+        interLicensePath: join(root, bundledInterFontLicense)});
       assert.equal(treeDigest(staging), manifest.preparedSha256, 'Prepared sources differ from the reviewed bundle tree');
       writeFileSync(join(staging, configFile), cargoConfig(destination, manifest.sources));
       try {
@@ -388,6 +390,7 @@ async function main() {
   const preparation = await import('./sources.mjs');
   assert.deepEqual(manifest.sources, preparation.registrySources(manifest.dividerPlacement, manifest.windowsUnicodePackets),
     'Bundle and implementation source pins differ');
+  assert.equal(manifest.files[bundledInterFontLicense], preparation.interFontLicenseSha256, 'Bundled Inter OFL text differs');
   if (manifest.windowsUnicodePackets) {
     assert.equal(manifest.files['licenses/winit/LICENSE'], preparation.windowsPacketWinitLicenseSha256, 'Bundled winit notice differs');
   }

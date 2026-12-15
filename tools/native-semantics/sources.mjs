@@ -12,6 +12,20 @@ import {accessKitLicenses, applyChanges, isAccessKitPackage, upstream, widgets} 
 
 export const chrovelleafDirectory = 'chrovelleaf-0.1.0';
 export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+// The full license comes from LICENSES/ at the same Slint revision as i-slint-common.
+export const interFontLicenseSha256 = '8eea8287e5876b539670cadb82e99f9a7afddec6f6730811be1daf25d2e9bcfd';
+const interFontLicense = new URL('licenses/OFL-1.1-RFN.txt', import.meta.url);
+const interFont = 'sharedfontique/Inter-VariableFont.ttf';
+
+function stageInterFontLicense(directory, license) {
+  assert.equal(sha256(readFileSync(join(directory, interFont))),
+    'c333e1de6d6241530a473f480cd1f59a2578cd509825828b89a751c09fb9b61c', 'Pinned Inter font digest differs');
+  assert.equal(sha256(readFileSync(join(directory, interFont + '.license'))),
+    'ca9503edfbd471111ee0beffef07104aa45c5ded6764ba3e8c1f381bcaa641c1', 'Pinned Inter copyright notice differs');
+  const licenses = join(directory, 'LICENSES');
+  mkdirSync(licenses, {recursive: true});
+  writeFileSync(join(licenses, 'OFL-1.1-RFN.txt'), license);
+}
 function registryPin(name, {version, commit, sha256}) {
   const stem = `${name}-${version}`;
   return {name, version, commit, sha256, stem, file: `${stem}.crate`,
@@ -83,12 +97,17 @@ function writeNotice(path, revision, changes) {
 }
 
 export function prepareSources({archive, destination, registry, requirePointer = false, requireActionBar = false,
-  dividerPlacement = false, windowsUnicodePackets = false}) {
+  dividerPlacement = false, windowsUnicodePackets = false, interLicensePath = interFontLicense}) {
   assert(!dividerPlacement || registry?.some(input => input.name === software.name),
     'Divider placement needs the extended sources and the pinned software renderer');
   assert(Boolean(registry?.some(input => input.name === windowsPacketWinit.name)) === Boolean(windowsUnicodePackets),
     'The Windows Unicode packet selection and pinned winit source must agree');
   for (const input of registry ?? []) verifyRegistryArchive(input);
+  let interLicense;
+  if (registry?.some(input => input.name === 'i-slint-common')) {
+    interLicense = readFileSync(interLicensePath);
+    assert.equal(sha256(interLicense), interFontLicenseSha256, 'Pinned Inter OFL text differs');
+  }
   extract(archive, destination);
   const chrovelleaf = join(destination, chrovelleafDirectory);
   assert(existsSync(join(chrovelleaf, 'ui', 'chrovelleaf.slint')), 'Expected the Chrovelleaf 0.1.0 Cargo archive');
@@ -112,6 +131,7 @@ export function prepareSources({archive, destination, registry, requirePointer =
     const {changes} = upstream[input.name];
     applyChanges(directory, changes);
     writeNotice(directory, input.commit, changes);
+    if (input.name === 'i-slint-common') stageInterFontLicense(directory, interLicense);
     if (isAccessKitPackage(input.name)) {
       for (const {file, bytes} of accessKitLicenses()) writeFileSync(join(directory, file), bytes);
     }

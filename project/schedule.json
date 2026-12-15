@@ -1821,9 +1821,23 @@
         "distribution",
         "consumer-font-parser-locks"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Trace the pinned embedding sites and font notice, verify the exact public archives and retained native binaries, and document the results with a reproducible positive control.",
-      "resume": "Draft PR 519 binds 15 retained executables to the existing build receipts and records zero exact raw font or full table matches. The public Preview 7 crate and kit were checked, and the prepared source retains the pinned font and sidecar. Replay the native positive control and scoped receipt for root review."
+      "resume": "Merged PR 519. Windows and Fedora independently replayed the complete source and native binary audit. Issue 520 follows up the prepared-source license delivery."
+    },
+    {
+      "id": "inter-source-distribution",
+      "issue": 520,
+      "title": "Include the full Inter font license in prepared extended source distributions",
+      "owner": "consumer",
+      "branch": "codex/inter-source-distribution",
+      "pr": 524,
+      "needs": [
+        "inter-fallback-audit"
+      ],
+      "status": "in-progress",
+      "acceptance": "Ship the pinned full OFL and existing Inter attribution for offline prepared vendor source, preserve historical Preview 7 and verify positive, missing and changed license cases from actual bundles.",
+      "resume": "Draft PR 524 verified reproducible default assembly, both offline preparation routes, the combined optional kit, and missing or changed license rejection. The stock archive scan and the four historical Preview 7 hashes passed. Root is reviewing the independently reproducible bundle."
     },
     {
       "id": "consumer-font-parser-locks",
