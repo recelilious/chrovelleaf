@@ -14,7 +14,10 @@ assert((!flag || ['--uia', '--reader'].includes(flag)) && !rest.length,
 const native = flag === '--uia';
 const reader = flag === '--reader';
 const headed = native || reader;
-assert(!headed || process.platform === 'win32', 'Headed checks require Windows and the desktop guard');
+const ozone = process.env.CHROVELLEAF_READER_OZONE;
+assert(!native || process.platform === 'win32', 'UIA requires Windows and the desktop guard');
+assert(!reader || process.platform === 'win32' || (process.platform === 'linux' && ['wayland', 'x11'].includes(ozone)),
+  'Linux reader sessions require an explicit projected display protocol');
 const out = resolve(directory ?? join(here, 'artifacts/action-bar-lifecycle'));
 const require = createRequire(join(deps, 'package.json'));
 const {build} = require('esbuild');
@@ -45,8 +48,11 @@ const html = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Collec
 <div id="app"></div><script type="module" src="/fixture.js"></script></html>`;
 await mkdir(out, {recursive: true});
 const launchOptions = {headless: !headed, args: ['--disable-gpu', '--force-color-profile=srgb']};
-if (headed) launchOptions.args.push('--force-renderer-accessibility', '--disable-renderer-backgrounding');
-const server = headed ? await chromium.launchServer(launchOptions) : null;
+if (headed) launchOptions.args.push('--disable-renderer-backgrounding');
+if (reader && process.platform === 'linux') {
+  launchOptions.args.push('--force-renderer-accessibility=complete', '--ozone-platform=' + ozone);
+} else if (headed) launchOptions.args.push('--force-renderer-accessibility');
+const server = headed && process.platform === 'win32' ? await chromium.launchServer(launchOptions) : null;
 const browser = server ? await chromium.connect(server.wsEndpoint()) : await chromium.launch(launchOptions);
 const bridgePath = fileURLToPath(new URL('../tools/modal-collection-action/uia.ps1', import.meta.url));
 const bridge = native ? spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-File', bridgePath,
@@ -148,11 +154,22 @@ async function run(mode, reducedMotion, focus = 'inside') {
   if (reader) {
     assert.equal(browser.version(), '141.0.7390.37');
     assert.equal(await page.evaluate(() => document.compatMode), 'CSS1Compat');
-    console.log(JSON.stringify({event: 'browser-ready', title, processId: server.process().pid,
+    let processId = server?.process().pid;
+    if (!processId) {
+      const client = await browser.newBrowserCDPSession();
+      try {
+        const {processInfo} = await client.send('SystemInfo.getProcessInfo');
+        processId = processInfo.find(process => process.type === 'browser')?.id;
+        assert(Number.isInteger(processId) && processId > 0, 'Chromium process is identified');
+      } finally {
+        await client.detach();
+      }
+    }
+    console.log(JSON.stringify({event: 'browser-ready', title, processId,
       version: browser.version(), s2: s2.commit}));
     for (let index = 0; ; index++) {
       const commandPath = join(out, 'actionbar-command-' + index);
-      const deadline = Date.now() + 12000;
+      const deadline = Date.now() + 25000;
       let command;
       while (!command) {
         command = await readFile(commandPath, 'utf8').catch(error => {
