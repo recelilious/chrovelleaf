@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: Apache-2.0
+
+component ConstrainedRectangle inherits Rectangle {
+    in property <bool> vertical;
+    min-width: vertical ? 2px : 0px;
+    min-height: vertical ? 0px : 2px;
+    max-width: vertical ? 2px : 1000px;
+    max-height: vertical ? 1000px : 2px;
+}
+
+component IntrinsicItem {
+    in property <bool> vertical;
+    min-width: vertical ? 2px : 0px;
+    min-height: vertical ? 0px : 2px;
+    max-width: vertical ? 2px : 1000px;
+    max-height: vertical ? 1000px : 2px;
+}
+
+component FillItem inherits IntrinsicItem {
+    preferred-width: 100%;
+    preferred-height: 100%;
+}
+
+component StrongWidth inherits Rectangle {
+    width: 100%;
+    height: 2px;
+}
+
+export component DividerStockDefaultsWindow inherits Window {
+    width: 400px;
+    height: 120px;
+    in property <bool> vertical;
+    out property <[float]> measured: [
+        constrained.width / 1px, constrained.height / 1px,
+        intrinsic.width / 1px, intrinsic.height / 1px,
+        fill.width / 1px, fill.height / 1px,
+        strong.width / 1px, peer.x / 1px, peer.width / 1px,
+    ];
+
+    Rectangle {
+        x: 0px; y: 0px; width: 110px; height: 50px;
+        constrained := ConstrainedRectangle { x: 0px; y: 0px; vertical: root.vertical; }
+    }
+    Rectangle {
+        x: 125px; y: 0px; width: 110px; height: 50px;
+        intrinsic := IntrinsicItem { x: 0px; y: 0px; vertical: root.vertical; }
+    }
+    Rectangle {
+        x: 250px; y: 0px; width: 110px; height: 50px;
+        fill := FillItem { x: 0px; y: 0px; vertical: root.vertical; }
+    }
+    HorizontalLayout {
+        x: 0px; y: 60px; width: 150px; height: 30px;
+        strong := StrongWidth {}
+        peer := Rectangle { width: 30px; }
+    }
+}

@@ -2,7 +2,7 @@
 import { Divider, DividerOrientation, DividerSize } from "@chrovelleaf";
 
 export component DividerCompatibilityWindow inherits Window {
-    width: 360px; height: 230px;
+    width: 420px; height: 250px;
     background: white;
     in property <bool> rotated;
     in property <bool> larger;
@@ -15,9 +15,16 @@ export component DividerCompatibilityWindow inherits Window {
         row-divider.width / 1px, row-divider.height / 1px,
         column-divider.width / 1px, column-divider.height / 1px,
         sentinel.width / 1px, sentinel.height / 1px];
+    out property <[float]> placed-bounds: [
+        leading.x / 1px, leading.y / 1px, leading.width / 1px, leading.height / 1px,
+        centered.x / 1px, centered.y / 1px, centered.width / 1px, centered.height / 1px,
+        fixed.x / 1px, fixed.y / 1px, fixed.width / 1px, fixed.height / 1px,
+    ];
+    private property <length> host-width: larger ? 130px : 110px;
+    private property <length> host-height: larger ? 64px : 50px;
 
     Rectangle {
-        x: 15px; y: 20px; width: root.larger ? 130px : 110px; height: root.larger ? 64px : 50px;
+        x: 15px; y: 20px; width: root.host-width; height: root.host-height;
         direct := Divider { x: 0px; y: 0px; orientation: root.axis; }
     }
     styled := Divider {
@@ -39,5 +46,31 @@ export component DividerCompatibilityWindow inherits Window {
     Rectangle {
         x: 200px; y: 150px; width: 70px; height: 50px;
         sentinel := Rectangle { background: #654321; }
+    }
+    Rectangle {
+        x: 280px; y: 20px; width: root.host-width; height: root.host-height;
+        leading := Divider {
+            x: 0px; y: 0px;
+            orientation: root.axis;
+            width: self.orientation == DividerOrientation.vertical ? self.min-width : parent.width;
+            height: self.orientation == DividerOrientation.vertical ? parent.height : self.min-height;
+        }
+    }
+    Rectangle {
+        x: 280px; y: 100px; width: root.host-width; height: root.host-height;
+        centered := Divider {
+            orientation: root.axis;
+            width: self.orientation == DividerOrientation.vertical ? self.min-width : parent.width;
+            height: self.orientation == DividerOrientation.vertical ? parent.height : self.min-height;
+        }
+    }
+    Rectangle {
+        x: 280px; y: 180px; width: root.host-width; height: root.host-height;
+        fixed := Divider {
+            x: 0px; y: 0px;
+            orientation: root.axis;
+            width: self.orientation == DividerOrientation.vertical ? self.min-width : 42px;
+            height: self.orientation == DividerOrientation.vertical ? 42px : self.min-height;
+        }
     }
 }
