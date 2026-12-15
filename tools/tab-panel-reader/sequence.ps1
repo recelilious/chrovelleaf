@@ -68,6 +68,8 @@ function Invoke-TabPanelReaderSequence([string]$Name, [IntPtr]$Window, [int]$Own
         'typed-draft' = 'abc'
         'draft-caret-left' = '{LEFT}'
         'narrow-resize' = 'narrow'
+        'draft-wide-again' = 'wide'
+        'narrow-again' = 'narrow'
         'narrow-picker' = 'picker'
         'narrow-draft' = '{TAB}'
         'narrow-name-edit' = 'rename'
@@ -88,7 +90,10 @@ function Invoke-TabPanelReaderSequence([string]$Name, [IntPtr]$Window, [int]$Own
         [IO.File]::WriteAllText("$targetFile.next", $target)
         [void](Wait-For 'the isolated TabPanel reader step marker' {
             try { [IO.File]::Move("$targetFile.next", $targetFile, $true); $true }
-            catch { if ($_.Exception.GetBaseException() -isnot [IO.IOException]) { throw } }
+            catch {
+                $cause = $_.Exception.GetBaseException()
+                if ($cause -isnot [IO.IOException] -and $cause -isnot [UnauthorizedAccessException]) { throw }
+            }
         })
         $start = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
         $input = $plan[$step]
@@ -102,6 +107,7 @@ function Invoke-TabPanelReaderSequence([string]$Name, [IntPtr]$Window, [int]$Own
             default { Send-FixtureKey $Window $input }
         }
         Start-Sleep -Milliseconds 775
+        if ([ReaderWindow]::GetForegroundWindow() -ne $Window) { throw 'The TabPanel fixture lost foreground after input.' }
         Send-TabsRequest $step
         $sample = Wait-For "the TabPanel sample at $step" {
             Fixture-Records $Stdout | Where-Object { $_.event -eq 'sample' -and $_.step -ceq $step } | Select-Object -Last 1
