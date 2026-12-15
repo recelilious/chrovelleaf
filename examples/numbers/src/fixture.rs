@@ -1035,6 +1035,54 @@ pub fn verify_editor_key_paint() -> Result {
     Ok(())
 }
 
+pub fn verify_numeric_sibling_paint() -> Result {
+    let app = NumericBehavior::new()?;
+    app.invoke_configure();
+    app.set_focus_fixture(true);
+    app.set_window_modality(NumericFocusModality::Keyboard);
+    app.show()?;
+    let window = app.window();
+    setup(window, Some(1.));
+    let y = center(&node(&app, "Amount")).y.round() as usize;
+    let inner = WindowInner::from_pub(window);
+    let stepper = focus_fixture_item(window, "Increase Amount");
+
+    for (dark, focused_border, idle_border) in [
+        (false, "19,19,19", "218,218,218"),
+        (true, "242,242,242", "57,57,57"),
+    ] {
+        app.set_dark(dark);
+        for sibling in ["Level", "Window Minimum", "Window Maximum"] {
+            let target = focus_fixture_item(window, sibling);
+            app.invoke_focus_before();
+            inner.set_focus_item(&stepper, true, FocusReason::Programmatic);
+            settled_mixed_frame(window, true)?;
+            app.invoke_focus_number();
+            settled_mixed_frame(window, true)?;
+            app.set_disabled(true);
+            settled_mixed_frame(window, true)?;
+            app.set_disabled(false);
+            let retained = settled_mixed_frame(window, true)?;
+            assert!(!app.get_number_focused());
+            assert_eq!(
+                mixed_paint_sample(&retained, y, dark),
+                (2, focused_border.into())
+            );
+
+            inner.set_focus_item(&target, true, FocusReason::Programmatic);
+            let cleared = settled_mixed_frame(window, true)?;
+            assert!(inner.focus_item.borrow().upgrade().as_ref() == Some(&target));
+            assert_eq!(
+                mixed_paint_sample(&cleared, y, dark),
+                (0, idle_border.into()),
+                "{sibling}"
+            );
+            assert_eq!(app.get_number().value, 3.);
+        }
+    }
+    Ok(())
+}
+
 pub fn reentrant_outside_focus(output: PathBuf, frameless: bool, isolated: bool) -> Result {
     fs::create_dir_all(&output)?;
     let app = NumericBehavior::new()?;

@@ -362,6 +362,32 @@ On Fedora WSLg, the stock archive builds independently with `wayland,window-inpu
 
 The local acceptance used source revision `6709af41cd1967d4564dba7e0ce275e09e3e3679`, Cargo archive SHA-256 `f0f8d5763ade7426b3a52a4d3c2982437d1eb8c6a7b224703cc2077c3d99a553`, and extended bundle SHA-256 `c99659bce7aa4b4ffe996a3a381090eabed48e054e54f03a7b410b8036a9c956`. The archived stock build without the feature launched and exited. Enabling the feature passed the Win32 two-window probe, the 74-point restoration replay and the held-stepper cancellation probe in the stock and prepared profiles. The prepared consumer also resolved, verified and built as a selected member of a virtual Cargo workspace. WSLg Wayland and XWayland each launched the standalone consumer with a software frame and successful exit. Both projected input paths exercised four matched focus-paint observations with the observer from the same archive. The two Apple desktop target graphs were inspected. Native macOS execution, physical device input and new screen reader output are outside this acceptance.
 
+#### Projected input after NumberField loses focus
+
+The retained-sibling probe starts each path by focusing Increase, moving to the editor, disabling the field, and re-enabling it. It checks that the editor has lost actual focus and that the 2 px outline and focused border remain in both themes. The pinned Chromium reference then samples an ordinary sibling, a Slider, and a RangeSlider. A pointer comparison records separate hover, press, and release frames. A Tab comparison samples before key-up. The same paths in an archived native program capture the renderer, the actual Slint focus item, and the NumberField value and callback count. The reentrant cases also record that the sibling really held focus before synchronously redirecting or clearing it.
+
+Run `node reference/numbers.mjs --retained-siblings-only`. Build the archived numbers fixture with `--no-default-features --features wayland,winit-repeat-probe` or `--no-default-features --features x11,winit-repeat-probe`. Run the driver under `tools/with-linux.ps1 -Desktop` with the selected protocol, matching executable, and an unused output path. It uses the same projected Win32 RAIL input helper as the earlier winit probe. For XWayland it measures the projected bounds against the delivered native client coordinates before sending any case input. Both test windows are frameless. Wayland requires real pointer-button and Tab press and release on the protocol wire. The XWayland receipt identifies the PID-owned window on the XWayland server and the native log witnesses the button and Tab events before dispatch.
+
+```sh
+python3 -B tools/linux/check-numberfield-wslg-input.py "$protocol" "$exe" "$new_capture" \
+  --archive "$archive" --retained light
+node reference/compare-numberfield-retained-siblings.mjs "$browser/browser-retained-siblings.json" \
+  stock "$new_capture"
+```
+
+Repeat with `--retained dark` and use `extended` for the prepared profile. The comparator requires all 29 Chromium checkpoints and 33 native checkpoints per route. Four of the native checkpoints verify that the explicit paint reset clears the retained visuals without changing the current focus owner. The older archive uses `baseline` mode, which requires its six slider-related paint differences. The regular packaged numeric regression also checks each Slider and RangeSlider thumb through a programmatic focus acquisition in both themes.
+
+An ordinary unrelated focus acquisition, such as a programmatically focused `FocusScope`, can occur without delivering a window input event. Slint 1.19.1 `i-slint-core/window.rs` sends focus events to the old and new items and calls the internal backend's `handle_focus_change`. It exposes no public item-focus observer to the already-unfocused NumberField. Stock hosts can call `clear-retained-focus-paint()` for those transfers. The prepared observer covers them before synchronous sibling callbacks. Slider and RangeSlider can signal their own accepted thumb focus on stock and prepared Slint.
+
+The baseline archive `6709af41cd1967d4564dba7e0ce275e09e3e3679` differed at 14 of 33 checkpoints per theme and protocol. The candidate archive `36bab30f398bad558a4f90611c059b76b82d6e44`, SHA-256 `863f251786a6474d9d4f72d5cdd47b0690c773a53a0e6c6590dec8c49f2cca27`, reduced this to eight on stock Wayland and XWayland. All six Slider and RangeSlider differences cleared in each route. The prepared candidate recorded four remaining differences per route. Each native trace had a successful exit. The four stock explicit-reset observations per route verified that the ordinary sibling, the focus target after Tab, or the absence of focus was preserved while the border and outline cleared. The Win32 stock archive passed the three-thumb isolated regression, matched 70 isolated mixed focus states and 96 paint lifecycle frames with four documented outside-focus witnesses, and passed the 36-checkpoint foreground comparison with the six documented unrelated-sibling paint differences.
+
+The original NumberField focus acceptance still has these limits.
+
+- After disabling and re-enabling the editor with no actual focus, held Tab and Tab release land on the following sibling in Chromium and the preceding control in both native profiles. A subsequent traversal fix needs both directions and must preserve the actual focus owner through key-up.
+- A press on an empty host area leaves focus unset. Chromium clears just the retained outline while both native profiles keep the outline and focused border. Any fix needs to distinguish a press from hover and preserve the border until an accepted outside acquisition.
+- An unrelated accepted focus acquisition still requires the stock host reset. The prepared observer and the stock numeric sibling path have real-window evidence in both WSLg client protocols.
+- The current WSLg run exercises pointer and Tab ordering, and the earlier Win32 run exercises window reactivation and held-stepper cancellation. Comparable WSLg restoration and held-repeat release or deactivation still need live verification.
+
 ## Known differences
 
 - Pressed Slider and RangeSlider thumb edges account for all four interactive pixel differences. Chromium uses a CSS perspective transform with subpixel sampling. The native software renderer uses contracted geometry and produces a solid stroke at the probe point. The rest of each thumb's pressed color follows the captured reference.

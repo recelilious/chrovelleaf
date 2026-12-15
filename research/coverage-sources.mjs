@@ -939,7 +939,7 @@ add({
   }),
   Menu: {
     verification: menuVerification('compared', 'Directed Down skipped Archive. Root popup bounds and a representative pixel matched.', {}, [
-      ...deepMenuEvidence, 'Compared localized initial and append progress, scroll thresholds, live updates and native accessibility provider focus.'
+      ...deepMenuEvidence, 'Compared localized initial and append progress, scroll thresholds, live updates and native accessibility provider focus. Verified the progress cycle through live system preference changes and an explicit stationary policy.'
     ]),
     size: 'MenuProps.size', options: opts('MenuProps.isVirtualized MenuProps.hideLinkOutIcon'),
     states: states('isPopover isLoading isParentVirtualized isFocused'),
@@ -966,7 +966,7 @@ add({
   }),
   MenuTrigger: helper({
     verification: menuPartVerification('Compared Down opening at Edit and Escape restoring focus to Actions.', [
-      ...deepMenuEvidence, 'Compared empty opening, append while open, command activation and trigger focus restoration with named progress.'
+      ...deepMenuEvidence, 'Compared empty opening, append while open, command activation and trigger focus restoration with named progress. Verified the progress cycle on reopening and both motion preferences.'
     ]),
     options: opts('MenuTriggerProps.align MenuTriggerProps.direction MenuTriggerProps.shouldFlip'),
     states: states('isOpen'),

@@ -1,4 +1,5 @@
 import { NumberTokens } from "../generated/number-tokens.slint";
+import { NumberFieldFocusPaint } from "../internal/numeric-focus-paint.slint";
 import { NumberFormat, NumericFormat, NumericFormatStyle, NumericGroupingMode, NumericLabelPosition, NumericParse, NumericValue } from "../internal/number-format.slint";
 import { SpectrumGlyph, SpectrumGlyphKind, SpectrumGlyphSize } from "../internal/glyph.slint";
 import { ChrovelleafTheme } from "../theme.slint";
@@ -9,10 +10,6 @@ export enum NumericFocusModality { local, keyboard, pointer }
 export struct NumericStepperRepeatState { tracked: bool, active: bool, generation: int }
 
 enum NumberFieldFocusPart { outside, editor, stepper }
-
-global NumberFieldFocusPaint {
-    in-out property <int> generation;
-}
 
 component NumberFieldTabEntry inherits FocusScope {
     callback enter();
