@@ -327,6 +327,23 @@ node reference/compare-numberfield-windows-focus.mjs $capture
 
 To capture the reader trace, append `-NvdaExe` and a portable NVDA executable path to `$argsForProbe`, with `$capture` under `$local` and no other screen reader running. The driver restores the previous foreground window and pointer and records the executable hash. The comparator requires all 36 paired checkpoints in order and reports the known paint differences. The audited library archive came from `c0a5dc86b3e733f7d82b84fc9f8e048c9c61afea` with SHA-256 `ceb7eeee337e4ea73f3c409bdce2b5ebf27345efb5bd8cbaaf9cc438b875873d`. The stock and extended executable hashes were `f8cd8637f731fe880888a276cc79983aebb2b942ad29a40cf41d36c3c34c9424` and `4f6cfb960bcc919b2dea6b32cca199c745f046a73370cef0d26ac433d7b02c5a`. Both profiles and the stock NVDA run passed the 36-point comparison with the documented differences.
 
+##### Win32 restoration with the pointer inside and outside
+
+The focused follow-up minimizes and restores four ways in both themes. The focused UI Automation Edit and the focused border return in all four cases, with value `3` and zero value callbacks. The Chromium reference records trusted window and editor focus, with no key-down or pointer-down during restoration.
+
+| Before minimizing | Pointer on restore | Chromium outline on restore |
+| --- | --- | --- |
+| Tab to the editor | Inside over the before sibling | 0 px |
+| Tab to the editor | Outside the window | 2 px |
+| Click the editor | Inside over the editor | 0 px |
+| Click the editor, move the pointer out and press Left | Outside the window | 2 px |
+
+Only the two inside routes received a trusted `pointermove` on restoration. React Aria's `useFocusVisible.mjs` preserves the interaction modality on window blur and distinguishes restored focus from virtual focus. Its pointer handler updates the current modality on movement. `useFocusRing.mjs` reads that modality on focus entry. In the winit baseline, an unchanged cursor position could produce `CursorEntered` before or after `Focused(true)` without `CursorMoved`. Winit 0.30.13 `src/platform_impl/windows/event_loop.rs` suppresses `WM_MOUSEMOVE` at the last client position. The opt-in example uses a synchronous Win32 hit test on reactivation before dispatch to Slint. It publishes pointer modality through the existing `focus-entry-modality` binding only when the pointer hits this window's client area. `stepper-repeat-state` continues to report release and deactivation. This hook does not poll, request focus, or synthesize a key or click.
+
+The following key and pointer actions are part of every route. Left preserves the restored outline. Tab or Shift+Tab goes to the appropriate sibling, and the reverse traversal returns to the editor with its 2 px outline. A fresh editor click hides it, Escape redraws it, and Up keeps it and reports one change to `5`. The packaged numeric regression also exercises caret movement and stepping with the keyboard outline and caret movement after a pointer press. The Slint TextInput calls `cursor-position-changed` for keyboard caret movement, so the field checks its existing keyboard-edit state before treating that callback as a pointer press.
+
+Build the two staged consumers with `--features fixture,window-input` and append `-RestoreOnly -WindowInput` to the guarded probe arguments to run the 74-checkpoint matrix. The comparator requires the window events, cursor hit, winit modality, actual editor and sibling provider focus, draft and value callbacks, border colors and exact outline width. Run again with only `-RestoreOnly` to verify the default fallback. Without the hook, the already-focused editor has no public Slint window or unrelated pointer signal. It retains the keyboard outline at restore and the next Left when the cursor is over the before sibling. The stock outside-focus paths still need the existing explicit paint reset after an accepted unrelated acquisition. The extended outside-focus observer handles those paths automatically. The optional window-input hook does not replace that observer or the stock host signal.
+
 ## Known differences
 
 - Pressed Slider and RangeSlider thumb edges account for all four interactive pixel differences. Chromium uses a CSS perspective transform with subpixel sampling. The native software renderer uses contracted geometry and produces a solid stroke at the probe point. The rest of each thumb's pressed color follows the captured reference.

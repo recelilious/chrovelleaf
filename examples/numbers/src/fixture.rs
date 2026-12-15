@@ -982,6 +982,59 @@ pub(crate) fn mixed_paint_sample(
     )
 }
 
+pub fn verify_editor_key_paint() -> Result {
+    let app = NumericBehavior::new()?;
+    app.invoke_configure();
+    app.set_focus_fixture(true);
+    app.show()?;
+    let window = app.window();
+    setup(window, Some(1.));
+    let editor = center(&node(&app, "Amount"));
+    let changes: Events = Default::default();
+    let events = changes.clone();
+    app.on_number_event(move |value| append(&events, "number", numeric(value)));
+
+    for dark in [false, true] {
+        app.set_dark(dark);
+        app.set_number(NumericValue {
+            has_value: true,
+            value: 3.,
+        });
+        app.invoke_focus_before();
+        key(window, Key::Tab);
+        let ring = || -> std::result::Result<usize, slint::PlatformError> {
+            let frame = settled_mixed_frame(window, true)?;
+            Ok(mixed_paint_sample(&frame, editor.y.round() as usize, dark).0)
+        };
+        assert_eq!(ring()?, 2, "Tab draws the keyboard outline");
+        key(window, Key::LeftArrow);
+        assert_eq!(ring()?, 2, "a caret move preserves the keyboard outline");
+        assert!(
+            changes.borrow().is_empty(),
+            "a caret move preserves the value"
+        );
+        key(window, Key::UpArrow);
+        assert_eq!(ring()?, 2, "keyboard stepping preserves the outline");
+        assert_eq!(
+            changes.borrow_mut().drain(..).collect::<Vec<_>>(),
+            ["number=5"]
+        );
+
+        press(window, editor);
+        release(window, editor);
+        assert_eq!(ring()?, 0, "an actual editor press hides the outline");
+        key(window, Key::LeftArrow);
+        assert_eq!(
+            ring()?,
+            0,
+            "a caret move preserves the pointer outline state"
+        );
+        assert!(app.get_number_focused());
+        assert!(changes.borrow().is_empty());
+    }
+    Ok(())
+}
+
 pub fn reentrant_outside_focus(output: PathBuf, frameless: bool, isolated: bool) -> Result {
     fs::create_dir_all(&output)?;
     let app = NumericBehavior::new()?;

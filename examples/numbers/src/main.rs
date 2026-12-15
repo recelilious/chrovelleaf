@@ -73,6 +73,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         {
             range_track::run(Some(destination.join("range-track")), frameless, true)?;
             locale::run(destination.join("numeric-locales"), frameless, true)?;
+            fixture::verify_editor_key_paint()?;
             return currency::run(destination.join("number-field"), frameless, true);
         }
         return if mode
@@ -96,7 +97,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .is_some_and(|arg| arg == "--windows-system-focus")
     {
         let output = args.next().expect("desktop focus output directory");
-        return windows_focus::run(output.into(), args.any(|arg| arg == "--dark"));
+        let options: Vec<_> = args.collect();
+        return windows_focus::run(
+            output.into(),
+            options.iter().any(|arg| arg == "--dark"),
+            options.iter().any(|arg| arg == "--window-input"),
+        );
     }
     #[cfg(feature = "fixture")]
     if mode
