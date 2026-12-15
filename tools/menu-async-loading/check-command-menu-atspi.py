@@ -21,14 +21,15 @@ def snapshot(process):
         if app is None or app.get_process_id() != process.pid:
             continue
         nodes = [atspi.describe(node) for node in atspi.descendants(app)]
-        menus = [node for node in nodes if node["role"] == "list" and node["name"] in {"Actions", "Commands"}]
+        menus = [node for node in nodes if node["role"] == "list-box" and node["name"] in {"Actions", "Commands"}]
         if len(menus) != 1:
             return None
         return {
             "role": menus[0]["role"],
             "name": menus[0]["name"],
             "focused": [node["name"] for node in nodes if node["name"] and "focused" in node["states"]],
-            "progress": [{"name": node["name"], "focusable": "focusable" in node["states"]}
+            "progress": [{"name": node["name"], "focusable": "focusable" in node["states"],
+                          "indeterminate": "indeterminate" in node["states"]}
                          for node in nodes if node["role"] == "progress-bar"]
         }
     return None
@@ -40,7 +41,7 @@ def exercise(process, output, protocol):
     for stage, expected in expectations.items():
         deadline = time.monotonic() + 8
         observed = None
-        progress = [{"name": expected["progress"], "focusable": False}] if "progress" in expected else []
+        progress = [{"name": expected["progress"], "focusable": False, "indeterminate": True}] if "progress" in expected else []
         while time.monotonic() < deadline and process.poll() is None:
             try:
                 ready = (output / "ax-stage").read_text(encoding="utf-8") == stage

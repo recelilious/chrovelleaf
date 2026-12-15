@@ -1532,10 +1532,10 @@
       "owner": "menus",
       "branch": "codex/command-menu-loading",
       "needs": ["menu-intrinsic-width"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Measure initial loading, append, refresh, retry, viewport thresholds, activation and accessibility in locked S2. Preserve the public API and data ownership. Compare the same external archive on Windows, WSLg Wayland and WSLg XWayland.",
-      "pr": null,
-      "resume": "Record pinned source and real Chromium loading, scroll and focus traces before changing the command-menu runtime."
+      "pr": 548,
+      "resume": "Draft PR #548. Pinned Chromium and the e20dd7c9 archive passed the Windows and both WSLg behavior comparisons and 16 native provider stages per platform. Final receipts and remaining limits are recorded in menus-verification.md."
     },
     {
       "id": "menu-depth-reader",

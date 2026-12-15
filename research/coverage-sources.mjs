@@ -938,7 +938,9 @@ add({
     verification: collectionVerification('compared')
   }),
   Menu: {
-    verification: menuVerification('compared', 'Directed Down skipped Archive. Root popup bounds and a representative pixel matched.', {}, deepMenuEvidence),
+    verification: menuVerification('compared', 'Directed Down skipped Archive. Root popup bounds and a representative pixel matched.', {}, [
+      ...deepMenuEvidence, 'Compared localized initial and append progress, scroll thresholds, live updates and native accessibility provider focus.'
+    ]),
     size: 'MenuProps.size', options: opts('MenuProps.isVirtualized MenuProps.hideLinkOutIcon'),
     states: states('isPopover isLoading isParentVirtualized isFocused'),
     interaction: action('#isVirtualized', 'Renders a scrollable menu with optional virtualization and lazy loading, within a popover when a trigger supplies one.'),
@@ -963,7 +965,9 @@ add({
     theme: context('#MenuSectionProps', 'Gets heading typography and separators from the menu.')
   }),
   MenuTrigger: helper({
-    verification: menuPartVerification('Compared Down opening at Edit and Escape restoring focus to Actions.', deepMenuEvidence),
+    verification: menuPartVerification('Compared Down opening at Edit and Escape restoring focus to Actions.', [
+      ...deepMenuEvidence, 'Compared empty opening, append while open, command activation and trigger focus restoration with named progress.'
+    ]),
     options: opts('MenuTriggerProps.align MenuTriggerProps.direction MenuTriggerProps.shouldFlip'),
     states: states('isOpen'),
     interaction: action('#shouldFlip', 'Provides menu popup positioning and open state to the backing trigger and overlay.'),

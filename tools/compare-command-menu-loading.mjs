@@ -188,9 +188,10 @@ export function verifyProvider(provider, profile) {
   keys(states, Object.keys(expectations), profile + ' provider stages');
   for (const [stage, expected] of Object.entries(expectations)) {
     const observed = states[stage];
-    assert.equal(observed.role, profile === 'windows' ? 'ControlType.List' : 'list', stage + ' actual native menu role');
+    assert.equal(observed.role, profile === 'windows' ? 'ControlType.List' : 'list-box', stage + ' actual native menu role');
     assert.equal(observed.name, stage.startsWith('standalone') ? 'Commands' : 'Actions', stage + ' list name');
     assert(observed.focused.includes(expected.focus), stage + ' native provider focus');
+    if (profile !== 'windows') assert(observed.progress.every(item => item.indeterminate), stage + ' indeterminate provider state');
     const progress = observed.progress.map(item => ({
       name: item.Name ?? item.name, focusable: item.Focusable ?? item.focusable,
     }));
