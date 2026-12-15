@@ -1,4 +1,4 @@
-import { Button, Collection, CollectionEvent, CollectionSelectionMode, ListView, ListViewItem, Menu } from "@chrovelleaf";
+import { Button, Collection, CollectionEvent, CollectionSelectionMode, ListView, ListViewItem, Menu, TableView } from "@chrovelleaf";
 
 export component GridSemanticsWindow inherits Window {
     title: "Collection Grid Semantics";
@@ -7,12 +7,14 @@ export component GridSemanticsWindow inherits Window {
     in property <Collection> collection;
     in property <int> focused-index: -1;
     in property <int> selection-revision;
+    in property <bool> show-inventory;
     out property <int> realized-count: items.realized-count;
     pure callback is-selected(string, int) -> bool;
     callback dispatch(CollectionEvent) -> bool;
 
     public function focus-copy() { copy.focus(); }
     public function focus-items() { items.grab-focus(); }
+    public function scroll-items-to(index: int) { items.scroll-to(index); }
 
     copy := Button {
         x: 12px;
@@ -58,5 +60,15 @@ export component GridSemanticsWindow inherits Window {
             height: 100%;
             row-data: { key: "ordinary", label: "Plain item", };
         }
+    }
+
+    if root.show-inventory: TableView {
+        x: 336px;
+        y: 108px;
+        width: 132px;
+        height: 140px;
+        accessible-name: "Inventory";
+        columns: [{ key: "name", title: "Name", width: 132px }];
+        rows: [{ key: "pen", accessible-label: "Pen", cells: [{ text: "Pen" }] }];
     }
 }

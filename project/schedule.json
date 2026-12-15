@@ -682,9 +682,21 @@
       "branch": "codex/listview-grid-semantics",
       "needs": ["collections"],
       "acceptance": "Verify grid, keyed rows, cells, checkbox and selection semantics on Windows UIA and both WSLg AT-SPI clients while retaining bounded realization and unrelated control behavior.",
-      "status": "in-progress",
+      "status": "done",
       "pr": 557,
-      "resume": "See the ListView accessibility contract in docs/collections.md. Coordinate provider focus evidence with actions on #220 and use the comparative baseline from #549."
+      "resume": "PR #557 verified the provider structure, keyed identities and selection on Windows and both WSLg protocols. AT-SPI table queries continue under issue #560."
+    },
+    {
+      "id": "listview-atspi-table",
+      "issue": 560,
+      "title": "Match ListView table queries on AT-SPI",
+      "owner": "collections",
+      "branch": "codex/listview-atspi-table",
+      "needs": ["listview-grid-semantics"],
+      "acceptance": "Capture pinned Chromium table and cell operations on both WSLg protocols and reproduce supported queries in an archived prepared ListView with bounded realization.",
+      "status": "in-progress",
+      "pr": 569,
+      "resume": "PR #569 records the pinned Wayland and XWayland browser queries. Verify the archived prepared Linux transport, bounded lookup, and the scoped SelectionChanged correction with the collections fixture."
     },
     {
       "id": "listview-parent-selection-events",
@@ -976,6 +988,18 @@
       "status": "in-progress",
       "acceptance": "Compare pinned browser geometry with prepared archives in both directions, themes and input densities. Verify front and rear paint, graphic and badge placement, wrap and truncate, and record fractional raster scale separately.",
       "resume": "Draft PR 566 restores the 62.5 px coarse minimum. Windows and both projected WSLg client paths passed 96 paired archive captures each. Root reviews the candidate and recorded allocation and raster differences."
+    },
+    {
+      "id": "dragpreview-rtl-allocation",
+      "issue": 572,
+      "title": "Match DragPreview front and rear placement in allocated RTL space",
+      "owner": "transfer",
+      "branch": "codex/dragpreview-rtl-allocation",
+      "pr": 576,
+      "needs": ["dragpreview-coarse-geometry"],
+      "status": "in-progress",
+      "acceptance": "Match the pinned browser's absolute front and rear placement in natural, directly positioned, explicitly allocated and layout-managed boxes. Compare widths below, equal to and above the front on Windows and both projected WSLg paths.",
+      "resume": "Draft PR 576 matches the independent front and rear placement. Windows and both projected WSLg client paths passed 288 paired cases each. Root reviews the candidate and the updated wrapper-width and crop contracts."
     },
     {
       "id": "tables",

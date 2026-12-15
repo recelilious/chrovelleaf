@@ -22,6 +22,14 @@ fn item(key: &str, label: &str, disabled: bool) -> ListViewRow {
     }
 }
 
+fn primary_rows() -> [ListViewRow; 3] {
+    [
+        item("a", "First", false),
+        item("b", "Second", false),
+        item("c", "Third", false),
+    ]
+}
+
 impl GridState {
     fn replace(&mut self, rows: Vec<ListViewRow>) {
         self.items.set_vec(rows);
@@ -83,6 +91,29 @@ fn command(view: &GridSemanticsWindow, state: &RefCell<GridState>, command: &str
         }
         "enter" => press(view, Key::Return),
         "escape" => press(view, Key::Escape),
+        "table-end" => view.invoke_scroll_items_to((state.borrow().model.len() - 1) as i32),
+        "table-home" => view.invoke_scroll_items_to(0),
+        "table-model" | "table-reorder" | "table-remove" | "table-empty" => {
+            let mut state = state.borrow_mut();
+            let rows = match command {
+                "table-model" => primary_rows()
+                    .into_iter()
+                    .chain((3..60).map(|index| {
+                        item(&format!("row-{index}"), &format!("Item {index}"), false)
+                    }))
+                    .collect(),
+                "table-reorder" => {
+                    let mut rows: Vec<_> = state.items.iter().collect();
+                    rows.swap(0, 1);
+                    rows
+                }
+                "table-remove" => state.items.iter().filter(|row| row.key != "a").collect(),
+                _ => Vec::new(),
+            };
+            state.replace(rows);
+            state.publish(view);
+            view.set_show_inventory(true);
+        }
         "one" | "two" | "clear" | "reorder" | "insert" | "remove-disabled" => {
             let mut state = state.borrow_mut();
             match command {
@@ -129,11 +160,7 @@ pub fn run(directory: &Path) -> Result<(), Box<dyn Error>> {
     fs::create_dir_all(directory)?;
     let view = GridSemanticsWindow::new()?;
     chrovelleaf::install_menu_logic!(view.global::<MenuLogic>());
-    let items = Rc::new(VecModel::from(vec![
-        item("a", "First", false),
-        item("b", "Second", false),
-        item("c", "Third", false),
-    ]));
+    let items = Rc::new(VecModel::from(Vec::from(primary_rows())));
     let model = Rows::indexed(ModelRc::from(items.clone()));
     view.set_collection(Collection {
         rows: model.items.clone(),

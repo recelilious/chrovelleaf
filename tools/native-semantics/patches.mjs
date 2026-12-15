@@ -8,6 +8,7 @@ import {actionBarExtensions} from './action-bar-patches.mjs';
 import {disclosureFocusExtensions} from './disclosure-focus-patches.mjs';
 import {disclosureExtensions, disclosureWidgets} from './disclosure-patches.mjs';
 import {formValidationExtensions, formValidationWidgets} from './form-validation-patches.mjs';
+import {listViewAtspiTableExtensions} from './listview-atspi-table-patches.mjs';
 import {listViewGridExtensions} from './listview-grid-patches.mjs';
 import {menuExtensions, menuWidgets} from './menu-patches.mjs';
 import {modalExtensions, modalWidgets} from './modal-patches.mjs';
@@ -146,6 +147,12 @@ fn make_default_with_parent_limit(
         if let Some(html_id) = self.html_id() {`]
     ]
   },
+  accesskit_unix: {
+    version: '0.24.1',
+    commit: accessKitCommit,
+    sha256: '30d5192871228c54f1b0fb4a85cef000e11a3804f25d2165f14afa0daa67f3f6',
+    changes: [],
+  },
   accesskit_windows: {
     version: '0.35.2',
     commit: accessKitCommit,
@@ -178,6 +185,7 @@ for (const [name, changes] of Object.entries(actionBarExtensions)) upstream[name
 for (const [name, changes] of Object.entries(modalExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(numberFieldFocusExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(listViewGridExtensions)) upstream[name].changes.push(...changes);
+for (const [name, changes] of Object.entries(listViewAtspiTableExtensions)) upstream[name].changes.push(...changes);
 
 upstream['i-slint-backend-winit'].changes.push(...windowsWinitPerformance);
 upstream.accesskit_windows.changes.push(...windowsUiaPerformance);

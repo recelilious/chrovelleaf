@@ -45,12 +45,16 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(staged('vendor/i-slint-backend-winit-1.19.1/event_loop.rs'), /fn queue_windows_redraw\(/);
   assert.match(staged('vendor/i-slint-renderer-skia-1.19.1/lib.rs'), /static CACHE: RefCell\</);
   assert.match(staged('vendor/accesskit_atspi_common-0.21.1/src/node.rs'), /RelationType::DescribedBy/);
+  assert.match(staged('vendor/accesskit_atspi_common-0.21.1/src/node.rs'), /Interface::TableCell/);
+  assert.match(staged('vendor/accesskit_unix-0.24.1/src/atspi/bus.rs'), /unregister_interface::<TableCellInterface>/);
+  assert.match(staged('vendor/accesskit_unix-0.24.1/src/atspi/interfaces/selection.rs'),
+    /fn get_row_column_span\(&self\) -> fdo::Result<\(i32, i32, i32, i32\)>/);
   assert.match(bridge, /node\.set_column_count\(count\)/);
   assert.match(bridge, /Some\(5\) => Role::Grid/);
   assert.match(bridge, /grid_item_ids\.get\(&key\)/);
   assert.match(bridge, /node\.set_level\(level\)/);
   assert.match(bridge, /"alertdialog" => Some\(Role::AlertDialog\)/);
-  assert.match(bridge, /if item\.retain_accessibility_when_clipped\(\) \{\s*node\.set_offscreen\(\);/);
+  assert.match(bridge, /if item\.retain_accessibility_when_clipped\(\)\s*\|\| \(cfg!\(target_os = "linux"\) && Self::grid_owner_and_key\(item\)\.is_some\(\)\s*&& item\.is_visible_or_clipped_by_flickable\(\)\)\s*\{\s*node\.set_offscreen\(\);/);
   assert.match(staged('vendor/accesskit-0.25.2/src/lib.rs'), /\(Offscreen, is_offscreen, set_offscreen, clear_offscreen\)/);
   assert.match(staged('vendor/accesskit_windows-0.35.2/src/node.rs'), /UIA_IsOffscreenPropertyId, offscreen/);
   assert.match(staged('vendor/accesskit_atspi_common-0.21.1/src/node.rs'), /!state\.data\(\)\.is_offscreen\(\)/);
