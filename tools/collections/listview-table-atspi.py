@@ -84,7 +84,7 @@ def snapshot(grid):
     return output
 
 
-def selection_requests(grid, document, mode, send, pump, events):
+def selection_requests(grid, document, mode, send, pump, wait, events):
     browser = mode == "browser"
     row_role = Atspi.Role.LIST_ITEM if mode == "stock" else Atspi.Role.TABLE_ROW
     selected = "select" if browser else "two"
@@ -127,7 +127,7 @@ def selection_requests(grid, document, mode, send, pump, events):
                 "reply": reply, "before": before, "after": after, "events": changes}
 
     size = grid.get_child_count()
-    indices = (-1, 0, 1, 2, size - 1, size, 59, 60, 2_147_483_647)
+    indices = (-1, 0, 1, 2, size) if mode == "stock" else (-1, 0, 1, 2, size - 1, size, 59, 60, 2_147_483_647)
     requests = [
         run_case(Atspi.Selection, method, index, seed)
         for method, seed in (("select_child", "clear"), ("select_child", selected),
@@ -162,7 +162,11 @@ def selection_requests(grid, document, mode, send, pump, events):
             for method, args in (("select_child", (0,)), ("clear_selection", ()),
                                  ("select_all", ()), ("get_n_selected_children", ()))
         }
-        checkbox = next(node for node in atspi.descendants(grid) if node.get_name() == "Select First")
+        send("table-home")
+        send("copy")
+        checkbox = wait("Select First checkbox", lambda: next(
+            (node for node in atspi.descendants(grid) if node.get_role() == Atspi.Role.CHECK_BOX
+             and node.get_name() == "Select First"), None))
         reply, after, changes = observe(lambda: query(Atspi.Action, checkbox, "do_action", 0))
         result["checkboxAction"] = {"reply": reply, "after": after, "events": changes}
         send("focus")
@@ -291,7 +295,7 @@ def capture(process, runtime, mode, selection_only):
         if selection_only:
             if not browser:
                 send("copy")
-            output["selectionMethods"] = selection_requests(grid, document, mode, send, pump, events)
+            output["selectionMethods"] = selection_requests(grid, document, mode, send, pump, wait, events)
         for name in (() if selection_only else ("initial", "select", "reorder", "end", "home", "remove", "clear", "empty")):
             start = len(events)
             model = {} if name == "initial" else send(name if browser else native_commands[name])
