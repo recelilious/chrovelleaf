@@ -18,13 +18,21 @@ common = capture.common
 
 class EdgeReplay(capture.Replay):
     def observed_locus(self):
+        phase = self.phase
+        start = self.markers[phase]
+        frame = {"window": self.window_path, "bus": self.bus, "pid": self.pid}
+
         def latest():
             trace = common.read_trace(self.output / "orca-focus.jsonl")
-            return next((record for record in reversed(trace) if record["phase"] == self.phase), None)
+            return next((record for record in reversed(trace)
+                         if record["phase"] == phase and record["ms"] >= start), None)
         try:
-            return common.wait_for(latest, f"Orca observation in {self.phase}", timeout=0.8)
+            observation = common.wait_for(latest, f"Orca observation in {phase}", timeout=0.8)
         except RuntimeError:
             return None
+        if observation["scope"] == "fixture":
+            assert observation["frame"] == frame, observation
+        return observation
 
     def inspect(self, state=None):
         result = self.checkpoint(state)
@@ -60,7 +68,11 @@ class EdgeReplay(capture.Replay):
         else:
             assert clipped["copy"]["path"] == opened["copy"]["path"]
             assert "focused" in clipped["copy"]["states"]
+            assert "visible" in clipped["copy"]["states"]
             assert "showing" not in clipped["copy"]["states"]
+            if not self.browser:
+                assert clipped["copy"]["bounds"]["y"] >= 282, clipped["copy"]
+            assert clipped["orca"] and clipped["orca"]["scope"] == "fixture", clipped
         before = clipped["app"]["copies"]
         result = capture.invoke(held, action)
         if not stock:
@@ -71,6 +83,10 @@ class EdgeReplay(capture.Replay):
         after = self.inspect(self.command("snapshot"))
         assert after["app"]["presented"] and after["active"]
         assert after["app"]["copies"] - before == int(not stock), "Unexpected held callback count"
+        if not stock:
+            assert after["copy"]["path"] == opened["copy"]["path"], after
+            assert "focused" in after["copy"]["states"], after
+            assert after["orca"] and after["orca"]["scope"] == "fixture", after
 
         self.mark("removed")
         self.command("finish")
@@ -81,6 +97,8 @@ class EdgeReplay(capture.Replay):
         common.wait_for(gone, "the removed ActionBar")
         if self.args.remove_origin and not self.browser:
             common.wait_for(lambda: self.command("snapshot")["collection"], "focus restored to the Items list")
+            common.wait_for(lambda: (items := capture.node_of(self.host, "Items")) and common.focused(items),
+                            "fresh AT-SPI focus on Items")
         elif not self.args.remove_origin:
             common.wait_for(lambda: common.focused(origin), "provider focus restored to Select one")
         else:
@@ -94,12 +112,17 @@ class EdgeReplay(capture.Replay):
             time.sleep(0.3)
         removed = self.inspect(self.command("snapshot"))
         assert removed["active"] and not removed["copy"] and not removed["clear"] and not removed["count"]
+        assert removed["orca"], "Expected a current Orca observation after removal"
         if self.args.remove_origin:
             assert not removed["origin"]
             if not self.browser:
+                assert removed["items"]["path"] == opened["items"]["path"], removed
+                assert "focused" in removed["items"]["states"], removed
+                assert removed["orca"]["path"] == removed["items"]["path"], removed
                 assert removed["app"]["restoreCollection"] == 1, removed
                 assert removed["app"]["restoreOrigin"] == 0, removed
         elif not self.browser:
+            assert removed["orca"]["path"] == removed["origin"]["path"], removed
             assert removed["app"]["restoreOrigin"] == 1, removed
         stale = capture.invoke(held, action)
         time.sleep(0.25)
@@ -116,7 +139,7 @@ class EdgeReplay(capture.Replay):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("protocol", choices=("wayland", "x11"))
-    parser.add_argument("profile", choices=("browser", "stock"))
+    parser.add_argument("profile", choices=("browser", "stock", "extended-reader"))
     parser.add_argument("output", type=Path)
     parser.add_argument("--executable", type=Path)
     parser.add_argument("--remove-origin", action="store_true")
@@ -124,6 +147,8 @@ def main():
     args = parser.parse_args()
     if (args.profile == "browser") == bool(args.executable):
         parser.error("Supply an executable only for a native profile.")
+    if args.profile == "extended-reader" and not args.remove_origin:
+        parser.error("Use --remove-origin for this extended replay.")
     with tempfile.TemporaryDirectory(prefix="bar-orca-edge-", dir="/tmp") as runtime:
         capture.run(args, Path(runtime), EdgeReplay)
 

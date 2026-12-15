@@ -2,6 +2,7 @@
 """Replay the archived collection ActionBar with actual Orca and a private muted speech service."""
 
 import argparse
+from contextlib import ExitStack
 import importlib.util
 import json
 import os
@@ -260,13 +261,13 @@ def run(args, runtime, replay=Replay):
         fixture = ([executable, str(output), "--frameless"] if args.profile == "extended"
                    else [executable, "--collection-reader", str(output)])
     traced = ["strace", "-D", "-f", "-qq", "-s", "256", "-e", "trace=connect", "-o", str(trace), "--", *fixture]
-    with atspi.accessibility_session(runtime, env), common.speech_session(runtime, output, env):
+    with (atspi.accessibility_session(runtime, env), common.speech_session(runtime, output, env),
+          ExitStack() as clients):
         orca_env = dict(env)
         orca_env.pop("WAYLAND_DEBUG", None)
         orca = Path(common.__file__).with_name("orca-speech.py")
-        with (common.command([sys.executable, str(orca)], orca_env, output / "orca.log") as reader,
-              common.command(traced, env, stdout, stderr) as client,
-              (output / "provider.jsonl").open("x", encoding="utf-8") as provider):
+        client = clients.enter_context(common.command(traced, env, stdout, stderr))
+        with (output / "provider.jsonl").open("x", encoding="utf-8") as provider:
             if browser:
                 ready = common.wait_for(lambda: next((row for row in common.read_trace(stdout)
                                         if row["event"] == "browser-ready"), None), "pinned Chromium process", 60)
@@ -277,12 +278,20 @@ def run(args, runtime, replay=Replay):
             else:
                 pid, title = client.pid, "Chrovelleaf collection ActionBar"
             def window():
-                desktop = Atspi.get_desktop(0)
-                for app in atspi.descendants(desktop):
-                    if app.get_role() == Atspi.Role.FRAME and app.get_name().startswith(title) and app.get_process_id() == pid:
-                        return app
+                try:
+                    desktop = Atspi.get_desktop(0)
+                    for index in range(desktop.get_child_count()):
+                        app = desktop.get_child_at_index(index)
+                        if app is None or app.get_process_id() != pid:
+                            continue
+                        for node in atspi.descendants(app):
+                            if node.get_role() == Atspi.Role.FRAME and node.get_name().startswith(title):
+                                return node
+                except GLib.Error:
+                    # The provider can be present on the bus before its frame answers queries.
+                    return None
                 return None
-            host = common.wait_for(window, "the fixture-owned accessible frame")
+            host = common.wait_for(window, "the fixture-owned accessible frame", timeout=20)
             common.endpoint(output, args.protocol, trace, point, projected, pid, env, stderr)
 
             def x11(*arguments):
@@ -310,6 +319,10 @@ def run(args, runtime, replay=Replay):
                     return False
                 return False
             common.wait_for(lambda: active_host(activate=True), "the foreground fixture frame")
+            reader = clients.enter_context(common.command([sys.executable, str(orca)], orca_env,
+                                                          output / "orca.log"))
+            common.wait_for(lambda: any(note["code"] == 225 for note in common.read_trace(output / "speech.jsonl")),
+                            "Orca's startup submission to the muted endpoint")
             listener = common.track_provider(host.get_application(), provider,
                                              ("object:selection-changed", "object:state-changed:showing"))
             replay(args, output, runtime, host, active_host).run()

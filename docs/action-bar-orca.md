@@ -167,6 +167,7 @@ above, with fresh output directories.
 python3 -B tools/action-bar-reader/capture-orca-edge.py <wayland|x11> browser <output> --remove-origin
 python3 -B tools/action-bar-reader/capture-orca-edge.py <wayland|x11> stock <output> --executable <client>
 python3 -B tools/action-bar-reader/capture-orca-edge.py <wayland|x11> stock <output> --executable <client> --remove-origin
+python3 -B tools/action-bar-reader/capture-orca-edge.py <wayland|x11> extended-reader <output> --executable <client> --remove-origin
 ```
 
 For the stock profiles, build the named external fixture against the audited
@@ -177,6 +178,14 @@ provider queries and that the held action produces zero callbacks. Specify
 `--remove-origin` for the host fallback instead of normal origin restoration.
 [Archive staging](action-bar-stock-clipping.md#stock-reproducer)
 
+For the extended profile, prepare the matching source bundle and stage the
+fixture in a separate directory that points to the prepared Cargo source.
+Verify the consumer's graph with the matching Wayland or X11 features and
+build offline with the prepared Cargo overlay. The removal probe samples
+fresh provider focus on the original Items node after the host confirms
+restoration. A new Orca phase then checks the same node.
+[Source bundle preparation and graph verification](extended-workspace.md)
+
 On both browser transports, the DOM fell back to BODY and a fresh AT-SPI
 lookup found neither the origin nor Copy. The subsequent Orca poll still
 returned the previously focused Copy path. Before removal the original
@@ -186,7 +195,7 @@ sample and the fresh provider lookup describe different points of
 observation.
 
 The two stock builds used Slint 1.19.1 and the audited Cargo archive from
-`314288f77536b1c4cdcba78c8a0aedb17916621b`. At 150.22–150.78 ms, all
+`314288f77536b1c4cdcba78c8a0aedb17916621b`. At 150.22–150.86 ms, all
 four stock captures found the count and omitted Copy and Clear selection.
 The clipped Orca poll reported no focus inside the fixture. The held
 AT-SPI request returned “The application no longer exists” and delivered
@@ -196,12 +205,29 @@ zero additional callbacks followed the stale request after removal.
 With the origin still present, both stock clients restored provider and
 Orca focus to Select one. With it removed, both clients restored provider
 and Orca focus to Items, and the host recorded one Items restoration
-callback. These are outcomes of the host's fallback policy.
+callback.
+
+Both extended executables use the verified source bundle from the same
+revision. The original Copy remained discoverable and held AT-SPI
+keyboard focus through clipping and a held activation. Each activation
+delivered one callback. After removal a fresh provider lookup found focus
+on the original Items list, a fresh Orca poll returned that same path, and
+the host recorded exactly one Items restoration. The stale action raised
+“The application no longer exists” and delivered no extra callbacks.
+
+| Extended protocol | Late exit | Orca while clipped | Orca after the held callback | Fresh provider and Orca focus after removal |
+| --- | ---: | --- | --- | --- |
+| WSLg Wayland | 151.33 ms | Item 1 | Item 1 | Items |
+| WSLg XWayland | 150.08 ms | Copy | Copy | Items |
+
+In the Wayland replay Orca processed the initial row-selection event after
+it had already queued Copy. The reader moved to Item 1 before clipping,
+while AT-SPI continued to report focus on Copy. On XWayland, Orca processed
+the opening selection before it focused Copy. In an earlier startup
+attempt on each protocol, AT-SPI reported Copy focus without a corresponding
+Orca observation. Those attempts are separate from the measured results.
 [Archive and edge receipts](../research/action-bar-orca-edges.json)
 
-The earlier extended WSLg comparison restores the still-present origin.
-The removed-origin extended consumer could not be staged because the
-Fedora build volume ran out of space. Physical Wayland and Xorg desktops,
-audible speech, hardware keyboard input, Braille and other readers require
-separate evidence.
+Physical Wayland and Xorg desktops, audible speech, hardware keyboard
+input, Braille and other readers require separate evidence.
 [Archive and comparison receipt](../research/action-bar-orca.json) · [Windows NVDA replay](action-bar-nvda.md) · [Stock clipping evidence](action-bar-stock-clipping.md)
