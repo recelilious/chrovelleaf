@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { Button, Divider, Popover, PopoverSize } from "@chrovelleaf";
+import { Button, Divider, DividerOrientation, DividerSize, Popover, PopoverSize } from "@chrovelleaf";
 
 export component ExternalWindow inherits Window {
     title: "Existing Slint workspace";
@@ -54,5 +54,57 @@ export component ExternalWindow inherits Window {
             }
             cover := Rectangle { width: 140px; height: 64px; background: #baddff; }
         }
+    }
+}
+
+export component DividerGeometryWindow inherits Window {
+    title: "External Divider geometry";
+    width: 360px;
+    height: 220px;
+    background: white;
+
+    private property <int> phase;
+    private property <DividerSize> size: phase == 0 ? DividerSize.m
+        : phase == 1 ? DividerSize.s : DividerSize.l;
+    private property <DividerOrientation> orientation: phase % 2 == 0
+        ? DividerOrientation.horizontal : DividerOrientation.vertical;
+
+    Divider {
+        x: 20px; y: 25px; width: 90px;
+        size: root.size;
+        accessible-label: "Horizontal absolute divider";
+    }
+    Divider {
+        x: 135px; y: 25px; height: 72px;
+        size: root.size;
+        orientation: DividerOrientation.vertical;
+        accessible-label: "Vertical absolute divider";
+    }
+    Divider {
+        x: 215px; y: 25px; width: 84px; height: 24px;
+        size: root.size;
+        orientation: root.orientation;
+        accessible-label: "Explicit divider box";
+    }
+    HorizontalLayout {
+        x: 20px; y: 110px; width: 112px; height: 40px;
+        Divider {
+            size: root.size;
+            orientation: root.orientation;
+            accessible-label: "Horizontal layout divider";
+        }
+    }
+    VerticalLayout {
+        x: 175px; y: 110px; width: 112px; height: 40px;
+        Divider {
+            size: root.size;
+            orientation: root.orientation;
+            accessible-label: "Vertical layout divider";
+        }
+    }
+    Button {
+        x: 20px; y: 175px;
+        text: "Divider geometry " + root.phase;
+        activated => { root.phase = min(root.phase + 1, 3); }
     }
 }

@@ -13,8 +13,11 @@ application-wide theme, `ChrovelleafTheme` from `@chrovelleaf`.
 | `dark` | Follows `ChrovelleafTheme.dark`, which defaults to `false`. Bind it on a Divider for a local override. |
 | `container-color` | Opaque sRGB color under the Divider. Defaults to the selected theme's base surface. Bind it to the effective painted color when using `auto` on another surface. |
 
-The parent provides the major-axis extent. The minor axis is 1, 2 or 4 logical
-pixels for S, M or L at both upstream input densities. The cap radius is half
+The parent provides the major-axis extent. Set `width` on an absolutely
+positioned horizontal Divider or `height` on a vertical Divider. An omitted
+minor extent follows `size` at 1, 2 or 4 logical pixels for S, M or L. A layout
+can supply the major extent through stretch. An explicit minor extent reserves
+that much space and centers the size-defined stroke inside it. The cap radius is half
 the shorter dimension. Regular S/M and L use the selected theme's gray-200 and
 gray-800. White and black use neutral overlays at 14% for S/M and 85% for L.
 Auto uses white for D50 LCH lightness below 49.44 and black above it. Explicit
