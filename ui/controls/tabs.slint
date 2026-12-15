@@ -3,7 +3,7 @@
 import { ChrovelleafTheme } from "../theme.slint";
 import { SpectrumTokens } from "../generated/tokens.slint";
 import { SpectrumDisclosureTokens as Tokens } from "../generated/disclosure-tokens.slint";
-import { PressInteraction } from "../internal/pressable.slint";
+import { PressCore, PressInteraction } from "../internal/pressable.slint";
 import { PickerItem } from "../menus/items.slint";
 import { MenuChevron, MenuStyle } from "../menus/metrics.slint";
 import { MenuRowKind } from "../menus/model.slint";
@@ -111,7 +111,8 @@ export component Tab inherits Rectangle {
         border-color: root.dark ? Tokens.focus-dark : Tokens.focus-light;
     }
 
-    press := PressInteraction {
+    // Forward native focus to the public Tab without exposing an intermediate item.
+    press := PressCore {
         width: 100%;
         height: 100%;
         enabled: root.enabled;
@@ -119,7 +120,7 @@ export component Tab inherits Rectangle {
         mouse-start-activated: true;
         tab-stop: root.tab-stop;
         activated => { root.activated(); }
-        navigate(event) => { return root.navigate(event); }
+        unhandled-key(event) => { return root.navigate(event); }
     }
 }
 

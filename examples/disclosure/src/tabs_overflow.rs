@@ -1,5 +1,5 @@
-use crate::{TabEntry, TabsOverflowExample};
-use i_slint_backend_testing::{AccessibleRole, ElementHandle};
+use crate::{StandaloneTabExample, TabEntry, TabsOverflowExample};
+use i_slint_backend_testing::{AccessibleRole, ElementHandle, ElementRoot};
 use slint::platform::{Key, PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
 use std::fs::{self, File};
@@ -11,6 +11,69 @@ use std::time::Duration;
 struct Trace {
     app: TabsOverflowExample,
     output: BufWriter<File>,
+}
+
+pub fn check_standalone_tab() -> Result<(), slint::PlatformError> {
+    let app = StandaloneTabExample::new()?;
+    let tabs = app
+        .root_element()
+        .query_descendants()
+        .match_accessible_role(AccessibleRole::Tab)
+        .find_all();
+    assert_eq!(tabs.len(), 3);
+    assert_eq!(
+        tabs.iter()
+            .map(|tab| tab.accessible_label().unwrap().to_string())
+            .collect::<Vec<_>>(),
+        ["Named tab", "Override tab", "Disabled tab"]
+    );
+    assert_eq!(tabs[2].accessible_enabled(), Some(false));
+    tabs[2].invoke_accessible_default_action();
+    assert_eq!(app.get_activations(), 0);
+    tabs[1].invoke_accessible_default_action();
+    assert_eq!(app.get_activations(), 1);
+    assert!(app.get_override_focused());
+    println!("standalone-tab-accessible-label\tpassed");
+    Ok(())
+}
+
+pub fn run_reader(directory: PathBuf) -> Result<(), slint::PlatformError> {
+    let app = TabsOverflowExample::new()?;
+    app.set_demo(true);
+    app.set_selected_key("a".into());
+    let app_handle = app.as_weak();
+    let request = directory.join("tabs-request");
+    let timer = Timer::default();
+    timer.start(TimerMode::Repeated, Duration::from_millis(20), move || {
+        let Ok(instruction) = fs::read_to_string(&request) else {
+            return;
+        };
+        fs::remove_file(&request).unwrap();
+        let Some(app) = app_handle.upgrade() else { return };
+        match instruction.trim() {
+            "narrow" => app.set_tab_width(110.),
+            "wide" => app.set_tab_width(320.),
+            "rename" | "restore" => {
+                let label = if instruction.trim() == "rename" { "Summary" } else { "Overview" };
+                let entries = app.get_entries();
+                let mut rows: Vec<_> = entries.iter().collect();
+                rows[0].label = label.into();
+                app.set_entries(ModelRc::new(VecModel::from(rows)));
+            }
+            "stop" => slint::quit_event_loop().unwrap(),
+            step => {
+                // The session protocol only supplies ASCII fixture step IDs and draft text.
+                println!("{{\"event\":\"sample\",\"step\":{step:?},\"compact\":{},\"key\":{:?},\"panel\":{:?},\"draft\":{:?},\"commits\":{:?}}}",
+                    app.get_collapsed(), app.get_selected_key().as_str(), app.get_panel_name().as_str(),
+                    app.get_draft_snapshot().as_str(), app.get_commits().as_str());
+            }
+        }
+    });
+    println!(
+        "{{\"event\":\"native-ready\",\"processId\":{}}}",
+        std::process::id()
+    );
+    app.run()
 }
 
 fn tap_key(app: &TabsOverflowExample, key: Key, pump: impl Fn()) {

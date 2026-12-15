@@ -34,6 +34,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self.target = self.directory / "target.json"
         self.last_focus = None
         self.uia_ready = False
+        self.record_events = os.environ.get("CHROVELLEAF_READER_FOCUS_EVENTS") == "1"
         self.write_lock = Lock()
         pre_synthSpeak.register(self.on_speech)
         extensions.speechCanceled.register(self.on_cancel)
@@ -50,12 +51,13 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         synthDoneSpeaking.unregister(self.on_done)
         super().terminate()
 
-    def fixture(self):
+    def fixture(self, focus=None):
         try:
             target = json.loads(self.target.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return None
-        focus = api.getFocusObject()
+        if focus is None:
+            focus = api.getFocusObject()
         if not focus or get_foreground() != target["window"]:
             return None
         root = get_ancestor(getattr(focus, "windowHandle", 0), 2)
@@ -63,6 +65,26 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                 not target.get("strictWindow") and focus.processID == target["process"]):
             return target
         return None
+
+    def record_object_event(self, event, obj):
+        if self.record_events:
+            try:
+                if target := self.fixture(obj):
+                    self.record(event, target["phase"], step=target.get("step"), **self.focus_details(obj))
+            except COMError:
+                pass
+
+    def event_gainFocus(self, obj, nextHandler):
+        try:
+            self.record_object_event("gain-focus-event", obj)
+        finally:
+            nextHandler()
+
+    def event_nameChange(self, obj, nextHandler):
+        try:
+            self.record_object_event("name-change-event", obj)
+        finally:
+            nextHandler()
 
     def record(self, event, phase, **fields):
         with self.write_lock, self.log.open("a", encoding="utf-8") as out:

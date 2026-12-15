@@ -12,6 +12,7 @@ param(
     [switch]$MenuRetainedUia,
     [switch]$FormValidation,
     [switch]$FormEvents,
+    [switch]$TabPanel,
     [ValidateSet('stock','extended')][string]$FormMode = 'stock',
     [string]$UiaProbe,
     [string]$ReferenceDependencies
@@ -34,7 +35,7 @@ if ($ActionBarProviderOnly -and (!$ActionBar -or $Mode -ne 'native')) {
     throw 'Provider-only mode requires a native ActionBar fixture.'
 }
 if ($ActionBar) {
-    if ($Mode -eq 'both' -or $ObserveUia -or $FormValidation -or $DeepMenu) {
+    if ($Mode -eq 'both' -or $ObserveUia -or $FormValidation -or $DeepMenu -or $TabPanel) {
         throw 'Select one ActionBar fixture per reader session.'
     }
     . (Join-Path $checkout 'tools/action-bar-reader/sequence.ps1')
@@ -42,6 +43,14 @@ if ($ActionBar) {
 if ($DeepMenu) {
     if ($Mode -eq 'both' -or $ObserveUia -or $FormValidation) { throw 'Select one deep Menu fixture per reader session.' }
     . (Join-Path $checkout 'tools/menu-depth-reader/sequence.ps1')
+}
+
+if ($TabPanel) {
+    if ($Mode -eq 'both' -or $ObserveUia -or $FormValidation -or $DeepMenu -or $ActionBar) {
+        throw 'Select one TabPanel fixture per reader session.'
+    }
+    . (Join-Path $checkout 'tools/tab-panel-reader/sequence.ps1')
+    $env:CHROVELLEAF_READER_FOCUS_EVENTS = '1'
 }
 
 Add-Type @'
@@ -131,7 +140,15 @@ function Stop-Observer {
 function Start-Fixture([string]$name) {
     $stdout = Join-Path $SessionDir "$name.jsonl"
     $stderr = Join-Path $SessionDir "$name.stderr.log"
-    if ($name -eq 'browser' -and $ActionBar) {
+    if ($name -eq 'browser' -and $TabPanel) {
+        $entry = Join-Path $checkout 'reference/capture-tabs-overflow.mjs'
+        $arguments = @(('"' + $entry + '"'), ('"' + $SessionDir + '"'), '--reader')
+        $process = Start-Process -FilePath node -ArgumentList $arguments -WorkingDirectory $checkout -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+        $titles = @('Responsive TabPanel Reader Fixture', 'Responsive TabPanel Reader Fixture - Chromium')
+    } elseif ($name -eq 'native' -and $TabPanel) {
+        $process = Start-Process -FilePath $NativeExe -ArgumentList @('--tab-panel-reader', ('"' + $SessionDir + '"')) -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+        $titles = @('Chrovelleaf · Responsive tabs')
+    } elseif ($name -eq 'browser' -and $ActionBar) {
         $entry = Join-Path $checkout 'reference/action-bar-lifecycle.mjs'
         $arguments = @(('"' + $entry + '"'), ('"' + $SessionDir + '"'), '--reader')
         $start = @{
@@ -185,6 +202,10 @@ function Start-Fixture([string]$name) {
             Fixture-Records $stdout | Where-Object event -eq 'browser-ready' | Select-Object -First 1
         } 10000
         $titles = @($ready.title, "$($ready.title) - Chromium")
+    } elseif ($name -eq 'browser' -and $TabPanel) {
+        $ready = Wait-For 'the pinned TabPanel browser process' {
+            Fixture-Records $stdout | Where-Object event -eq 'browser-ready' | Select-Object -First 1
+        } 10000
     }
     $window = Wait-For "$name window" {
         if ($process.HasExited) { throw "The $name fixture exited during launch." }
@@ -196,13 +217,29 @@ function Start-Fixture([string]$name) {
     $owner = 0
     [void][ReaderWindow]::GetWindowThreadProcessId($window, [ref]$owner)
     if ($name -eq 'native' -and $owner -ne $process.Id) { throw 'A different process owns the native fixture title.' }
-    if ($ActionBar -and $name -eq 'browser' -and $ready.processId -ne $owner) {
+    if (($ActionBar -or $TabPanel) -and $name -eq 'browser' -and $ready.processId -ne $owner) {
         throw 'Unexpected Chromium HWND owner.'
     }
     $script:fixtureWindow = $window
     $target = @{ phase = $name; window = $window.ToInt64(); process = $owner } | ConvertTo-Json -Compress
     [IO.File]::WriteAllText($targetFile, $target)
     [void][ReaderWindow]::ShowWindow($window, 5)
+    if ($TabPanel) {
+        [void](Wait-For "$name foreground" { Switch-Foreground $window } 3000)
+        if ($name -eq 'native') {
+            $ready = Wait-For 'the native TabPanel fixture' {
+                Fixture-Records $stdout | Where-Object event -eq 'native-ready' | Select-Object -First 1
+            }
+            if ($ready.processId -ne $owner) { throw 'A different process owns the TabPanel fixture title.' }
+        }
+        Start-Reader
+        Invoke-TabPanelReaderSequence $name $window $owner $stdout
+        Send-TabsRequest 'stop'
+        if (!$process.WaitForExit(5000) -or $process.ExitCode -ne 0) { throw "The $name TabPanel fixture did not close cleanly." }
+        $script:fixtureProcess = $null
+        $script:fixtureWindow = [IntPtr]::Zero
+        return
+    }
     if ($ActionBar) {
         [void](Wait-For "$name foreground" { Switch-Foreground $window } 3000)
         if (!$ActionBarProviderOnly) { Start-Reader }

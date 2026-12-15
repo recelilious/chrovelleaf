@@ -630,9 +630,9 @@
       "issue": 30,
       "owner": "disclosure",
       "status": "implemented-with-gaps",
-      "pr": 419,
-      "resume": "PR 419 verified independent panel and chevron reversal, dynamic content and focus through 190 clock and 190 live checkpoints on each of Windows and both WSLg paths. Verify physical touch, forced colors, assistive technology and physical frame timing. Keep the two media cancellation differences explicit.",
-      "branch": "codex/disclosure-transition"
+      "pr": 547,
+      "resume": "Draft PR #547 preserves the standalone Tab accessible-label binding and fixes named wide Tab focus. Both compatible archive clients passed standalone UIA and 20 responsive Windows NVDA 2026.2 checkpoints. Keep the Chromium remount, stock reader context and popup exposure differences in scope. PR #419 retains the three-platform transition evidence. Other screen readers, physical touch, forced colors and physical frame timing remain open.",
+      "branch": "codex/tabpanel-reader"
     },
     {
       "id": "overlays",

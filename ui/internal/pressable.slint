@@ -2,7 +2,7 @@
 
 // An explicit Rectangle base makes controls outside layouts fill their parent.
 // Keep the original Pressable root sizing so intrinsic Button dimensions survive.
-component PressCore {
+export component PressCore {
     in property <bool> enabled: true;
     in property <bool> pointer-enabled: true;
     in property <bool> pending;
@@ -50,7 +50,6 @@ component PressCore {
     forward-focus: focus-scope;
     public function take-focus() { focus-scope.focus(); }
     @children
-    accessible-role: none;
 
     function cancel-press() {
         armed-key = "";
@@ -241,6 +240,7 @@ component PressCore {
 
 // Semantic controls such as tabs own their accessible role outside this neutral primitive.
 export component PressInteraction inherits PressCore {
+    accessible-role: none;
     callback navigate(KeyEvent) -> EventResult;
     navigate(_) => { return reject; }
     unhandled-key(event) => { return root.navigate(event); }
