@@ -966,6 +966,18 @@
       "resume": "Draft PR 566 restores the 62.5 px coarse minimum. Windows and both projected WSLg client paths passed 96 paired archive captures each. Root reviews the candidate and recorded allocation and raster differences."
     },
     {
+      "id": "dragpreview-rtl-allocation",
+      "issue": 572,
+      "title": "Match DragPreview front and rear placement in allocated RTL space",
+      "owner": "transfer",
+      "branch": "codex/dragpreview-rtl-allocation",
+      "pr": 576,
+      "needs": ["dragpreview-coarse-geometry"],
+      "status": "in-progress",
+      "acceptance": "Match the pinned browser's absolute front and rear placement in natural, directly positioned, explicitly allocated and layout-managed boxes. Compare widths below, equal to and above the front on Windows and both projected WSLg paths.",
+      "resume": "Draft PR 576 matches the independent front and rear placement. Windows and both projected WSLg client paths passed 288 paired cases each. Root reviews the candidate and the updated wrapper-width and crop contracts."
+    },
+    {
       "id": "tables",
       "title": "Table and tree views",
       "controls": [

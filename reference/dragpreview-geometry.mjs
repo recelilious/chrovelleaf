@@ -7,8 +7,9 @@ import {fileURLToPath} from 'node:url';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const deps = resolve(process.env.TRANSFER_REFERENCE_DIR ?? here);
 const font = process.env.TRANSFER_FONT ?? 'Arial';
-assert(process.argv.length === 3 && /^[\w -]+$/.test(font),
-  'Usage: node reference/dragpreview-geometry.mjs new-output-directory');
+const allocation = process.argv[3] === '--allocation';
+assert((process.argv.length === 3 || (process.argv.length === 4 && allocation)) && /^[\w -]+$/.test(font),
+  'Usage: node reference/dragpreview-geometry.mjs new-output-directory [--allocation]');
 const output = resolve(process.argv[2]);
 const require = createRequire(join(deps, 'package.json'));
 const json = async path => JSON.parse(await readFile(path, 'utf8'));
@@ -18,7 +19,7 @@ const installed = await json(join(deps, 'node_modules/@react-spectrum/s2/package
 assert.deepEqual([lock.version, lock.resolved, lock.integrity, installed.version, installed.gitHead],
   [s2.version, s2.tarball, s2.integrity, s2.version, s2.commit]);
 const {outputFiles} = await require('esbuild').build({
-  stdin: {contents: await readFile(join(here, 'dragpreview-geometry.jsx'), 'utf8'),
+  stdin: {contents: await readFile(join(here, allocation ? 'dragpreview-allocation.jsx' : 'dragpreview-geometry.jsx'), 'utf8'),
     loader: 'jsx', resolveDir: deps},
   outfile: 'preview.js', bundle: true, write: false,
   define: {'process.env.NODE_ENV': '"production"'},
@@ -33,7 +34,7 @@ try {
   for (const dpr of [1, 1.25]) for (const theme of ['light', 'dark']) {
     for (const coarse of [false, true]) for (const dir of ['ltr', 'rtl']) {
       const name = [theme, coarse ? 'coarse' : 'fine', dir].join('-');
-      const context = await browser.newContext({viewport: {width: 960, height: 400},
+      const context = await browser.newContext({viewport: allocation ? {width: 1120, height: 520} : {width: 960, height: 400},
         deviceScaleFactor: dpr, colorScheme: theme, hasTouch: coarse, locale: 'en-US'});
       try {
         const page = await context.newPage();
@@ -84,8 +85,12 @@ try {
           assert.equal(c.front.width, coarse ? 250 : 200, c.name);
           assert.equal(c.minHeight, coarse ? 62.5 : 40, c.name);
         }
-        assert.equal(geometry.cases[2].graphic.width > 0, true);
-        assert(geometry.cases[4].lines > geometry.cases[5].lines);
+        if (allocation) {
+          assert.equal(geometry.cases.length, 18);
+        } else {
+          assert(geometry.cases[2].graphic.width > 0);
+          assert(geometry.cases[4].lines > geometry.cases[5].lines);
+        }
         await page.screenshot({path: join(output, dpr + '-' + name + '.png')});
         reports.push({name, dpr, ...geometry});
       } finally { await context.close(); }

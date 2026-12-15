@@ -52,7 +52,34 @@ Windows (Win32), Fedora 44 on the WSLg Wayland socket, and Fedora 44 on projecte
 
 The graphic measures 18 logical px in Chromium at both densities. The comparison checks its painted bounds and the mirrored badge against the DOM coordinates with a two-physical-pixel tolerance, and checks the six-logical-pixel intrinsic rear overhang on the right and bottom.
 
-A deliberately allocated 288 × 144 box reproduces an outer placement difference under RTL. Chromium moves its front card right by 88 CSS px in fine mode or 38 CSS px in coarse mode, while its rear stays at the wrapper's physical left offset. Slint keeps the card stack at the physical left edge and mirrors its contents. The report records the DOM boxes and the Slint allocation separately and aligns pixel crops to their own front origin. Across all three native Arial runs the three-line wrapped fronts paint 70 rows in fine mode and 83 rows in coarse mode at scale 1, compared with 72 and 84 browser rows. The report includes pixel deltas to expose text shaping and raster differences. [Issue and original platform evidence](https://github.com/recelilious/chrovelleaf/issues/563)
+The height comparison aligns crops to the front card so its raster can be compared independently of the allocation. Across all three native Arial runs the three-line wrapped fronts paint 70 rows in fine mode and 83 rows in coarse mode at scale 1, compared with 72 and 84 browser rows. The report includes pixel deltas to expose text shaping and raster differences. [Issue and original platform evidence](https://github.com/recelilious/chrovelleaf/issues/563)
+
+### Absolute placement in an allocated DragPreview
+
+In RTL the front card aligns to the right edge of its allocation. It extends past the left edge if the allocation is narrower than the card. In LTR the front stays at the left edge. The rear keeps its physical offset of 4 logical px down and right. The natural allocation uses the front width at both densities, and the rear extends beyond it. If a Slint Rectangle directly contains the preview, omitting the width gives the preview the parent width. Bind `width: self.preferred-width` for an intrinsic preview within a wider parent.
+
+When cropping a preview into a drag image, use the union of the painted cards. For a stack, the left edge is the lesser of the front's x and 4. The right edge is the greater of the front's x plus its width and its width plus 6. The top is zero, and the rear extends 6 logical px below the front. Let surrounding content leave room for these overhangs or apply clipping intentionally.
+
+Use the same external archive staging procedure described above, starting with the stock runtime from #566 and the correction from #572. The absolute placement comparison uses these commands after building both external applications.
+
+```sh
+node reference/dragpreview-geometry.mjs <new-browser-dir> --allocation
+node reference/capture-dragpreview-native.mjs <stock-executable> <new-stock-dir> --allocation
+node reference/capture-dragpreview-native.mjs <candidate-executable> <new-candidate-dir> --allocation
+node reference/compare-dragpreview-allocation.mjs <browser-dir> <stock-dir> <candidate-dir> <report.json>
+```
+
+Windows and Fedora 44 on projected WSLg Wayland and XWayland each passed 288 cases across both densities and directions, light and dark, and scales 1 and 1.25. Each backend kept 268 whole-physical-pixel front interior comparisons pixel-identical. The cases exercise intrinsic width, direct placement, explicit widths and widths assigned by the host layout. The output stores the tile's absolute raster origin, the browser wrapper and both card boxes, the native wrapper and the painted bands and union. The detector uses the foremost painted rows of the front and the rearmost rows of the back, which remain visible when most of the stack overlaps. It also compares the front interior pixel-for-pixel for whole-physical-pixel translations.
+
+| RTL allocation | Fine front x | Coarse front x | Rear x |
+| --- | ---: | ---: | ---: |
+| Natural or equal to the front | 0 | 0 | 4 |
+| Directly placed inside a 312 px host | 112 | 62 | 4 |
+| 32 px narrower than the front | −32 | −32 | 4 |
+| 6 px wider than the front | 6 | 6 | 4 |
+| 288 px wide | 88 | 38 | 4 |
+
+All coordinates in the table are logical pixels from the wrapper's left edge. The candidate keeps the 40 and 62.5 px fine and coarse front minimums. At fractional scale, raster extents can differ by one or two physical pixels. The captures use English text, browser pointer media emulation, and a Slint render-scale override. Physical touch, operating system DPI transitions, and rendering outside the tested Windows and WSLg configurations remain unmeasured. [Allocated alignment issue](https://github.com/recelilious/chrovelleaf/issues/572)
 
 ### Paste into a focused DropZone
 
