@@ -630,8 +630,8 @@
       "issue": 30,
       "owner": "disclosure",
       "status": "implemented-with-gaps",
-      "pr": 419,
-      "resume": "PR 419 verified independent panel and chevron reversal, dynamic content and focus on Windows and both WSLg paths. Compare the stateful responsive TabPanel in pinned Chromium and an archived Windows consumer using isolated NVDA 2026.2.",
+      "pr": 547,
+      "resume": "Draft PR #547 fixes named wide Tab focus and verifies 20 responsive TabPanel checkpoints with Windows NVDA 2026.2 on both archived native clients. Keep the Chromium remount, stock reader context and popup exposure differences in scope. PR #419 retains the three-platform transition evidence. Other screen readers, physical touch, forced colors and physical frame timing remain open.",
       "branch": "codex/tabpanel-reader"
     },
     {
