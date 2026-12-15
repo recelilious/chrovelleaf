@@ -78,7 +78,7 @@ function Is-Checked([string]$Name) {
     $check -and $check.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On'
 }
 
-function Verify-Selection([string[]]$Expected, [string]$Focus) {
+function Verify-Selection([string[]]$Expected, [string]$Focus, [switch]$CheckMembership) {
     $null = Wait-For "selection [$Expected] with $Focus focused" {
         if ($Focus -and !(Focused $Focus) -and ($extended -or $Focus -eq 'Copy' -or !(Focused 'Items'))) {
             return $false
@@ -89,6 +89,9 @@ function Verify-Selection([string[]]$Expected, [string]$Focus) {
         }
         return $true
     }
+    if ($CheckMembership) {
+        & "$PSScriptRoot/check-selection-membership.ps1" -ProcessId $fixture.Id -Mode $Mode -ExpectedNames ($Expected -join ',')
+    }
 }
 
 function Send([string]$Operation, [string]$Keys = '*', [string]$Changes = '*',
@@ -97,7 +100,15 @@ function Send([string]$Operation, [string]$Keys = '*', [string]$Changes = '*',
     [IO.File]::WriteAllText((Join-Path $directory 'command'), "$serial`t$Operation")
     $receipt = Join-Path $directory 'receipt'
     $reply = Wait-For $Operation {
-        try { $state = [IO.File]::ReadAllText($receipt).TrimEnd("`r","`n").Split("`t") }
+        try {
+            # The live Rust client may publish the next receipt while this reader is polling.
+            $stream = [IO.File]::Open($receipt, 'Open', 'Read', [IO.FileShare]::ReadWrite)
+            try {
+                $reader = [IO.StreamReader]::new($stream)
+                try { $state = $reader.ReadToEnd().TrimEnd("`r","`n").Split("`t") }
+                finally { $reader.Dispose() }
+            } finally { $stream.Dispose() }
+        }
         catch [IO.IOException] { return $false }
         if ($state.Count -eq 6 -and $state[0] -ceq "$serial") { return ,$state }
         return $false
@@ -186,13 +197,13 @@ try {
         @([Windows.Automation.SelectionItemPattern]::IsSelectedProperty))
     $registered = $true
     Send 'copy' '' '0'
-    Verify-Selection @() 'Copy'
+    Verify-Selection @() 'Copy' -CheckMembership
     Send 'one' 'a' '0'
-    Verify-Selection @('First') 'Copy'
+    Verify-Selection @('First') 'Copy' -CheckMembership
     Send 'two' 'a,c' '0'
-    Verify-Selection @('First','Third') 'Copy'
+    Verify-Selection @('First','Third') 'Copy' -CheckMembership
     Send 'clear' '' '0'
-    Verify-Selection @() 'Copy'
+    Verify-Selection @() 'Copy' -CheckMembership
     $null = Wait-For 'selected-property events for both rows' {
         $events = [GridSelectionEvents]::Read().Split('|')
         $events -ccontains 'First:True' -and $events -ccontains 'Third:True' -and
