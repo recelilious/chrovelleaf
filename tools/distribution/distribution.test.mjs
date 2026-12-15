@@ -138,6 +138,20 @@ test('license declarations cannot remove required upstream texts or make them op
   }
 });
 
+test('date picker translations retain their Adobe license and provenance in both consumers', () => {
+  const origin = 'react-stately-datepicker-validation';
+  const substitute = inventory();
+  substitute.origins[origin].licenseFiles = ['LICENSE'];
+  assert.throws(() => checkProvenance(substitute, root), /Missing required license declaration for react-stately-datepicker-validation/);
+  for (const path of ['src/date_locale/clock_validation.rs', 'ui/dates/pickers.slint']) {
+    for (const [field, value] of [['origins', origin], ['references', 'react-stately-datepicker-validation-messages']]) {
+      const changed = inventory();
+      changed.files[path][field] = changed.files[path][field].filter(record => record !== value);
+      assert.throws(() => checkProvenance(changed, root), /Missing date picker validation message provenance/);
+    }
+  }
+});
+
 test('currency data keeps its reviewed ICU source, browser version and Unicode notice', () => {
   const origin = 'unicode-icu-numeric-currency';
   const wrongLicense = inventory();

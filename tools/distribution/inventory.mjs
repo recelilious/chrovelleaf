@@ -141,11 +141,19 @@ export function checkProvenance(inventory, root) {
     'react-aria-swatch-names': ['ui/generated/licenses/react-spectrum-s2.LICENSE'],
     'react-aria-components-swatch-names': ['ui/generated/licenses/react-spectrum-s2.LICENSE'],
     'react-stately-swatch-names': ['ui/generated/licenses/react-spectrum-s2.LICENSE'],
+    'react-stately-datepicker-validation': ['ui/generated/licenses/react-spectrum-s2.LICENSE'],
   };
   for (const [origin, files] of Object.entries(mandatoryLicenses)) {
     const source = inventory.origins[origin];
     if (source?.license !== 'Apache-2.0' || files.some(file => !source.licenseFiles?.includes(file))) {
       throw new Error(`Missing required license declaration for ${origin}`);
+    }
+  }
+  for (const path of ['src/date_locale/clock_validation.rs', 'ui/dates/pickers.slint']) {
+    const entry = inventory.files[path];
+    if (entry?.optional || !entry?.origins?.includes('react-stately-datepicker-validation') ||
+        !entry.references?.includes('react-stately-datepicker-validation-messages')) {
+      throw new Error(`Missing date picker validation message provenance for ${path}`);
     }
   }
   for (const origin of ['unicode-cldr', 'unicode-cldr-swatch-percent']) {
