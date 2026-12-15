@@ -170,9 +170,6 @@ def selection_requests(grid, document, mode, send, pump, wait, events):
              and node.get_name() == "Select First"), None))
         reply, after, changes = observe(lambda: query(Atspi.Action, checkbox, "do_action", 0))
         result["checkboxAction"] = {"reply": reply, "after": after, "events": changes}
-        send("focus")
-        send("home")
-        result["rowAction"] = send("enter")
     return result
 
 

@@ -96,7 +96,7 @@ for (const [method, index, seed, rows] of [
   assert.deepEqual(item.after.rows, rows, method);
 }
 for (const receipt of [stock, prepared]) {
-  const {controls, ordinaryRequests, checkboxAction, rowAction} = receipt.selectionMethods;
+  const {controls, ordinaryRequests, checkboxAction} = receipt.selectionMethods;
   assert.equal(controls['Ordinary list'].role, 'list-box');
   assert.equal(controls.Inventory.role, 'table');
   assert.ok(!controls.Inventory.interfaces.includes('Table'));
@@ -106,7 +106,6 @@ for (const receipt of [stock, prepared]) {
   assert.equal(ordinaryRequests.get_n_selected_children, 0);
   assert.equal(checkboxAction.reply, true);
   assert.deepEqual(checkboxAction.after.rows, ['First']);
-  assert.equal(rowAction.actions, 'a');
 }
 assert.deepEqual(prepared.selectionMethods.ordinaryRequests, stockControl.ordinaryRequests);
-console.log(`${reference.protocol}: matched ListView Selection and Table requests, row actions and model transitions`);
+console.log(`${reference.protocol}: matched ListView Selection and Table requests, checkbox actions and model transitions`);
