@@ -92,6 +92,8 @@ On Windows, the prepared Winit backend gives pending redraws a chance to run bet
 
 The prepared NumberField observes an accepted focus move elsewhere in its native window. A plain sibling can receive programmatic focus and clear the NumberField's retained outline and border without input. For a sibling `FocusScope`, the observer runs before any synchronous focus callback redirects or clears that focus. The observer only changes painting. Stock consumers keep the same import and can use the existing `clear-retained-focus-paint()` call when the host knows focus has moved. [NumberField focus states and reproduction](numbers-verification.md#stepper-to-editor-transfer-and-disable)
 
+The optional `numeric-window-input` runtime feature supplies the window modality and repeat state consumed by the same NumberField in an application-owned winit event handler. Enable it on the application's runtime Chrovelleaf dependency at the prepared path. [Downstream NumberField integration](numbers-contract.md#winit-integration-in-a-downstream-application)
+
 ## Focus after an unhandled mouse press
 
 An application built with this extended runtime can opt into clearing focus

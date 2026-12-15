@@ -1829,12 +1829,13 @@
       "title": "Expose the NumberField window input observer to external Slint applications",
       "owner": "numbers",
       "branch": "codex/numeric-window-input-consumer",
+      "pr": 546,
       "needs": [
         "numbers"
       ],
       "status": "in-progress",
       "acceptance": "Validate a consumer-owned winit callback and independent windows using the optional observer from an audited stock archive and the extended workspace. Replay Win32 restoration and repeat cancellation, and verify the two WSLg client paths where available.",
-      "resume": "The public observer contract follows the verified NumberField restoration in PR 541. The runtime and downstream verification are in progress."
+      "resume": "PR 546 ships the optional observer from a Windows- and WSLg-tested archive. The stock default smoke passed, both Win32 profiles passed the independent two-window and 74-point restore probes, and Wayland and XWayland passed projected input. Keep the explicit stock outside-focus paint reset."
     },
     {
       "id": "extended-locked-resolution",
