@@ -675,6 +675,17 @@
       "resume": "See the ListView accessibility contract in docs/collections.md. Coordinate provider focus evidence with actions on #220 and use the comparative baseline from #549."
     },
     {
+      "id": "listview-parent-selection-events",
+      "issue": 573,
+      "title": "Verify ListView parent selection changes on AT-SPI",
+      "owner": "actions",
+      "branch": "codex/listview-parent-selection-events",
+      "needs": ["listview-grid-semantics", "collection-actionbar-lifecycle"],
+      "status": "in-progress",
+      "acceptance": "Replay the prepared #569 adapter and pinned Chromium on both WSLg protocols. Check genuine and unchanged selection, recycled rows, a separate grid, stock list behavior, ActionBar provider and Orca restoration, and the cost of a million-row viewport.",
+      "resume": "The #564 captures establish the pre-notification baseline. PR 569 owns the adapter. Independently verify its actual prepared bundle and record raw notification order, the effect on real Orca, and remaining differences without revising the historical evidence."
+    },
+    {
       "id": "modal-collection-close-focus",
       "issue": 559,
       "owner": "overlays",
