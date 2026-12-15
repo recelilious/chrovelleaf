@@ -1508,10 +1508,10 @@
         "menus",
         "button-pending-reader"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare the real pinned Chromium and archived stock and extended native menus through the same deep keyboard traversal with NVDA. Verify focus, submitted speech, branch state and action identity.",
       "pr": 515,
-      "resume": "Draft PR #515 compares all five Windows profiles using the 7a9af4ec native archive. Both native providers reject a stale Invoke and accept a fresh one. All three reader profiles pass 27 steps with zero false unavailable submissions. Keep #33 open for broader reader and platform coverage."
+      "resume": "PR #515 verifies all five Windows profiles using the 7a9af4ec native archive. Both native providers reject a stale Invoke and accept a fresh one. All three reader profiles pass 27 steps with zero false unavailable submissions. Keep #33 open for broader reader and platform coverage."
     },
     {
       "id": "picker-async-pagination",
