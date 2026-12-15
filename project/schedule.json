@@ -1685,8 +1685,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare standalone and collection embedding, last visible count, reselect during exit, focus, input and motion in a packaged consumer.",
-      "resume": "PR 397 recorded extended offscreen and modal behavior on Win32 and both WSLg clients. PR 545 adds the real NVDA and UIA retained Invoke correction on Windows. Stock discovery remains open. Preserve the previous XWayland diagnostics and stale provider exception evidence.",
-      "pr": 545
+      "resume": "PR 397 recorded extended offscreen and modal behavior on Win32 and both WSLg clients. PR 545 adds the NVDA and UIA retained Invoke correction. PR 549 verifies strict provider focus on both WSLg protocols with Orca and records the reader's Item 1 locus on native reselection. Stock discovery, stock Orca and WSLg removed-origin fallback remain open.",
+      "pr": 549
     },
     {
       "id": "dropzone-clipboard-paste",

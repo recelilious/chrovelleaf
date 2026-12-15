@@ -45,3 +45,5 @@ Chromium UIA raised `ElementNotAvailableException` for the stale Copy Invoke aft
 These observations cover software-rendered development builds on Win32 and the two WSLg protocols. Physical Linux desktops, macOS and screen-reader speech were outside this comparison. [Archive and per-provider receipt](../research/action-bar-offscreen-16e6009.json)
 
 The later Windows reader probe isolated a redundant Focus request that can precede a retained UIA Invoke. The updated extended adapter keeps the current descendant focus when Windows requests the already focused, fully clipped control. The stable identity, stock discovery gap and modal scope described above still apply. [Windows NVDA and provider-only replay](action-bar-nvda.md)
+
+The later WSLg reader comparison records Orca's own locus, AT-SPI focus and action results, and the speech accepted by a muted Speech Dispatcher. [Orca replay](action-bar-orca.md)
