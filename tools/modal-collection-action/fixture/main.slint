@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import {
-    ActionBar, ActionButton, Button, CollectionSelectionMode, Dialog, ListView, ListViewRow,
+    ActionBar, ActionButton, Button, ChrovelleafTheme, CollectionSelectionMode, Dialog, ListView, ListViewRow,
     OverlayFocusBackground, OverlayFocusHost
 } from "@chrovelleaf";
 
@@ -9,6 +9,7 @@ export component MainWindow inherits Window {
     width: 640px;
     height: 440px;
     in property <bool> frameless;
+    in property <bool> instant-dialog;
     no-frame: root.frameless;
     in property <[ListViewRow]> rows;
     out property <bool> shown: bar.shown;
@@ -16,6 +17,15 @@ export component MainWindow inherits Window {
     out property <bool> modal-open;
     out property <bool> modal-focus: modal-action.has-focus || close-modal.has-focus;
     out property <bool> origin-focus: opener.has-focus;
+    out property <bool> modal-presented: modal.interactive;
+    out property <float> modal-opacity: modal.surface-opacity;
+    out property <length> modal-y: modal.surface-bounds.y;
+    out property <int> modal-closes;
+    out property <bool> toolbar-exiting-at-close;
+    out property <int> restore-requests;
+    out property <bool> opener-eligible;
+    out property <bool> restore-accepted;
+    out property <int> opener-activations;
     out property <int> copies;
     out property <int> exiting-copies;
     out property <int> modal-actions;
@@ -50,7 +60,11 @@ export component MainWindow inherits Window {
                 x: 142px;
                 y: 16px;
                 text: "Open collection modal";
-                activated => { self.focus(); root.modal-open = true; }
+                activated => {
+                    root.opener-activations += 1;
+                    self.focus();
+                    root.modal-open = true;
+                }
             }
 
             view := Rectangle {
@@ -95,8 +109,18 @@ export component MainWindow inherits Window {
         modal := Dialog {
             heading: "Collection modal";
             open <=> root.modal-open;
+            reduced-motion: root.instant-dialog || ChrovelleafTheme.reduced-motion;
             initial-focus => { modal-action.focus(); }
-            restore-focus => { opener.focus(); }
+            closed(_) => {
+                root.modal-closes += 1;
+                root.toolbar-exiting-at-close = bar.presented && !bar.shown;
+            }
+            restore-focus => {
+                root.restore-requests += 1;
+                root.opener-eligible = opener.visible && opener.enabled;
+                opener.focus();
+                root.restore-accepted = opener.has-focus;
+            }
             focus-content-first => { modal-action.focus(); }
             focus-content-last => { close-modal.focus(); }
             modal-action := Button { text: "Modal action"; activated => { root.modal-actions += 1; } }

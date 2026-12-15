@@ -666,7 +666,7 @@
       "references": [
         "spectrum-transfer-styles"
       ],
-      "textSha256": "6185fb19b2bd44a2a895d426c82c8c6679e1b2f7c184e19715d7c92729471a96"
+      "textSha256": "b13d6e9efbac0a41977e907060d9b4d9761835db807b7e5a2f6de7a454c620da"
     },
     "ui/generated/tokens.slint": {
       "kind": "derived-design-data",

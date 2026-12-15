@@ -4,6 +4,7 @@
 ))]
 mod clipboard_paste;
 mod pointer;
+mod preview_geometry;
 mod verify;
 #[cfg(all(target_os = "linux", feature = "wayland-drag-source"))]
 mod wayland_drag;
@@ -69,6 +70,15 @@ fn main() -> Result<(), Box<dyn Error>> {
         .backend_name("winit".into())
         .renderer_name("software".into())
         .select()?;
+    if let [mode, geometry, font, output] = args.as_slice() {
+        if mode == "--preview-geometry" {
+            return preview_geometry::run(
+                &geometry.to_string_lossy(),
+                &font.to_string_lossy(),
+                output.into(),
+            );
+        }
+    }
     if args
         .first()
         .is_some_and(|arg| arg == "--clipboard-paste" || arg == "--clipboard-paste-probe")

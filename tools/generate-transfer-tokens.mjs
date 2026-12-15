@@ -78,10 +78,14 @@ colors('zone-banner', zoneCss, colorRule('g2182', 'background-color'),
 for (const [name, pattern, property] of [
   ['preview-width', /width: (\d+),/, 'dragPreviewCard.width'],
   ['preview-height', /minHeight: \{\s*default: (\d+),/, 'dragPreviewCard.minHeight'],
+  ['preview-height-large', /minHeight: \{\s*default: \d+,\s*scale: \{\s*large: (\d+)/, 'dragPreviewCard.minHeight.scale.large'],
   ['preview-padding', /paddingY: (\d+),/, 'dragPreviewCard.paddingY'],
   ['preview-offset', /top: (\d+),/, 'dragPreviewCardBack.top'],
   ['preview-border-width', /borderWidth: (\d+),/, 'dragPreviewCard.borderWidth'],
 ]) sourceNumber(name, previewSource, pattern, 'DragPreview.tsx#' + property);
+const previewMinimums = [...previewCss.matchAll(/min-height: calc\(([\d.]+)rem \* var\(--s2-scale\)\);/g)];
+assert.deepEqual(previewMinimums.map(([, rem]) => Number(rem) * 16), [40, 50],
+  'DragPreview compiled minimums retain the density multiplier');
 for (const [name, pattern, property] of [
   ['zone-border-width', /borderWidth: (\d+),/, 'dropzone.borderWidth'],
   ['zone-padding', /padding: (\d+),/, 'dropzone.padding'],

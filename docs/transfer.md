@@ -16,6 +16,44 @@ cargo run --locked --manifest-path examples/transfer/Cargo.toml -- --pointer
 - For Slint `DragArea` pointer drags, enable `pointer-drop-enabled` and implement `pointer-operation(data, proposed)` and `pointer-items(data)`. The first callback reads offer metadata and returns a `DropOperation`. The bridge uses Slint's clamped action for the active state. The second reads the commit payload. The in-window example passes a typed `Offer` through `DataTransfer::user_data()` and adds plain text and file path representations.
 - Connect a pressable child's committed activation to `FileTrigger.open()`. Use the child as the focus destination in `restore-focus`. Snapshot the request in `choose(id)` and call `finish(id, paths)` on the Slint event loop. To use the shipped OS picker, enable the Rust library's `file-dialog` feature and pass the live parent window and `FileDialogOptions` to `choose_paths`. A host can instead use its own asynchronous picker with the same Slint callbacks.
 
+### DragPreview geometry comparison
+
+Use a repository source checkout and the locked Chromium setup in the [browser reference instructions](https://github.com/recelilious/chrovelleaf/blob/536239af900bc6775fefb1b64fd7c326e8abbe61/docs/reference.md). From the checkout, run `node reference/dragpreview-geometry.mjs <new-browser-dir>`. The browser fixture verifies the installed S2 source revision, pointer and hover media queries, and computed direction. It waits for the system Arial font and two animation frames before measuring the DOM and saving screenshots.
+
+Use the same transfer example source for both archives. Extract the stock archive prepared from `536239af` and your candidate archive into separate empty staging directories. In each clean revision, use the [package audit](build.md#verify-the-package-archive) to save its archive with `--audit --save-archive <new-archive-dir>`. From the source checkout, stage and build each extracted copy using the following commands. Replace `<staging-directory>` with the directory containing the extracted `chrovelleaf-0.1.0` folder.
+
+```sh
+node --input-type=module -e 'import {stageFixture} from "./tools/distribution/consumer.mjs"; stageFixture(process.cwd(), "transfer", process.argv[1], "chrovelleaf-0.1.0")' <staging-directory>
+cargo build --locked --manifest-path <staging-directory>/fixture/Cargo.toml
+```
+
+For Fedora, build explicitly with `--no-default-features --features wayland` or `--no-default-features --features x11`, and use the corresponding WSLg socket. Keep each resulting executable before switching builds. Use Arial on every host for a comparable text layout. The tests use an existing host font installation.
+
+From the source checkout, pass the two binaries to the capture script. Use the [desktop guard](https://github.com/recelilious/chrovelleaf/blob/536239af900bc6775fefb1b64fd7c326e8abbe61/docs/desktop-tests.md) for foreground Windows runs and the Fedora launcher with `-Desktop` for projected WSLg runs. The native script requests software-rendered windows and records the window render scale, its wrapper allocations and its painted RGBA image.
+
+```sh
+node reference/capture-dragpreview-native.mjs <stock-executable> <new-stock-dir>
+node reference/capture-dragpreview-native.mjs <candidate-executable> <new-candidate-dir>
+node reference/compare-dragpreview-geometry.mjs <browser-dir> <stock-dir> <candidate-dir> <report.json>
+```
+
+Each comparison checks 96 cases across single, multiple, graphic, allocated stack, wrap and truncate examples, both themes and text directions, fine and coarse input, and render scales 1 and 1.25. The browser uses emulated pointer media and device scale. The native window sets the public `coarse-input` property and requests the two Slint render scales. Physical touch and monitor DPI transitions were outside these captures.
+
+Chromium measures the coarse minimum as 62.5 CSS px. The three software-rendered native paths produced the same sampled front bounds with Arial.
+
+| Case | Render scale | Chromium painted rows | Native stock rows | Native corrected rows |
+| --- | ---: | ---: | ---: | ---: |
+| Single coarse | 1 | 63 | 50 | 63 |
+| Short stacked coarse | 1 | 63 | 58 | 63 |
+| Single coarse | 1.25 | 79 | 63 | 78 |
+| Short stacked coarse | 1.25 | 79 | 73 | 78 |
+
+Windows (Win32), Fedora 44 on the WSLg Wayland socket, and Fedora 44 on projected XWayland each passed 96 paired cases. All 48 fine-input crops per backend are pixel-identical across native archives. Chromium includes partially covered pixels at scale 1.25.
+
+The graphic measures 18 logical px in Chromium at both densities. The comparison checks its painted bounds and the mirrored badge against the DOM coordinates with a two-physical-pixel tolerance, and checks the six-logical-pixel intrinsic rear overhang on the right and bottom.
+
+A deliberately allocated 288 × 144 box reproduces an outer placement difference under RTL. Chromium moves its front card right by 88 CSS px in fine mode or 38 CSS px in coarse mode, while its rear stays at the wrapper's physical left offset. Slint keeps the card stack at the physical left edge and mirrors its contents. The report records the DOM boxes and the Slint allocation separately and aligns pixel crops to their own front origin. Across all three native Arial runs the three-line wrapped fronts paint 70 rows in fine mode and 83 rows in coarse mode at scale 1, compared with 72 and 84 browser rows. The report includes pixel deltas to expose text shaping and raster differences. [Issue and original platform evidence](https://github.com/recelilious/chrovelleaf/issues/563)
+
 ### Paste into a focused DropZone
 
 Enable `clipboard-paste-enabled` and implement `clipboard-items(mode)` in the application. Return `ClipboardContent { available: true, items }` after a successful clipboard read. For `ClipboardPasteMode.standard` (Ctrl+V or Shift+Insert), reuse the item key for alternate formats such as plain text and HTML. For `ClipboardPasteMode.plain-text` (Ctrl+Shift+V), return only the exact plain-text representation. If the host knows the clipboard is HTML-only, plain-text paste returns an available empty batch. An empty string is one plain-text item. An unavailable snapshot signals a failed or unavailable read.

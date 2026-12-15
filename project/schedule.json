@@ -687,6 +687,21 @@
       "resume": "PR #569 records the pinned Wayland and XWayland browser queries. Verify the archived prepared Linux transport, bounded lookup, and the scoped SelectionChanged correction with the collections fixture."
     },
     {
+      "id": "modal-collection-close-focus",
+      "issue": 559,
+      "owner": "overlays",
+      "branch": "codex/modal-collection-close-focus",
+      "title": "Restore focus when a collection Dialog closes",
+      "needs": [
+        "overlays",
+        "integrated-modal-collection-action"
+      ],
+      "status": "in-progress",
+      "acceptance": "Verify automatic opener focus during ordinary and slowed Dialog closes in the prepared collection workspace. Separate callback, modal presentation, foreground and provider focus.",
+      "resume": "Draft PR 562 verifies the corrected isolation probe on Windows UIA and both projected AT-SPI paths. Eight Windows cases and 84 replay negatives confirm the delayed focus return and prove the timeout attribution. Awaiting root review.",
+      "pr": 562
+    },
+    {
       "id": "collections",
       "title": "Collection models and list views",
       "controls": [
@@ -925,6 +940,18 @@
       "status": "implemented-with-gaps",
       "pr": 149,
       "resume": "PR 149 routed incoming Windows OLE drops to adjacent zones using signed client coordinates. High and mixed OS DPI, Explorer effect feedback and other outgoing transports remain outstanding."
+    },
+    {
+      "id": "dragpreview-coarse-geometry",
+      "issue": 563,
+      "title": "Match DragPreview geometry for coarse input and both text directions",
+      "owner": "transfer",
+      "branch": "codex/dragpreview-coarse-geometry",
+      "pr": 566,
+      "needs": ["transfer"],
+      "status": "in-progress",
+      "acceptance": "Compare pinned browser geometry with prepared archives in both directions, themes and input densities. Verify front and rear paint, graphic and badge placement, wrap and truncate, and record fractional raster scale separately.",
+      "resume": "Draft PR 566 restores the 62.5 px coarse minimum. Windows and both projected WSLg client paths passed 96 paired archive captures each. Root reviews the candidate and recorded allocation and raster differences."
     },
     {
       "id": "tables",
@@ -2975,6 +3002,18 @@
       "status": "done",
       "acceptance": "Compare the localized error, invalid segment state, correction and reopen behavior in mounted S2 and an external native application. Match form and no-form geometry in the same mounted mode and retain the constrained coarse range reopen in both validation modes. Check Windows UIA and each WSLg AT-SPI route and retain existing validation timing and public imports.",
       "resume": "PR #513 merged at 1e2cc71648c30b28659545b144ffaf6286a353a6, and issue #505 closed as completed. All six archived provider configurations passed 144 feedback, 144 typography and 24 coarse reopen phases each. The three stock clients passed the timing, bounds, viewport and locale holdouts. The live GitHub audit verified all 137 acceptance records. See docs/picker-clock-validation-feedback-verification.md for reproduction and archive provenance."
+    },
+    {
+      "id": "listview-windows-selection-membership",
+      "issue": 567,
+      "title": "Verify ListView selection membership through Windows UI Automation",
+      "owner": "root",
+      "branch": "codex/listview-windows-selection-membership",
+      "needs": ["listview-grid-semantics"],
+      "status": "done",
+      "pr": 570,
+      "acceptance": "Verify row and container selection queries against pinned Chromium UI Automation through four host selections and the stock and prepared Windows archives.",
+      "resume": "Reproduce the headed reference and native provider checks in docs/collections.md."
     },
     {
       "id": "packaged-rust-api-guide",

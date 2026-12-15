@@ -1,0 +1,79 @@
+import { DragPreview, DragPreviewOverflow } from "@chrovelleaf";
+
+component PreviewGeometryCell inherits Rectangle {
+    in property <bool> dark;
+    in property <bool> coarse;
+    in property <bool> rtl;
+    in property <bool> multi;
+    in property <bool> graphic;
+    in property <bool> forced;
+    in property <bool> long;
+    in property <bool> wrap;
+    out property <length> allocation-width: preview.width;
+    out property <length> allocation-height: preview.height;
+
+    preview := DragPreview {
+        x: 0px;
+        y: 0px;
+        width: root.forced ? 288px : self.preferred-width;
+        height: root.forced ? 144px : self.preferred-height;
+        dark: root.dark;
+        coarse-input: root.coarse;
+        right-to-left: root.rtl;
+        has-graphic: root.graphic;
+        items: root.multi
+            ? [{ key: "sample", label: "Transfer sample.txt" }, { key: "photo", label: "Photo.png" }]
+            : [{ key: "sample", label: "Transfer sample.txt" }];
+        label: root.long
+            ? "A descriptive source label with more than one line and several words to wrap"
+            : "Transfer sample.txt";
+        description: root.multi ? "2 selected documents" : "";
+        overflow: root.wrap ? DragPreviewOverflow.wrap : DragPreviewOverflow.truncate;
+        Rectangle { width: 100%; height: 100%; background: #ec5795; }
+    }
+}
+
+export component DragPreviewGeometry inherits Window {
+    title: "Chrovelleaf DragPreview Geometry";
+    no-frame: true;
+    width: 960px;
+    height: 400px;
+    background: #253545;
+    in property <bool> dark;
+    in property <bool> coarse;
+    in property <bool> rtl;
+
+    public function allocations() -> [float] {
+        return [single.allocation-width / 1px, single.allocation-height / 1px,
+            multi.allocation-width / 1px, multi.allocation-height / 1px,
+            graphic.allocation-width / 1px, graphic.allocation-height / 1px,
+            stack.allocation-width / 1px, stack.allocation-height / 1px,
+            wrap.allocation-width / 1px, wrap.allocation-height / 1px,
+            truncate.allocation-width / 1px, truncate.allocation-height / 1px];
+    }
+
+    single := PreviewGeometryCell {
+        x: 16px; y: 16px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl;
+    }
+    multi := PreviewGeometryCell {
+        x: 328px; y: 16px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; multi: true;
+    }
+    graphic := PreviewGeometryCell {
+        x: 640px; y: 16px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; graphic: true;
+    }
+    stack := PreviewGeometryCell {
+        x: 16px; y: 208px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; multi: true; graphic: true; forced: true;
+    }
+    wrap := PreviewGeometryCell {
+        x: 328px; y: 208px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; long: true; wrap: true;
+    }
+    truncate := PreviewGeometryCell {
+        x: 640px; y: 208px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; long: true;
+    }
+}
