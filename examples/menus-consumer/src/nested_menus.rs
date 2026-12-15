@@ -10,6 +10,7 @@ use slint::{
     ComponentHandle, Model, ModelRc, PlatformError, VecModel, Window,
 };
 use std::{
+    cell::RefCell,
     fs,
     path::{Path, PathBuf},
     rc::Rc,
@@ -553,4 +554,74 @@ pub fn run(directory: PathBuf, frameless: bool) -> Result<(), PlatformError> {
     })
     .expect("schedule the nested menu trace");
     ui.run()
+}
+
+pub fn run_reader(directory: PathBuf) -> Result<(), PlatformError> {
+    let app = NestedMenuWindow::new()?;
+    app.set_reader(true);
+    install_menu_logic(app.global::<MenuLogic>());
+    let mut values = row_values(5, ModelCase::Basic);
+    values.extend([
+        row("reader-peer", "branch-4", "F", MenuRowKind::Submenu, true),
+        row(
+            "reader-disabled-peer",
+            "reader-peer",
+            "Off",
+            MenuRowKind::Item,
+            false,
+        ),
+        row(
+            "reader-peer-leaf",
+            "reader-peer",
+            "Done",
+            MenuRowKind::Item,
+            true,
+        ),
+    ]);
+    app.set_rows(ModelRc::new(VecModel::from(values)));
+    app.set_animate_trajectory(true);
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let actions = events.clone();
+    app.on_observed_action(move |key| {
+        actions.borrow_mut().push(json!(["action", key.as_str()]));
+    });
+    let opening = events.clone();
+    app.on_observed_open(move |open| {
+        opening.borrow_mut().push(json!(["open", open]));
+    });
+    let startup = app.as_weak();
+    let timer = slint::Timer::default();
+    timer.start(
+        slint::TimerMode::Repeated,
+        std::time::Duration::from_millis(15),
+        move || {
+            let Some(ui) = startup.upgrade() else { return };
+            let focus = directory.join("menu-focus");
+            if focus.is_file() {
+                ui.invoke_focus_trigger();
+                fs::remove_file(focus).unwrap();
+                fs::write(directory.join("menu-focus-ready"), "").unwrap();
+            }
+            let request = directory.join("menu-snapshot");
+            if let Ok(step) = fs::read_to_string(&request) {
+                fs::remove_file(request).unwrap();
+                println!(
+                    "{}",
+                    json!({"event":"sample", "step":step.trim(),
+                "open":ui.get_open(), "triggerFocused":ui.get_trigger_focused(),
+                "key":ui.get_focused_key().as_str(), "actionCount":ui.get_action_count(),
+                "lastAction":ui.get_last_action().as_str(), "events":&*events.borrow()})
+                );
+            }
+            if directory.join("menu-stop").is_file() {
+                slint::quit_event_loop().unwrap();
+            }
+        },
+    );
+    app.show()?;
+    println!(
+        "{}",
+        json!({"event":"native-ready","processId":std::process::id()})
+    );
+    slint::run_event_loop()
 }

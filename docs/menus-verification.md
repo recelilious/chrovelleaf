@@ -117,6 +117,56 @@ The external trace opens a Picker and a ComboBox with Alpha active, then disable
 
 The two WSLg receipts confirm the protocol socket, a drawable window, a software-rendered frame and a clean fixture exit. The window traces use directed input. Physical touch, screen-reader traversal at depth, macOS and Linux desktop sessions outside WSLg remain untested for this comparison.
 
+## Windows NVDA traversal through five submenus
+
+[#514](https://github.com/recelilious/chrovelleaf/issues/514) replayed the same 27-step keyboard route in locked S2 1.8.2 with Chromium 141.0.7390.37 and in external stock and extended consumers of the same audited Chrovelleaf Cargo archive. All three ran on Windows 11 25H2 (26200.8655) with portable NVDA 2026.3.2, eSpeak en-US, and a fresh fixture-scoped profile. Native used Slint 1.19.1 with winit and software rendering. The capture verified speech submissions at the synthesizer boundary with volume set to zero.
+
+Chromium in NVDA's initial browse mode intercepted ArrowDown on the trigger. The matched route uses the normal NVDA+Space command to enter focus mode on that trigger and asserts that mode before sending application input. The driver uses dedicated cursor keys with extended scans. The first harness attempt sent keypad-style arrows, and the first native run reproduced the base fixture's intentionally blank trigger name. The reader fixture uses the visible trigger label as its accessible name. Both initial observations are retained locally.
+
+In all three profiles Down opened the root, Right entered five descendants, Down skipped the disabled `Off` row, Left and Escape restored their branch focus, and root Escape restored the `Nested` trigger. Each `Done` row produced its own action key once before root close. The comparison checks focused names, expanded ancestor states, disabled rows, provider focus and a name submitted to the synth on focus changes.
+
+| Client | Observed focus roles | Submitted speech during the route |
+| --- | --- | --- |
+| Chromium | Button, MenuItem via NVDA's Chromium UIA route | Opening and descending submitted dialog context, row names and positions such as `Done, 2 of 2`. |
+| Stock Slint | Button, ListItem via NVDA's Windows UIA route | Opening and descending could submit expanded state, a named list and the focused row name. |
+| Extended Slint | Button, MenuItem via NVDA's Windows UIA route | Opening and descending submitted expanded state and the focused row name. |
+
+The baseline stock and extended archives submitted five and six false `unavailable` utterances, respectively, for enabled commands during Left, Escape and Enter. Chromium submitted none. On both native configurations, an actual UIA Invoke pattern retained from E's `Done` invoked F's `Done` after the branch switched. The two rows reused one provider ID in the same submenu slot even though keyboard activation emitted different stable keys.
+
+The first candidate replaced the row subtree when a pane changed branches and kept the outgoing rows semantically enabled at nonzero opacity. Extended still submitted `unavailable` twice at the final exit frame. The final change keeps the outgoing enabled commands semantically available until they leave the accessibility tree while ending input at logical close.
+
+The final comparison passed all 27 steps in each of the three profiles with zero false `unavailable` submissions. Rows named `Off` stayed disabled. Both native providers published distinct IDs for the two `Done` rows. Each rejected the retained Invoke without emitting an action or closing the sibling. A fresh Invoke then activated F's command once. Stock returned `ElementNotEnabledException` for the stale reference in this run, and extended returned `ElementNotAvailableException`. The comparator verifies the absence of a stale side effect and the fresh activation. The same native binaries passed all four `--nested` keyboard and pointer profiles in LTR and RTL at fine and coarse density.
+
+### Reproduce the Windows reader route
+
+Use the stock and extended Windows staging commands in [Native menu accessibility](menus-accessibility.md#windows-ui-automation) with an audited archive and fresh directories. Use the project desktop guard for each isolated reader run. Set `$out` to a private directory in the main checkout, `$nvda` to the pinned portable executable, and `$reference` to the existing pinned reference dependency directory. Save the staged binaries as `stock-client.exe` and `extended-client.exe` under `$out`.
+
+```powershell
+$runner = (Resolve-Path tools/button-pending-reader/run-isolated.ps1).Path
+foreach ($profile in @('browser', 'stock', 'extended')) {
+    $mode = if ($profile -eq 'browser') { 'browser' } else { 'native' }
+    $argsForReader = @('-NoProfile', '-File', $runner, '-NvdaExe', $nvda,
+        '-SessionDir', "$out/$profile", '-Mode', $mode, '-DeepMenu')
+    $argsForReader += if ($profile -eq 'browser') {
+        @('-ReferenceDependencies', $reference)
+    } else {
+        @('-NativeExe', "$out/$profile-client.exe")
+    }
+    & ./tools/with-desktop.ps1 -RequireQuotaGate -Program (Get-Command pwsh).Source -ArgumentList $argsForReader
+    if ($LASTEXITCODE) { throw "Reader profile $profile failed." }
+}
+foreach ($profile in @('stock', 'extended')) {
+    & ./tools/with-desktop.ps1 -RequireQuotaGate -Program (Get-Command pwsh).Source -ArgumentList @(
+        '-NoProfile', '-File', $runner, '-NvdaExe', $nvda, '-SessionDir', "$out/$profile-retained",
+        '-Mode', 'native', '-DeepMenu', '-MenuRetainedUia', '-NativeExe', "$out/$profile-client.exe")
+    if ($LASTEXITCODE) { throw "Retained UIA profile $profile failed." }
+}
+node tools/menu-depth-reader/compare.mjs "$out/browser" "$out/stock" "$out/extended" "$out/stock-retained" "$out/extended-retained"
+node --test tools/menu-depth-reader/compare.test.mjs
+```
+
+Add `-MenuBrowseMode` to a separate Chromium session to preserve the initial browse-mode behavior. The baseline archive was built at `64ed5655` (SHA-256 `f8e52e212b1057b8e014d4e32308b292dfac3263a9a8bd169f3cf6291de8753f`) and the first candidate at `663220df` (SHA-256 `3fa1de410d31b355312305202aa516b8c5a8598fe558d62c46d55769a175969f`). Both final native clients used the audited `7a9af4ec54b0b707b365df4bfb3265df2494d93a` archive (SHA-256 `2e3aceafc244ceec56c31735c2ef37fa920d477a456db9a1a976f38d601b02a9`). The observer and comparator are development tools outside that archive. Audible output, braille, other languages and readers, non-Windows reader sessions, and other Slint backends remain unmeasured.
+
 ## Localized option matching
 
 Pinned Chromium 141.0.7390.37 exercised 28 cases each through the public S2 ComboBox and an Autocomplete configured with the pinned search matcher. They cover NFC in the option and query, supplementary characters and literal U+FFFD, accents, English and Turkish I, Swedish Å, Arabic alef, Czech and Lithuanian carons, fixed-length German expansion behavior, Thai punctuation, and custom filtering. The S2 ComboBox uses controlled `items` for its custom case, and S2 Autocomplete uses its `filter` prop. A separate unconfigured Autocomplete retains the candidate for an unrelated query. [Source contract](menus-contract.md#localized-option-matching)

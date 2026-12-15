@@ -85,6 +85,12 @@ The binary distributor chooses the Slint license for the linked application. Sli
 - **Slint Royalty-free Desktop, Mobile, and Web Applications License 2.0.** For a covered desktop application, follow the specified AboutSlint widget or easily discoverable public attribution-badge route. Review the restrictions on embedded systems, exposing Slint APIs and separate distribution of Slint. [Pinned royalty-free license](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/LICENSES/LicenseRef-Slint-Royalty-free-2.0.md)
 - **Slint Software License 3.0.** Apply the purchased plan and agreement that cover the version and use case, including applicable seat and embedded-device terms. [Pinned software license](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/LICENSES/LicenseRef-Slint-Software-3.0.md)
 
+### Slint Inter fallback font
+
+The Preview 7 source downloads and the audited Windows and Fedora executables were checked for the pinned Inter fallback. The native executable scan found no intact font or complete table matches. Check the actual assets in each application and installer, including any transformed fonts. [Inter fallback audit and scan limits](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-licenses.md#slint-inter-fallback-font)
+
+Preparing the extended source tree extracts `i-slint-common`, which carries the Inter font and its copyright notice. When redistributing that prepared source or an application that embeds the font, include the Inter copyright notice and the full SIL Open Font License 1.1 text. [Inter redistribution terms and attribution](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-licenses.md#redistribution)
+
 ### Runtime dependencies by feature
 
 The optional `native-preferences` feature resolves Slint 1.19.1 and a platform adapter. It uses mundy 0.2.3 (Apache-2.0) on Linux and macOS, and windows-sys 0.61.2 (MIT OR Apache-2.0) on Windows. The inventory records these reviewed direct dependency declarations. Include the adapter and its resolved dependencies in the binary review for the chosen platform. [Mundy package](https://docs.rs/crate/mundy/0.2.3) · [Windows bindings package](https://docs.rs/crate/windows-sys/0.61.2)

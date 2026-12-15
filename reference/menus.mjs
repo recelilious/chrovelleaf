@@ -21,6 +21,7 @@ import {asyncLoading} from './menu-async-loading.mjs';
 import {pickerAsyncPagination} from './picker-async-pagination.mjs';
 import {virtualRows, virtualProviderFocus} from './menu-virtual-rows.mjs';
 import {listenLoopback} from './listen-loopback.mjs';
+import {menuDepthReader} from './menu-depth-reader.mjs';
 
 const fixture = fileURLToPath(new URL('.', import.meta.url));
 const dependencies = resolve(process.argv[2] ?? fixture);
@@ -168,9 +169,16 @@ await mkdir(output, {recursive: true});
 const origin = await listenLoopback(server);
 let browser;
 try {
-  browser = await chromium.launch({headless: true, args: ['--force-color-profile=srgb', '--disable-gpu']});
+  const readerMode = process.argv[4] === '--menu-depth-reader';
+  const headedReader = readerMode && process.argv.includes('--headed');
+  const args = ['--force-color-profile=srgb', '--disable-gpu'];
+  if (headedReader) args.push('--force-renderer-accessibility=complete');
+  browser = await chromium.launch({headless: !headedReader, args});
   const report = {upstream: pins.s2, os: platform(), release: release(), browser: browser.version(), profiles: {}};
-  if (process.argv[4] === '--trigger-modes') {
+  if (readerMode) {
+    assert.equal(report.browser, '141.0.7390.37');
+    report.menuDepthReader = await menuDepthReader(browser, origin, output, headedReader);
+  } else if (process.argv[4] === '--trigger-modes') {
     report.triggerModes = await triggerModes(browser, origin, output, waitForPaint);
   } else if (process.argv[4] === '--nested') {
     report.nested = await nestedMenus(browser, origin, output, waitForPaint);

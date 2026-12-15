@@ -12,7 +12,8 @@
     "221": "NumberField focus and input modality",
     "299": "Match Breadcrumbs inline and overflow items across resize",
     "340": "Windows Switch redraw latency",
-    "516": "Pending Button announcements with Orca"
+    "516": "Pending Button announcements with Orca",
+    "518": "Slint Inter fallback font in distributable artifacts"
   },
   "availableTargets": [
     "windows-winit",
@@ -20,6 +21,25 @@
     "linux-wslg-xwayland"
   ],
   "shared": [
+    {
+      "id": "native-inter-fallback",
+      "title": "Slint fallback font in downstream native binaries",
+      "areas": [
+        "runtime"
+      ],
+      "observed": "The pinned Slint dependency includes an Inter font and an attribution file. The recorded native license inventories identify the compiled dependency.",
+      "remaining": "Verify which retained source distributions and native executables contain the pinned font and document the redistribution scope.",
+      "check": "Check the exact archive members and executable hashes against their inventories. Trace the target-specific Slint embedding sites and compare the font and its tables with the bytes in the distributable artifacts.",
+      "targets": [
+        "windows-winit",
+        "linux-wslg-wayland"
+      ],
+      "issues": [
+        11,
+        518
+      ],
+      "source": "docs/release-licenses.md#integrated-candidate-evidence"
+    },
     {
       "id": "display-endpoints",
       "title": "Physical Windows presentation and input",
@@ -570,8 +590,8 @@
           "input",
           "accessibility"
         ],
-        "remaining": "Six native provider traces cover editable menu recycling in stock and extended modes. The corrected extended Windows provider opened and invoked the named submenu child. An initial Collapse probe timeout remains recorded. Deep screen-reader traversal and native Linux desktop IME candidate rendering remain open.",
-        "check": "Use the native tree probes with spoken interaction in deeply nested menus. Recheck candidate-window placement, composition cancellation and committed selection in the editable fixtures with a desktop IME.",
+        "remaining": "Six native provider traces cover editable menu recycling in stock and extended modes. The corrected extended Windows provider opened and invoked the named submenu child. An initial Collapse probe timeout remains recorded. Native Linux desktop IME candidate rendering remains open.",
+        "check": "Recheck candidate-window placement, composition cancellation and committed selection in the editable fixtures with a desktop IME.",
         "entries": [
           "Menu",
           "MenuItem",
@@ -583,6 +603,26 @@
           33
         ],
         "source": "docs/native-ime-verification.md#fedora-wslg-x11-protocol"
+      },
+      {
+        "id": "menu-depth-windows-reader",
+        "title": "Five-submenu Windows NVDA traversal",
+        "targets": ["windows-winit"],
+        "areas": [
+          "input",
+          "accessibility"
+        ],
+        "observed": "Windows NVDA passed the 27-step route in Chromium and both archived native clients with zero false unavailable submissions. Both native providers rejected the retained reference after switching sibling branches and invoked the new command exactly once through a fresh reference.",
+        "remaining": "Stock still exposes list-item semantics, and popup context announcements differ across profiles. Audible speech, braille and other reader configurations remain open.",
+        "check": "Replay all five isolated Windows NVDA and UIA profiles. Compare focus, expanded ancestors, disabled rows, same-label action identities, speech submissions and retained-reference invocation.",
+        "entries": [
+          "Menu",
+          "MenuItem",
+          "MenuTrigger",
+          "SubmenuTrigger"
+        ],
+        "issues": [33],
+        "source": "docs/menus-verification.md#windows-nvda-traversal-through-five-submenus"
       }
     ],
     "navigation": [

@@ -174,19 +174,27 @@ function LocalizedOption() {
   </Autocomplete>;
 }
 
-function NestedMenus() {
-  function Panel({level}) {
+function NestedMenus({reader = false}) {
+  function Panel({level, peer = false}) {
+    const disabled = peer ? 'reader-disabled-peer' : `disabled-${level}`;
+    const branch = `branch-${level + 1}`;
+    const leaf = peer ? 'reader-peer-leaf' : 'deep-leaf';
     return <Menu onAction={action} UNSAFE_style={{width: 104}}>
-      <MenuItem id={`disabled-${level}`} isDisabled>Off</MenuItem>
+      <MenuItem id={disabled} data-reader-key={disabled} isDisabled>Off</MenuItem>
       {level < 5 ? <SubmenuTrigger>
-        <MenuItem id={`branch-${level + 1}`}>{String.fromCharCode(65 + level)}</MenuItem>
+        <MenuItem id={branch} data-reader-key={branch}>{String.fromCharCode(65 + level)}</MenuItem>
         <Panel level={level + 1} />
-      </SubmenuTrigger> : <MenuItem id="deep-leaf">Done</MenuItem>}
+      </SubmenuTrigger> : <MenuItem id={leaf} data-reader-key={leaf}>Done</MenuItem>}
+      {reader && level === 4 && <SubmenuTrigger>
+        <MenuItem id="reader-peer" data-reader-key="reader-peer">F</MenuItem>
+        <Panel level={5} peer />
+      </SubmenuTrigger>}
     </Menu>;
   }
+  if (reader) document.title = 'Deep Menu Browser Fixture';
   return <Anchor x={params.has('rtl') ? 512 : 24} y={24}>
-    <MenuTrigger>
-      <ActionButton UNSAFE_style={{width: 104}}>Nested</ActionButton>
+    <MenuTrigger onOpenChange={reader ? open => trace.push(['open', open]) : undefined}>
+      <ActionButton data-reader-key="trigger" UNSAFE_style={{width: 104}}>Nested</ActionButton>
       <Panel level={0} />
     </MenuTrigger>
   </Anchor>;
@@ -356,7 +364,7 @@ createRoot(document.getElementById('app')).render(
         <AsyncMenuFixture inline={params.get('async-kind') === 'autocomplete'} />
       </div></div>
     </Anchor> : params.has('option-kind') ? <Anchor x={24} y={24}><LocalizedOption /></Anchor> :
-      params.has('layout') ? <LayoutExamples /> : params.has('nested') ? <NestedMenus /> :
+      params.has('layout') ? <LayoutExamples /> : params.has('nested') ? <NestedMenus reader={params.has('depth-reader')} /> :
       params.has('triggers') ? <TriggerModes /> : geometry ? <Geometry /> : review ? <Review /> : <>
       <Anchor x={32} y={32}><MenuExample /></Anchor>
       <Anchor x={148} y={32}><ActionMenu onAction={action}><MenuItem id="edit">Edit</MenuItem></ActionMenu></Anchor>
