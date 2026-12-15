@@ -2965,6 +2965,17 @@
       "resume": "PR #513 merged at 1e2cc71648c30b28659545b144ffaf6286a353a6, and issue #505 closed as completed. All six archived provider configurations passed 144 feedback, 144 typography and 24 coarse reopen phases each. The three stock clients passed the timing, bounds, viewport and locale holdouts. The live GitHub audit verified all 137 acceptance records. See docs/picker-clock-validation-feedback-verification.md for reproduction and archive provenance."
     },
     {
+      "id": "listview-windows-selection-membership",
+      "issue": 567,
+      "title": "Verify ListView selection membership through Windows UI Automation",
+      "owner": "root",
+      "branch": "codex/listview-windows-selection-membership",
+      "needs": ["listview-grid-semantics"],
+      "status": "in-progress",
+      "acceptance": "Verify row and container selection queries against pinned Chromium UI Automation through four host selections and the stock and prepared Windows archives.",
+      "resume": "Reproduce the headed reference and native provider checks in docs/collections.md."
+    },
+    {
       "id": "packaged-rust-api-guide",
       "issue": 551,
       "title": "Make the packaged Rust API reference reproducible for downstream users",
