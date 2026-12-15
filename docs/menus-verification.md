@@ -262,7 +262,45 @@ node tools/compare-command-menu-loading.mjs "$protocol" "$out/chromium-arial/obs
   "$out/$protocol" "$out/ax-$protocol/atspi.json"
 ```
 
-Native pointer and wheel events for this comparison are directed to Slint. Chromium uses Playwright mouse, keyboard and touchscreen input. Windows UI Automation and WSLg AT-SPI inspect actual provider roles and focus. Physical input, screen-reader speech, macOS and native Linux compositor sessions remain outside this comparison. The native reduced-motion arc stays stationary while Chromium continues its spinner animations under reduced motion. The DOM progress wrapper and the directly named native progress node differ in tree shape.
+Native pointer and wheel events for this comparison are directed to Slint. Chromium uses Playwright mouse, keyboard and touchscreen input. Windows UI Automation and WSLg AT-SPI inspect actual provider roles and focus. Physical input, screen-reader speech, macOS and native Linux compositor sessions remain outside this comparison. The #542 archive tied a stationary command ring to popup reduced motion. The current default and the explicit stationary option are covered in the [motion comparison](#motion-under-system-preferences). The DOM progress wrapper and the directly named native progress node differ in tree shape.
+
+
+### Motion under system preferences
+
+The reference runs the public S2 Menu inside a standalone scroll container and a MenuTrigger, with the same matched Arial stack and light theme as the loading comparison. The size is M. Each host runs an empty initial request and an append request with a menu already open, at fine and coarse density and with each initial system motion preference. Chromium uses an emulated media preference. The native fixture changes the application snapshot in `ChrovelleafTheme.system-preferences`. This isolates the menu policy from the operating system's preference bridge.
+
+The pinned browser pauses and seeks both SVG animations to 0, 100, 220, 300, 440, 650, 800, 999, 1000 and 1250 ms. The controlled Slint renderer advances to the same ticks. Both comparisons inspect actual colored pixels at 72 positions on the ring, including the arc's clockwise movement, its widening and narrowing, and the cycle boundary. The live native clients record elapsed winit driver ticks immediately before software snapshots and compare each captured arc at its recorded time. These are renderer timings. Physical refresh and presentation latency require separate measurements.
+
+The lifecycle trace toggles the system preference during a request, applies and clears the explicit stationary property, then hides and reopens the standalone menu or closes and reopens the trigger popup. It checks that progress carries the same accessible name and that preference changes preserve focus and emit no new page intent or command action. The fixture additionally checks that a normal trigger exit retains its progress while it paints and that a reduced trigger exit clears it. The dedicated native provider run verifies indeterminate progress with the explicit stationary option exercised in the coarse profile. [Motion policy](menus-contract.md#motion-policy)
+
+The audited native archive came from `22732e55`, SHA-256 `4254b4ee97d346798f188880e2b7e11362db47579b714d93f79c489801dc5b48`. The controlled renderer compared all 160 exact-phase frames with Chromium and differed by at most two angular samples out of 72 per frame.
+
+| Live profile | Pixel frames | Pairs within 5 ms | Largest sample delay | Largest arc midpoint error |
+| --- | ---: | ---: | ---: | ---: |
+| Windows 11 25H2 (26200.8655) | 160 | 144 | 29 ms | 5.35° |
+| Fedora 44 WSLg Wayland | 160 | 142 | 33 ms | 6.12° |
+| Fedora 44 WSLg XWayland | 160 | 143 | 41 ms | 7.65° |
+
+Every paired live frame differed by at most two angular samples. The other live frames matched the pinned curves at their recorded times. Rounded stroke caps and raster sampling influence extent measurements, with a largest observed deviation from the centerline model of 23.69°. The Wayland client committed a shared-memory software buffer, and the XWayland client mapped a viewable window. All three native providers passed 16 stages. The Windows client also repeated the earlier command pagination, ordinary Picker and editable-menu loading comparisons. Each motion comparison rejected five deliberate changes to the receipt or frame selection.
+
+To reproduce, audit and stage `examples/menus-consumer` against one archive as described above. Keep capture directories outside the source tree. Windows runs the controlled-clock executable without a display and the live executable under the desktop lease.
+
+```powershell
+node reference/menus.mjs "$project/reference" "$out/chromium" --command-menu-loading-motion
+& $client "$out/clock" --command-menu-loading-motion-clock
+node tools/compare-command-menu-loading-motion.mjs clock "$project/reference" "$out/chromium" "$out/clock"
+& "$project/tools/with-desktop.ps1" -RequireQuotaGate -Program $client -ArgumentList @("$out/windows-motion", '--command-menu-loading-motion')
+node tools/compare-command-menu-loading-motion.mjs windows "$project/reference" "$out/chromium" "$out/windows-motion"
+```
+
+On Fedora, use `tools/with-linux.ps1 -Desktop` for the following commands with `frame=--frameless` on Wayland or an empty `frame` on XWayland. The same provider commands in the preceding section verify the stationary accessibility state.
+
+```sh
+python3 tools/linux/smoke.py --timeout 120 --require-exit --logs "$out/frames-$protocol" \
+  "$protocol" -- "$client" "$out/$protocol-motion" --command-menu-loading-motion $frame
+node tools/compare-command-menu-loading-motion.mjs "$protocol" "$project/reference" \
+  "$out/chromium" "$out/$protocol-motion"
+```
 
 
 ## Ordinary Picker loading and pagination

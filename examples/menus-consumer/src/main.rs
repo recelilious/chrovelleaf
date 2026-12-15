@@ -52,6 +52,14 @@ fn main() -> Result<(), slint::PlatformError> {
     {
         return virtual_rows::verify_offscreen(directory.expect("artifact directory").into());
     }
+    if flags
+        .iter()
+        .any(|arg| arg == "--command-menu-loading-motion-clock")
+    {
+        return command_menu_loading::motion::run_clock(
+            directory.expect("artifact directory").into(),
+        );
+    }
     if flags.iter().any(|argument| argument == "--offscreen") {
         return verify::run_offscreen(directory.expect("artifact directory").into());
     }
@@ -67,6 +75,15 @@ fn main() -> Result<(), slint::PlatformError> {
         .backend_name("winit".into())
         .renderer_name("software".into())
         .select()?;
+    if flags
+        .iter()
+        .any(|arg| arg == "--command-menu-loading-motion")
+    {
+        return command_menu_loading::motion::run_live(
+            directory.expect("artifact directory").into(),
+            flags.iter().any(|arg| arg == "--frameless"),
+        );
+    }
     if flags
         .iter()
         .any(|argument| argument == "--command-menu-loading")
