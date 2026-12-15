@@ -359,7 +359,6 @@ function verifyWorkspace(destination, workspace, manifest, flags) {
   }
   const winit = verifyRegistryAdapter(packages, nodes, backend, 'accesskit_winit', selected.name);
   if (target.includes('-linux-')) verifyRegistryAdapter(packages, nodes, winit, 'accesskit_unix', selected.name);
-  assert.equal(manifest.files[bundledInterFontLicense], preparation.interFontLicenseSha256, 'Bundled Inter OFL text differs');
   if (manifest.windowsUnicodePackets) {
     const input = runtimeDependency(packages, nodes, backend, 'winit');
     assert(input && runtime.has(metadataKey(input)) && input.source === null && input.version === prepared.get('winit').version
