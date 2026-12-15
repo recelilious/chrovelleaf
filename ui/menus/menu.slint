@@ -287,6 +287,12 @@ export component Menu inherits MenuStyle {
         return content-y >= top && content-y < top + root.height-at(index) ? index : -1;
     }
 
+    public pure function command-key-at(x: length, y: length) -> string {
+        let index = root.pointer-row(x, y);
+        return index >= 0 && root.displayed[index].enabled && root.displayed[index].kind != MenuRowKind.section
+            ? root.displayed[index].key : "";
+    }
+
     public function replay-hover(x: length, y: length) {
         let index = root.pointer-row(x, y);
         if (index >= 0) { root.hover-row(index); }

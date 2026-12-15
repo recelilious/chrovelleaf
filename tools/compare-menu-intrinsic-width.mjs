@@ -100,8 +100,10 @@ function compareCase(browser,native,profile) {
   near(trigger.height,base,0.1,'density and control height');
   near(opened.y-trigger.y-trigger.height,native.control === 'picker' ? 6 : 8,0.75,'anchor gap');
   nativeSnapshot(native.settled,0);
-  assert.deepEqual(native.events,native.control === 'picker'
-    ? [['open',true],['action','export'],['open',false]] : commands);
+  const mouseReflow = native.live && native.fixed && native.density==='fine';
+  const expected = native.control==='picker'||mouseReflow
+    ? [['open',true],['action','export'],['open',false]] : commands;
+  assert.deepEqual(native.events,expected,'command at the final pointer target');
   assert.deepEqual(native.settled.events,native.events,'settled event order');
   assert.equal(native.settled.focus,'trigger');
   input(native, profile, native.control === 'picker' ? 2 : 3);
@@ -115,7 +117,7 @@ function compareCase(browser,native,profile) {
   assert(browser.fonts.some(font=>font.familyName && font.glyphCount>0),'Chromium platform font evidence');
   const webTrigger = rect(browser.expanded.trigger);
   assert.equal(browser.expanded.panels.length,2);
-  assert.deepEqual(browser.events,native.live ? [['open',true]] : commands);
+  assert.deepEqual(browser.events,expected,'browser command order after the same gesture');
   if (native.control === 'action-menu') near(trigger.width,base,0.25,'icon-only trigger remains square');
   else if (native.fixed) near(trigger.width,128,0.25,'text width override');
   else {
@@ -147,13 +149,18 @@ function compareCase(browser,native,profile) {
   near(root.height,16+first.height+more.height,0.75,'root height includes wrapping and insets');
   if (native.fixed) near(child.width,160,0.25,'child width override');
   if (native.live) {
-    const [updatedRoot,updatedChild] = nativeSnapshot(native.updated,2);
-    assert.deepEqual(native.updated.events,[['open',true]]);
-    assert.equal(native.updated.activeKey,native.expanded.activeKey,'current command highlight survives a held-model rename');
-    row(native.updated,plan.updatedChild);
+    const expectedDepth=mouseReflow ? 1 : 2;
+    assert.equal(browser.updated.panels.length,expectedDepth,'browser depth after reflow');
+    const [updatedRoot,updatedChild] = nativeSnapshot(native.updated,expectedDepth);
+    assert.deepEqual(native.updated.events,[['open',true]],'layout changes dispatch no action');
+    assert.deepEqual(browser.updated.events,native.updated.events);
+    const expectedRow = browser.updated.focusKey==='export' ? plan.updatedRoot
+      : browser.updated.focusKey==='more' ? 'More' : null;
+    assert.equal(native.updated.focusRow,expectedRow,'focused row after reflow');
+    assert.equal(native.updated.rows.some(row=>row.name===plan.updatedChild),expectedDepth===2,'only the still-open branch exposes its child');
     if (native.fixed) {
       near(updatedRoot.width,160,0.25,'root override after rename');
-      near(updatedChild.width,160,0.25,'child override after rename');
+      if (updatedChild) near(updatedChild.width,160,0.25,'child override after rename');
       near(native.updated.trigger.width,128,0.25,'trigger override after rename');
       assert(row(native.updated,plan.updatedRoot).height > base,'explicit width still wraps');
     } else {
@@ -284,6 +291,14 @@ export function rejectCorruptions(browser,native,profile) {
       const item=copy.intrinsicMenuWidths.find(entry=>entry.width===820 && entry.density==='coarse' && entry.label===plan.labels.at(-1));
       item.expanded.rows.find(row=>row.name===item.label).bounds.height=40;
     }, /laid-out predecessor|long row wraps/],
+    ['stale live open branch', copy=>{
+      const item=copy.intrinsicMenuWidths.find(entry=>entry.live&&entry.fixed&&entry.density==='fine');
+      item.updated.panels.push(item.expanded.panels[1]);
+    }, /strictly equal/],
+    ['stale live row focus', copy=>{
+      const item=copy.intrinsicMenuWidths.find(entry=>entry.live&&entry.fixed&&entry.density==='fine');
+      item.updated.focusRow='More';
+    }, /focused row after reflow/],
     ['stale live child width', copy=>{
       const item=copy.intrinsicMenuWidths.find(entry=>entry.live&&!entry.fixed);
       item.updated.panels[1].width=item.expanded.panels[1].width;
@@ -314,13 +329,84 @@ export function rejectCorruptions(browser,native,profile) {
   return checks.length+1;
 }
 
+export function compareStationary(browser,native,profile) {
+  const sources=profile==='win32' ? ['directed-mouse','windows-mouse'] : ['directed-mouse'];
+  const fractions=[0.2,0.5,0.85];
+  const key = ({fixed,fraction})=>JSON.stringify([fixed,Number(fraction.toFixed(2))]);
+  const expected=[false,true].flatMap(fixed=>fractions.map(fraction=>({fixed,fraction})));
+  const web = browser.stationaryMenuPointer;
+  for (const repeat of [1,2]) indexed(web.filter(caseResult=>caseResult.repeat===repeat),
+    expected,key,'stationary Chromium repetition '+repeat);
+  const nativeCases=native.stationaryPointer;
+  assert.equal(nativeCases.length,expected.length*sources.length,'complete native stationary matrix');
+  for (const source of sources) {
+    const cases=indexed(nativeCases.filter(caseResult=>caseResult.input===source),expected,key,source);
+    for (const [id,record] of cases) {
+      nativeEnvironment(record,profile);
+      const retargeted=record.fixed && record.fraction<0.6;
+      const key=retargeted?'export':'more';
+      const title=retargeted?plan.updatedRoot:'More';
+      const expectedDepth=retargeted?1:2;
+      nativeSnapshot(record.before,2);
+      assert.equal(record.before.focusRow,'More');
+      near(record.stationary[1],web.find(caseResult=>id===JSON.stringify([caseResult.fixed,caseResult.fraction])).stationary[1],
+        1,'same stationary row-relative coordinate');
+      assert.equal(record.updateFrames.length,25,'bounded native frame measurements');
+      assert(record.updateFrames.every(frame=>Number.isFinite(frame.ms) && frame.ms>0
+        && JSON.stringify(frame.events)===JSON.stringify([['open',true]])),'layout frames have timing and no command');
+      assert.equal(record.updateFrames.at(-1).child,!retargeted,'stationary branch settles before the next move');
+      const updateMoves=record.updateInput.filter(event=>event.type==='move');
+      assert.deepEqual(updateMoves,[],'no movement delivered during native reflow');
+      if (source==='windows-mouse') {
+        assert.equal(record.inputEvents.filter(event=>event.layer==='winit'&&event.source==='mouse'
+          && ['down','up'].includes(event.type)).length,6);
+        assert.equal(record.inputEvents.filter(event=>event.layer==='win32'
+          && ['mouse-down','mouse-up'].includes(event.type)&&!event.promotedTouch).length,6);
+        assert(record.inputEvents.some(event=>event.layer==='winit'&&event.type==='move'&&event.source==='mouse'));
+      }
+      for (const phase of ['updated','moved']) {
+        nativeSnapshot(record[phase],expectedDepth);
+        assert.equal(record[phase].focusRow,title,'actual delegated focus after '+phase);
+        assert.deepEqual(record[phase].events,[['open',true]],'no action during '+phase);
+      }
+      const actions=retargeted?[['open',true],['action','export'],['open',false]]:[['open',true]];
+      nativeSnapshot(record.after,retargeted?0:2);
+      assert.deepEqual(record.after.events,actions);
+      for (const ref of web.filter(caseResult=>id===JSON.stringify([caseResult.fixed,caseResult.fraction]))) {
+        assert.equal(ref.before.focusKey,'more');
+        for (const phase of ['updated','moved']) {
+          assert.equal(ref[phase].hit,key);
+          assert.equal(ref[phase].focusKey,key);
+          assert.equal(ref[phase].panels.length,expectedDepth);
+          assert.deepEqual(ref[phase].events,[['open',true]]);
+        }
+        assert.equal(ref.after.panels.length,retargeted?0:2);
+        assert.deepEqual(ref.after.events,actions);
+      }
+    }
+  }
+  const keyboard=native.keyboardReflow;
+  nativeEnvironment(keyboard,profile);
+  nativeSnapshot(keyboard.before,2);
+  assert.equal(keyboard.before.focusRow,'PDF','keyboard holds the child before reflow');
+  nativeSnapshot(keyboard.updated,2);
+  assert.equal(keyboard.updated.focusRow,plan.updatedChild,'keyboard focus takes precedence over a stale pointer');
+  assert.deepEqual(keyboard.updated.events,[['open',true]]);
+  nativeSnapshot(keyboard.after,0);
+  assert.deepEqual(keyboard.after.events,commands,'Return uses the surviving child key');
+  return nativeCases.length;
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [chromium,windows,wayland,xwayland] = process.argv.slice(2);
-  assert(chromium && windows && wayland && xwayland, 'usage: compare-menu-intrinsic-width.mjs CHROMIUM WINDOWS WAYLAND XWAYLAND');
+  const [chromium,windows,wayland,xwayland,windowsPointer,waylandPointer,xwaylandPointer] = process.argv.slice(2);
+  assert.equal(process.argv.length,9,
+    'usage: compare-menu-intrinsic-width.mjs CHROMIUM WINDOWS WAYLAND XWAYLAND WINDOWS_POINTER WAYLAND_POINTER XWAYLAND_POINTER');
   const read = path => JSON.parse(readFileSync(join(path,'observed.json'),'utf8'));
   const browser = read(chromium);
-  for (const [path,profile] of [[windows,'win32'],[wayland,'wayland'],[xwayland,'xwayland']]) {
+  for (const [path,profile,pointer] of [[windows,'win32',windowsPointer],
+    [wayland,'wayland',waylandPointer],[xwayland,'xwayland',xwaylandPointer]]) {
     const native=read(path);
-    console.log({...compareReports(browser,native,profile), rejectedCorruptions:rejectCorruptions(browser,native,profile)});
+    console.log({...compareReports(browser,native,profile),rejectedCorruptions:rejectCorruptions(browser,native,profile),
+      stationaryCases:compareStationary(browser,read(pointer),profile)});
   }
 }

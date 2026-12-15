@@ -31,6 +31,7 @@ export component MenuSurface inherits Popover {
     in property <bool> contain-tab: self.command-menu;
     in property <bool> hold-focus;
     in property <bool> suppress-release-hover;
+    in property <bool> mouse-held;
     in property <ControlSize> menu-size;
     in property <MenuSelectionMode> selection-mode;
     in property <length> max-menu-height: 320px;
@@ -87,6 +88,10 @@ export component MenuSurface inherits Popover {
     private property <bool> pointer-protected;
     private property <bool> trajectory-pending;
     private property <bool> replay-pending;
+    private property <length> hover-x;
+    private property <length> hover-y;
+    private property <string> hover-row;
+    private property <bool> reflow-pending;
 
     function reset-trajectory() {
         root.sampled = false;
@@ -96,7 +101,14 @@ export component MenuSurface inherits Popover {
         root.replay-pending = false;
     }
 
+    function remember-mouse(x: length, y: length) {
+        root.hover-x = x;
+        root.hover-y = y;
+        root.hover-row = view.command-key-at(x, y);
+    }
+
     function track-mouse(x: length, y: length) {
+        root.remember-mouse(x, y);
         if (!root.open || root.child-bounds.width <= 0px) { return; }
         let tick = animation-tick();
         if (tick - root.sampled-at < 50ms) { return; }
@@ -129,8 +141,38 @@ export component MenuSurface inherits Popover {
     }
 
     changed branch-key => { root.reset-trajectory(); }
-    changed pointer-epoch => { root.reset-trajectory(); }
-    changed open => { if (!root.open) { root.reset-trajectory(); } }
+    changed pointer-epoch => {
+        root.hover-row = "";
+        root.reset-trajectory();
+    }
+    changed open => {
+        if (!root.open) {
+            root.hover-row = "";
+            root.reset-trajectory();
+        }
+    }
+    public function reflow-under-pointer() {
+        if (root.open && root.branch-key != "" && root.hover-row == root.branch-key) {
+            root.reflow-pending = true;
+            reflow.restart();
+        }
+    }
+
+    reflow := Timer {
+        interval: 0ms;
+        running: root.reflow-pending;
+        triggered => {
+            root.reflow-pending = false;
+            // Resolve once after the row geometry and anchor bindings settle.
+            if (!root.open || root.mouse-held || root.branch-key == "" || root.hover-row != root.branch-key
+                || root.pointer-protected || root.suppress-release-hover) { return; }
+            let key = view.command-key-at(root.hover-x, root.hover-y);
+            if (key != "" && key != root.hover-row) {
+                root.hover-row = key;
+                view.replay-hover(root.hover-x, root.hover-y);
+            }
+        }
+    }
 
     expiry := Timer {
         interval: 1000ms;
@@ -176,9 +218,16 @@ export component MenuSurface inherits Popover {
         min-height: 0px;
         preferred-height: root.panel-height;
         enabled: root.open && root.command-menu;
-        changed has-hover => { if (!self.has-hover) { root.reset-trajectory(); } }
+        changed has-hover => {
+            if (!self.has-hover) {
+                root.hover-row = "";
+                root.reset-trajectory();
+            }
+        }
         pointer-event(event) => {
-            if (event.kind == PointerEventKind.move && event.touch-finger-id == 0) {
+            if (event.touch-finger-id != 0) {
+                root.hover-row = "";
+            } else if (event.kind == PointerEventKind.move) {
                 root.track-mouse(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
             }
         }

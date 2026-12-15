@@ -72,6 +72,8 @@ async function profile(browser, origin, options) {
     await more.waitFor();
     const opened = await snapshot(page);
     const fonts = await platformFonts(page);
+    const branch = await more.boundingBox();
+    const stationary = [branch.x+branch.width/2,branch.y+branch.height/2];
     await press(more);
     await page.getByRole('menuitem', {name:'PDF', exact:true}).waitFor();
     const expanded = await snapshot(page);
@@ -81,7 +83,13 @@ async function profile(browser, origin, options) {
       await page.getByRole('button', {name:change.trigger, exact:true}).waitFor();
       const updated = await snapshot(page);
       assert(!updated.events.some(event => event[0] === 'action'));
-      return {...options, opened, expanded, updated, fonts, events:updated.events};
+      const action = fixed && !touch ? 'export' : 'pdf';
+      if (action==='export') await page.mouse.click(...stationary);
+      else await press(page.getByRole('menuitem',{name:change.child,exact:true}));
+      await page.waitForFunction(()=>!document.querySelector('[role=menu]'));
+      const events=await page.evaluate(()=>window.menuTrace);
+      assert.deepEqual(events,[['open',true],['action',action],['open',false]]);
+      return {...options,opened,expanded,updated,stationary,fonts,events};
     }
     await press(page.getByRole('menuitem', {name:'PDF', exact:true}));
     await page.waitForFunction(() => !document.querySelector('[role=menu]'));
@@ -152,6 +160,56 @@ export async function sharedMenuColumns(browser, origin, matchedFont = false) {
       const events = await page.evaluate(() => window.menuTrace);
       assert.deepEqual(events,[['open',true],['action','save'],['open',false]]);
       cases.push({width,density,rtl,phases,fonts,events});
+    } finally {
+      await context.close();
+    }
+  }
+  return cases;
+}
+
+export async function stationaryMenuPointer(browser,origin) {
+  const cases=[];
+  for (const fixed of [false,true]) for (const fraction of [0.2,0.5,0.85]) for (const repeat of [1,2]) {
+    const context=await browser.newContext({viewport:{width:820,height:844},deviceScaleFactor:1,reducedMotion:'reduce'});
+    try {
+      const page=await context.newPage();
+      await page.route('**/*',route=>new URL(route.request().url()).origin===origin ? route.continue() : route.abort());
+      await page.goto(origin+'/?intrinsic-menu&control=menu-trigger&label=A&size=M&edge=left'+(fixed?'&fixed':''));
+      await page.addStyleTag({content:'* { font-family: Arial !important; }'});
+      await page.evaluate(()=>{
+        window.pointerTrace=[];
+        for (const type of ['pointermove','pointerover','pointerout','focusin','pointerdown','pointerup']) {
+          document.addEventListener(type,event=>window.pointerTrace.push({
+            type,x:event.clientX,y:event.clientY,key:event.target.closest('[data-key]')?.dataset.key??null,
+          }),true);
+        }
+      });
+      await page.getByRole('button',{name:'Actions',exact:true}).click();
+      const more=page.getByRole('menuitem',{name:'More',exact:true});
+      await more.waitFor();
+      const {x,y,width,height}=await more.boundingBox();
+      const stationary=[x+width/2,y+height*fraction];
+      const fonts=await platformFonts(page);
+      assert(fonts.every(font=>font.familyName==='Arial'));
+      await page.mouse.click(...stationary);
+      await page.getByRole('menuitem',{name:'PDF',exact:true}).waitFor();
+      const state=async point=>({...await snapshot(page),
+        hit:await page.evaluate(([x,y])=>document.elementFromPoint(x,y)?.closest('[data-key]')?.dataset.key??null,point)});
+      const before=await state(stationary);
+      await page.evaluate(plan=>window.updateIntrinsicMenu({
+        label:plan.updatedRoot,child:plan.updatedChild,trigger:plan.updatedTrigger,
+      }),plan);
+      const pointerCount=type=>page.evaluate(type=>window.pointerTrace.filter(event=>event.type===type).length,type);
+      const beforeSettleMoves=await pointerCount('pointermove');
+      const updated=await state(stationary);
+      assert.equal(await pointerCount('pointermove'),beforeSettleMoves,'no pointer movement during the layout change');
+      const nudge=[stationary[0]+1,stationary[1]];
+      await page.mouse.move(...nudge);
+      const moved=await state(nudge);
+      await page.mouse.click(...nudge);
+      const after=await state(nudge);
+      const inputEvents=await page.evaluate(()=>window.pointerTrace);
+      cases.push({fixed,fraction,repeat,stationary,before,updated,moved,after,inputEvents});
     } finally {
       await context.close();
     }

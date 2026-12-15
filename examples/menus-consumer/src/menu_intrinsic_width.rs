@@ -6,10 +6,11 @@ use super::{
 };
 use crate::{
     install_menu_logic,
-    trigger_modes::{key, pointer},
+    trigger_modes::{key, pointer, pointer_move},
     ControlSize, IntrinsicMenuWindow, MenuLogic, MenuRow, MenuRowKind,
 };
 use i_slint_core::{
+    accessibility::{accessible_descendents, accessible_focus_delegate_position},
     item_tree::{visit_items, ItemRc, ItemVisitorResult, TraversalOrder},
     items::{AccessibleRole, ComplexText},
     window::WindowInner,
@@ -19,7 +20,7 @@ use slint::{
     platform::{Key, PointerEventButton},
     ComponentHandle, Model, ModelRc, PlatformError, VecModel, Window,
 };
-use std::{fs, path::PathBuf, rc::Rc};
+use std::{fs, path::PathBuf, rc::Rc, time::Instant};
 
 const FONT: &str = "Arial";
 const HEIGHT: u32 = 844;
@@ -39,6 +40,24 @@ fn trigger_name(ui: &IntrinsicMenuWindow) -> String {
     } else {
         ui.get_trigger_label().to_string()
     }
+}
+
+fn focused_row(window: &Window) -> Option<String> {
+    let mut current = WindowInner::from_pub(window).focus_item.borrow().upgrade();
+    while let Some(item) = current {
+        match item.accessible_role() {
+            AccessibleRole::ListItem => return Some(name(&item)),
+            AccessibleRole::List => {
+                let index = accessible_focus_delegate_position(&item)?;
+                return accessible_descendents(&item)
+                    .nth(index)
+                    .map(|row| name(&row));
+            }
+            _ => {}
+        }
+        current = item.parent_item(i_slint_core::item_tree::ParentItemTraversalMode::StopAtPopups);
+    }
+    None
 }
 
 fn sample(ui: &IntrinsicMenuWindow, events: &Trace) -> Value {
@@ -74,7 +93,7 @@ fn sample(ui: &IntrinsicMenuWindow, events: &Trace) -> Value {
     );
     json!({"trigger":bounds(&node(window, AccessibleRole::Button, &trigger_name(ui))), "paintedText":text,
         "panels":panels, "rows":rows, "open":ui.get_open(),
-        "focus":focus(WindowInner::from_pub(window), &trigger_name(ui)), "activeKey":ui.get_active_key().as_str(),
+        "focus":focus(WindowInner::from_pub(window), &trigger_name(ui)), "activeKey":ui.get_active_key().as_str(), "focusRow":focused_row(window),
         "events":&*events.borrow()})
 }
 
@@ -198,6 +217,9 @@ impl<'a> Gesture<'a> {
         let dimensions = self.window.size().to_logical(self.window.scale_factor());
         point.0 = point.0.clamp(1., dimensions.width - 2.);
         point.1 = point.1.clamp(1., dimensions.height - 2.);
+        if !self.coarse {
+            pointer_move(self.window, point.0, point.1);
+        }
         self.send(point, true);
         wait(35).await;
         self.send(point, false);
@@ -237,6 +259,7 @@ async fn measure_cascade(mut case: Value, plan: &Value, system_touch: bool) -> V
         .await;
     case["opened"] = settled(&ui, &events).await;
     assert!(ui.get_open(), "trigger did not open {case}");
+    let mut expected = if field { "export" } else { "pdf" };
     if field {
         gesture
             .tap(center(node(
@@ -246,9 +269,9 @@ async fn measure_cascade(mut case: Value, plan: &Value, system_touch: bool) -> V
             )))
             .await;
     } else {
-        gesture
-            .tap(center(node(ui.window(), AccessibleRole::ListItem, "More")))
-            .await;
+        let stationary = center(node(ui.window(), AccessibleRole::ListItem, "More"));
+        case["stationary"] = json!(stationary);
+        gesture.tap(stationary).await;
         case["expanded"] = settled(&ui, &events).await;
         assert!(ui.get_submenu().width > 0., "branch did not open {case}");
         let child = if case["live"] == true {
@@ -270,16 +293,20 @@ async fn measure_cascade(mut case: Value, plan: &Value, system_touch: bool) -> V
         } else {
             "PDF"
         };
-        gesture
-            .tap(center(node(ui.window(), AccessibleRole::ListItem, child)))
-            .await;
+        if case["live"] == true && case["fixed"] == true && !ui.get_coarse() {
+            expected = "export";
+            gesture.tap(stationary).await;
+        } else {
+            gesture
+                .tap(center(node(ui.window(), AccessibleRole::ListItem, child)))
+                .await;
+        }
     }
     case["settled"] = settled(&ui, &events).await;
     case["events"] = json!(&*events.borrow());
     case["input"] = json!(&*gesture.input.borrow());
     drop(gesture);
     ui.hide().expect("unmap archive consumer window");
-    let expected = if field { "export" } else { "pdf" };
     assert_eq!(
         case["events"],
         json!([["open", true], ["action", expected], ["open", false]]),
@@ -369,6 +396,160 @@ async fn measure_empty_status(density: &str) -> Value {
     assert_eq!(case["events"], json!([["open", true], ["open", false]]));
     ui.hide().unwrap();
     case
+}
+
+async fn stationary_pointer(
+    fixed: bool,
+    fraction: f32,
+    system_mouse: bool,
+    keyboard: bool,
+) -> Value {
+    let mut case = json!({"width":820,"density":"fine","control":"menu-trigger","fixed":fixed,
+        "fraction":fraction,"input":if system_mouse {"windows-mouse"} else {"directed-mouse"}});
+    let rows = Rc::new(VecModel::from(vec![
+        row("export", "", "A", MenuRowKind::Item, true),
+        row("more", "", "More", MenuRowKind::Submenu, true),
+        row("pdf", "more", "PDF", MenuRowKind::Item, true),
+        row("svg", "more", "SVG", MenuRowKind::Item, true),
+    ]));
+    let (ui, events) = case_window(&case, rows.clone());
+    wait(80).await;
+    case["environment"] = environment(&ui).await;
+    let window = ui.window();
+    let input = Trace::default();
+    #[cfg(all(windows, feature = "windows-touch-observer"))]
+    let observer =
+        system_mouse.then(|| windows_touch::Observer::install_mouse(window, input.clone()));
+    let move_to = |point: Point| {
+        #[cfg(all(windows, feature = "windows-touch-observer"))]
+        if let Some(observer) = &observer {
+            observer.move_mouse(point, window.scale_factor());
+            return;
+        }
+        input.borrow_mut().push(json!({"layer":"slint","source":"directed-mouse","type":"move","x":point.0,"y":point.1}));
+        pointer_move(window, point.0, point.1);
+    };
+    let edge = |point: Point, down| {
+        #[cfg(all(windows, feature = "windows-touch-observer"))]
+        if let Some(observer) = &observer {
+            observer.mouse_edge(down);
+            return;
+        }
+        input.borrow_mut().push(
+            json!({"layer":"slint","source":"directed-mouse","type":if down {"down"} else {"up"}}),
+        );
+        pointer(window, down, PointerEventButton::Left, point.0, point.1);
+    };
+    let anchor = center(node(window, AccessibleRole::Button, "Actions"));
+    move_to(anchor);
+    wait(45).await;
+    edge(anchor, true);
+    wait(30).await;
+    edge(anchor, false);
+    settled(&ui, &events).await;
+    let more = node(window, AccessibleRole::ListItem, "More");
+    let stationary = (more.x + more.width / 2., more.y + more.height * fraction);
+    move_to(stationary);
+    wait(45).await;
+    edge(stationary, true);
+    wait(30).await;
+    edge(stationary, false);
+    if keyboard {
+        wait(45).await;
+        key(window, Key::RightArrow, None);
+    }
+    let before = settled(&ui, &events).await;
+    let before_update = input.borrow().len();
+    assert!(ui.get_submenu().width > 0., "branch never opened {case}");
+    rows.set_row_data(
+        0,
+        row(
+            "export",
+            "",
+            "Export selected documents",
+            MenuRowKind::Item,
+            true,
+        ),
+    );
+    rows.set_row_data(
+        2,
+        row(
+            "pdf",
+            "more",
+            "Portable Document Format",
+            MenuRowKind::Item,
+            true,
+        ),
+    );
+    ui.set_trigger_label("Document actions".into());
+    let start = Instant::now();
+    let mut frames = Vec::new();
+    for _ in 0..25 {
+        wait(16).await;
+        frames.push(
+            json!({"ms":start.elapsed().as_secs_f64()*1000.,"child":ui.get_submenu().width>0.,
+            "focusRow":focused_row(window),"events":&*events.borrow()}),
+        );
+    }
+    let updated = settled(&ui, &events).await;
+    case["updateFrames"] = json!(frames);
+    case["updateInput"] = json!(&input.borrow()[before_update..]);
+    if keyboard {
+        key(window, Key::Return, None);
+    } else {
+        let next = (stationary.0 + 1., stationary.1);
+        move_to(next);
+        case["moved"] = settled(&ui, &events).await;
+        edge(next, true);
+        wait(30).await;
+        edge(next, false);
+    }
+    let after = settled(&ui, &events).await;
+    case["stationary"] = json!(stationary);
+    case["before"] = before;
+    case["updated"] = updated;
+    case["after"] = after;
+    case["inputEvents"] = json!(&*input.borrow());
+    #[cfg(all(windows, feature = "windows-touch-observer"))]
+    drop(observer);
+    ui.hide().unwrap();
+    case
+}
+
+pub(crate) fn run_pointer(directory: PathBuf, system_mouse: bool) -> Result<(), PlatformError> {
+    assert!(!system_mouse || cfg!(all(windows, feature = "windows-touch-observer")));
+    slint::spawn_local(async move {
+        #[cfg(all(windows, feature = "windows-touch-observer"))]
+        let _desktop = system_mouse.then(windows_touch::Desktop::begin);
+        let mut cases = Vec::new();
+        fs::create_dir_all(&directory).unwrap();
+        for native_mouse in [false, true] {
+            if native_mouse && !system_mouse {
+                continue;
+            }
+            for fixed in [false, true] {
+                for fraction in [0.2, 0.5, 0.85] {
+                    cases.push(stationary_pointer(fixed, fraction, native_mouse, false).await);
+                    let report = json!({"stationaryPointer":cases});
+                    fs::write(
+                        directory.join("observed.json"),
+                        serde_json::to_vec_pretty(&report).unwrap(),
+                    )
+                    .unwrap();
+                }
+            }
+        }
+        let keyboard = stationary_pointer(true, 0.5, false, true).await;
+        let report = json!({"stationaryPointer":cases,"keyboardReflow":keyboard});
+        fs::write(
+            directory.join("observed.json"),
+            serde_json::to_vec_pretty(&report).unwrap(),
+        )
+        .unwrap();
+        slint::quit_event_loop().unwrap();
+    })
+    .unwrap();
+    slint::run_event_loop_until_quit()
 }
 
 pub(crate) fn run(directory: PathBuf, system_touch: bool) -> Result<(), PlatformError> {

@@ -69,6 +69,22 @@ struct InputSource {
     origin: u32,
 }
 
+#[repr(C)]
+struct MouseInput {
+    x: i32,
+    y: i32,
+    data: u32,
+    flags: u32,
+    time: u32,
+    extra: usize,
+}
+
+#[repr(C)]
+struct Input {
+    kind: u32,
+    mouse: MouseInput,
+}
+
 #[link(name = "user32")]
 unsafe extern "system" {
     fn InitializeTouchInjection(count: u32, feedback: u32) -> i32;
@@ -80,6 +96,7 @@ unsafe extern "system" {
     fn IsWindow(window: isize) -> i32;
     fn GetCursorPos(point: *mut Pixel) -> i32;
     fn SetCursorPos(x: i32, y: i32) -> i32;
+    fn SendInput(count: u32, input: *const Input, size: i32) -> u32;
     fn GetMessageExtraInfo() -> isize;
     fn GetCurrentInputMessageSource(source: *mut InputSource) -> i32;
 }
@@ -183,10 +200,19 @@ pub(super) struct Observer {
     window: isize,
     _trace: Trace,
     contact: Cell<Option<Pixel>>,
+    mouse_down: Cell<bool>,
 }
 
 impl Observer {
     pub(super) fn install(window: &Window, trace: Trace) -> Self {
+        Self::install_input(window, trace, false)
+    }
+
+    pub(super) fn install_mouse(window: &Window, trace: Trace) -> Self {
+        Self::install_input(window, trace, true)
+    }
+
+    fn install_input(window: &Window, trace: Trace, observe_mouse_moves: bool) -> Self {
         let handle = window
             .with_winit_window(|native| {
                 let RawWindowHandle::Win32(handle) = native.window_handle().unwrap().as_raw()
@@ -203,6 +229,8 @@ impl Observer {
                     TouchPhase::Started => "down", TouchPhase::Ended => "up",
                     TouchPhase::Moved => "move", TouchPhase::Cancelled => "cancel",
                 }, "source":"touch", "id":touch.id})),
+                WindowEvent::CursorMoved {position,..} if observe_mouse_moves => Some(json!({"layer":"winit","type":"move","source":"mouse",
+                    "x":position.x,"y":position.y})),
                 WindowEvent::MouseInput {button:MouseButton::Left, state, ..} => {
                     Some(json!({"layer":"winit", "type":if *state == ElementState::Pressed {"down"} else {"up"},
                         "source":"mouse"}))
@@ -229,7 +257,48 @@ impl Observer {
             window: handle,
             _trace: trace,
             contact: Cell::new(None),
+            mouse_down: Cell::new(false),
         }
+    }
+
+    pub(super) fn move_mouse(&self, (x, y): Point, scale: f32) {
+        let mut pixel = Pixel {
+            x: (x * scale).round() as i32,
+            y: (y * scale).round() as i32,
+        };
+        unsafe {
+            assert_ne!(ClientToScreen(self.window, &mut pixel), 0);
+            assert_eq!(WindowFromPoint(pixel), self.window);
+            assert_eq!(GetForegroundWindow(), self.window);
+            assert_ne!(SetCursorPos(pixel.x, pixel.y), 0);
+        }
+    }
+
+    fn inject_mouse_edge(down: bool) -> u32 {
+        let input = Input {
+            kind: 0,
+            mouse: MouseInput {
+                x: 0,
+                y: 0,
+                data: 0,
+                flags: if down { 2 } else { 4 },
+                time: 0,
+                extra: 0,
+            },
+        };
+        unsafe { SendInput(1, &input, std::mem::size_of::<Input>() as i32) }
+    }
+
+    pub(super) fn mouse_edge(&self, down: bool) {
+        let mut cursor = Pixel::default();
+        unsafe {
+            assert_ne!(GetCursorPos(&mut cursor), 0);
+            assert_eq!(WindowFromPoint(cursor), self.window);
+            assert_eq!(GetForegroundWindow(), self.window);
+        }
+        assert_ne!(self.mouse_down.get(), down, "matching held mouse button");
+        assert_eq!(Self::inject_mouse_edge(down), 1);
+        self.mouse_down.set(down);
     }
 
     fn inject(pixel: Pixel, flags: u32) {
@@ -306,6 +375,9 @@ impl Observer {
 
 impl Drop for Observer {
     fn drop(&mut self) {
+        if self.mouse_down.get() {
+            Self::inject_mouse_edge(false);
+        }
         if let Some(pixel) = self.contact.take() {
             Self::inject(pixel, POINTER_FLAG_UP | POINTER_FLAG_CANCELED);
         }

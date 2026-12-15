@@ -23,7 +23,7 @@ import {virtualRows, virtualProviderFocus} from './menu-virtual-rows.mjs';
 import {listenLoopback} from './listen-loopback.mjs';
 import {menuDepthReader} from './menu-depth-reader.mjs';
 import {menuCoarsePopover} from './menu-coarse-popover.mjs';
-import {emptyMenuWidths, intrinsicMenuWidths, sharedMenuColumns} from './menu-intrinsic-width.mjs';
+import {emptyMenuWidths, intrinsicMenuWidths, sharedMenuColumns, stationaryMenuPointer} from './menu-intrinsic-width.mjs';
 
 const fixture = fileURLToPath(new URL('.', import.meta.url));
 const dependencies = resolve(process.argv[2] ?? fixture);
@@ -192,6 +192,7 @@ try {
     report.sharedMenuColumns = await sharedMenuColumns(browser, origin);
     report.sharedMenuColumnsArial = await sharedMenuColumns(browser, origin, true);
     report.statusMenuWidths = await emptyMenuWidths(browser, origin);
+    report.stationaryMenuPointer = await stationaryMenuPointer(browser, origin);
   } else if (process.argv[4] === '--trigger-modes') {
     report.triggerModes = await triggerModes(browser, origin, output, waitForPaint);
   } else if (process.argv[4] === '--nested') {

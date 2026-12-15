@@ -1157,8 +1157,12 @@ export component MenuTrigger inherits MenuStyle {
             held-focus-lost => { root.exit-focus-lost(); }
             selection-changed => { root.selection-changed(); }
             load-more => { root.load-more(); }
+            mouse-held: root.opener-armed || root.outside-armed || root.row-dragging;
             property <OverlayAnchor> child-anchor: self.branch-key == "" ? {} : self.item-anchor(self.branch-key);
-            changed child-anchor => { root.update-submenu-anchor(0, self.branch-key, self.child-anchor); }
+            changed child-anchor => {
+                root.update-submenu-anchor(0, self.branch-key, self.child-anchor);
+                self.reflow-under-pointer();
+            }
             branch-requested(key, keyboard) => { root.open-branch(0, key, self.item-anchor(key), keyboard); }
             branch-dismissed(key) => { if (self.branch-key == key) { root.close-branch(1); } }
             branch-hovered(key) => { root.hover-branch(0, key, self.item-anchor(key)); }
@@ -1176,13 +1180,14 @@ export component MenuTrigger inherits MenuStyle {
         for slot[index] in root.submenu-slots: pane := MenuSurface {
             property <int> level: index + 1;
             property <int> release-level: root.captured-release.level;
+            property <OverlayAnchor> child-anchor: self.branch-key == "" ? {} : self.item-anchor(self.branch-key);
             property <MenuDragPosition> drag-point: root.drag-position;
             property <bool> tip: self.open && self.level == root.submenu-depth;
             property <bool> announced;
             property <bool> continuing;
             property <string> closing-key;
             property <bool> valid: !self.open || root.valid-branch(slot.key, root.submenu-key(index));
-            property <OverlayAnchor> child-anchor: self.branch-key == "" ? {} : self.item-anchor(self.branch-key);
+            mouse-held: root.opener-armed || root.outside-armed || root.row-dragging;
 
             open: root.open && self.level <= root.submenu-depth;
             submenu: true;
@@ -1250,7 +1255,10 @@ export component MenuTrigger inherits MenuStyle {
                 }
             }
             changed parent-key => { root.update-submenu-bounds(index, slot.key, self.surface-bounds); }
-            changed child-anchor => { root.update-submenu-anchor(self.level, self.branch-key, self.child-anchor); }
+            changed child-anchor => {
+                root.update-submenu-anchor(self.level, self.branch-key, self.child-anchor);
+                self.reflow-under-pointer();
+            }
             changed tip => {
                 if (self.tip) {
                     root.tip-focus = self.focused-key;
