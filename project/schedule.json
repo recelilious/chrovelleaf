@@ -374,7 +374,7 @@
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
       "branch": "codex/first-window-rust-195",
-      "pr": 494,
+      "pr": 527,
       "needs": [
         "families",
         "linux",
@@ -416,7 +416,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "PR #494 binds the currency table and Unicode notice to the reviewed ICU source and records the 036ac8a5 stock and extended Windows launches. Continue current signed Windows and Fedora validation and the outstanding native platform checks."
+      "resume": "PR #527 links Preview 7 redistributors to the Inter notice and full license. Windows and Fedora independently reproduced the baa4fcaf source archive and extended kit. Both stock and extended Windows public consumers launched at that revision. Track the Linux launch receipts, Apple target checks and remaining platform evidence under #11."
     },
     {
       "id": "press",
