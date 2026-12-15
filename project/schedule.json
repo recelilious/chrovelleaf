@@ -1678,14 +1678,14 @@
       "issue": 220,
       "title": "Match the collection ActionBar entrance, retained count and interrupted exit",
       "owner": "actions",
-      "branch": "codex/actionbar-provider-offscreen",
+      "branch": "codex/actionbar-grid-orca",
       "needs": [
         "actions",
         "collections"
       ],
       "status": "in-progress",
       "acceptance": "Compare standalone and collection embedding, last visible count, reselect during exit, focus, input and motion in a packaged consumer.",
-      "resume": "PR 397 recorded extended offscreen and modal behavior across the three providers. PR 545 adds the Windows NVDA and UIA retained Invoke correction; PR 549 measured extended Orca on both WSLg protocols. PR 556 isolates Orca's selection rule in GTK3 and verifies the stock and extended Items fallback after origin removal on both WSLg protocols. Stock clipped discovery remains open. ListView structure belongs to #553.",
+      "resume": "PRs 397, 545, 549 and 556 record the extended provider, NVDA and Orca results. The next comparison uses the real prepared ListView grid from PR 557 against the previous list-role archive and pinned Chromium. Compare Orca locus, provider focus, selection and restoration on both WSLg transports. Stock clipped discovery remains open. ListView structure belongs to #553.",
       "pr": 556
     },
     {
