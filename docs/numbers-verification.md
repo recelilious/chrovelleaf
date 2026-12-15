@@ -419,10 +419,31 @@ The earlier retained-sibling captures replay in `baseline-extended` mode and fai
 | Stock | `e220b302f203434569371a35ca87e326ab3edc54d2dc60cdd77e7a3dc0ec254b` | `8155b2299f62d5e1eb849a15ce01882d520dc612492707b0ff6426f46e8754ad` |
 | Prepared | `77ccbbf4dedeb07e1e42491ddcaf32a832e75e56a94080637e5fc789605cdc41` | `f1fb75815b5546dfb95e1f555fc080a5f1eb4ac4a9efae06b6dc1e7e17e5d03b` |
 
+#### Blank pointer input after NumberField editor blur
+
+The pinned Chromium fixture starts with a keyboard-focused editor, transfers actual focus from a stepper back to that editor, disables and re-enables the field, and confirms that actual focus is on the document while the group still paints its outline and focused border. A direct-entry disable is the control without retained paint. Win32 captures both themes with `SendInput` and samples 26 frames per theme. The browser records trusted pointer and keyboard events. The native fixture records the actual Slint focus item, software pixels, draft, value and callbacks. An external UI Automation client independently checks the Window, Button and Edit focus owners.
+
+In the retained case, hover preserves both paint features. The left-button press hides only the outline while the button is held. Release and Ctrl+Left preserve that state. Unmodified Left and Escape restore the outline with focus still on the document. A second click hides it again. Focusing the ordinary before sibling clears the retained paint, and Tab returns to the actual enabled editor. A final click on that editor hides its fresh keyboard outline. The direct-entry control stays unpainted until the actual keyboard re-entry. The initial stock build differs at six frames per theme, including the ordinary sibling acquisition without its explicit host reset. The earlier prepared build differs at the five blank input frames. The fixed prepared app matches all 26 frames in both themes, with and without the `numeric-window-input` host bindings.
+
+The native patch observes mouse press and valid keyboard events in Slint 1.19.1 `i-slint-core/window.rs` when no item owns focus and no popup owns input. It updates the retained outline on the registered private observer. Accepted focus changes, the retained border and actual focus still follow their existing paths. Mouse motion and release alone do not change the outline.
+
+The Win32 baseline used the audited archive at `c49eac0b4635f5ba9b2e1692dfbafd13620f4741`, SHA-256 `4e248d16f4961cacad24bc65c6deda7e466dd1ac18a3f5b51547dfba37eaf3e9`. The fixed archive revision is `c49382da1eaae802e85e28dc181d2e6eff5a7991`, SHA-256 `faf9b03a1cc765bf61234b40938d7c3fa8f37263bfebd8614cf5c9d108508d14`. Its prepared Win32 executable SHA-256 is `87e024e655d4cb9087239e28c3e731caf646a66181009bc11b63cbf051f1354a`.
+
+Stage and build the standalone numbers fixture with `winit-repeat-probe` as in the preceding section. The following uses the pinned reference dependencies available to the current checkout. Add `-WindowInput` to compare the optional host bindings. Choose a fresh private capture directory for each run.
+
+```powershell
+$argsForProbe = @('-NoProfile', '-File', 'tools/check-numberfield-windows-focus.ps1',
+    '-Executable', $exe, '-Output', $capture, '-Profile', 'extended', '-BlankPointerOnly')
+& ./tools/with-desktop.ps1 -Program pwsh.exe -ArgumentList $argsForProbe
+node reference/compare-numberfield-blank-pointer.mjs extended $capture
+```
+
+The strict comparator rejects the earlier prepared capture at `retained/press`. It also rejects a missing held frame, a retained outline on the pressed frame and a browser release that appears before the held sample. Use `baseline-extended` or `stock` to replay the corresponding baseline.
+
 The original NumberField focus acceptance still has these limits.
 
 - On stock Slint 1.19.1, the first Tab or Shift+Tab after implicit editor blur still starts from the window boundary. In `i-slint-core/window.rs`, `take_focus_item` clears the old owner, and `focus_next_item` and `focus_previous_item` start at the window or popup root when no live owner exists. The public window input observer sees key events and activation. The prepared runtime retains the field's position until navigation or an accepted focus move. It defers to stock traversal when the field disappears or a popup owns navigation.
-- A press on an empty host area leaves focus unset. Chromium clears just the retained outline while both native profiles keep the outline and focused border. Any fix needs to distinguish a press from hover and preserve the border until an accepted outside acquisition.
+- The stock NumberField retains its outline after a blank-host press while already unfocused. Stock hosts can still use the explicit paint reset on an unrelated accepted focus acquisition. The prepared observer handles blank input automatically.
 - An unrelated accepted focus acquisition still requires the stock host reset. The prepared observer and the stock numeric sibling path have real-window evidence in both WSLg client protocols.
 - The WSLg runs exercise pointer and Tab ordering, and the earlier Win32 run exercises window reactivation and held-stepper cancellation. Comparable WSLg restoration and held-repeat release or deactivation still need live verification. This comparison uses injected system input, and native macOS and physical device input remain untested.
 

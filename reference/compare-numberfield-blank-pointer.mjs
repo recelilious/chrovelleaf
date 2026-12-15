@@ -12,6 +12,11 @@ const projectedPhases = ['entry', 'blur', 'hover', 'press', 'hold', 'release', '
 const windowsPhases = ['entry', 'blur', 'hover', 'press', 'hold', 'release', 'modified', 'keyboard',
   'second-click', 'escape', 'before', 'reentry', 'editor-click'];
 const hiddenByPointer = ['press', 'hold', 'release', 'modified', 'second-click'];
+const windowsInputs = {entry: 'SendInput Tab', hover: 'Win32 motion', press: 'SendInput mouse down',
+  release: 'SendInput mouse up', modified: 'SendInput Ctrl+Left', keyboard: 'SendInput Left',
+  'second-click': 'SendInput mouse', escape: 'SendInput Escape', reentry: 'SendInput Tab', 'editor-click': 'SendInput mouse'};
+const projectedInputs = {entry: 'RAIL Tab', hover: 'RAIL motion', press: 'RAIL mouse down', release: 'RAIL mouse up',
+  escape: 'RAIL Escape', reentry: 'RAIL Tab'};
 
 function expected(route, phase, currentProfile, theme) {
   const inEditor = ['entry', 'reentry', 'editor-click'].includes(phase);
@@ -58,6 +63,7 @@ function checkRows(rows, currentProfile, theme, endpoint) {
   assert(Object.hasOwn(themes, theme), 'known theme');
   const win32 = endpoint === 'win32';
   const phases = win32 ? windowsPhases : projectedPhases;
+  const inputs = win32 ? windowsInputs : projectedInputs;
   const label = [currentProfile, endpoint, theme].join('/');
   assert.deepEqual(rows.map(row => row.phase), ['retained', 'direct'].flatMap(route => phases.map(phase => route + '/' + phase)),
     label + ' frame order');
@@ -65,6 +71,7 @@ function checkRows(rows, currentProfile, theme, endpoint) {
   for (const row of rows) {
     const [route, phase] = row.phase.split('/');
     const point = label + '/' + row.phase;
+    assert.equal(row.input, inputs[phase] ?? 'host', point + ' input route');
     const {focus, ring, border, draft, value, disabled, changes} = row.state;
     assert.deepEqual({focus, ring, border, draft, value, disabled, changes},
       expected(route, phase, currentProfile, theme), point + ' focus owner, outline, border and value');
@@ -75,6 +82,9 @@ function checkRows(rows, currentProfile, theme, endpoint) {
       const role = focus === 'editor' ? 'Edit' : focus === 'before' ? 'Button' : chromium ? 'Document' : 'Window';
       const process = rows[0].provider?.process;
       assert.equal(row.foreground, true, point + ' foreground');
+      if (['hover', 'press', 'hold', 'release', 'second-click', 'editor-click'].includes(phase)) {
+        assert.equal(row.cursorOverFixture, true, point + ' pointer hit the owned window');
+      }
       assert(Number.isInteger(process) && process > 0, point + ' real UIA process');
       assert.deepEqual(row.provider, {name, role: 'ControlType.' + role, process, focused: true, enabled: true},
         point + ' external UIA owner');

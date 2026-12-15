@@ -439,7 +439,8 @@ def blank_after_blur(output, client, window, rail, lines, expect):
         def blank_motion():
             for line in lines()[start:]:
                 position = re.search(r"CursorMoved .*position: PhysicalPosition \{ x: ([\d.]+), y: ([\d.]+) \}", line)
-                if position and 300 < float(position[1]) < 680 and 211 < float(position[2]) < 355:
+                if (position and abs(float(position[1]) - point["x"]) <= 12
+                        and abs(float(position[2]) - point["y"]) <= 12):
                     return line
             return None
 

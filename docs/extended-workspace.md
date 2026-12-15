@@ -94,6 +94,8 @@ The prepared NumberField observes an accepted focus move elsewhere in its native
 
 When the focused editor is disabled, the prepared runtime also remembers the NumberField's position for the next Tab or Shift+Tab. The editor loses actual focus immediately. This per-window position is independent of accessibility focus and the retained outline, and an accepted focus move supersedes it. The current stock runtime starts from the window boundary when no item owns focus. [Sequential navigation verification](numbers-verification.md#sequential-navigation-after-disabling-the-editor)
 
+In the prepared app, a blank mouse press can hide the retained outline of an already-unfocused NumberField. An unmodified keyboard action can restore it while focus remains outside the field. The retained border and the actual focus owner are independent of these outline updates. [Blank pointer verification](numbers-verification.md#blank-pointer-input-after-numberfield-editor-blur)
+
 The optional `numeric-window-input` runtime feature supplies the window modality and repeat state consumed by the same NumberField in an application-owned winit event handler. Enable it on the application's runtime Chrovelleaf dependency at the prepared path. [Downstream NumberField integration](numbers-contract.md#winit-integration-in-a-downstream-application)
 
 ## Focus after an unhandled mouse press
