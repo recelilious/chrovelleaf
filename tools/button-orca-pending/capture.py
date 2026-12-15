@@ -293,7 +293,7 @@ def main():
     parser.add_argument("--naming", default="contents", choices=("contents", "explicit", "external"))
     args = parser.parse_args()
     if args.phase == "native" and args.naming == "external":
-        parser.error("Slint uses its accessible-label input for explicit names")
+        parser.error("Slint uses the Button's accessible-name input for explicit names")
     if (args.phase == "native") != (args.executable is not None):
         parser.error("only the native phase takes --executable")
     with tempfile.TemporaryDirectory(prefix="cl-orca-", dir="/tmp") as runtime:

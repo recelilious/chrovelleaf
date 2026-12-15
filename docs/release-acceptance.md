@@ -159,11 +159,11 @@ Font shaping, pill antialiasing and spinner arc rasterization differ in the reco
 
 ### Button pending announcement
 
-**Recorded evidence** On Windows the archive delivered eight UIA events and NVDA submitted seven names to eSpeak. On WSLg Wayland and XWayland the archived consumer and Chromium kept focus, stayed silent during a short content-named cancellation, and exposed the pending and unavailable state during sustained pending. Explicit labels gained a pending suffix at entry and followed focused name edits. The native provider delivered ordinary name changes with no live announcements.
+**Recorded evidence** On Windows the archive delivered eight UIA events and NVDA submitted seven names to eSpeak. On WSLg Wayland and XWayland the archived consumer and Chromium kept focus, stayed silent during a short content-named cancellation, and exposed the pending and unavailable state during sustained pending. Host base names supplied through accessible-name gained a pending suffix at entry and followed focused name edits. The native Linux provider delivered ordinary name changes with no live announcements.
 
 Captured runs retain a Wayland reveal latency outlier and Chromium completion variability when a focused name edit follows closely. Audible output, Braille and other reader environments remain unmeasured.
 
-**Reproduce** Replay the paired isolated-reader fixtures across the progress boundary and focused name edits. Compare provider focus, enabled and sensitive states, progress role, causal reader events and accepted speech separately.
+**Reproduce** Replay the paired isolated-reader fixtures across the progress boundary and focused name edits. Compare provider focus, enabled and sensitive states, progress role, causal reader events and accepted speech separately. In a packaged consumer, verify the default label readback and host-provided expansion state and action on the single focused provider.
 
 **Areas** accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](button-orca-pending.md#measured-result) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#516](https://github.com/recelilious/chrovelleaf/issues/516)
 
