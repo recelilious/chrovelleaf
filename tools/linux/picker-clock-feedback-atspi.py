@@ -4,6 +4,7 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import tempfile
 import time
@@ -22,6 +23,8 @@ def clock_probe(directory, profile, process):
         return {}
 
     phases = {}
+    focus = {}
+    coarse = os.getenv("CHROVELLEAF_CLOCK_FEEDBACK_COARSE") is not None
     locale, kind, _ = profile.split(".")
     clocks = {
         "en-GB": {"single": ["Time"], "range": ["Start time", "End time"]},
@@ -37,6 +40,11 @@ def clock_probe(directory, profile, process):
                 nodes = window_nodes()
                 count = sum(name in nodes for name in names)
                 if f"Probe phase {step}" in nodes and count == (0 if step == 11 else len(names)):
+                    if coarse:
+                        focus[step] = [
+                            name for name, node in nodes.items()
+                            if node.get_state_set().contains(atspi.Atspi.StateType.FOCUSED)
+                        ]
                     rows = []
                     for name in ([] if step == 11 else names):
                         node = nodes[name]
@@ -58,6 +66,8 @@ def clock_probe(directory, profile, process):
             raise RuntimeError(f"missing provider phase {step} (client status {process.poll()})") from last_error
         phases[step] = rows
     (directory / "atspi.json").write_text(json.dumps(phases, ensure_ascii=False, indent=2), encoding="utf-8")
+    if coarse:
+        (directory / "focus.json").write_text(json.dumps(focus, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 if __name__ == "__main__":

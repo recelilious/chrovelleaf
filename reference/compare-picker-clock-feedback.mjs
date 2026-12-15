@@ -271,6 +271,7 @@ function verifyCoarseReopen(browser, readNative, readExternal, readFocus) {
   for (const profile of cases) {
     const trace = browser.traces[profile];
     const rows = readExternal(profile);
+    const focus = readFocus(profile);
     sameKeys(trace, phases, profile);
     sameKeys(rows, phases.map((_, i) => String(i + 1)), `${profile} external phases`);
     for (const [i, phase] of phases.entries()) {
@@ -286,9 +287,9 @@ function verifyCoarseReopen(browser, readNative, readExternal, readFocus) {
         step === 11 ? [] : fieldsFor('fr-FR', true).flatMap(label => parts.map(part => `${label}, ${part}`)), context);
       if (step === 11) {
         assert.equal(expected.focus, 'Calendrier', context);
-        if (readFocus) assert.equal(readFocus(profile)[11], 'Calendar', context);
+        assert.ok(focus[11].includes('Calendar'), `${context} focus restored to the trigger`);
       }
-      if (step === 12 && readFocus) assert.equal(readFocus(profile)[12], 'février 2024', context);
+      if (step === 12) assert.ok(focus[12].includes('février 2024'), `${context} focus entered the reopened calendar`);
       if (![1, 12].includes(step)) continue;
       for (const [index, clock] of actual.clocks.entries()) {
         const {box, panel, strip, scrollX} = clock.geometry;
@@ -318,8 +319,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       readFileSync(join(nativePath, profile, 'focus.tsv'), 'utf8').trimEnd().split(/\r?\n/).map(row => {
         const [step, foreground, name] = row.split('\t');
         assert.equal(foreground, '1', `${profile} phase ${step} focus must come from the fixture window`);
-        return [step, name];
-      })) : undefined;
+        return [step, [name]];
+      })) : profile => readJSON(join(nativePath, profile, 'focus.json'));
     const report = verifyCoarseReopen(readJSON(browserPath),
       (profile, step) => readJSON(join(nativePath, profile, `phase-${step}.json`)),
       profile => readProvider(join(nativePath, profile), platform), focus);
