@@ -1,14 +1,15 @@
 use super::{expect, CollectionActionBarWindow, Events, FixtureClock, ListViewRow};
 use slint::platform::{update_timers_and_animations, Key, PointerEventButton, WindowEvent};
 use slint::{
-    ComponentHandle, LogicalPosition, LogicalSize, Rgba8Pixel, SharedPixelBuffer, VecModel,
+    ComponentHandle, LogicalPosition, LogicalSize, Rgba8Pixel, SharedPixelBuffer, Timer, TimerMode,
+    VecModel,
 };
 use std::error::Error;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::PathBuf;
 use std::rc::Rc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const VIEWPORT_BOTTOM: u32 = 282;
 const REST_TOP: u32 = 218;
@@ -378,6 +379,52 @@ fn collection_window() -> Result<CollectionActionBarWindow, slint::PlatformError
 pub fn run_accessibility() -> Result<(), Box<dyn Error>> {
     let window = collection_window()?;
     window.set_accessibility_probe(true);
+    Ok(window.run()?)
+}
+
+pub fn run_reader(directory: PathBuf) -> Result<(), Box<dyn Error>> {
+    let window = collection_window()?;
+    window.set_accessibility_probe(true);
+    let events = Events::default();
+    let history = events.clone();
+    window.on_record(move |event| history.borrow_mut().push(event.to_string()));
+    let weak = window.as_weak();
+    let mut exit_started = None;
+    let mut next = 0;
+    let timer = Timer::default();
+    timer.start(TimerMode::Repeated, Duration::from_millis(18), move || {
+        let Some(ui) = weak.upgrade() else { return };
+        let path = directory.join(format!("actionbar-command-{next}"));
+        let Ok(command) = std::fs::read_to_string(path) else { return };
+        match command.trim() {
+            "focus-origin" => ui.invoke_focus_origin(),
+            "open" | "reverse" => ui.invoke_reader_open(),
+            "clip" => {
+                ui.invoke_reader_clear();
+                exit_started = Some(Instant::now());
+            }
+            "remove-origin" => ui.set_remove_origin(true),
+            "snapshot" | "finish" => {}
+            "quit" => {
+                slint::quit_event_loop().expect("close the reader fixture");
+                return;
+            }
+            _ => panic!("unknown ActionBar reader command"),
+        }
+        let events = events.borrow();
+        let count = |name: &str| events.iter().filter(|value| *value == name).count();
+        let exit_ms = exit_started.map_or(0, |start| start.elapsed().as_millis());
+        let reply = format!(
+            "{{\"presented\":{},\"shown\":{},\"copies\":{},\"origin\":{},\"collection\":{},\"restoreOrigin\":{},\"restoreCollection\":{},\"exitMs\":{}}}",
+            ui.get_presented(), ui.get_shown(), count("copy"), ui.get_origin_focused(),
+            ui.get_collection_focused(), count("restore:origin"), count("restore:collection"), exit_ms,
+        );
+        let temporary = directory.join("actionbar-reply.tmp");
+        std::fs::write(&temporary, reply).expect("write the reader state");
+        std::fs::rename(temporary, directory.join(format!("actionbar-reply-{next}")))
+            .expect("publish the reader state");
+        next += 1;
+    });
     Ok(window.run()?)
 }
 

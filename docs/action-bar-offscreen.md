@@ -43,3 +43,5 @@ Both WSLg clients exposed clipped nodes as visible without showing. The Wayland 
 Chromium UIA raised `ElementNotAvailableException` for the stale Copy Invoke after dismissal. Stock and extended Slint UIA raised `ElementNotEnabledException`. The AT-SPI probes reported “The application no longer exists” for the stale action while the fixture was still running. Those failed calls delivered no callbacks.
 
 These observations cover software-rendered development builds on Win32 and the two WSLg protocols. Physical Linux desktops, macOS and screen-reader speech were outside this comparison. [Archive and per-provider receipt](../research/action-bar-offscreen-16e6009.json)
+
+The later Windows reader probe isolated a redundant Focus request that can precede a retained UIA Invoke. The updated extended adapter keeps the current descendant focus when Windows requests the already focused, fully clipped control. The stable identity, stock discovery gap and modal scope described above still apply. [Windows NVDA and provider-only replay](action-bar-nvda.md)
