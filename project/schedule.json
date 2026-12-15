@@ -325,7 +325,7 @@
       ],
       "status": "implemented-with-gaps",
       "branch": "codex/divider-projected-coverage",
-      "pr": 539,
+      "pr": 544,
       "acceptance": "Match every upstream divider size, orientation, static color and theme, round ends and native accessibility. Ship documented Slint example, deterministic visual comparison and per-platform records.",
       "resume": "The prepared compiler supplies intrinsic Divider defaults. The documented stock direct-placement bindings match prepared bounds and 15 named raster crops while preserving Rectangle properties and layout behavior. Stock automatic defaults, live mixed-DPI and physical presentation remain open.",
       "controls": [
