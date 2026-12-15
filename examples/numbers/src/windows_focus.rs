@@ -20,11 +20,12 @@ fn atomic_write(path: &Path, text: &str) -> std::io::Result<()> {
     fs::rename(temporary, path)
 }
 
-pub fn run(output: PathBuf, dark: bool, window_input: bool) -> Result {
+pub fn run(output: PathBuf, dark: bool, window_input: bool, tab_blur: bool) -> Result {
     let app = NumericBehavior::new()?;
     app.invoke_configure();
     app.set_desktop_focus_fixture(true);
     app.set_focus_fixture(true);
+    app.set_tab_blur_fixture(tab_blur);
     app.set_dark(dark);
     if window_input {
         #[cfg(feature = "window-input")]
@@ -37,6 +38,8 @@ pub fn run(output: PathBuf, dark: bool, window_input: bool) -> Result {
     let amount = focus_fixture_item(app.window(), "Amount");
     let increase = focus_fixture_item(app.window(), "Increase Amount");
     let decrease = focus_fixture_item(app.window(), "Decrease Amount");
+    let first = tab_blur.then(|| focus_fixture_item(app.window(), "First"));
+    let last = tab_blur.then(|| focus_fixture_item(app.window(), "Last"));
     let center = |label| {
         let item = ElementHandle::find_by_accessible_label(&app, label)
             .next()
@@ -86,6 +89,7 @@ pub fn run(output: PathBuf, dark: bool, window_input: bool) -> Result {
             "setup-editor" => app.invoke_focus_number(),
             "disable" => app.set_disabled(true),
             "enable" => app.set_disabled(false),
+            "host-before" => app.invoke_focus_before(),
             "outside" => app.invoke_focus_after(),
             "outside-clear" => app.invoke_focus_after_then_clear(),
             "notify" => app.invoke_clear_number_focus_paint(),
@@ -98,6 +102,8 @@ pub fn run(output: PathBuf, dark: bool, window_input: bool) -> Result {
             else if target.as_ref() == Some(&decrease) { "decrease" }
             else if app.get_before_focused() { "before" }
             else if app.get_after_focused() { "after" }
+            else if target.is_some() && target == first { "first" }
+            else if target.is_some() && target == last { "last" }
             else if target.is_none() { "body" }
             else { "other" };
         let (ring, border) = if action == "sample" {
@@ -105,8 +111,8 @@ pub fn run(output: PathBuf, dark: bool, window_input: bool) -> Result {
             let (ring, border) = mixed_paint_sample(&frame, y, dark);
             (ring.to_string(), format!("[{border}]"))
         } else { ("null".into(), "null".into()) };
-        let response = format!(r#"{{"focus":"{focus}","ring":{ring},"border":{border},"draft":{:?},"value":{},"changes":{:?}}}"#,
-            app.get_draft().as_str(), app.get_number().value, pending.borrow().as_slice());
+        let response = format!(r#"{{"focus":"{focus}","ring":{ring},"border":{border},"draft":{:?},"value":{},"disabled":{},"changes":{:?}}}"#,
+            app.get_draft().as_str(), app.get_number().value, app.get_disabled(), pending.borrow().as_slice());
         if action == "sample" || action == "inactive" { pending.borrow_mut().clear(); }
         atomic_write(&output.join(format!("{next}.json")), &response).expect("write focus observation");
         next += 1;

@@ -103,6 +103,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             output.into(),
             options.iter().any(|arg| arg == "--dark"),
             options.iter().any(|arg| arg == "--window-input"),
+            options.iter().any(|arg| arg == "--tab-blur"),
         );
     }
     #[cfg(feature = "fixture")]
