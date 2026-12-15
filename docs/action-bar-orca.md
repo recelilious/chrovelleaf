@@ -51,7 +51,14 @@ loaded executable and the AT-SPI process ID. Wayland checks a configured
 toplevel with a shared-memory buffer commit. XWayland also checks the
 PID-owned host's exact X11 active and focused window at sampling time.
 Orca's own focus manager supplies its locus of focus; ancestry must place
-the locus inside the expected AT-SPI frame. A separate AT-SPI listener
+the locus inside the expected AT-SPI frame. The comparison requires a
+current locus sample from that exact frame, bus and process at every
+checkpoint. It requires Copy on the first clipped exit in both clients
+and through reversal and held activation in Chromium. The native
+comparison records the verified locus at those later checkpoints.
+Run `node --test tools/action-bar-reader/verify-orca-focus.test.mjs` to
+check that dropping any phase or substituting a different frame fails.
+A separate AT-SPI listener
 observes actual provider events. The speech probe associates each accepted
 submission with the AT-SPI source event Orca was processing, assigning
 phases by event receipt time. `225 OK MESSAGE QUEUED` measures acceptance by
@@ -69,9 +76,9 @@ of what Orca chooses to read.
 | Session | Late exit | Orca while clipped | Orca after reversal and after held activation | Provider focus after held activation |
 | --- | ---: | --- | --- | --- |
 | Chromium Wayland | 150 ms | Copy | Copy | Copy |
-| Archived extended Wayland | 150.28 ms | Collection Copy | Item 1 | Collection Copy |
+| Archived extended Wayland | 150 ms | Collection Copy | Item 1 | Collection Copy |
 | Chromium XWayland | 150 ms | Copy | Copy | Copy |
-| Archived extended XWayland | 150.56 ms | Collection Copy | Item 1 | Collection Copy |
+| Archived extended XWayland | 150.19 ms | Collection Copy | Item 1 | Collection Copy |
 
 Both native rows use strict AT-SPI GrabFocus. On XWayland, earlier attempts
 lost focus to the fixture's sibling after opening the collection. One
@@ -86,8 +93,8 @@ list/row context while the actual provider keyboard focus stays on Copy.
 The native event describes a real host selection change. This replay
 preserves the list selection event and the ActionBar's keyboard focus.
 
-Chromium's private queue accepted Actions available at 430 ms on Wayland
-and 437 ms on XWayland from the opening checkpoint. Orca submitted the
+Chromium's private queue accepted Actions available at 401 ms on Wayland
+and 467 ms on XWayland from the opening checkpoint. Orca submitted the
 phrase asynchronously without an attached AT-SPI trigger in the speech
 hook. The native host's queue recorded the Actions panel when Copy received
 focus. An explicit availability announcement remains host-owned.

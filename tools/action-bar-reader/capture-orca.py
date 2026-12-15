@@ -85,6 +85,7 @@ class Replay:
         self.foreground = foreground
         self.bus = scope.app.bus_name
         self.window_path = scope.path
+        self.pid = scope.get_process_id()
         self.target = runtime / "focus-target.json"
         self.phases = []
         self.markers = {}
@@ -117,7 +118,7 @@ class Replay:
     def mark(self, name):
         self.phase = name
         self.markers[name] = common.millis()
-        send(self.target, json.dumps({"phase": name, "bus": self.bus, "window": self.window_path}))
+        send(self.target, json.dumps({"phase": name, "bus": self.bus, "window": self.window_path, "pid": self.pid}))
 
     def copy(self):
         return node_of(self.host, self.copy_name)
@@ -222,7 +223,7 @@ class Replay:
         (self.output / "actionbar.json").write_text(json.dumps({
             "profile": self.args.profile, "protocol": self.args.protocol, "slowdown": None if self.browser else SLOWDOWN,
             "focusSetup": "browser DOM" if self.browser else "directed pointer" if self.args.directed_focus else "AT-SPI GrabFocus",
-            "scope": {"window": self.window_path, "bus": self.bus, "pid": self.host.get_process_id()},
+            "scope": {"window": self.window_path, "bus": self.bus, "pid": self.pid},
             "firstOrcaCopy": initial,
             "phases": self.markers, "samples": self.phases,
         }, indent=2), encoding="utf-8")

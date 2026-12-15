@@ -36,9 +36,12 @@ def observe_locus():
                 if ancestor is None or ancestor.path == target["window"]:
                     break
                 ancestor = ancestor.get_parent()
-            state = {"phase": target["phase"],
-                     "scope": "fixture" if ancestor is not None and ancestor.path == target["window"] else "same-app",
+            pid = focus.get_process_id()
+            inside_frame = ancestor is not None and ancestor.path == target["window"] and pid == target["pid"]
+            state = {"phase": target["phase"], "scope": "fixture" if inside_frame else "same-app",
                      "path": focus.path, "name": focus.get_name(), "role": focus.get_role().value_nick}
+            if inside_frame:
+                state["frame"] = {"bus": focus.app.bus_name, "window": ancestor.path, "pid": pid}
         if state != last_focus:
             with output.with_name("orca-focus.jsonl").open("a", encoding="utf-8") as trace:
                 print(json.dumps(dict(ms=time.time_ns() // 1_000_000, **state)), file=trace)

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {verifyOrcaFocus} from './verify-orca-focus.mjs';
 
 const [protocol, reference, candidate, ...extra] = process.argv.slice(2);
 const diagnostic = extra.length === 1 && extra[0] === '--diagnose-directed-focus';
@@ -34,8 +35,7 @@ function readSession(dir, browser) {
     assert.equal(metadata.processId, display.pid);
   }
   const [open, clip, reverse, action, removed] = raw.samples;
-  assert.equal(raw.firstOrcaCopy.scope, 'fixture');
-  assert.equal(raw.firstOrcaCopy.path, open.copy.path);
+  const readerFocus = verifyOrcaFocus(raw, locus);
   const attributedCopy = submissions.find(note => note.code === 225 &&
     note.trigger?.sourceBus === raw.scope.bus && note.trigger?.sourcePath === open.copy.path &&
     /Copy/i.test(spoken(note.text)));
@@ -79,10 +79,6 @@ function readSession(dir, browser) {
   assert.equal(removed.origin.name, 'Select one');
   assert(removed.origin.states.includes('focused'));
   assert.equal(removed.afterStale.copies, removed.app.copies, 'Stale action must not reach the app');
-  const at = (phase, ms) => locus.filter(note => note.phase === phase && note.ms <= ms).at(-1);
-  const originFocus = at('removed', removed.ms);
-  assert.equal(originFocus?.scope, 'fixture');
-  assert.equal(originFocus?.path, removed.origin.path, 'Orca returns to Select one in the fixture');
 
   const cuts = Object.entries(raw.phases);
   const availabilityWithoutLinkedEventMs = submissions.filter(note =>
@@ -96,11 +92,6 @@ function readSession(dir, browser) {
     const subject = path === open.copy.path ? 'copy' : path === removed.origin.path ? 'origin' : 'other-in-app';
     return [{phase, subject, source: note.trigger.type, text: spoken(note.text)}];
   });
-  const sameCopy = (phase, ms) => {
-    const focus = at(phase, ms);
-    return focus?.scope === 'fixture' && focus.path === open.copy.path;
-  };
-  const afterHeld = at('held-action', action.afterInvoke.ms);
   return {
     profile: raw.profile,
     executableSha256: display.executable.sha256,
@@ -108,13 +99,9 @@ function readSession(dir, browser) {
     focusSetup: raw.focusSetup,
     phaseCount: raw.samples.length,
     lateAnimationMs: browser ? 150 : Number((clip.app.exitMs / raw.slowdown).toFixed(2)),
-    copyReaderAtClip: sameCopy('clipped', clip.ms),
-    copyReaderAtReversal: sameCopy('reversed', reverse.ms),
-    readerAtReversal: at('reversed', reverse.ms)?.name ?? null,
-    readerAfterHeld: afterHeld?.scope === 'fixture' ? afterHeld.name : null,
+    ...readerFocus,
     providerFocusAfterHeld: action.afterInvoke.copy?.states.includes('focused') ?? false,
     callbackCount: removed.app.copies,
-    restored: originFocus.name,
     staleAction: removed.staleAction,
     availabilityWithoutLinkedEventMs,
     submissionsBySourcePhase: words.filter(record => record.phase && record.phase !== 'origin' && record.text),
