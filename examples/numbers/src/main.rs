@@ -74,6 +74,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             range_track::run(Some(destination.join("range-track")), frameless, true)?;
             locale::run(destination.join("numeric-locales"), frameless, true)?;
             fixture::verify_editor_key_paint()?;
+            fixture::verify_numeric_sibling_paint()?;
             return currency::run(destination.join("number-field"), frameless, true);
         }
         return if mode
@@ -155,10 +156,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(feature = "winit-repeat-probe")]
     if mode
         .as_deref()
-        .is_some_and(|arg| arg == "--mixed-focus-winit")
+        .is_some_and(|arg| arg == "--mixed-focus-winit" || arg == "--retained-siblings-winit")
     {
         let output = args.next().expect("winit mixed focus output");
-        return mixed_winit::run(output.into(), frameless);
+        let retained = mode
+            .as_deref()
+            .is_some_and(|arg| arg == "--retained-siblings-winit");
+        return mixed_winit::run(
+            output.into(),
+            frameless,
+            retained,
+            args.any(|arg| arg == "--dark"),
+        );
     }
     #[cfg(feature = "winit-repeat-probe")]
     if mode

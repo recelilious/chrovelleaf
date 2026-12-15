@@ -18,6 +18,7 @@ export component NumericBehavior inherits Window {
     in property <bool> dark;
     in property <bool> focus-fixture;
     in property <bool> desktop-focus-fixture;
+    in property <bool> retained-sibling-fixture;
     in property <NumericFocusModality> window-modality;
     in property <NumericStepperRepeatState> window-stepper-repeat;
     in property <bool> repeat-fixture;
@@ -79,6 +80,7 @@ export component NumericBehavior inherits Window {
         after-amount.clear-focus();
     }
     public function focus-slider() { level.focus(); }
+    public function focus-range() { interval.focus(); }
     public function focus-rtl() { rtl.focus(); }
     public function focus-vertical() { vertical.focus(); }
     public function focus-fractional-number() { fractional-number.focus-editor(); }
@@ -126,7 +128,13 @@ export component NumericBehavior inherits Window {
         if root.desktop-focus-fixture: Rectangle {
             background: #808080; border-radius: 4px;
             Text { text: "After amount"; color: white; horizontal-alignment: center; vertical-alignment: center; }
-            TouchArea { clicked => { after-amount.focus(); } }
+            TouchArea {
+                pointer-event(event) => {
+                    if root.retained-sibling-fixture && event.kind == PointerEventKind.down
+                        && event.button == PointerEventButton.left { after-amount.focus(); }
+                }
+                clicked => { if !root.retained-sibling-fixture { after-amount.focus(); } }
+            }
         }
         focus-gained => {
             if root.reentrant-outside-action != "" {

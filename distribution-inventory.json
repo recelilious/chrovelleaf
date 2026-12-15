@@ -947,6 +947,10 @@
         "chrovelleaf"
       ]
     },
+    "ui/internal/numeric-focus-paint.slint": {
+      "kind": "slint",
+      "origins": ["chrovelleaf"]
+    },
     "ui/generated/numeric-locales.slint": {
       "kind": "slint",
       "origins": ["chrovelleaf", "unicode-icu-numeric-currency"],
