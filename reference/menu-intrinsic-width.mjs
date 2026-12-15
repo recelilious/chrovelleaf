@@ -32,11 +32,28 @@ async function snapshot(page) {
         }
         return {key:row.dataset.key, name:row.textContent.trim(), bounds:rect(row), lines:lines.size, style:style(row)};
       });
-      return {bounds:rect(popup), placement:popup.dataset.placement, style:style(menu), rows};
+      return {name:menu.getAttribute('aria-label'),bounds:rect(popup), placement:popup.dataset.placement, style:style(menu), rows};
     });
     return {trigger:rect(trigger), triggerStyle:style(trigger), panels, events:window.menuTrace,
       focusKey:document.activeElement?.dataset.key ?? null};
   });
+}
+
+async function reflowFrames(page,point) {
+  return page.evaluate(async ([x,y])=>{
+    const frames=[];
+    const start=performance.now();
+    for (let index=0;index<25;index++) {
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      frames.push({ms:performance.now()-start,panels:document.querySelectorAll('[role=menu]').length,
+        exiting:document.querySelectorAll('[data-exiting]').length,
+        branch:[...document.querySelectorAll('[role=menu]')].find(menu=>['More','Export options'].includes(menu.getAttribute('aria-label')))?.getAttribute('aria-label')??null,
+        hit:document.elementFromPoint(x,y)?.closest('[data-key]')?.dataset.key??null,
+        focusKey:document.activeElement?.closest('[data-key]')?.dataset.key??null,
+        events:structuredClone(window.menuTrace)});
+    }
+    return frames;
+  },point);
 }
 
 async function platformFonts(page, selector = '[role=menuitem]') {
@@ -81,7 +98,8 @@ async function profile(browser, origin, options) {
       const change = {label:plan.updatedRoot, child:plan.updatedChild, trigger:plan.updatedTrigger};
       await page.evaluate(update => window.updateIntrinsicMenu(update), change);
       await page.getByRole('button', {name:change.trigger, exact:true}).waitFor();
-      const updated = await snapshot(page);
+      const updateFrames=await reflowFrames(page,stationary);
+      const updated=await snapshot(page);
       assert(!updated.events.some(event => event[0] === 'action'));
       const action = fixed && !touch ? 'export' : 'pdf';
       if (action==='export') await page.mouse.click(...stationary);
@@ -89,7 +107,7 @@ async function profile(browser, origin, options) {
       await page.waitForFunction(()=>!document.querySelector('[role=menu]'));
       const events=await page.evaluate(()=>window.menuTrace);
       assert.deepEqual(events,[['open',true],['action',action],['open',false]]);
-      return {...options,opened,expanded,updated,stationary,fonts,events};
+      return {...options,opened,expanded,updated,updateFrames,stationary,fonts,events};
     }
     await press(page.getByRole('menuitem', {name:'PDF', exact:true}));
     await page.waitForFunction(() => !document.querySelector('[role=menu]'));
@@ -169,12 +187,13 @@ export async function sharedMenuColumns(browser, origin, matchedFont = false) {
 
 export async function stationaryMenuPointer(browser,origin) {
   const cases=[];
-  for (const fixed of [false,true]) for (const fraction of [0.2,0.5,0.85]) for (const repeat of [1,2]) {
+  const variants=[{fixed:false,neighbour:'item'},...['item','disabled','sibling'].map(neighbour=>({fixed:true,neighbour}))];
+  for (const {fixed,neighbour} of variants) for (const fraction of [0.2,0.5,0.85]) for (const repeat of [1,2]) {
     const context=await browser.newContext({viewport:{width:820,height:844},deviceScaleFactor:1,reducedMotion:'reduce'});
     try {
       const page=await context.newPage();
       await page.route('**/*',route=>new URL(route.request().url()).origin===origin ? route.continue() : route.abort());
-      await page.goto(origin+'/?intrinsic-menu&control=menu-trigger&label=A&size=M&edge=left'+(fixed?'&fixed':''));
+      await page.goto(origin+'/?intrinsic-menu&control=menu-trigger&label=A&size=M&edge=left&neighbour='+neighbour+(fixed?'&fixed':''));
       await page.addStyleTag({content:'* { font-family: Arial !important; }'});
       await page.evaluate(()=>{
         window.pointerTrace=[];
@@ -187,6 +206,7 @@ export async function stationaryMenuPointer(browser,origin) {
       await page.getByRole('button',{name:'Actions',exact:true}).click();
       const more=page.getByRole('menuitem',{name:'More',exact:true});
       await more.waitFor();
+      await snapshot(page);
       const {x,y,width,height}=await more.boundingBox();
       const stationary=[x+width/2,y+height*fraction];
       const fonts=await platformFonts(page);
@@ -196,20 +216,22 @@ export async function stationaryMenuPointer(browser,origin) {
       const state=async point=>({...await snapshot(page),
         hit:await page.evaluate(([x,y])=>document.elementFromPoint(x,y)?.closest('[data-key]')?.dataset.key??null,point)});
       const before=await state(stationary);
+      const pointerCount=type=>page.evaluate(type=>window.pointerTrace.filter(event=>event.type===type).length,type);
+      const beforeSettleMoves=await pointerCount('pointermove');
       await page.evaluate(plan=>window.updateIntrinsicMenu({
         label:plan.updatedRoot,child:plan.updatedChild,trigger:plan.updatedTrigger,
       }),plan);
-      const pointerCount=type=>page.evaluate(type=>window.pointerTrace.filter(event=>event.type===type).length,type);
-      const beforeSettleMoves=await pointerCount('pointermove');
+      const updateFrames=await reflowFrames(page,stationary);
       const updated=await state(stationary);
-      assert.equal(await pointerCount('pointermove'),beforeSettleMoves,'no pointer movement during the layout change');
+      const updatedMoveCount=await pointerCount('pointermove');
+      assert.equal(updatedMoveCount,beforeSettleMoves,'no pointer movement during the layout change');
       const nudge=[stationary[0]+1,stationary[1]];
       await page.mouse.move(...nudge);
       const moved=await state(nudge);
       await page.mouse.click(...nudge);
       const after=await state(nudge);
       const inputEvents=await page.evaluate(()=>window.pointerTrace);
-      cases.push({fixed,fraction,repeat,stationary,before,updated,moved,after,inputEvents});
+      cases.push({fixed,neighbour,fraction,repeat,stationary,before,updateFrames,updated,moved,after,inputEvents,beforeSettleMoves,updatedMoveCount});
     } finally {
       await context.close();
     }

@@ -398,19 +398,37 @@ async fn measure_empty_status(density: &str) -> Value {
     case
 }
 
+fn visible_probe_branch(window: &Window) -> Option<&'static str> {
+    items(window, AccessibleRole::ListItem)
+        .into_iter()
+        .find_map(|item| match name(&item).as_str() {
+            "CSV" => Some("export"),
+            "SVG" => Some("more"),
+            _ => None,
+        })
+}
+
 async fn stationary_pointer(
     fixed: bool,
     fraction: f32,
+    neighbour: &str,
     system_mouse: bool,
     keyboard: bool,
 ) -> Value {
     let mut case = json!({"width":820,"density":"fine","control":"menu-trigger","fixed":fixed,
-        "fraction":fraction,"input":if system_mouse {"windows-mouse"} else {"directed-mouse"}});
+        "fraction":fraction,"neighbour":neighbour,"input":if system_mouse {"windows-mouse"} else {"directed-mouse"}});
+    let export_kind = if neighbour == "sibling" {
+        MenuRowKind::Submenu
+    } else {
+        MenuRowKind::Item
+    };
+    let enabled = neighbour != "disabled";
     let rows = Rc::new(VecModel::from(vec![
-        row("export", "", "A", MenuRowKind::Item, true),
+        row("export", "", "A", export_kind, enabled),
         row("more", "", "More", MenuRowKind::Submenu, true),
         row("pdf", "more", "PDF", MenuRowKind::Item, true),
         row("svg", "more", "SVG", MenuRowKind::Item, true),
+        row("csv", "export", "CSV", MenuRowKind::Item, true),
     ]));
     let (ui, events) = case_window(&case, rows.clone());
     wait(80).await;
@@ -467,8 +485,8 @@ async fn stationary_pointer(
             "export",
             "",
             "Export selected documents",
-            MenuRowKind::Item,
-            true,
+            export_kind,
+            enabled,
         ),
     );
     rows.set_row_data(
@@ -488,7 +506,7 @@ async fn stationary_pointer(
         wait(16).await;
         frames.push(
             json!({"ms":start.elapsed().as_secs_f64()*1000.,"child":ui.get_submenu().width>0.,
-            "focusRow":focused_row(window),"events":&*events.borrow()}),
+            "branch":visible_probe_branch(window),"focusRow":focused_row(window),"events":&*events.borrow()}),
         );
     }
     let updated = settled(&ui, &events).await;
@@ -529,7 +547,9 @@ pub(crate) fn run_pointer(directory: PathBuf, system_mouse: bool) -> Result<(), 
             }
             for fixed in [false, true] {
                 for fraction in [0.2, 0.5, 0.85] {
-                    cases.push(stationary_pointer(fixed, fraction, native_mouse, false).await);
+                    cases.push(
+                        stationary_pointer(fixed, fraction, "item", native_mouse, false).await,
+                    );
                     let report = json!({"stationaryPointer":cases});
                     fs::write(
                         directory.join("observed.json"),
@@ -539,7 +559,12 @@ pub(crate) fn run_pointer(directory: PathBuf, system_mouse: bool) -> Result<(), 
                 }
             }
         }
-        let keyboard = stationary_pointer(true, 0.5, false, true).await;
+        for neighbour in ["disabled", "sibling"] {
+            for fraction in [0.2, 0.5, 0.85] {
+                cases.push(stationary_pointer(true, fraction, neighbour, false, false).await);
+            }
+        }
+        let keyboard = stationary_pointer(true, 0.5, "item", false, true).await;
         let report = json!({"stationaryPointer":cases,"keyboardReflow":keyboard});
         fs::write(
             directory.join("observed.json"),

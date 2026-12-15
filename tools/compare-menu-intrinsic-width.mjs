@@ -154,9 +154,14 @@ function compareCase(browser,native,profile) {
     const [updatedRoot,updatedChild] = nativeSnapshot(native.updated,expectedDepth);
     assert.deepEqual(native.updated.events,[['open',true]],'layout changes dispatch no action');
     assert.deepEqual(browser.updated.events,native.updated.events);
-    const expectedRow = browser.updated.focusKey==='export' ? plan.updatedRoot
-      : browser.updated.focusKey==='more' ? 'More' : null;
-    assert.equal(native.updated.focusRow,expectedRow,'focused row after reflow');
+    if (native.density==='coarse') {
+      assert.equal(browser.updated.focusKey,null,'Chromium touch retains panel focus');
+      assert.equal(native.updated.focus,'menu:'+plan.updatedTrigger,'native touch keeps the panel focus owner');
+      assert.equal(native.updated.focusRow,'More','native touch delegates from the panel to the touched branch');
+    } else {
+      const expectedRow = browser.updated.focusKey==='export' ? plan.updatedRoot : 'More';
+      assert.equal(native.updated.focusRow,expectedRow,'focused row after reflow');
+    }
     assert.equal(native.updated.rows.some(row=>row.name===plan.updatedChild),expectedDepth===2,'only the still-open branch exposes its child');
     if (native.fixed) {
       near(updatedRoot.width,160,0.25,'root override after rename');
@@ -332,29 +337,45 @@ export function rejectCorruptions(browser,native,profile) {
 export function compareStationary(browser,native,profile) {
   const sources=profile==='win32' ? ['directed-mouse','windows-mouse'] : ['directed-mouse'];
   const fractions=[0.2,0.5,0.85];
-  const key = ({fixed,fraction})=>JSON.stringify([fixed,Number(fraction.toFixed(2))]);
-  const expected=[false,true].flatMap(fixed=>fractions.map(fraction=>({fixed,fraction})));
+  const key = ({fixed,neighbour,fraction})=>JSON.stringify([fixed,neighbour,Number(fraction.toFixed(2))]);
+  const variants=[{fixed:false,neighbour:'item'},...['item','disabled','sibling'].map(neighbour=>({fixed:true,neighbour}))];
+  const expected=variants.flatMap(variant=>fractions.map(fraction=>({...variant,fraction})));
   const web = browser.stationaryMenuPointer;
   for (const repeat of [1,2]) indexed(web.filter(caseResult=>caseResult.repeat===repeat),
     expected,key,'stationary Chromium repetition '+repeat);
   const nativeCases=native.stationaryPointer;
-  assert.equal(nativeCases.length,expected.length*sources.length,'complete native stationary matrix');
+  assert.equal(nativeCases.length,expected.length+(profile==='win32'?6:0),'complete native stationary matrix');
+  function nativeBranch(snapshot) {
+    return snapshot.rows.some(row=>row.name==='CSV')?'export'
+      : snapshot.rows.some(row=>row.name==='SVG')?'more':null;
+  }
+  function webBranch(snapshot) {
+    return snapshot.panels[1]?.name==='Export options'?'export':snapshot.panels[1]?.name==='More'?'more':null;
+  }
   for (const source of sources) {
-    const cases=indexed(nativeCases.filter(caseResult=>caseResult.input===source),expected,key,source);
+    const configurations=source==='windows-mouse'?expected.filter(caseResult=>caseResult.neighbour==='item'):expected;
+    const cases=indexed(nativeCases.filter(caseResult=>caseResult.input===source),configurations,key,source);
     for (const [id,record] of cases) {
       nativeEnvironment(record,profile);
-      const retargeted=record.fixed && record.fraction<0.6;
-      const key=retargeted?'export':'more';
-      const title=retargeted?plan.updatedRoot:'More';
-      const expectedDepth=retargeted?1:2;
+      const hitNeighbour=record.fixed && record.fraction<0.6;
+      const focusNeighbour=hitNeighbour && record.neighbour!=='disabled';
+      const activate=hitNeighbour && record.neighbour==='item';
+      const sibling=hitNeighbour && record.neighbour==='sibling';
+      const hit=hitNeighbour?'export':'more';
+      const focused=focusNeighbour?'export':'more';
+      const title=focusNeighbour?plan.updatedRoot:'More';
+      const branch=activate?null:sibling?'export':'more';
+      const expectedDepth=activate?1:2;
       nativeSnapshot(record.before,2);
       assert.equal(record.before.focusRow,'More');
-      near(record.stationary[1],web.find(caseResult=>id===JSON.stringify([caseResult.fixed,caseResult.fraction])).stationary[1],
-        1,'same stationary row-relative coordinate');
+      const references=web.filter(caseResult=>id===key(caseResult));
+      for (const index of [0,1]) near(record.stationary[index],references[0].stationary[index],
+        1,'same stationary row-relative coordinates');
       assert.equal(record.updateFrames.length,25,'bounded native frame measurements');
       assert(record.updateFrames.every(frame=>Number.isFinite(frame.ms) && frame.ms>0
         && JSON.stringify(frame.events)===JSON.stringify([['open',true]])),'layout frames have timing and no command');
-      assert.equal(record.updateFrames.at(-1).child,!retargeted,'stationary branch settles before the next move');
+      assert.equal(record.updateFrames.at(-1).branch,branch,'stationary branch settles before the next move');
+      if(sibling) assert(record.updateFrames.some(frame=>frame.branch===null),'old native descendant closes before the sibling opens');
       const updateMoves=record.updateInput.filter(event=>event.type==='move');
       assert.deepEqual(updateMoves,[],'no movement delivered during native reflow');
       if (source==='windows-mouse') {
@@ -367,20 +388,33 @@ export function compareStationary(browser,native,profile) {
       for (const phase of ['updated','moved']) {
         nativeSnapshot(record[phase],expectedDepth);
         assert.equal(record[phase].focusRow,title,'actual delegated focus after '+phase);
+        assert.equal(nativeBranch(record[phase]),branch,'visible native branch after '+phase);
         assert.deepEqual(record[phase].events,[['open',true]],'no action during '+phase);
       }
-      const actions=retargeted?[['open',true],['action','export'],['open',false]]:[['open',true]];
-      nativeSnapshot(record.after,retargeted?0:2);
+      const actions=activate?[['open',true],['action','export'],['open',false]]:[['open',true]];
+      nativeSnapshot(record.after,activate?0:2);
       assert.deepEqual(record.after.events,actions);
-      for (const ref of web.filter(caseResult=>id===JSON.stringify([caseResult.fixed,caseResult.fraction]))) {
+      for (const ref of references) {
+        assert(Number.isInteger(ref.beforeSettleMoves) && ref.beforeSettleMoves>0);
+        assert.equal(ref.updatedMoveCount,ref.beforeSettleMoves,'no Chromium move during relayout');
         assert.equal(ref.before.focusKey,'more');
+        assert.equal(ref.updateFrames.length,25,'bounded Chromium frame measurements');
+        assert(ref.updateFrames.every(frame=>Number.isFinite(frame.ms) && frame.ms>=0
+          && JSON.stringify(frame.events)===JSON.stringify([['open',true]])),'Chromium layout frames have timing and no command');
+        assert.equal(ref.updateFrames.at(-1).panels,expectedDepth,'Chromium settles before the next mouse motion');
+        if (sibling) {
+          const closing=ref.updateFrames.findIndex(frame=>frame.branch==='More' && frame.exiting>0 && frame.focusKey==='export');
+          const opened=ref.updateFrames.findIndex(frame=>frame.branch==='Export options' && frame.exiting===0);
+          assert(closing>=0 && opened>closing,'Chromium starts exiting More before the sibling settles');
+        }
         for (const phase of ['updated','moved']) {
-          assert.equal(ref[phase].hit,key);
-          assert.equal(ref[phase].focusKey,key);
+          assert.equal(ref[phase].hit,hit);
+          assert.equal(ref[phase].focusKey,focused);
+          assert.equal(webBranch(ref[phase]),branch,'visible browser branch after '+phase);
           assert.equal(ref[phase].panels.length,expectedDepth);
           assert.deepEqual(ref[phase].events,[['open',true]]);
         }
-        assert.equal(ref.after.panels.length,retargeted?0:2);
+        assert.equal(ref.after.panels.length,activate?0:2);
         assert.deepEqual(ref.after.events,actions);
       }
     }

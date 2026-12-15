@@ -21,7 +21,7 @@ function SharedColumnsMenu({trace, rtl}) {
   </div>;
 }
 
-export function IntrinsicMenuFixture({control, label, size, fixed, edge, rtl, trace}) {
+export function IntrinsicMenuFixture({control, label, size, fixed, edge, rtl, neighbour, trace}) {
   if (control === 'shared-columns') return <SharedColumnsMenu rtl={rtl} trace={trace}/>;
   if (control === 'empty-menu') return <div style={{position:'absolute',left:24,top:24}}>
     <MenuTrigger onOpenChange={value => trace.push(['open',value])}>
@@ -29,10 +29,10 @@ export function IntrinsicMenuFixture({control, label, size, fixed, edge, rtl, tr
       <Menu aria-label="Actions">{[]}</Menu>
     </MenuTrigger>
   </div>;
-  return <CascadeMenu control={control} label={label} size={size} fixed={fixed} edge={edge} trace={trace}/>;
+  return <CascadeMenu control={control} label={label} size={size} fixed={fixed} edge={edge} neighbour={neighbour} trace={trace}/>;
 }
 
-function CascadeMenu({control, label, size, fixed, edge, trace}) {
+function CascadeMenu({control, label, size, fixed, edge, neighbour, trace}) {
   const [content, setContent] = useState({label, child:'PDF', trigger:'Actions'});
   window.updateIntrinsicMenu = update => setContent(current => ({...current, ...update}));
   const action = key => trace.push(['action', key]);
@@ -40,7 +40,12 @@ function CascadeMenu({control, label, size, fixed, edge, trace}) {
   const menuStyle = fixed ? {width:160} : undefined;
   const anchor = {position:'absolute', [edge]:24, top:24};
   const items = <>
-    <MenuItem id="export">{content.label}</MenuItem>
+    {neighbour==='sibling' ? <SubmenuTrigger>
+      <MenuItem id="export">{content.label}</MenuItem>
+      <Menu aria-label="Export options" onAction={action} UNSAFE_style={menuStyle}>
+        <MenuItem id="csv">CSV</MenuItem>
+      </Menu>
+    </SubmenuTrigger> : <MenuItem id="export" isDisabled={neighbour==='disabled'}>{content.label}</MenuItem>}
     <SubmenuTrigger>
       <MenuItem id="more">More</MenuItem>
       <Menu aria-label="More" onAction={action} UNSAFE_style={menuStyle}>
