@@ -33,6 +33,11 @@ enum Clock {
 
 impl Clock {
     fn tick(&self) -> u64 {
+        if matches!(self, Self::Live) {
+            // Snapshot encoding runs on this thread. Refresh the platform tick
+            // before scheduling the next frame against its absolute deadline.
+            slint::platform::update_timers_and_animations();
+        }
         current_tick().as_millis()
     }
 
@@ -48,9 +53,13 @@ impl Clock {
 
     async fn reach(&self, tick: u64) {
         let limit = Instant::now();
-        while self.tick() < tick {
+        loop {
+            let now = self.tick();
+            if now >= tick {
+                return;
+            }
             assert!(limit.elapsed().as_secs() < 3, "clock did not reach {tick}");
-            self.step(tick - self.tick()).await;
+            self.step(tick - now).await;
         }
     }
 }
@@ -71,6 +80,7 @@ impl Platform for MotionPlatform {
 
 fn frame(probe: &Probe<'_>, directory: &Path, epoch: u64, requested: u64, name: &str) -> Value {
     let window = probe.ui.window();
+    slint::platform::update_timers_and_animations();
     let tick = current_tick().as_millis();
     let pixels = window
         .take_snapshot()
@@ -103,6 +113,7 @@ fn frame(probe: &Probe<'_>, directory: &Path, epoch: u64, requested: u64, name: 
         (right - left) as u32,
         (bottom - top) as u32,
     );
+    encoder.set_compression(png::Compression::Fast);
     encoder.set_color(png::ColorType::Rgba);
     encoder.set_depth(png::BitDepth::Eight);
     encoder

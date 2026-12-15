@@ -80,10 +80,12 @@ function sourcePhase(frame,label) {
 
 function checkPaint(arc,millis,label,angleTolerance,extentTolerance) {
   const expected=waveform(millis);
-  assert(angularError(arc.midpoint,expected.mid)<=angleTolerance,
+  const midpointError=angularError(arc.midpoint,expected.mid);
+  assert(midpointError<=angleTolerance,
     label+' clockwise phase: measured '+arc.midpoint.toFixed(1)+'°, expected '+expected.mid.toFixed(1)+'°');
   // Rounded stroke ends cover a few extra sectors on a small ring.
   near(arc.extent,expected.arc,extentTolerance,label+' dash extent');
+  return {midpointError,extentError:Math.abs(arc.extent-expected.arc)};
 }
 function compareArcShape(a,b,sectorTolerance,label) {
   const different=[...a.sectors].filter(angle=>!b.sectors.has(angle)).length
@@ -103,7 +105,7 @@ export function compareMotion(PNG,web,native,webRoot,nativeRoot,profile) {
   const controlled = profile==='clock';
   assert.deepEqual(Object.keys(web.commandMenuLoadingMotion).sort(),[...cases].sort());
   assert.deepEqual(Object.keys(native.profiles).sort(),[...cases].sort());
-  let maxDifferent=0, maxLag=0;
+  let maxDifferent=0, maxLag=0, pairedFrames=0, maxMidpointError=0, maxExtentError=0;
   for (const id of cases) {
     const browser=web.commandMenuLoadingMotion[id];
     const client=native.profiles[id];
@@ -129,9 +131,14 @@ export function compareMotion(PNG,web,native,webRoot,nativeRoot,profile) {
       const expected=paintedArc(PNG,webRoot,id,reference);
       const actualArc=paintedArc(PNG,nativeRoot,id,actual);
       checkPaint(expected,reference.time,'Chromium '+scope,15,28);
-      checkPaint(actualArc,actual.elapsed,'native '+scope,controlled?16:30,controlled?30:55);
+      const errors=checkPaint(actualArc,actual.elapsed,'native '+scope,controlled?16:30,controlled?30:55);
+      maxMidpointError=Math.max(maxMidpointError,errors.midpointError);
+      maxExtentError=Math.max(maxExtentError,errors.extentError);
       const idealTimed = Math.abs(lag) <= 5;
-      if (idealTimed) maxDifferent=Math.max(maxDifferent,compareArcShape(expected,actualArc,controlled?8:11,scope));
+      if (idealTimed) {
+        pairedFrames++;
+        maxDifferent=Math.max(maxDifferent,compareArcShape(expected,actualArc,controlled?8:11,scope));
+      }
       maxLag=Math.max(maxLag,lag);
     }
     const {before,toggled,restored,stationary,stationaryLater,reenabled,reenabledLater,exiting,hidden,reopenedStart,reopened}=client.motion;
@@ -168,7 +175,8 @@ export function compareMotion(PNG,web,native,webRoot,nativeRoot,profile) {
     assert(!browser.motion.hidden.animations.length && browser.motion.reopened.animations.length===2,
       id+' Chromium restarts after a hidden presentation');
   }
-  return {profile,cases:cases.length,pixelFrames:cases.length*phases.length,maxDifferent,maxLag};
+  return {profile,cases:cases.length,pixelFrames:cases.length*phases.length,pairedFrames,maxDifferent,maxLag,
+    maxMidpointError:Number(maxMidpointError.toFixed(2)),maxExtentError:Number(maxExtentError.toFixed(2))};
 }
 
 function corruptions(PNG,web,native,referenceRoot,nativeRoot,profile) {
