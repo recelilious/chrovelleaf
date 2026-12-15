@@ -20,13 +20,20 @@ fn atomic_write(path: &Path, text: &str) -> std::io::Result<()> {
     fs::rename(temporary, path)
 }
 
-pub fn run(output: PathBuf, dark: bool, window_input: bool, tab_blur: bool) -> Result {
+pub fn run(
+    output: PathBuf,
+    dark: bool,
+    window_input: bool,
+    tab_blur: bool,
+    frameless: bool,
+) -> Result {
     let app = NumericBehavior::new()?;
     app.invoke_configure();
     app.set_desktop_focus_fixture(true);
     app.set_focus_fixture(true);
     app.set_tab_blur_fixture(tab_blur);
     app.set_dark(dark);
+    app.set_frameless(frameless);
     if window_input {
         #[cfg(feature = "window-input")]
         watch_window(&app, &output)?;
@@ -34,6 +41,35 @@ pub fn run(output: PathBuf, dark: bool, window_input: bool, tab_blur: bool) -> R
         return Err("Build the desktop fixture with --features fixture,window-input".into());
     }
     app.show()?;
+    #[cfg(all(feature = "window-input", target_os = "linux"))]
+    if window_input {
+        use chrovelleaf::numeric_window_input::{
+            winit::raw_window_handle::{HasWindowHandle, RawWindowHandle},
+            WinitWindowAccessor,
+        };
+        let weak = app.as_weak();
+        let output = output.clone();
+        slint::spawn_local(async move {
+            let app = weak.unwrap();
+            let window = app
+                .window()
+                .winit_window()
+                .await
+                .expect("desktop fixture window");
+            let protocol = match window
+                .window_handle()
+                .expect("native window handle")
+                .as_raw()
+            {
+                RawWindowHandle::Wayland(_) => "wayland".into(),
+                RawWindowHandle::Xlib(handle) => format!("x11 {:#x}", handle.window),
+                RawWindowHandle::Xcb(handle) => format!("x11 {:#x}", handle.window),
+                other => panic!("Unexpected desktop fixture window {other:?}"),
+            };
+            atomic_write(&output.join("protocol.txt"), &protocol)
+                .expect("record native window handle");
+        })?;
+    }
 
     let amount = focus_fixture_item(app.window(), "Amount");
     let increase = focus_fixture_item(app.window(), "Increase Amount");

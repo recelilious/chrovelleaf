@@ -189,10 +189,10 @@ public static class TransferRailInput {
         keybd_event(0x1b, 0, 2, UIntPtr.Zero);
     }
 
-    public static void Tab(long source, bool down) {
+    public static void NavigationKey(long source, bool down, bool shift) {
         if (down && GetForegroundWindow() != Window(source))
-            throw new InvalidOperationException("Tab requires the verified test window in the foreground");
-        keybd_event(0x09, 0, down ? 0u : 2u, UIntPtr.Zero);
+            throw new InvalidOperationException("Navigation requires the verified test window in the foreground");
+        keybd_event(shift ? (byte)0xa0 : (byte)0x09, 0, down ? 0u : 2u, UIntPtr.Zero);
     }
 }
 '@
@@ -200,6 +200,7 @@ public static class TransferRailInput {
 [Console]::WriteLine('ready')
 $held = $false
 $tabHeld = $false
+$shiftHeld = $false
 try {
     while ($null -ne ($line = [Console]::ReadLine())) {
         try {
@@ -217,8 +218,12 @@ try {
                 }
                 'escape' { [TransferRailInput]::Escape($message.source, $message.peer) }
                 'tab' {
-                    [TransferRailInput]::Tab($message.source, [bool]$message.down)
+                    [TransferRailInput]::NavigationKey($message.source, [bool]$message.down, $false)
                     $tabHeld = [bool]$message.down
+                }
+                'shift' {
+                    [TransferRailInput]::NavigationKey($message.source, [bool]$message.down, $true)
+                    $shiftHeld = [bool]$message.down
                 }
                 default { throw 'Unknown projected input operation' }
             }
@@ -229,5 +234,6 @@ try {
     }
 } finally {
     if ($held) { [void][TransferRailInput]::Button($false, 0) }
-    if ($tabHeld) { [TransferRailInput]::Tab(0, $false) }
+    if ($tabHeld) { [TransferRailInput]::NavigationKey(0, $false, $false) }
+    if ($shiftHeld) { [TransferRailInput]::NavigationKey(0, $false, $true) }
 }
