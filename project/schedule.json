@@ -1851,13 +1851,13 @@
       "title": "Match NumberField focus indication across editor and stepper input",
       "owner": "numbers",
       "branch": "codex/numberfield-blank-pointer",
-      "pr": 558,
+      "pr": 565,
       "needs": [
         "numbers"
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "PR #558 merged. Compare blank host presses after implicit editor blur against the pinned browser. Keep retained border, real focus, keyboard reacquisition and current stock fallback explicit."
+      "resume": "Draft PR #565 fixes blank-pointer retained outline and keyboard recovery in prepared Slint. Both baseline profiles and both prepared host binding modes replay on Win32. Track stock fallback, WSLg reactivation and held-stepper release or deactivation."
     },
     {
       "id": "numeric-window-input-consumer",
