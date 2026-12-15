@@ -58,7 +58,7 @@ The initial Fedora preflight stopped with 5.4 GiB free. The rerun applied the 8 
 
 The mounted fine and coarse captures, Windows provider reports, archive audit and standard fixture build log are in the ignored `.project-local/picker-clock-validation-feedback/aria-release` directory. Its `fedora-c-receipt-location.md` locates the four ELF receipts, hashes and both AT-SPI result sets on the host build volume. The adjacent `aria-final` directory preserves the coarse reopen failure and earlier Wayland comparison from archive `0260626fc01905d0908b09534c6b6016277bed8e3b80ec2e36ecae026d90b4fa` (source `5fa61544b7ecac8192a25eb0dc2e7f1ad2ab03bd`). [Independent WSLg replay](https://github.com/recelilious/chrovelleaf/pull/513#issuecomment-7724283529)
 
-The review branch integrates `main` at `baa4fcafef357c8c2e64933133a0378730fb7710`. Its review archive is audited separately from the runtime archive above. The shipped date control, locale and Cargo files retain the measured bytes. The merge also brings in newer menu code from `main`, outside the paired date measurements.
+The review branch integrates `main` at `1fd12119fefcfba1f2475240a264e11b6b4eaa48`. Its review archive is audited separately from the runtime archive above. The shipped date control, locale and Cargo files retain the measured bytes. The merge also brings in newer menu code and release documentation from `main`, outside the paired date measurements.
 
 ## Earlier archived runs
 
