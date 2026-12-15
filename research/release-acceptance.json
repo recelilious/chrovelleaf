@@ -777,7 +777,7 @@
         "areas": [
           "visual"
         ],
-        "remaining": "Popup error layout differs. Native read-only guards block the Alt+Down edit allowed by the pinned reference. Glyph, locale-label and multi-scale details remain open.",
+        "remaining": "The paired popup error layouts cover English and French at scale factor 1. Other glyph and label details, dark and forced-color error states and multiple scale factors still need comparison. Native read-only guards block the Alt+Down edit allowed by the pinned reference.",
         "check": "Capture both pickers with time granularity and both themes, coarse touch, multiple scale factors and a forced-color profile. Record trigger/pager geometry and focus separately from calendar accent fills.",
         "entries": [
           "Calendar",
@@ -788,7 +788,7 @@
         "issues": [
           10
         ],
-        "observed": "Single and range popup time editors passed Tab and pointer commitment. The archived DatePicker and DateRangePicker passed 39 paired date-time bound states on Windows and both WSLg paths, including hidden precision and cross-day range edits.",
+        "observed": "Single and range popup time editors passed Tab and pointer commitment. The archived DatePicker and DateRangePicker passed 39 paired date-time bound states and six constrained clock viewport profiles on Windows and both WSLg paths.",
         "source": "docs/picker-date-time-bounds-verification.md#differences-and-scope"
       },
       {
@@ -798,8 +798,8 @@
           "input",
           "accessibility"
         ],
-        "remaining": "With room for the complete range popup, the native error layout was one pixel shorter than Chromium. The clocks can settle at different scroll positions. Native clocks expose a generic translated error through an accessible description. The browser presents a localized message and a segment-level invalid state.",
-        "check": "Check the clock error text and segment announcements with UI Automation and AT-SPI, including correction and reopening. Repeat the matched-anchor profiles across scale factors and locales.",
+        "remaining": "Stock Slint exposes the bound error as text and a segment description. Typed invalidity and the description relation are available through the optional provider. The browser also describes the selected time. Native segment names depend on the Slint translation catalog. Reader speech and multi-scale error layout remain untested.",
+        "check": "Repeat the paired keyboard and pointer traces with a native screen reader in each provider mode and repeat the constrained viewport profiles at multiple scale factors.",
         "entries": [
           "DatePicker",
           "DateRangePicker"
@@ -807,8 +807,8 @@
         "issues": [
           10
         ],
-        "observed": "Windows and both WSLg clients each matched 120 validation states and 39 bounds states. Six matched-anchor profiles verified keyboard reveal, error reflow, reopening, scrolling and pointer edits. The constrained views measured 68, 163 and 190 pixels in both clients.",
-        "source": "docs/picker-clock-viewport-verification.md#comparable-scenarios"
+        "observed": "Windows UI Automation and both WSLg AT-SPI routes each matched 144 same-mode feedback phases, 144 typography phases and 24 coarse range reopen phases per provider configuration. Stock clients matched 120 timing states, 39 bounds states, six windowed viewport profiles and 36 locale and zone holdouts per target.",
+        "source": "docs/picker-clock-validation-feedback-verification.md#verification-of-the-coarse-reopen-fix"
       }
     ],
     "cards": [

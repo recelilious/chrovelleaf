@@ -34,7 +34,7 @@ fn zone(mut value: DateValue, name: &str, offset: i32) -> DateValue {
     value
 }
 
-fn shown(value: &DateValue) -> Value {
+pub(super) fn shown(value: &DateValue) -> Value {
     if value.date.year == 0 {
         return Value::Null;
     }

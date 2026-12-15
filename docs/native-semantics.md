@@ -56,6 +56,8 @@ Run the prepared example with `--combined` to open a single window containing a 
 
 Run the prepared example with `--form-validation` to open a Form with native and ARIA validation controls. The extended editor exposes required and invalid states and a relationship to the currently visible help or error. The installer composes the form adapters with Disclosure, menus, Tabs, Table and Tree. [Form verification](form-validation-verification.md)
 
+Use `--dates` when preparing the consumer to inspect picker popover clocks. Both providers expose the displayed bound error as a description. The optional adapter adds typed invalidity and a relation to the visible error for each editable segment in the affected clock. [Picker clock provider verification](picker-clock-validation-feedback-verification.md)
+
 On Windows 11, a separately created Cargo application used the standard extended sources through its own workspace manifest and its own Slint and Rust entry points. In its running winit/software window, UI Automation reported the heading as Text, a Separator, the picker as Button, the compact panel as Group, Inventory as Table, Folders as Tree and its Projects child as TreeItem. Reproduce the seven name and role checks with the prepared extended example:
 
 ```powershell
