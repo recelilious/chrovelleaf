@@ -1550,6 +1550,18 @@
       "resume": "Draft PR #548. Pinned Chromium and the e20dd7c9 archive passed the Windows and both WSLg behavior comparisons and 16 native provider stages per platform. Final receipts and remaining limits are recorded in menus-verification.md."
     },
     {
+      "id": "command-menu-loading-motion",
+      "title": "Match command menu loading motion across system preferences",
+      "issue": 550,
+      "owner": "menus",
+      "branch": "codex/command-menu-loading-motion",
+      "needs": ["command-menu-loading"],
+      "status": "done",
+      "acceptance": "Match the two pinned one-second cycles for initial and append progress across native densities and system motion preferences, preserve a separate stationary override and current popup, Picker and editable menu behavior, and compare archived Windows, WSLg Wayland and WSLg XWayland pixels and lifecycle.",
+      "pr": 555,
+      "resume": "Draft PR #555. The 22732e55 archive passed 160 controlled phase captures and all live Windows, WSLg Wayland and XWayland comparisons. All three providers passed 16 stages. The menus checkpoint retains evidence and replay commands for review."
+    },
+    {
       "id": "menu-depth-reader",
       "issue": 514,
       "title": "Verify deep native menu traversal with NVDA on Windows",

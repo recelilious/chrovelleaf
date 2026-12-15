@@ -533,15 +533,15 @@ The WSLg displays expose no projected touch device. Physical touch, pen and held
 
 ### Command menu loading and pagination
 
-**Recorded evidence** The pinned reference and the audited native archive exercised initial and append progress, short and scrolling standalone and triggered menus, continued keyboard and pointer actions, live replacement and stable focus. Windows UI Automation and both AT-SPI profiles confirmed the named nonfocusable progress and focus in 16 stages each. The comparison includes all four sizes at both densities, localized labels and re-entry into the paging threshold.
+**Recorded evidence** The pinned reference and the audited native archive exercised initial and append progress, short and scrolling standalone and triggered menus, continued keyboard and pointer actions, live replacement and stable focus. Windows UI Automation and both AT-SPI profiles confirmed the named nonfocusable progress and focus in 16 stages each. The comparison includes all four sizes at both densities, localized labels and re-entry into the paging threshold. Controlled frames and all three native transports matched the default one-second animation under both system preferences and verified explicit stationary progress.
 
-The pinned browser animates progress under reduced motion and wraps it in a DOM menuitem. Native progress stays stationary under reduced motion and exposes the named progress node directly. Physical input, screen-reader speech and presentation timing remain unmeasured.
+The browser uses a DOM menuitem wrapper and the native provider exposes the named progress node directly. Physical input, screen-reader speech, and physical display timing remain unmeasured.
 
-**Reproduce** Replay the four short, 16 size and two scroll profiles. Inspect named progress, focus and completed empty states through the native provider on each transport.
+**Reproduce** Replay the four short, 16 size and two scroll profiles. Inspect named progress, focus and completed empty states through the native provider on each transport. Replay fixed phases, live preference changes and the first cycle after reopening.
 
 **Entries** `Menu`, `MenuTrigger`.
 
-**Areas** visual, input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#command-menu-loading-and-pagination) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
+**Areas** visual, motion, input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#command-menu-loading-and-pagination) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
 
 ### Picker and editable menu loading
 

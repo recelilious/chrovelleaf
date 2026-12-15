@@ -24,6 +24,9 @@ use std::{
     time::Instant,
 };
 
+#[path = "command_menu_loading_motion.rs"]
+pub(crate) mod motion;
+
 type Trace = Rc<RefCell<Vec<Value>>>;
 
 fn row(key: &str, label: &str) -> MenuRow {
@@ -561,6 +564,7 @@ pub fn run(output: PathBuf, frameless: bool, provider: bool) -> Result<(), Platf
             for (profile, coarse) in [("fine", false), ("coarseFrench", true)] {
                 ui.set_coarse(coarse);
                 ui.set_reduced_motion(coarse);
+                ui.invoke_set_loading_stationary(coarse);
                 let probe = Probe::new(&ui, &output);
                 profiles.insert(profile.into(), short_trace(&probe, provider).await);
             }

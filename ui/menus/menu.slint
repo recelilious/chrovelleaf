@@ -43,6 +43,10 @@ export component Menu inherits MenuStyle {
     in property <bool> loading;
     in property <bool> progress-placeholder;
     in property <bool> loading-more;
+    /// Keep command loading progress stationary independently of popup motion.
+    in property <bool> loading-reduced-motion;
+    /// Bind to an ancestor's presentation state when this menu stays mounted.
+    in property <bool> loading-presented: true;
     in property <bool> has-more;
     in property <int> load-generation;
     in property <string> empty-label: @tr("No results");
@@ -88,6 +92,7 @@ export component Menu inherits MenuStyle {
     private property <[float]> measured-offsets: self.measure-content
         ? MenuLogic.default-menu-offsets(self.measured-heights, self.row-height / 1px) : [];
     private property <length> inset: self.padded ? T.menu-padding : 0px;
+    private property <bool> command-progress-visible: self.visible && self.loading-presented;
     private property <bool> initial-progress: self.loading && (self.command-menu || self.progress-placeholder);
     private property <length> spinner-size: self.command-menu
         ? max(1px, round(progress-line.line-advance / 1px) * 1px)
@@ -664,6 +669,7 @@ export component Menu inherits MenuStyle {
         }
 
         if root.displayed.length == 0 && root.initial-progress: initial-loader := ProgressCircle {
+            visible: !root.command-menu || root.command-progress-visible;
             x: (list.width - self.width) / 2;
             y: root.inset + (root.loader-height - self.height) / 2
                 + (root.progress-before-empty ? root.loader-height : 0px);
@@ -671,12 +677,13 @@ export component Menu inherits MenuStyle {
             height: self.width;
             size: ProgressCircleSize.s;
             dark: root.dark;
-            reduced-motion: root.reduced-motion;
+            reduced-motion: root.command-menu ? root.loading-reduced-motion : root.reduced-motion;
             indeterminate: true;
             accessibility-label: root.loading-label;
         }
 
         if root.loading-more: page-loader := ProgressCircle {
+            visible: !root.command-menu || root.command-progress-visible;
             x: (list.width - self.width) / 2;
             y: (root.progress-before-empty ? root.inset : root.collection-height - root.inset)
                 + (root.loader-height - self.height) / 2;
@@ -684,7 +691,7 @@ export component Menu inherits MenuStyle {
             height: self.width;
             size: ProgressCircleSize.s;
             dark: root.dark;
-            reduced-motion: root.reduced-motion;
+            reduced-motion: root.command-menu ? root.loading-reduced-motion : root.reduced-motion;
             indeterminate: true;
             accessibility-label: root.loading-more-label;
         }

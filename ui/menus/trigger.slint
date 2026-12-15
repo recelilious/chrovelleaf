@@ -85,6 +85,8 @@ export component MenuTrigger inherits MenuStyle {
     in property <bool> disable-auto-focus-first;
     in property <bool> composing;
     in property <MenuLoadingState> loading-state: self.loading ? MenuLoadingState.loading : MenuLoadingState.idle;
+    /// Keep command loading progress stationary independently of popup motion.
+    in property <bool> loading-reduced-motion;
     in property <string> loading-more-label: @tr("Loading more…");
     in property <bool> presented: true;
     in property <bool> has-more;
@@ -1137,6 +1139,8 @@ export component MenuTrigger inherits MenuStyle {
             loading-label: root.loading-label;
             loading: root.loading-state == MenuLoadingState.loading;
             loading-more: root.loading-state == MenuLoadingState.loading-more;
+            loading-reduced-motion: root.loading-reduced-motion;
+            loading-presented: root.presented && root.visible;
             loading-more-label: root.loading-more-label;
             has-more: root.can-request-page;
             load-generation: root.load-generation;
