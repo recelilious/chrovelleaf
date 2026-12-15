@@ -62,19 +62,6 @@ export component Tab inherits Rectangle {
     public function take-focus() { press.take-focus(); }
     animate ink { duration: Tokens.disclosure-duration; easing: Tokens.disclosure-easing; }
 
-    accessible-role: tab;
-    accessible-label: accessible-name;
-    accessible-enabled: enabled;
-    accessible-item-index: item-index;
-    accessible-item-selected: selected;
-    accessible-item-selectable: true;
-    accessible-action-default => {
-        if (root.enabled) {
-            press.take-focus();
-            press.activate-accessibly();
-        }
-    }
-
     contents := FlexboxLayout {
         width: self.preferred-width;
         height: root.height;
@@ -115,6 +102,19 @@ export component Tab inherits Rectangle {
         width: 100%;
         height: 100%;
         enabled: root.enabled;
+        // Put the semantics on the focus owner exposed by the native adapter.
+        accessible-role: tab;
+        accessible-label: root.accessible-name;
+        accessible-enabled: self.enabled;
+        accessible-item-index: root.item-index;
+        accessible-item-selected: root.selected;
+        accessible-item-selectable: true;
+        accessible-action-default => {
+            if (self.enabled) {
+                self.take-focus();
+                self.activate-accessibly();
+            }
+        }
         keyboard-start-activated: true;
         mouse-start-activated: true;
         tab-stop: root.tab-stop;

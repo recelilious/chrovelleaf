@@ -2,30 +2,7 @@
 # Loaded inside the isolated reader process after selection of one fixture.
 
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-Add-Type @'
-using System;
-using System.Runtime.InteropServices;
-
-public static class DepthReaderKeys {
-    [DllImport("user32.dll")]
-    private static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
-
-    public static void Press(byte key, bool extended) {
-        uint flags = extended ? 1u : 0u;
-        keybd_event(key, 0, flags, UIntPtr.Zero);
-        keybd_event(key, 0, flags | 2u, UIntPtr.Zero);
-    }
-
-    public static void ToggleReaderMode() {
-        const byte insert = 0x2d, space = 0x20;
-        const uint extended = 1, release = 2;
-        keybd_event(insert, 0, extended, UIntPtr.Zero);
-        keybd_event(space, 0, 0, UIntPtr.Zero);
-        keybd_event(space, 0, release, UIntPtr.Zero);
-        keybd_event(insert, 0, extended | release, UIntPtr.Zero);
-    }
-}
-'@
+. (Join-Path $PSScriptRoot '../button-pending-reader/keys.ps1')
 
 function Read-DepthProvider([IntPtr]$Window, [int]$Owner) {
     try {
@@ -124,7 +101,7 @@ function Invoke-MenuDepthSequence([string]$Name, [IntPtr]$Window, [int]$Owner, [
         if ($step.key) {
             if ([ReaderWindow]::GetForegroundWindow() -ne $Window) { throw 'The Menu fixture lost foreground before input.' }
             # Dedicated cursor keys use extended scans. NVDA can treat keypad arrows as review commands.
-            [DepthReaderKeys]::Press($keys[$step.key], $step.key.StartsWith('Arrow'))
+            [ReaderKeys]::Press($keys[$step.key], $step.key.StartsWith('Arrow'))
         } else {
             [IO.File]::WriteAllText((Join-Path $SessionDir 'menu-focus'), '')
             [void](Wait-For 'the Menu trigger setup' { Test-Path -LiteralPath (Join-Path $SessionDir 'menu-focus-ready') })
@@ -134,7 +111,7 @@ function Invoke-MenuDepthSequence([string]$Name, [IntPtr]$Window, [int]$Owner, [
             })
             if ($Name -eq 'browser' -and !$MenuBrowseMode) {
                 if ([ReaderWindow]::GetForegroundWindow() -ne $Window) { throw 'Chromium lost foreground before the NVDA mode command.' }
-                [DepthReaderKeys]::ToggleReaderMode()
+                [ReaderKeys]::ToggleReaderMode()
                 [void](Wait-For 'NVDA focus mode on the Chromium trigger' {
                     Fixture-Records $speechFile | Where-Object {
                         $_.event -eq 'focus' -and $_.step -eq $step.id -and $_.name -eq 'Nested' -and $_.focusMode -eq $true

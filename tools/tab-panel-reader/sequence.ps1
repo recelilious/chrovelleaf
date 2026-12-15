@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+. (Join-Path $PSScriptRoot '../button-pending-reader/keys.ps1')
 
 function Send-TabsRequest([string]$Text) {
     $request = Join-Path $SessionDir 'tabs-request'
@@ -46,11 +47,11 @@ function Read-TabsTree($Root, [int]$Owner) {
     @{ lineage = @($lineage); nodes = @($nodes) }
 }
 
-function Focus-TabsElement($Root, [string]$Role, [string[]]$Names) {
-    $element = Wait-For "the $Role named $($Names -join ' or ')" {
+function Focus-TabsElement($Root, [string[]]$Roles, [string[]]$Names) {
+    $element = Wait-For "the $Roles named $($Names -join ' or ')" {
         foreach ($name in $Names) {
             $match = Find-TabsElements $Root $name | Where-Object {
-                $_.Current.ControlType.ProgrammaticName -eq $Role -and !$_.Current.IsOffscreen
+                $_.Current.ControlType.ProgrammaticName -in $Roles -and !$_.Current.IsOffscreen
             } | Select-Object -First 1
             if ($match) { return $match }
         }
@@ -64,7 +65,8 @@ function Invoke-TabPanelReaderSequence([string]$Name, [IntPtr]$Window, [int]$Own
     $plan = [ordered]@{
         'wide-tab' = 'overview'
         'wide-draft' = '{TAB}'
-        'typed-draft' = 'abc{LEFT}'
+        'typed-draft' = 'abc'
+        'draft-caret-left' = '{LEFT}'
         'narrow-resize' = 'narrow'
         'narrow-picker' = 'picker'
         'narrow-draft' = '{TAB}'
@@ -93,7 +95,9 @@ function Invoke-TabPanelReaderSequence([string]$Name, [IntPtr]$Window, [int]$Own
         switch ($input) {
             'overview' { Focus-TabsElement $root 'ControlType.TabItem' @('Overview') }
             'history' { Focus-TabsElement $root 'ControlType.TabItem' @('History') }
-            'picker' { Focus-TabsElement $root 'ControlType.Button' @('Sections Overview','Sections Summary','Sections') }
+            'picker' { Focus-TabsElement $root 'ControlType.Button' @('Overview Sections','Summary Sections','Sections') }
+            '{LEFT}' { [ReaderKeys]::Press(0x25, $true) }
+            '{DOWN}' { [ReaderKeys]::Press(0x28, $true) }
             { $_ -in 'narrow','wide','rename','restore' } { Send-TabsRequest $input }
             default { Send-FixtureKey $Window $input }
         }

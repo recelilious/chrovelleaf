@@ -12,6 +12,15 @@ export async function tabsReader(browser, origin, output, reference) {
   const session = await browser.newBrowserCDPSession();
   const {processInfo} = await session.send('SystemInfo.getProcessInfo');
   await session.detach();
+  const cdp = await page.context().newCDPSession(page);
+  async function describe(selector) {
+    const {root} = await cdp.send('DOM.getDocument', {depth: 0});
+    const {nodeId} = await cdp.send('DOM.querySelector', {nodeId: root.nodeId, selector});
+    if (!nodeId) return null;
+    const {nodes} = await cdp.send('Accessibility.getPartialAXTree', {nodeId, fetchRelatives: false});
+    const [node] = nodes;
+    return {role: node.role?.value ?? '', name: node.name?.value ?? ''};
+  }
   const processId = processInfo.find(process => process.type === 'browser')?.id;
   assert(processId);
   console.log(JSON.stringify({event: 'browser-ready', processId, browser: browser.version(), ...reference}));
@@ -37,11 +46,6 @@ export async function tabsReader(browser, origin, output, reference) {
         const body = document.querySelector('#tabs [data-body]');
         const panel = body?.closest('[role=tabpanel], [role=group]');
         const active = document.activeElement;
-        const name = element => {
-          const labels = element?.getAttribute('aria-labelledby');
-          return labels ? labels.split(/\s+/).map(id => document.getElementById(id)?.textContent.trim()).join(' ') :
-            element?.getAttribute('aria-label') ?? element?.textContent.trim() ?? '';
-        };
         window.draftIds ??= new WeakMap();
         window.draftId ??= 0;
         if (body instanceof HTMLInputElement && !window.draftIds.has(body)) {
@@ -50,16 +54,17 @@ export async function tabsReader(browser, origin, output, reference) {
         return {
           compact: !!document.querySelector('#tabs button[aria-haspopup]'),
           key: window.fixture.selected,
-          panel: name(panel),
           panelRole: panel?.getAttribute('role') ?? '',
           draft: body instanceof HTMLInputElement ? {
             text: body.value, caret: body.selectionStart, focused: body === active, id: window.draftIds.get(body)
           } : null,
-          focus: active === document.body ? '' : name(active),
           commits: [...window.fixture.events]
         };
       });
-      console.log(JSON.stringify({event: 'sample', step: command, ...state}));
+      const child = ':has([data-body="' + state.key + '"])';
+      const panelAx = await describe('#tabs [role=tabpanel]' + child + ', #tabs [role=group]' + child);
+      const pickerAx = await describe('#tabs button[aria-haspopup]');
+      console.log(JSON.stringify({event: 'sample', step: command, ...state, panel: panelAx?.name, panelAx, pickerAx}));
     }
   }
   throw new Error('The isolated TabPanel reader did not complete.');
