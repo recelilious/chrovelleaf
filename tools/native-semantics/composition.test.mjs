@@ -43,6 +43,8 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(staged('vendor/accesskit_atspi_common-0.21.1/src/node.rs'), /RelationType::DescribedBy/);
   assert.match(staged('vendor/accesskit_atspi_common-0.21.1/src/node.rs'), /Interface::TableCell/);
   assert.match(staged('vendor/accesskit_unix-0.24.1/src/atspi/bus.rs'), /unregister_interface::<TableCellInterface>/);
+  assert.match(staged('vendor/accesskit_unix-0.24.1/src/atspi/interfaces/selection.rs'),
+    /fn get_row_column_span\(&self\) -> fdo::Result<\(i32, i32, i32, i32\)>/);
   assert.match(bridge, /node\.set_column_count\(count\)/);
   assert.match(bridge, /Some\(5\) => Role::Grid/);
   assert.match(bridge, /grid_item_ids\.get\(&key\)/);
