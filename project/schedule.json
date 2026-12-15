@@ -1845,7 +1845,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "Draft PR #558 restores forward and reverse Tab after implicit editor blur in prepared Slint. Windows is verified in both themes. Keep the stock fallback and track blank-pointer paint and WSLg reactivation and repeat evidence."
+      "resume": "Draft PR #558 restores forward and reverse Tab after implicit editor blur in prepared Slint. Both themes passed on Win32, WSLg Wayland and WSLg XWayland. Keep the stock fallback and track blank-pointer paint and WSLg reactivation and repeat evidence."
     },
     {
       "id": "numeric-window-input-consumer",
