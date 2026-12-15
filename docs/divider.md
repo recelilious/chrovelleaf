@@ -15,8 +15,10 @@ application-wide theme, `ChrovelleafTheme` from `@chrovelleaf`.
 
 The parent provides the major-axis extent. A layout can supply it through
 stretch. The stroke is 1, 2 or 4 logical pixels for S, M or L. An explicit
-minor extent reserves that much space and centers the stroke. The cap radius
-is half the shorter painted dimension. Regular S/M and L use the selected theme's gray-200 and
+minor extent reserves that much space and centers the stroke. For direct
+placement, the prepared compiler defaults the minor extent to the stroke
+thickness. With stock Slint, [set the minor extent explicitly](#direct-placement-with-stock-slint).
+The cap radius is half the shorter painted dimension. Regular S/M and L use the selected theme's gray-200 and
 gray-800. White and black use neutral overlays at 14% for S/M and 85% for L.
 Auto uses white for D50 LCH lightness below 49.44 and black above it. Explicit
 static colors are independent of the theme and container.
