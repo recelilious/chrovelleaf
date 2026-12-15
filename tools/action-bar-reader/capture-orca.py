@@ -285,17 +285,16 @@ def run(args, runtime):
                         windows = x11("search", "--onlyvisible", "--all", "--pid", str(pid),
                                       "--name", "^" + re.escape(title)).splitlines()
                         if len(windows) == 1:
-                            if (x11("getwindowfocus") != windows[0]
-                                    or x11("getactivewindow") != windows[0]):
-                                if activate:
-                                    x11("windowactivate", "--sync", windows[0])
-                            elif active:
+                            if (active and x11("getwindowfocus") == windows[0]
+                                    and x11("getactivewindow") == windows[0]):
                                 return windows[0]
+                            if activate and not foreground(title):
+                                x11("windowactivate", windows[0])
                     elif active:
                         return True
                     elif activate:
                         foreground(title)
-                except GLib.Error:
+                except (GLib.Error, subprocess.TimeoutExpired):
                     return False
                 return False
             common.wait_for(lambda: active_host(activate=True), "the foreground fixture frame")

@@ -4,8 +4,9 @@ import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 
 const [protocol, reference, candidate, ...extra] = process.argv.slice(2);
-assert(['wayland', 'x11'].includes(protocol) && reference && candidate && !extra.length,
-  'Usage: node tools/action-bar-reader/compare-orca.mjs wayland|x11 BROWSER_SESSION EXTENDED_SESSION');
+const diagnostic = extra.length === 1 && extra[0] === '--diagnose-directed-focus';
+assert(['wayland', 'x11'].includes(protocol) && reference && candidate && (!extra.length || diagnostic),
+  'Usage: node tools/action-bar-reader/compare-orca.mjs wayland|x11 BROWSER_SESSION EXTENDED_SESSION [--diagnose-directed-focus]');
 const read = (dir, name) => readFileSync(join(dir, name), 'utf8').trim();
 const json = (dir, name) => JSON.parse(read(dir, name));
 const lines = (dir, name) => read(dir, name).split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line));
@@ -21,6 +22,7 @@ function readSession(dir, browser) {
   const provider = lines(dir, 'provider.jsonl');
   assert.equal(raw.profile, browser ? 'browser' : 'extended');
   assert.equal(raw.protocol, protocol);
+  assert.equal(raw.focusSetup, browser ? 'browser DOM' : diagnostic ? 'directed pointer' : 'AT-SPI GrabFocus');
   assert.equal(display.projectedSocket, expectedSocket);
   assert(display.pid > 0 && display.connect.endsWith(' = 0') && display.window);
   assert.equal(raw.scope.pid, display.pid);
@@ -83,6 +85,10 @@ function readSession(dir, browser) {
   assert.equal(originFocus?.path, removed.origin.path, 'Orca returns to Select one in the fixture');
 
   const cuts = Object.entries(raw.phases);
+  const availabilityWithoutLinkedEventMs = submissions.filter(note =>
+    note.code === 225 && note.trigger == null && /^Actions available\.?$/.test(spoken(note.text)) &&
+    note.acceptedMs >= raw.phases.copy && note.acceptedMs < raw.phases.clipped)
+    .map(note => note.acceptedMs - raw.phases.copy);
   const words = submissions.flatMap(note => {
     if (note.code !== 225 || note.trigger?.sourceBus !== raw.scope.bus || !note.trigger.receivedMs) return [];
     const phase = cuts.findLast(([, ms]) => ms <= note.trigger.receivedMs)?.[0];
@@ -110,6 +116,7 @@ function readSession(dir, browser) {
     callbackCount: removed.app.copies,
     restored: originFocus.name,
     staleAction: removed.staleAction,
+    availabilityWithoutLinkedEventMs,
     submissionsBySourcePhase: words.filter(record => record.phase && record.phase !== 'origin' && record.text),
   };
 }
