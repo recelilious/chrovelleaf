@@ -2946,12 +2946,13 @@
       "title": "Make the packaged Rust API reference reproducible for downstream users",
       "owner": "root",
       "branch": "codex/packaged-rust-api-guide",
+      "pr": 552,
       "needs": [
         "numeric-window-input-consumer"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Generate default and optional Windows Rust API pages from a verified source archive. Check the crate landing page, packaged links, renderer selection and consumer documentation.",
-      "resume": "The combined stock archive from a18fef1d generated the Windows reference with explicit host features. Verify the reader-facing changes from a fresh archive."
+      "resume": "PR 552 verified both Windows documentation profiles in an isolated Cargo target directory, checked the optional window observer and audited local Markdown paths and anchors."
     }
   ],
   "reviews": [

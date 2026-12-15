@@ -40,7 +40,7 @@ To include the optional Rust modules available on 64-bit Windows, choose winit a
 cargo doc --locked --no-deps --target x86_64-pc-windows-msvc --all-features --features "slint/backend-winit,slint/renderer-software" --open
 ```
 
-For example, the Rust module `numeric_window_input` in current source contains `WindowInput::observe` for NumberField hosts. The generated reference describes the APIs present in the archive you extracted.
+Preview 7 includes `library_paths` and the `collection` module. Later source snapshots also include `numeric_window_input::WindowInput::observe` for NumberField hosts. If you compare two archives with the same crate version using a shared `CARGO_TARGET_DIR`, give each archive its own target directory so its generated HTML reflects that source.
 
 ### Reproduce the source audit
 
