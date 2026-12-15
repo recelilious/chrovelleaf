@@ -257,6 +257,10 @@ export function rejectCorruptions(browser,native,profile) {
       const phases=copy.sharedMenuColumns[0].phases;
       phases[5].panels[0].width=phases[4].panels[0].width;
     }, /shared label and shortcut columns|restoring shortcut/],
+    ['short multiline description', copy=>{
+      const phase=copy.sharedMenuColumns.find(entry=>entry.density==='coarse').phases[3];
+      phase.rows.find(row=>row.name==='Save').bounds.height-=2;
+    }, /description adds one or more lines/],
     ['missing reset', copy=>{ copy.sharedMenuColumns[0].phases.pop(); }, /strictly equal/],
     ['stale provider target', copy=>{ copy.sharedMenuColumns[0].phases[4].activeKey='export'; }, /native focus remains on Save/],
     ['missing touch delivery', copy=>{ copy.intrinsicMenuWidths.find(entry=>entry.density==='coarse').input.pop(); },

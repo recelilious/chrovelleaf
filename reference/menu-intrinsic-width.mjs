@@ -39,13 +39,13 @@ async function snapshot(page) {
   });
 }
 
-async function platformFonts(page) {
+async function platformFonts(page, selector = '[role=menuitem]') {
   const session = await page.context().newCDPSession(page);
   try {
     await session.send('DOM.enable');
     await session.send('CSS.enable');
     const {root} = await session.send('DOM.getDocument');
-    const {nodeId} = await session.send('DOM.querySelector',{nodeId:root.nodeId,selector:'[role=menuitem]'});
+    const {nodeId} = await session.send('DOM.querySelector',{nodeId:root.nodeId,selector});
     const {fonts} = await session.send('CSS.getPlatformFontsForNode',{nodeId});
     assert(fonts.some(font=>font.glyphCount>0),'Chromium rendered the menu label using a platform font');
     return fonts;
@@ -128,17 +128,23 @@ export async function sharedMenuColumns(browser, origin, matchedFont = false) {
       if (rtl) query.set('rtl','');
       if (matchedFont) query.set('arial','');
       await page.goto(origin + '/?' + query);
+      if (matchedFont) await page.addStyleTag({content:'* { font-family: Arial !important; }'});
       assert.equal(await page.evaluate(() => matchMedia('(pointer: coarse)').matches),coarse);
       await page.getByRole('button',{name:'Actions',exact:true}).press('Enter');
       const phases = [await stableColumns(page)];
-      const fonts = await platformFonts(page);
-      if (matchedFont) assert(fonts.every(font=>font.familyName==='Arial'), 'Chromium must lay out the matched specimen in Arial');
+      const fonts = await platformFonts(page,'[role=menuitem] [slot=label]');
+      const match = fonts => assert(fonts.every(font=>font.familyName==='Arial'),JSON.stringify(fonts));
+      if (matchedFont) match(fonts);
       const short = 'Keep a local copy';
       const long = 'Archive every document in the selected workspace and include all review notes';
       for (const update of [{description:short}, {shortcut:true}, {description:long},
         {description:short,showExport:false}, {showExport:true}, {description:'',shortcut:false}]) {
         await page.evaluate(change => window.updateIntrinsicMenu(change), update);
         phases.push(await stableColumns(page));
+        if (matchedFont && update.shortcut) {
+          match(await platformFonts(page,'[role=menuitem] [slot=description]'));
+          match(await platformFonts(page,'[role=menuitem] kbd'));
+        }
       }
       assert(phases.every(phase => phase.focusKey === 'save'));
       await page.keyboard.press('Enter');
