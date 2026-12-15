@@ -20,6 +20,8 @@ mod stepper_winit;
 mod wide_integers;
 #[cfg(feature = "window-input")]
 mod window_input;
+#[cfg(all(feature = "fixture", windows))]
+mod windows_focus;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let frameless = std::env::args_os().any(|flag| flag == "--frameless");
@@ -88,6 +90,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .backend_name("winit".into())
         .renderer_name("software".into())
         .select()?;
+    #[cfg(all(feature = "fixture", windows))]
+    if mode
+        .as_deref()
+        .is_some_and(|arg| arg == "--windows-system-focus")
+    {
+        let output = args.next().expect("desktop focus output directory");
+        return windows_focus::run(output.into(), args.any(|arg| arg == "--dark"));
+    }
     #[cfg(feature = "fixture")]
     if mode
         .as_deref()

@@ -1,0 +1,341 @@
+# SPDX-License-Identifier: Apache-2.0
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$Executable,
+    [Parameter(Mandatory)][string]$ReferenceDependencies,
+    [Parameter(Mandatory)][string]$Output,
+    [ValidateSet('stock','extended')][string]$Profile = 'stock',
+    [string]$NvdaExe
+)
+$ErrorActionPreference = 'Stop'
+$checkout = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot 'fixture-window.ps1')
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type -Path (Join-Path $PSScriptRoot 'windows-unicode-packets/input.cs')
+Add-Type -TypeDefinition @'
+using System;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+
+public static class NumericDesktopInput {
+    [StructLayout(LayoutKind.Explicit, Size = 40)]
+    private struct Input {
+        [FieldOffset(20)] public uint Flags;
+    }
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern uint SendInput(uint count, Input[] inputs, int size);
+    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr window, int command);
+    [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr window);
+    [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr window);
+    [DllImport("user32.dll")] private static extern bool ClientToScreen(IntPtr window, ref Point point);
+    [StructLayout(LayoutKind.Sequential)] private struct Point { public int X; public int Y; }
+    public static int[] ClientPoint(IntPtr window, int x, int y) {
+        Point point = new Point { X = x, Y = y };
+        if (!ClientToScreen(window, ref point)) throw new InvalidOperationException("Map native client point.");
+        return new[] { point.X, point.Y };
+    }
+
+    public static void Click(IntPtr window) {
+        if (IntPtr.Size != 8 || window == IntPtr.Zero || GetForegroundWindow() != window)
+            throw new InvalidOperationException("The owned x64 fixture is no longer foreground.");
+        Input[] inputs = { new Input { Flags = 2 }, new Input { Flags = 4 } };
+        if (SendInput(2, inputs, Marshal.SizeOf(typeof(Input))) != 2)
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Send mouse buttons");
+    }
+}
+'@
+$fw = [Chrovelleaf.FixtureWindow]
+$uia = [Windows.Automation.AutomationElement]
+$shell = New-Object -ComObject WScript.Shell
+
+function Wait-For([string]$Label, [scriptblock]$Read, [int]$Milliseconds = 8000) {
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        if ($value = & $Read) { return $value }
+        if ($client.HasExited) { throw "Fixture exited while waiting for $Label with exit $($client.ExitCode)." }
+        Start-Sleep -Milliseconds 25
+    } while ($timer.ElapsedMilliseconds -lt $Milliseconds)
+    throw "Timed out waiting for $Label."
+}
+
+function Command([string]$Action) {
+    $id = $script:request++
+    $tmp = Join-Path $session "$id.tmp"
+    [IO.File]::WriteAllText($tmp, $Action)
+    [IO.File]::Move($tmp, (Join-Path $session "$id.req"))
+    $answer = Join-Path $session "$id.json"
+    Wait-For "$id $Action" {
+        if (Test-Path -LiteralPath $answer) { Get-Content -Raw -LiteralPath $answer | ConvertFrom-Json }
+    }
+}
+
+function Focused-Provider {
+    if ($fw::GetForegroundWindow() -ne $hwnd) { return $null }
+    $item = $uia::FocusedElement
+    if (!$item) { return $null }
+    $walker = [Windows.Automation.TreeWalker]::RawViewWalker
+    for ($parent = $item; $parent; $parent = $walker.GetParent($parent)) {
+        if ($parent.Current.NativeWindowHandle -eq $hwnd.ToInt64()) {
+            return [ordered]@{ name=$item.Current.Name; role=$item.Current.ControlType.ProgrammaticName
+                focused=$item.Current.HasKeyboardFocus; enabled=$item.Current.IsEnabled; process=$item.Current.ProcessId }
+        }
+    }
+    return $null
+}
+
+function Sample([string]$Phase, [string]$Route = 'host', [bool]$Inactive = $false) {
+    Start-Sleep -Milliseconds $(if ($NvdaExe) { 450 } else { 210 })
+    $foreground = $fw::GetForegroundWindow() -eq $hwnd
+    if ($foreground -eq $Inactive) { throw "Unexpected foreground state at $Phase." }
+    $state = Command $(if ($Inactive) { 'inactive' } else { 'sample' })
+    if ($state.PSObject.Properties['documentFocused'] -and $state.documentFocused -ne $foreground) {
+        throw "Chromium DOM and Win32 disagree on foreground at $Phase."
+    }
+    $rows.Add([ordered]@{phase=$Phase; input=$Route; foreground=$foreground; state=$state; provider=Focused-Provider
+        sampledAtMs=[DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()})
+}
+
+function Point-For([string]$Target) {
+    if ($Endpoint -eq "native") {
+        return [NumericDesktopInput]::ClientPoint($hwnd, [int]$ready.$Target[0], [int]$ready.$Target[1])
+    }
+    $name = [Windows.Automation.PropertyCondition]::new($uia::NameProperty, 'Amount')
+    $edit = [Windows.Automation.PropertyCondition]::new($uia::ControlTypeProperty, [Windows.Automation.ControlType]::Edit)
+    $item = $window.FindFirst([Windows.Automation.TreeScope]::Descendants,
+        [Windows.Automation.AndCondition]::new($name, $edit))
+    if (!$item -or $item.Current.BoundingRectangle.Width -lt 10) { throw 'Could not locate the public Amount editor.' }
+    $bounds = $item.Current.BoundingRectangle
+    $delta = $ready.$Target
+    [int[]]@(
+        [Math]::Round($bounds.Left + $bounds.Width / 2 + ($delta[0] - $ready.editor[0])),
+        [Math]::Round($bounds.Top + $bounds.Height / 2 + ($delta[1] - $ready.editor[1]))
+    )
+}
+
+function Click-Target([string]$Target) {
+    $x, $y = Point-For $Target
+    if ($fw::GetForegroundWindow() -ne $hwnd -or !$fw::SetCursorPos($x, $y)) {
+        throw "Cannot move pointer to the foreground $Target."
+    }
+    Start-Sleep -Milliseconds 80
+    if ($fw::RootWindowAtCursor() -ne $hwnd) { throw "$Target is covered by another window." }
+    $point = [Windows.Point]::new($x, $y)
+    $hit = $uia::FromPoint($point)
+    $boundsName = if ($hit) { $hit.Current.Name } else { $null }
+    [ordered]@{ target=$Target; x=$x; y=$y; uiAutomationHit=$boundsName } |
+        ConvertTo-Json -Compress | Add-Content -Encoding utf8 (Join-Path $session "pointer-hits.jsonl")
+    [NumericDesktopInput]::Click($hwnd)
+}
+
+function Tab([bool]$Reverse) {
+    if ($Reverse) { [PacketInput]::ShiftKey($hwnd, [uint32]$ready.pid, 9) }
+    else { [PacketInput]::Key($hwnd, [uint32]$ready.pid, 9) }
+}
+
+function Start-Reader {
+    if (!$NvdaExe) { return $null }
+
+    $config = Join-Path $Output 'nvda-config'
+    $plugin = Join-Path $config 'scratchpad/globalPlugins'
+    $null = New-Item -ItemType Directory -Path $plugin -Force
+    Copy-Item (Join-Path $PSScriptRoot 'button-pending-reader/nvda_probe.py') (Join-Path $plugin 'focusProbe.py')
+    @'
+[general]
+    language = en
+    saveConfigurationOnExit = False
+    playStartAndExitSounds = False
+    showWelcomeDialogAtStartup = False
+    preventDisplayTurningOff = False
+[speech]
+    synth = espeak
+    autoLanguageSwitching = False
+    [[espeak]]
+        voice = en-us
+        volume = 0
+[braille]
+    display = noBraille
+[audio]
+    audioDuckingMode = 0
+    audioAwakeTime = 0
+[update]
+    autoCheck = False
+[development]
+    enableScratchpadDir = True
+[UIA]
+    eventRegistration = global
+[mouse]
+    enableMouseTracking = False
+'@ | Set-Content -Encoding ascii (Join-Path $config 'nvda.ini')
+    $env:CHROVELLEAF_READER_SESSION = $Output
+    $log = Join-Path $Output 'nvda.log'
+    $arguments = @('--minimal','--no-sr-flag','--lang=en',"--config-path=""$config""","--log-file=""$log""")
+    $client = Start-Process -FilePath $NvdaExe -ArgumentList $arguments -WindowStyle Hidden -PassThru
+    try {
+        $speech = Join-Path $Output 'nvda-speech.jsonl'
+        $ready = Wait-For 'NVDA and UI Automation initialization' {
+            if (Test-Path -LiteralPath $speech) {
+                $entries = @(Get-Content -LiteralPath $speech | ForEach-Object {
+                    try { ConvertFrom-Json $_ } catch { }
+                })
+                if ('uia-ready' -in $entries.event) { $entries | Where-Object event -eq 'ready' | Select-Object -First 1 }
+            }
+        } 15000
+        if ($ready.synth -ne 'espeak' -or $ready.volume -ne 0) { throw 'Expected muted eSpeak submission capture.' }
+        return $client
+    } catch {
+        Stop-Reader $client
+        throw
+    }
+}
+
+function Stop-Reader($Reader) {
+    if (!$Reader) { return }
+    if (!$Reader.HasExited) {
+        $config = Join-Path $Output 'nvda-config'
+        $quit = Start-Process -FilePath $NvdaExe -ArgumentList @('--quit','--minimal','--no-sr-flag',
+            "--config-path=""$config""") -WindowStyle Hidden -PassThru
+        [void]$quit.WaitForExit(3500)
+        if (!$Reader.WaitForExit(3500)) { $Reader.Kill(); $Reader.WaitForExit() }
+    }
+    $Reader.Dispose()
+}
+
+function Test-Window([string]$Endpoint, [string]$Theme) {
+    $session = Join-Path $Output "$Endpoint-$Theme"
+    $null = New-Item -ItemType Directory -Path $session
+    $program = if ($Endpoint -eq 'chromium') { (Get-Command node.exe).Source } else { $Executable }
+    $arguments = if ($Endpoint -eq 'chromium') { @((Join-Path $checkout 'reference/numbers.mjs'), '--windows-system-focus') }
+        else { @('--windows-system-focus', $session) }
+    if ($Theme -eq 'dark') { $arguments += '--dark' }
+    if ($Endpoint -eq 'chromium') { $env:NUMBERS_REFERENCE_OUTPUT = $session }
+    $launch = @{
+        FilePath = $program
+        ArgumentList = @($arguments | ForEach-Object { '"' + $_ + '"' })
+        WindowStyle = 'Hidden'
+        PassThru = $true
+        RedirectStandardOutput = (Join-Path $session 'stdout.log')
+        RedirectStandardError = (Join-Path $session 'stderr.log')
+    }
+    $client = Start-Process @launch
+    $script:request = 0
+    $rows = [Collections.Generic.List[object]]::new()
+    try {
+        $ready = Wait-For "$Endpoint start" {
+            $path = Join-Path $session 'ready.json'
+            if (Test-Path -LiteralPath $path) { Get-Content -Raw -LiteralPath $path | ConvertFrom-Json }
+        } 20000
+        $filter = [Windows.Automation.PropertyCondition]::new($uia::ProcessIdProperty, [int]$ready.pid)
+        $title = if ($Endpoint -eq 'chromium') { 'Chrovelleaf pinned NumberField desktop*' }
+            else { 'Chrovelleaf numeric behavior fixture' }
+        $window = Wait-For "$Endpoint owned window" {
+            $uia::RootElement.FindAll([Windows.Automation.TreeScope]::Children, $filter) |
+                Where-Object { $_.Current.Name -like $title -and $_.Current.NativeWindowHandle -ne 0 } |
+                Select-Object -First 1
+        }
+        $hwnd = [IntPtr]$window.Current.NativeWindowHandle
+        if ([PacketInput]::Owner($hwnd) -ne $ready.pid -or [NumericDesktopInput]::GetDpiForWindow($hwnd) -ne 96) {
+            throw 'The fixture requires its own 96-DPI desktop window.'
+        }
+        if ($fw::GetForegroundWindow() -ne $hwnd) {
+            $x, $y = Point-For 'before'
+            if (!$fw::ActivateHitPoint($hwnd, $x, $y)) { throw 'Could not activate fixture.' }
+        }
+
+        if ($NvdaExe) {
+            $target = Join-Path $Output 'target.json'
+            [ordered]@{ phase = "$Endpoint-$Theme"; window = $hwnd.ToInt64(); process = $ready.pid } |
+                ConvertTo-Json | Set-Content -Encoding utf8NoBOM $target
+        }
+        $null = Command 'reset'
+        Click-Target 'editor'
+        Sample 'editor-click' 'SendInput mouse'
+        $null = Command 'reset'
+        Click-Target 'label'
+        Sample 'label-click' 'SendInput mouse'
+        Click-Target 'increase'
+        Sample 'increase-click' 'SendInput mouse'
+        Click-Target 'decrease'
+        Sample 'decrease-click' 'SendInput mouse'
+        Tab $false
+        Sample 'tab-out' 'SendInput Tab'
+        Tab $true
+        Sample 'shift-tab-in' 'SendInput Shift+Tab'
+        $null = Command 'reset'
+        Tab $false
+        Sample 'tab-in' 'SendInput Tab'
+
+        [void][NumericDesktopInput]::ShowWindowAsync($hwnd, 6)
+        $null = Wait-For 'window deactivation' {
+            [NumericDesktopInput]::IsIconic($hwnd) -and $fw::GetForegroundWindow() -ne $hwnd
+        }
+        Sample 'window-blur' 'Win32 minimize' $true
+        [void][NumericDesktopInput]::ShowWindowAsync($hwnd, 9)
+        $null = Wait-For 'window restoration' {
+            if ($fw::GetForegroundWindow() -ne $hwnd) {
+                [void]$shell.AppActivate([int]$ready.pid)
+                [void]$fw::SetForegroundWindow($hwnd)
+            }
+            $fw::GetForegroundWindow() -eq $hwnd -and ![NumericDesktopInput]::IsIconic($hwnd)
+        }
+        Sample 'window-restore' 'Win32 restore'
+
+        foreach ($route in @('outside', 'outside-clear', 'outside-click')) {
+            $null = Command 'reset'
+            Tab $false
+            $null = Command 'reset-keyboard'
+            foreach ($action in @('setup-stepper','setup-editor','disable','enable')) { $null = Command $action }
+            Sample "$route-retained"
+            if ($route -eq 'outside-click') {
+                Click-Target 'after'
+                Sample $route 'SendInput mouse'
+            } else {
+                $null = Command $route
+                Sample $route
+            }
+            $null = Command 'notify'
+            Sample "$route-notify"
+        }
+        $null = Command 'quit'
+        if (!$client.WaitForExit(7000) -or $client.ExitCode -ne 0) { throw 'Fixture failed to exit cleanly.' }
+    } finally {
+        if (!$client.HasExited) { $client.Kill(); $client.WaitForExit() }
+        $client.Dispose()
+        ConvertTo-Json -InputObject $rows.ToArray() -Depth 10 | Set-Content -Encoding utf8 (Join-Path $session 'rows.json')
+    }
+}
+
+$Output = [IO.Path]::GetFullPath($Output)
+if (Test-Path -LiteralPath $Output) { throw 'Pass a fresh private output directory.' }
+if ($NvdaExe) {
+    $common = git -C $checkout rev-parse --path-format=absolute --git-common-dir
+    if ($LASTEXITCODE) { throw 'Could not locate the main checkout.' }
+    $local = Join-Path (Split-Path -Parent $common) '.project-local'
+    if (!$Output.StartsWith($local + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Keep NVDA recordings in the main checkout private evidence directory.'
+    }
+    if (Get-Process -Name nvda,narrator -ErrorAction SilentlyContinue) { throw 'A personal screen reader is already running.' }
+}
+$null = New-Item -ItemType Directory -Path $Output
+$env:NUMBERS_REFERENCE_DIR = [IO.Path]::GetFullPath($ReferenceDependencies)
+$env:SLINT_SCALE_FACTOR = '1'
+$original = $fw::GetForegroundWindow()
+$cursor = [Chrovelleaf.FixtureWindow+Point]::new()
+if (!$fw::GetCursorPos([ref]$cursor)) { throw 'Could not save pointer position.' }
+$completed = $false
+$reader = $null
+try {
+    $reader = Start-Reader
+    foreach ($theme in @('light','dark')) {
+        Test-Window 'chromium' $theme
+        Test-Window 'native' $theme
+    }
+    $completed = $true
+} finally {
+    Stop-Reader $reader
+    [void]$fw::SetCursorPos($cursor.X, $cursor.Y)
+    if ($original -ne [IntPtr]::Zero) { [void]$fw::SetForegroundWindow($original) }
+    [ordered]@{ completed = $completed; profile = $Profile; nativeSha256 = (Get-FileHash $Executable).Hash.ToLowerInvariant()
+        foregroundRestored = $fw::GetForegroundWindow() -eq $original } |
+        ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $Output 'receipt.json')
+}

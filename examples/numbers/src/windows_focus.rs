@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: Apache-2.0
+use crate::{
+    fixture::{focus_fixture_item, mixed_paint_sample},
+    NumericBehavior, NumericFocusModality,
+};
+use i_slint_backend_testing::ElementHandle;
+use i_slint_core::{items::FocusReason, window::WindowInner};
+use slint::{ComponentHandle, Timer, TimerMode};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    time::Duration,
+};
+
+type Result = std::result::Result<(), Box<dyn std::error::Error>>;
+
+fn atomic_write(path: &Path, text: &str) -> std::io::Result<()> {
+    let temporary = path.with_extension("writing");
+    fs::write(&temporary, text)?;
+    fs::rename(temporary, path)
+}
+
+pub fn run(output: PathBuf, dark: bool) -> Result {
+    let app = NumericBehavior::new()?;
+    app.invoke_configure();
+    app.set_desktop_focus_fixture(true);
+    app.set_focus_fixture(true);
+    app.set_dark(dark);
+    app.show()?;
+
+    let amount = focus_fixture_item(app.window(), "Amount");
+    let increase = focus_fixture_item(app.window(), "Increase Amount");
+    let decrease = focus_fixture_item(app.window(), "Decrease Amount");
+    let center = |label| {
+        let item = ElementHandle::find_by_accessible_label(&app, label)
+            .next()
+            .expect("numeric desktop fixture target");
+        let (position, size) = (item.absolute_position(), item.size());
+        [position.x + size.width / 2., position.y + size.height / 2.]
+    };
+    let editor = center("Amount");
+    let y = editor[1].round() as usize;
+    atomic_write(
+        &output.join("ready.json"),
+        &format!(
+            r#"{{"pid":{},"editor":{:?},"increase":{:?},"decrease":{:?},"label":[41,46],"before":[26,18],"after":[460,155]}}"#,
+            std::process::id(),
+            editor,
+            center("Increase Amount"),
+            center("Decrease Amount")
+        ),
+    )?;
+
+    let pending = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let callback = pending.clone();
+    app.on_number_event(move |value| callback.borrow_mut().push(value.value));
+    let timer = Timer::default();
+    let weak = app.as_weak();
+    let mut next = 0;
+    timer.start(TimerMode::Repeated, Duration::from_millis(16), move || {
+        let Ok(text) = fs::read_to_string(output.join(format!("{next}.req"))) else { return };
+        let app = weak.unwrap();
+        let window = app.window();
+        let inner = WindowInner::from_pub(window);
+        let action = text.trim();
+        match action {
+            "reset" | "reset-keyboard" => {
+                app.set_disabled(false);
+                app.set_number(crate::NumericValue { has_value: true, value: 3. });
+                app.set_window_modality(if action == "reset-keyboard" {
+                    NumericFocusModality::Keyboard
+                } else { NumericFocusModality::Local });
+                app.invoke_focus_before();
+                app.invoke_clear_number_focus_paint();
+                pending.borrow_mut().clear();
+            }
+            "setup-stepper" => { inner.set_focus_item(&increase, true, FocusReason::Programmatic); }
+            "setup-editor" => app.invoke_focus_number(),
+            "disable" => app.set_disabled(true),
+            "enable" => app.set_disabled(false),
+            "outside" => app.invoke_focus_after(),
+            "outside-clear" => app.invoke_focus_after_then_clear(),
+            "notify" => app.invoke_clear_number_focus_paint(),
+            "sample" | "inactive" | "quit" => {}
+            _ => panic!("Unknown desktop focus command {action:?}"),
+        }
+        let target = inner.focus_item.borrow().upgrade();
+        let focus = if target.as_ref() == Some(&amount) { "editor" }
+            else if target.as_ref() == Some(&increase) { "increase" }
+            else if target.as_ref() == Some(&decrease) { "decrease" }
+            else if app.get_before_focused() { "before" }
+            else if app.get_after_focused() { "after" }
+            else if target.is_none() { "body" }
+            else { "other" };
+        let (ring, border) = if action == "sample" {
+            let frame = window.take_snapshot().expect("software focus frame");
+            let (ring, border) = mixed_paint_sample(&frame, y, dark);
+            (ring.to_string(), format!("[{border}]"))
+        } else { ("null".into(), "null".into()) };
+        let response = format!(r#"{{"focus":"{focus}","ring":{ring},"border":{border},"draft":{:?},"value":{},"changes":{:?}}}"#,
+            app.get_draft().as_str(), app.get_number().value, pending.borrow().as_slice());
+        if action == "sample" || action == "inactive" { pending.borrow_mut().clear(); }
+        atomic_write(&output.join(format!("{next}.json")), &response).expect("write focus observation");
+        next += 1;
+        if action == "quit" { slint::quit_event_loop().unwrap(); }
+    });
+    slint::run_event_loop()?;
+    Ok(())
+}

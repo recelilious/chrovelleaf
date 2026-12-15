@@ -960,7 +960,7 @@ fn settled_mixed_frame(
     window.take_snapshot()
 }
 
-fn mixed_paint_sample(
+pub(crate) fn mixed_paint_sample(
     frame: &SharedPixelBuffer<Rgba8Pixel>,
     y: usize,
     dark: bool,

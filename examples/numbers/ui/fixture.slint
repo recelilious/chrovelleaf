@@ -17,6 +17,7 @@ export component NumericBehavior inherits Window {
     in-out property <bool> price-disabled;
     in property <bool> dark;
     in property <bool> focus-fixture;
+    in property <bool> desktop-focus-fixture;
     in property <NumericFocusModality> window-modality;
     in property <NumericStepperRepeatState> window-stepper-repeat;
     in property <bool> repeat-fixture;
@@ -89,6 +90,8 @@ export component NumericBehavior inherits Window {
 
     before := FocusScope {
         x: 16px; y: 8px; width: 20px; height: 20px;
+        accessible-role: button;
+        accessible-label: root.desktop-focus-fixture ? "Before" : "";
         key-pressed(event) => {
             if root.focus-number-on-host-key && event.text == Key.Escape { amount.focus(); }
             return reject;
@@ -118,6 +121,13 @@ export component NumericBehavior inherits Window {
     after-amount := FocusScope {
         x: 420px; y: 105px; width: 80px; height: 100px;
         enabled: root.focus-fixture;
+        accessible-role: button;
+        accessible-label: root.desktop-focus-fixture ? "After amount" : "";
+        if root.desktop-focus-fixture: Rectangle {
+            background: #808080; border-radius: 4px;
+            Text { text: "After amount"; color: white; horizontal-alignment: center; vertical-alignment: center; }
+            TouchArea { clicked => { after-amount.focus(); } }
+        }
         focus-gained => {
             if root.reentrant-outside-action != "" {
                 root.reentrant-sibling-focused(self.has-focus);
