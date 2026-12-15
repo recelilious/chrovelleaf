@@ -686,7 +686,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Verify automatic opener focus during ordinary and slowed Dialog closes in the prepared collection workspace. Separate callback, modal presentation, foreground and provider focus.",
-      "resume": "Draft PR 562 reproduced the old timeout while the live Dialog still owned focus. The corrected isolation probe and eight archive, speed and close-order cases passed Windows. Review the projected receipts and pinned Chromium comparison.",
+      "resume": "Draft PR 562 verifies the corrected isolation probe on Windows UIA and both projected AT-SPI paths. Eight Windows cases and 84 replay negatives confirm the delayed focus return and prove the timeout attribution. Awaiting root review.",
       "pr": 562
     },
     {
