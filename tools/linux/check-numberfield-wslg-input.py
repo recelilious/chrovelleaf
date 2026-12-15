@@ -423,7 +423,7 @@ def finish_desktop_capture(output, client, request, rows):
     return len(rows)
 
 
-def blank_after_blur(output, client, window, rail, lines, expect):
+def blank_after_blur(output, client, window, rail, lines, expect, input_source="RAIL"):
     request, sample, rows = desktop_exchange(output)
 
     def visible_points():
@@ -438,11 +438,7 @@ def blank_after_blur(output, client, window, rail, lines, expect):
         time.sleep(.25)
         return None
 
-    points = visible_points()
-    raised = not points
-    if raised:
-        rail.send("raise", hwnd=window, topmost=True)
-        points = wait_for(visible_points, "two unobscured points in the projected blank fixture surface", 5)
+    points = wait_for(visible_points, "two unobscured points in the projected blank fixture surface", 5)
 
     def move(point):
         start = len(lines())
@@ -475,7 +471,7 @@ def blank_after_blur(output, client, window, rail, lines, expect):
     for case in ("retained", "direct"):
         request("reset")
         tab()
-        sample(case, "entry", "RAIL Tab")
+        sample(case, "entry", f"{input_source} Tab")
         if case == "retained":
             request("setup-stepper")
             request("setup-editor")
@@ -483,27 +479,25 @@ def blank_after_blur(output, client, window, rail, lines, expect):
         request("enable")
         sample(case, "blur")
         move(points[1 if case == "retained" else 0])
-        sample(case, "hover", "RAIL motion")
+        sample(case, "hover", f"{input_source} motion")
         start = len(lines())
         rail.send("button", source=window, down=True)
         try:
             expect(r"MouseInput .*state: Pressed, button: Left.*", start)
-            sample(case, "press", "RAIL mouse down")
+            sample(case, "press", f"{input_source} mouse down")
             sample(case, "hold")
         finally:
             rail.send("button", source=window, down=False)
         expect(r"MouseInput .*state: Released, button: Left.*", start)
-        sample(case, "release", "RAIL mouse up")
+        sample(case, "release", f"{input_source} mouse up")
         start = len(lines())
         rail.send("escape", source=window, peer=window)
         expect(r"KeyboardInput .*logical_key: Named\(Escape\).*state: Released, repeat: false.*is_synthetic: false.*", start)
-        sample(case, "escape", "RAIL Escape")
+        sample(case, "escape", f"{input_source} Escape")
         request("host-before")
         sample(case, "before")
         tab()
-        sample(case, "reentry", "RAIL Tab")
-    if raised:
-        rail.send("raise", hwnd=window, topmost=False)
+        sample(case, "reentry", f"{input_source} Tab")
     return finish_desktop_capture(output, client, request, rows)
 
 

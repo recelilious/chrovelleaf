@@ -1857,7 +1857,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "Draft PR #565 fixes blank-pointer retained outline and keyboard recovery in prepared Slint. Both baseline profiles and both prepared host binding modes replay on Win32. Track stock fallback, WSLg reactivation and held-stepper release or deactivation."
+      "resume": "Draft PR #565 fixes the retained outline on blank pointer input and keyboard recovery in prepared Slint. Win32, WSLg XWayland with XTEST pointer input, and private Weston match. WSLg RAIL mouse hit-testing and the remaining stock, reactivation, and held-stepper cases are documented."
     },
     {
       "id": "numeric-window-input-consumer",

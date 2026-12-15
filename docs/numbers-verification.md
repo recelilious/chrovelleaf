@@ -440,6 +440,22 @@ node reference/compare-numberfield-blank-pointer.mjs extended $capture
 
 The strict comparator rejects the earlier prepared capture at `retained/press`. It also rejects a missing held frame, a retained outline on the pressed frame and a browser release that appears before the held sample. Use `baseline-extended` or `stock` to replay the corresponding baseline.
 
+For the Linux window routes, build the host fixture for one display protocol at a time. Use `tools/with-linux.ps1 -Desktop` for the projected input sequence below. The Wayland driver requires pointer and keyboard edges on the Wayland wire. The XWayland driver checks that the native X11 window belongs to the traced process. Both capture the executable's hash, the independently staged archive and the software frames.
+
+```sh
+python3 -B tools/linux/check-numberfield-wslg-input.py "$protocol" "$exe" "$capture" \
+  --archive "$archive" --blank-pointer light
+node reference/compare-numberfield-blank-pointer.mjs extended "$capture"
+```
+
+On Fedora WSLg, both protocol-specific clients built from the same audited archive. The projected Windows mouse hit checks landed on another window even after raising the foreground fixture. The guards stopped before injecting a button. A repeat build of the opaque test surface was blocked with 9.5 MiB available on the Fedora filesystem.
+
+The XWayland follow-up verified the same prepared executable on `/mnt/wslg/.X11-unix/X0`, SHA-256 `8d4fb4a83169145d9b3e000183b2d231d0db78b9a1a6aa175e67b5563d59321d`. It checked the XID and its owning PID. The test sent left-button edges through XTEST after verifying pointer ownership on that X server. Tab and Escape still used Win32 RAIL input. Native winit logs confirmed both input routes. All 18 sampled frames per theme matched the pinned Chromium state, and both client processes exited successfully. This run verifies XWayland delivery with XTEST mouse injection. The original Win32 RAIL mouse route into WSLg remains unverified.
+
+A second Wayland test ran executable SHA-256 `1a96784976a3316e5cc7bc3393b3bd3c0a2b012a8baacc3dbb4cb51d5b07c067` on a private Fedora Weston compositor with the X11 backend and Pixman. The native client received XTEST-originated events on the private Wayland socket. The raw wire contains left-button, Tab and Escape press and release edges. Both themes matched Chromium at all 18 frames and both clients exited successfully. The private compositor and the WSLg Wayland window are separate test environments.
+
+Regression runs also passed the existing 84-frame-per-theme Win32 traversal comparison, the 36-checkpoint Win32 mouse/focus comparison and the 32 external UI Automation disabled-stepper comparisons. The packaged isolated and numeric fixtures, the reentrant outside-focus fixture and prepared composition passed locally.
+
 The original NumberField focus acceptance still has these limits.
 
 - On stock Slint 1.19.1, the first Tab or Shift+Tab after implicit editor blur still starts from the window boundary. In `i-slint-core/window.rs`, `take_focus_item` clears the old owner, and `focus_next_item` and `focus_previous_item` start at the window or popup root when no live owner exists. The public window input observer sees key events and activation. The prepared runtime retains the field's position until navigation or an accepted focus move. It defers to stock traversal when the field disappears or a popup owns navigation.
