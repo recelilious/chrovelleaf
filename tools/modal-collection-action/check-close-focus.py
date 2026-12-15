@@ -24,7 +24,40 @@ def require(condition, label):
         raise AssertionError(label)
 
 
-def validate(result):
+def validate_timeline(result, timeline):
+    require(bool(timeline), "missing terminal close sample")
+    relative = [row["closeElapsedMs"] for row in timeline]
+    ticks = [row["app"]["elapsedMs"] for row in timeline]
+    # Both clocks are recorded in whole milliseconds. Adjacent samples can tie.
+    require(relative[0] >= 0 and all(a <= b for a, b in zip(relative, relative[1:]))
+            and all(a <= b for a, b in zip(ticks, ticks[1:])), "nonmonotonic close sequence")
+    terminal = timeline[-1]
+    require(terminal["app"] == result["afterClose"] and terminal["closeElapsedMs"] == result["restoreMs"],
+            "terminal close sample differs from the restoration receipt")
+    require(not any(not row["app"]["modalPresented"] and row["app"]["restoreRequests"]
+                    > result["beforeClose"]["restoreRequests"] for row in timeline[:-1]),
+            "terminal sample is not the first completed restoration")
+
+    at_deadline = next((row for row in timeline[:-1] if row["closeElapsedMs"] >= 30000), None)
+    witness = result["old30SecondDeadline"]
+    require((at_deadline is None) == (witness is None), "missing or unexpected 30-second witness")
+    if witness is None:
+        return
+    prior = witness["app"]
+    require(prior == at_deadline["app"], "30-second witness differs from its sequence sample")
+    require(not prior["modalOpen"] and prior["modalPresented"] and prior["modalFocus"]
+            and prior["restoreRequests"] == result["beforeClose"]["restoreRequests"],
+            "invalid in-flight deadline witness")
+    desktop = witness["desktop"]
+    require(desktop["foregroundHwnd"] == desktop["windowHwnd"] == result["desktopFocus"]["windowHwnd"],
+            "wrong foreground window at the 30-second deadline")
+    focused = desktop["element"]
+    require(focused["pid"] == result["clientPid"] and focused["name"] in (CLOSE, MODAL_ACTION)
+            and focused["runtimeId"] and focused["runtimeId"] != result["opener"]["runtimeId"],
+            "wrong focused provider identity at the 30-second deadline")
+
+
+def validate(result, timeline):
     before, after = result["beforeClose"], result["afterClose"]
     require(before["modalOpen"] and before["modalPresented"] and before["modalFocus"],
             "close did not start from the active Dialog")
@@ -50,37 +83,50 @@ def validate(result):
             "sibling window never exercised its own action")
     require(result["afterKeyboard"]["openerActivations"] == before["openerActivations"] + 1
             and result["afterKeyboard"]["modalOpen"], "keyboard did not reach the restored opener")
-    deadline = result["old30SecondDeadline"]
-    if deadline is not None:
-        prior = deadline["app"]
-        require(not prior["modalOpen"] and prior["modalPresented"] and prior["modalFocus"]
-                and prior["restoreRequests"] == before["restoreRequests"], "invalid in-flight deadline witness")
+    validate_timeline(result, timeline)
 
 
 def replay(path):
     result = json.loads(path.read_text(encoding="utf-8"))
-    validate(result)
+    sequence = path.with_name("close-sequence.jsonl")
+    timeline = [json.loads(line) for line in sequence.read_text(encoding="utf-8").splitlines()]
+    validate(result, timeline)
     cases = []
 
-    def reject(field, key, value, expected):
-        damaged = deepcopy(result)
-        damaged[field][key] = value
+    def reject(expected, saved, samples):
         try:
-            validate(damaged)
+            validate(saved, samples)
         except AssertionError as error:
-            require(expected in str(error), f"wrong rejection for {field}.{key}: {error}")
+            require(expected in str(error), f"wrong rejection for {expected}: {error}")
             cases.append(str(error))
         else:
-            raise AssertionError(f"accepted changed {field}.{key}")
+            raise AssertionError(f"accepted changed evidence: {expected}")
 
-    reject("afterClose", "restoreRequests", result["beforeClose"]["restoreRequests"], "one restore request")
-    reject("afterClose", "restoreAccepted", False, "did not accept")
-    reject("afterClose", "modalFocus", True, "stale application focus")
-    reject("afterClose", "modalPresented", True, "completed modal presentation")
-    reject("desktopFocus", "element", {**result["desktopFocus"]["element"], "name": MODAL_ACTION},
-           "stale UIA focus")
-    reject("desktopFocus", "foregroundHwnd", result["siblingWindow"]["windowHwnd"], "wrong desktop foreground")
-    reject("afterKeyboard", "openerActivations", result["beforeClose"]["openerActivations"], "keyboard did not reach")
+    def reject_field(field, key, value, expected):
+        saved = deepcopy(result)
+        saved[field][key] = value
+        reject(expected, saved, timeline)
+
+    reject_field("afterClose", "restoreRequests", result["beforeClose"]["restoreRequests"], "one restore request")
+    reject_field("afterClose", "restoreAccepted", False, "did not accept")
+    reject_field("afterClose", "modalFocus", True, "stale application focus")
+    reject_field("afterClose", "modalPresented", True, "completed modal presentation")
+    reject_field("desktopFocus", "element", {**result["desktopFocus"]["element"], "name": MODAL_ACTION},
+                 "stale UIA focus")
+    reject_field("desktopFocus", "foregroundHwnd", result["siblingWindow"]["windowHwnd"], "wrong desktop foreground")
+    reject_field("afterKeyboard", "openerActivations", result["beforeClose"]["openerActivations"],
+                 "keyboard did not reach")
+    reject("terminal close sample", {**result, "restoreMs": 1 if result["restoreMs"] != 1 else 2}, timeline)
+    reject("terminal close sample", result, timeline[:-1])
+    late_first = {**timeline[0], "closeElapsedMs": timeline[-1]["closeElapsedMs"] + 1}
+    reject("nonmonotonic close sequence", result, [late_first, *timeline[1:]])
+    if (witness := result["old30SecondDeadline"]) is not None:
+        reject("30-second witness", {**result, "old30SecondDeadline": None}, timeline)
+        reject_field("old30SecondDeadline", "app", {**witness["app"], "modalFocus": False}, "differs from its sequence")
+        wrong_foreground = {**witness["desktop"], "foregroundHwnd": result["siblingWindow"]["windowHwnd"]}
+        reject_field("old30SecondDeadline", "desktop", wrong_foreground, "wrong foreground window at the 30-second")
+        wrong_identity = {**witness["desktop"], "element": result["desktopFocus"]["element"]}
+        reject_field("old30SecondDeadline", "desktop", wrong_identity, "wrong focused provider identity")
     return cases
 
 
