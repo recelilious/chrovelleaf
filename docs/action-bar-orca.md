@@ -94,6 +94,48 @@ list/row context while the actual provider keyboard focus stays on Copy.
 The native event describes a real host selection change. This replay
 preserves the list selection event and the ActionBar's keyboard focus.
 
+## Independent Orca selection reproducer
+
+Spectrum 2 ListView builds on React Aria GridList. The pinned Chromium
+fixture exposes an AT-SPI table and table rows. Slint 1.19.1 maps its
+list and list-item roles through AccessKit to an AT-SPI list box and
+list items. The native ListView emits a genuine selection-changed event
+from the container and its Selection interface returns the selected item.
+Collections tracks the structural comparison, including grid cells and the
+named selection checkbox, in [issue #553](https://github.com/recelilious/chrovelleaf/issues/553).
+[Spectrum 2 ListView](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/ListView.tsx) · [Slint provider mapping](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/backends/winit/accesskit.rs)
+
+The independent GTK3 fixture exposes the same list-box and list-item roles
+and performs a real programmatic selection with keyboard focus on the
+sibling Copy button. Use GTK 3.24 and Python GObject on the same guarded
+Fedora session as the ActionBar fixture, with fresh output directories.
+
+```sh
+python3 -B tools/action-bar-reader/reproduce-orca-selection.py <wayland|x11> <managed-output> managed
+python3 -B tools/action-bar-reader/reproduce-orca-selection.py <wayland|x11> <unmanaged-output> unmanaged
+```
+
+The normal GTK list exposes `manages-descendants`. The test-only subclass
+publishes its actual enabled, sensitive, showing and visible states and
+omits that bit. The probe verifies the complete state and reads the selected
+members through the provider. On both WSLg transports the default GTK list
+kept Orca on Copy. The test list moved Orca to Item 1 and the muted dispatcher
+accepted the list and row context. AT-SPI keyboard focus stayed on Copy
+throughout. With actual focus on Item 2 inside the list, selecting it
+preserved both provider and reader focus on Item 2 in both modes.
+
+In Orca 50.3, `ax_utilities_event.py` filters managed descendants in
+`is_presentable_selection_change`. For an admitted event, the default
+script asks `get_selected_child_for_focus` for an eligible member. The
+recorded default handler called `set_locus_of_focus` for the selected child
+in the archived Slint consumer and in the independent test. The next
+reader comparison should distinguish an unrelated, still-focused action
+from an actual selection inside the list. The provider selection signal
+and selected members remain available to clients.
+[GTK and AT-SPI receipts](../research/action-bar-orca-selection.json)
+
+## Activation and restoration
+
 Chromium's private queue accepted Actions available at 464 ms on Wayland
 and 468 ms on XWayland from the opening checkpoint. Orca submitted the
 phrase asynchronously without an attached AT-SPI trigger in the speech
