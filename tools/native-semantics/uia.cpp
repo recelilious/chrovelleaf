@@ -209,6 +209,7 @@ void verify(IUIAutomation* uia, DWORD pid, bool extended) {
 #include "form-reader-events.h"
 #include "selection-rows-uia.h"
 #include "picker-clock-feedback-uia.h"
+#include "../collections/listview-grid-uia.h"
 
 int wmain(int argc, wchar_t** argv) {
     const bool picker_feedback = argc == 5 && std::wstring_view(argv[1]) == L"--picker-clock-feedback";
@@ -218,8 +219,9 @@ int wmain(int argc, wchar_t** argv) {
         || (std::wstring_view(argv[2]) != L"extended" && std::wstring_view(argv[2]) != L"stock")
         || (argc == 4 && std::wstring_view(argv[3]) != L"--disclosure"
             && std::wstring_view(argv[3]) != L"--form-validation"
+            && std::wstring_view(argv[3]) != L"--listview-grid-roles"
             && std::wstring_view(argv[3]) != L"--row-provider"))) {
-        std::fprintf(stderr, "Usage: uia.exe <fixture PID> <stock|extended> [--disclosure|--form-validation|--row-provider]\n"
+        std::fprintf(stderr, "Usage: uia.exe <fixture PID> <stock|extended> [--disclosure|--form-validation|--listview-grid-roles|--row-provider]\n"
             "       uia.exe --form-reader <foreground HWND> [Title|Notes|Submit|Reset]\n"
             "       uia.exe --form-reader-events <foreground HWND> <stop file>\n"
             "       uia.exe --picker-clock-feedback <fixture PID> <directory> <locale.kind.mode>\n");
@@ -242,6 +244,7 @@ int wmain(int argc, wchar_t** argv) {
         } else {
             const auto verify_fixture = argc == 3 ? verify
                 : std::wstring_view(argv[3]) == L"--disclosure" ? verify_disclosure
+                : std::wstring_view(argv[3]) == L"--listview-grid-roles" ? verify_listview_grid_roles
                 : std::wstring_view(argv[3]) == L"--row-provider" ? verify_selection_rows : verify_form_validation;
             verify_fixture(uia.Get(), std::stoul(argv[1]), std::wstring_view(argv[2]) == L"extended");
         }

@@ -86,7 +86,7 @@ function Currency() {
   </section>;
 }
 
-function Behavior({focusTest}) {
+function Behavior({focusTest, tabBlur}) {
   const [number, setNumber] = useState(3);
   const [disabled, setDisabled] = useState(false);
   const [hideStepper, setHideStepper] = useState(false);
@@ -103,11 +103,13 @@ function Behavior({focusTest}) {
   window.setNumericPeerDisabled = setPeerDisabled;
   window.setNumericRange = setRange;
   return <section id="behavior">
+    {tabBlur && <button id="first">First</button>}
     <button id="before">Before</button>
     {amountPresent && <NumberField label="Amount" value={number} minValue={1} maxValue={15} step={2} isReadOnly={readOnly}
       isDisabled={disabled} hideStepper={hideStepper} onChange={v => {setNumber(v); report('number', v);}}
       UNSAFE_className="number"/>}
     {focusTest && <button id="after-amount">After amount</button>}
+    {tabBlur ? <button id="last">Last</button> : <>
     <I18nProvider locale="de-DE">
       <NumberField label="Price" defaultValue={1234.5} minValue={-10000} maxValue={10000} isDisabled={peerDisabled}
         formatOptions={{style: 'currency', currency: 'EUR'}} onChange={v => report('price', v)}/>
@@ -122,6 +124,7 @@ function Behavior({focusTest}) {
         onChange={v => report('rtl', v)} onChangeEnd={v => report('rtl-end', v)}/></div>
     </I18nProvider>
     <button id="after">After</button>
+    </>}
   </section>;
 }
 
@@ -171,4 +174,5 @@ function Locale() {
 createRoot(document.getElementById('app')).render(location.search === '?matrix' ? <Matrix/>
   : location.search === '?regression' ? <Regression/> : location.search === '?stepper-repeat' ? <StepperRepeat/>
   : location.search === '?currency' ? <Currency/> : location.search === '?locale' ? <Locale/>
-  : location.search === '?range-track' ? <RangeTrack/> : <Behavior focusTest={location.search === '?focus'}/>);
+  : location.search === '?range-track' ? <RangeTrack/>
+  : <Behavior focusTest={['?focus', '?tab-blur'].includes(location.search)} tabBlur={location.search === '?tab-blur'}/>);

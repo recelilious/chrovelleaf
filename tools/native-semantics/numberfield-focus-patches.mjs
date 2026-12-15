@@ -6,6 +6,7 @@ export const numberFieldFocusExtensions = {
       `    item! { FocusOutsideObserver: Empty {
         out property <int> generation;
         callback observe();
+        callback remember-tab-origin();
     } }
 
     element! {
@@ -18,10 +19,14 @@ export const numberFieldFocusExtensions = {
   'i-slint-core': [
     ['window.rs', '    focus_item_visibility_tracker: ChangeTracker,',
       `    focus_item_visibility_tracker: ChangeTracker,
-    outside_focus_observers: RefCell<Vec<ItemWeak>>,`],
+    outside_focus_observers: RefCell<Vec<ItemWeak>>,
+    numberfield_tab_origin: RefCell<ItemWeak>,`],
     ['window.rs', '            focus_item_visibility_tracker: Default::default(),',
       `            focus_item_visibility_tracker: Default::default(),
-            outside_focus_observers: Default::default(),`],
+            outside_focus_observers: Default::default(),
+            numberfield_tab_origin: Default::default(),`],
+    ['window.rs', '        self.focus_item.replace(Default::default());\n        self.mouse_input_state.replace',
+      '        self.focus_item.replace(Default::default());\n        self.numberfield_tab_origin.take();\n        self.mouse_input_state.replace'],
     ['window.rs', '                    self.track_focus_item(item);',
       `                    // FocusScope reports acceptance before calling its focus handlers.
                     if item.downcast::<crate::items::FocusScope>().is_none()
@@ -49,12 +54,41 @@ export const numberFieldFocusExtensions = {
                         .notify_outside_focus_observers(self_rc);
                 }
                 Self::FIELD_OFFSETS.focus_changed_event().apply_pin(self).call(&(*reason,));`],
+    ['window.rs', '            .map(next_focus_item)\n            .unwrap_or_else(|| {',
+      '            .map(next_focus_item)\n            .or_else(|| self.take_numberfield_tab_start(next_focus_item))\n            .unwrap_or_else(|| {'],
+    ['window.rs', `        let start_item = previous_focus_item(
+            self.take_focus_item(&FocusEvent::FocusOut(FocusReason::TabNavigation)).unwrap_or_else(
+                || {
+                    ItemRc::new(
+                        self.active_popups
+                            .borrow()
+                            .last()
+                            .map_or_else(|| self.component(), |p| p.component.clone()),
+                        0,
+                    )
+                },
+            ),
+        );`,
+      `        let start_item = self
+            .take_focus_item(&FocusEvent::FocusOut(FocusReason::TabNavigation))
+            .map(previous_focus_item)
+            .or_else(|| self.take_numberfield_tab_start(previous_focus_item))
+            .unwrap_or_else(|| {
+                previous_focus_item(ItemRc::new(
+                    self.active_popups
+                        .borrow()
+                        .last()
+                        .map_or_else(|| self.component(), |p| p.component.clone()),
+                    0,
+                ))
+            });`],
     ['window.rs', '    fn track_focus_item(&self, item: &ItemRc) {',
       `    pub(crate) fn observe_focus_outside(&self, observer: ItemWeak) {
         self.outside_focus_observers.borrow_mut().push(observer);
     }
 
     pub(crate) fn notify_outside_focus_observers(&self, focused: &ItemRc) {
+        self.numberfield_tab_origin.take();
         let mut observers = self.outside_focus_observers.borrow_mut();
         if observers.is_empty() {
             return;
@@ -78,18 +112,60 @@ export const numberFieldFocusExtensions = {
         });
     }
 
+    pub(crate) fn remember_numberfield_tab_origin(&self, origin: ItemRc) {
+        let focused = self.focus_item.borrow().upgrade();
+        if focused.is_some_and(|item| Self::inside_numberfield(item, &origin)) {
+            self.numberfield_tab_origin.replace(origin.downgrade());
+        }
+    }
+
+    fn inside_numberfield(item: ItemRc, origin: &ItemRc) -> bool {
+        core::iter::successors(Some(item), |item| {
+            item.parent_item(ParentItemTraversalMode::StopAtPopups)
+        })
+        .any(|item| &item == origin)
+    }
+
+    fn take_numberfield_tab_start(&self, step: fn(ItemRc) -> ItemRc) -> Option<ItemRc> {
+        let origin = self.numberfield_tab_origin.take().upgrade()?;
+        if !self.active_popups.borrow().is_empty() || !origin.is_visible_or_clipped_by_flickable() {
+            return None;
+        }
+        // Skip the field's own tab entries on the initial advance.
+        // Native traversal still applies visibility, eligibility, and wraparound.
+        let mut candidate = step(origin.clone());
+        while candidate != origin {
+            if !Self::inside_numberfield(candidate.clone(), &origin) {
+                return Some(candidate);
+            }
+            candidate = step(candidate);
+        }
+        None
+    }
+
     fn track_focus_item(&self, item: &ItemRc) {`],
     ['items.rs', '/// The implementation of the `Rectangle` element\npub struct Rectangle {',
       `/// Observes accepted window focus outside the parent item.
 pub struct FocusOutsideObserver {
     pub generation: Property<i32>,
     pub observe: Callback<VoidArg>,
+    pub remember_tab_origin: Callback<VoidArg>,
     registered: core::cell::Cell<bool>,
     pub cached_rendering_data: CachedRenderingData,
 }
 
 impl Item for FocusOutsideObserver {
     fn init(self: Pin<&Self>, self_rc: &ItemRc) {
+        let weak = self_rc.downgrade();
+        self.remember_tab_origin.set_handler(move |()| {
+            let Some(item) = weak.upgrade() else { return };
+            if let Some(parent) = item.parent_item(crate::item_tree::ParentItemTraversalMode::StopAtPopups)
+                && let Some(adapter) = item.window_adapter()
+            {
+                crate::window::WindowInner::from_pub(adapter.window())
+                    .remember_numberfield_tab_origin(parent);
+            }
+        });
         let weak = self_rc.downgrade();
         self.observe.set_handler(move |()| {
             let Some(item) = weak.upgrade() else { return };
@@ -176,6 +252,9 @@ pub struct Rectangle {`],
 
 const field = 'ui/controls/number-field.slint';
 export const numberFieldFocusWidgets = [
+  [field, '            editor.clear-focus();',
+    `            if editor.has-focus { outside-focus-observer.remember-tab-origin(); }
+            editor.clear-focus();`],
   [field, '    private property <int> focus-paint-generation;',
     `    private property <int> focus-paint-generation;
     private property <int> outside-focus-paint-generation;`],

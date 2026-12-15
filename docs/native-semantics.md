@@ -28,6 +28,10 @@ An independent workspace prepared from the extended bundle retained both buttons
 
 The integrated downstream fixture also checks the exiting toolbar while a modal is active in the same window. [Collection ActionBar under a modal](modal-collection-action.md)
 
+### ListView grid
+
+The prepared distribution projects the public ListView as a grid with logical dimensions, realized rows, cells, and the existing named selection checkboxes. Focus projection follows the current row while the list's keyboard scope owns focus. Stable provider identities follow realized model keys through insertion and reorder. See the stock and prepared provider checks in the [collections guide](collections.md#grid-accessibility-comparison).
+
 S2 1.8.2 delegates these semantics to React Aria. The relevant S2 sources are `src/Divider.tsx`, `src/Content.tsx` for Heading, `src/Meter.tsx` and `src/Checkbox.tsx`. [Pinned S2 sources](https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src)
 
 ## Windows event scheduling

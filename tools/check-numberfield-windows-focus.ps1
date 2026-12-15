@@ -7,6 +7,7 @@ param(
     [ValidateSet('stock','extended')][string]$Profile = 'stock',
     [string]$NvdaExe,
     [switch]$RestoreOnly,
+    [switch]$TabBlurOnly,
     [switch]$WindowInput
 )
 $ErrorActionPreference = 'Stop'
@@ -134,6 +135,59 @@ function Click-Target([string]$Target) {
 function Tab([bool]$Reverse) {
     if ($Reverse) { [PacketInput]::ShiftKey($hwnd, [uint32]$ready.pid, 9) }
     else { [PacketInput]::Key($hwnd, [uint32]$ready.pid, 9) }
+}
+
+function Check-TabBlur {
+    foreach ($route in @('normal', 'direct-disabled', 'direct-reenabled', 'retained-disabled',
+                         'retained-reenabled', 'draft-reenabled', 'host-focus', 'host-clear')) {
+        foreach ($direction in @('forward','reverse')) {
+            $reverse = $direction -eq 'reverse'
+            $prefix = "$route/$direction"
+            $null = Command 'reset'
+            Tab $false
+            Sample "$prefix/entry" 'SendInput Tab'
+            if ($route.StartsWith('retained')) {
+                $null = Command 'setup-stepper'
+                $null = Command 'setup-editor'
+            }
+            if ($route.StartsWith('draft')) {
+                [PacketInput]::KeyEdge($hwnd, [uint32]$ready.pid, 17, $true)
+                try { [PacketInput]::Key($hwnd, [uint32]$ready.pid, 65) }
+                finally { [PacketInput]::KeyEdge($hwnd, [uint32]$ready.pid, 17, $false) }
+                [PacketInput]::Text($hwnd, [uint32]$ready.pid, '6')
+                Sample "$prefix/draft" 'SendInput edit'
+            }
+            if ($route -ne 'normal') {
+                $null = Command 'disable'
+                Sample "$prefix/blur"
+                if (!$route.EndsWith('-disabled')) {
+                    $null = Command 'enable'
+                    Sample "$prefix/enable"
+                }
+            }
+            if ($route -eq 'host-focus') {
+                $null = Command $(if ($reverse) { 'outside' } else { 'host-before' })
+                Sample "$prefix/host"
+            } elseif ($route -eq 'host-clear') {
+                $null = Command 'outside-clear'
+                Sample "$prefix/host"
+            }
+            $keyRoute = if ($reverse) { 'SendInput Shift+Tab' } else { 'SendInput Tab' }
+            if ($reverse) { [PacketInput]::KeyEdge($hwnd, [uint32]$ready.pid, 16, $true) }
+            try {
+                [PacketInput]::KeyEdge($hwnd, [uint32]$ready.pid, 9, $true)
+                Sample "$prefix/press" $keyRoute
+            } finally {
+                [PacketInput]::KeyEdge($hwnd, [uint32]$ready.pid, 9, $false)
+                if ($reverse) { [PacketInput]::KeyEdge($hwnd, [uint32]$ready.pid, 16, $false) }
+            }
+            Sample "$prefix/release" $keyRoute
+            if ($route.EndsWith('-reenabled')) {
+                Tab (!$reverse)
+                Sample "$prefix/return" $(if ($reverse) { 'SendInput Tab' } else { 'SendInput Shift+Tab' })
+            }
+        }
+    }
 }
 
 function Restore-Window([string]$Phase) {
@@ -283,6 +337,7 @@ function Test-Window([string]$Endpoint, [string]$Theme) {
         else { @('--windows-system-focus', $session) }
     if ($Endpoint -eq 'native' -and $WindowInput) { $arguments += '--window-input' }
     if ($Theme -eq 'dark') { $arguments += '--dark' }
+    if ($TabBlurOnly) { $arguments += '--tab-blur' }
     if ($Endpoint -eq 'chromium') { $env:NUMBERS_REFERENCE_OUTPUT = $session }
     $launch = @{
         FilePath = $program
@@ -322,8 +377,8 @@ function Test-Window([string]$Endpoint, [string]$Theme) {
             [ordered]@{ phase = "$Endpoint-$Theme"; window = $hwnd.ToInt64(); process = $ready.pid } |
                 ConvertTo-Json | Set-Content -Encoding utf8NoBOM $target
         }
-        if ($RestoreOnly) {
-            Check-Restore
+        if ($RestoreOnly -or $TabBlurOnly) {
+            if ($TabBlurOnly) { Check-TabBlur } else { Check-Restore }
             $null = Command 'quit'
             if (!$client.WaitForExit(7000) -or $client.ExitCode -ne 0) { throw 'Fixture failed to exit cleanly.' }
             return
@@ -404,7 +459,7 @@ try {
     Stop-Reader $reader
     [void]$fw::SetCursorPos($cursor.X, $cursor.Y)
     if ($original -ne [IntPtr]::Zero) { [void]$fw::SetForegroundWindow($original) }
-    [ordered]@{ completed = $completed; profile = $Profile; restoreOnly = $RestoreOnly.IsPresent; windowInput = $WindowInput.IsPresent
+    [ordered]@{ completed = $completed; profile = $Profile; restoreOnly = $RestoreOnly.IsPresent; tabBlurOnly = $TabBlurOnly.IsPresent; windowInput = $WindowInput.IsPresent
         nativeSha256 = (Get-FileHash $Executable).Hash.ToLowerInvariant()
         foregroundRestored = $fw::GetForegroundWindow() -eq $original } |
         ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $Output 'receipt.json')

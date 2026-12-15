@@ -4,8 +4,8 @@ import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 
 const [browserPath, profile, ...captures] = process.argv.slice(2);
-assert(browserPath && ['baseline', 'stock', 'extended'].includes(profile) && captures.length,
-  'Usage: compare-numberfield-retained-siblings.mjs <browser JSON> <baseline|stock|extended> <capture directories>');
+assert(browserPath && ['baseline', 'stock', 'baseline-extended', 'extended'].includes(profile) && captures.length,
+  'Usage: compare-numberfield-retained-siblings.mjs <browser JSON> <baseline|stock|baseline-extended|extended> <capture directories>');
 const read = async path => JSON.parse((await readFile(path, 'utf8')).replace(/^\uFEFF/, ''));
 const browser = await read(browserPath);
 assert.equal(browser.reference.chromium, '141.0.7390.37');
@@ -102,9 +102,10 @@ for (const capture of captures) {
     }
     const reference = byPhase.get(label(row));
     const active = row.phase !== 'retained' && row.phase !== 'hover';
-    const tabOwner = active && row.case === 'plain-tab';
+    const tabOwner = active && row.case === 'plain-tab' && profile !== 'extended';
     const blank = active && row.case === 'blank-click';
-    const plain = active && profile !== 'extended' && (row.case.startsWith('plain-') || row.case === 'clear');
+    const plain = active && (profile === 'baseline' || profile === 'stock') &&
+      (row.case.startsWith('plain-') || row.case === 'clear');
     const numeric = active && profile === 'baseline' && /^(slider|range)-/.test(row.case);
     const expectsRetainedPaint = blank || plain || numeric;
     assert.equal(row.owner, tabOwner ? 'before' : reference.owner, context + ' native owner');

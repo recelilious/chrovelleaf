@@ -1,0 +1,210 @@
+use super::*;
+use slint::platform::{Key, WindowEvent};
+use slint::{ComponentHandle, Timer, TimerMode};
+use std::{fs, path::Path, time::Duration};
+
+struct GridState {
+    model: Rows,
+    items: Rc<VecModel<ListViewRow>>,
+    lazy: Option<Rc<LazyRows>>,
+    controller: Controller,
+    user_changes: usize,
+    actions: Vec<String>,
+}
+
+fn item(key: &str, label: &str, disabled: bool) -> ListViewRow {
+    ListViewRow {
+        key: key.into(),
+        label: label.into(),
+        disabled,
+        has_action: key == "a",
+        ..Default::default()
+    }
+}
+
+impl GridState {
+    fn replace(&mut self, rows: Vec<ListViewRow>) {
+        self.items.set_vec(rows);
+        self.model.refresh_index();
+        self.controller.reconcile(&self.model);
+    }
+
+    fn select(&mut self, keys: &[&str]) {
+        self.controller.set_selection(
+            &self.model,
+            Selection::Keys(keys.iter().map(|key| (*key).to_owned()).collect()),
+        );
+    }
+
+    fn publish(&self, view: &GridSemanticsWindow) {
+        view.set_focused_index(self.controller.focused_index().map_or(-1, |i| i as i32));
+        view.set_selection_revision(view.get_selection_revision().wrapping_add(1));
+    }
+
+    fn report(&self, view: &GridSemanticsWindow) -> String {
+        let keys = self
+            .items
+            .iter()
+            .filter(|row| self.controller.selection().contains(&row.key))
+            .map(|row| row.key.to_string())
+            .collect::<Vec<_>>();
+        format!(
+            "{}\t{}\t{}\t{}\t{},{}\n",
+            keys.join(","),
+            self.user_changes,
+            self.controller.focused_key().unwrap_or(""),
+            self.actions.join(","),
+            view.get_realized_count(),
+            self.lazy.as_ref().map_or(0, |model| model.reads.get())
+        )
+    }
+}
+
+fn press(view: &GridSemanticsWindow, key: Key) {
+    let key: slint::SharedString = key.into();
+    view.window()
+        .dispatch_event(WindowEvent::KeyPressed { text: key.clone() });
+    view.window()
+        .dispatch_event(WindowEvent::KeyReleased { text: key });
+}
+
+fn command(view: &GridSemanticsWindow, state: &RefCell<GridState>, command: &str) -> bool {
+    match command {
+        "copy" => view.invoke_focus_copy(),
+        "focus" => view.invoke_focus_items(),
+        "space" => press(view, Key::Space),
+        "down" => press(view, Key::DownArrow),
+        "home" => press(view, Key::Home),
+        "end" => {
+            if let Some(lazy) = &state.borrow().lazy {
+                lazy.reads.set(0);
+            }
+            press(view, Key::End);
+        }
+        "enter" => press(view, Key::Return),
+        "escape" => press(view, Key::Escape),
+        "one" | "two" | "clear" | "reorder" | "insert" | "remove-disabled" => {
+            let mut state = state.borrow_mut();
+            match command {
+                "one" => state.select(&["a"]),
+                "two" => state.select(&["a", "c"]),
+                "clear" => state.select(&[]),
+                "reorder" => state.replace(vec![
+                    item("c", "Third", false),
+                    item("a", "First", false),
+                    item("b", "Second", false),
+                ]),
+                "insert" => state.replace(vec![
+                    item("c", "Third", false),
+                    item("d", "Fourth", true),
+                    item("a", "First", false),
+                    item("b", "Second", false),
+                ]),
+                _ => state.replace(vec![
+                    item("c", "Third", false),
+                    item("a", "First", false),
+                    item("b", "Second", false),
+                ]),
+            }
+            state.publish(view);
+        }
+        "million" => {
+            let items = Rc::new(LazyRows::new(1_000_000, false));
+            let mut state = state.borrow_mut();
+            state.model = Rows::lazy(items.clone());
+            state.lazy = Some(items);
+            state.select(&[]);
+            view.set_collection(Collection {
+                rows: state.model.items.clone(),
+            });
+            state.publish(view);
+        }
+        "sample" => {}
+        _ => return false,
+    }
+    true
+}
+
+pub fn run(directory: &Path) -> Result<(), Box<dyn Error>> {
+    fs::create_dir_all(directory)?;
+    let view = GridSemanticsWindow::new()?;
+    chrovelleaf::install_menu_logic!(view.global::<MenuLogic>());
+    let items = Rc::new(VecModel::from(vec![
+        item("a", "First", false),
+        item("b", "Second", false),
+        item("c", "Third", false),
+    ]));
+    let model = Rows::indexed(ModelRc::from(items.clone()));
+    view.set_collection(Collection {
+        rows: model.items.clone(),
+    });
+    let state = Rc::new(RefCell::new(GridState {
+        items,
+        model,
+        lazy: None,
+        controller: Controller::new(Options {
+            mode: Mode::Multiple,
+            style: Style::Checkbox,
+            disallow_empty: false,
+        }),
+        user_changes: 0,
+        actions: Vec::new(),
+    }));
+    let selected = state.clone();
+    view.on_is_selected(move |key, _| selected.borrow().controller.selection().contains(&key));
+    let events = state.clone();
+    let weak = view.as_weak();
+    view.on_dispatch(move |event| {
+        let Some(view) = weak.upgrade() else {
+            return false;
+        };
+        let mut state = events.borrow_mut();
+        let GridState {
+            model, controller, ..
+        } = &mut *state;
+        let change = controller.apply(model, input(&event), Instant::now());
+        if let Some(action) = change.action {
+            state.actions.push(action);
+        }
+        if change.selection_changed {
+            state.user_changes += 1;
+        }
+        state.publish(&view);
+        change.handled
+    });
+    let request = directory.join("command");
+    let receipt = directory.join("receipt");
+    let mut last = String::new();
+    let timer = Timer::default();
+    let weak = view.as_weak();
+    timer.start(TimerMode::Repeated, Duration::from_millis(20), move || {
+        let Ok(next) = fs::read_to_string(&request) else {
+            return;
+        };
+        let Some((serial, operation)) = next.trim().split_once('\t') else {
+            return;
+        };
+        if next == last {
+            return;
+        }
+        let Some(view) = weak.upgrade() else { return };
+        if operation == "quit" {
+            slint::quit_event_loop().unwrap();
+            return;
+        }
+        if command(&view, &state, operation) {
+            last = next.clone();
+            record(&receipt, serial, &state.borrow().report(&view))
+                .expect("write grid fixture receipt");
+        }
+    });
+    view.show()?;
+    view.invoke_focus_copy();
+    record(&directory.join("receipt"), "ready", "\t0\t\t\t0,0\n")?;
+    slint::run_event_loop()?;
+    Ok(())
+}
+
+fn record(path: &Path, serial: &str, state: &str) -> std::io::Result<()> {
+    fs::write(path, format!("{serial}\t{state}"))
+}
