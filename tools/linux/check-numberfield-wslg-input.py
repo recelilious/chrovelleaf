@@ -104,7 +104,7 @@ def exercise(protocol, executable, output, archive, retained=None):
         occupied = set(rail.windows())
         diagnostic = stack.enter_context(wire.open("wb"))
         arguments = [executable, "--retained-siblings-winit" if retained else "--mixed-focus-winit", output]
-        if protocol == "wayland":
+        if protocol == "wayland" or retained:
             arguments.append("--frameless")
         if retained == "dark":
             arguments.append("--dark")
@@ -159,7 +159,7 @@ def exercise(protocol, executable, output, archive, retained=None):
         receipt.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
 
         if retained:
-            retained_siblings(retained, output, client, window, rail, lines, expect)
+            retained_siblings(protocol, retained, output, client, window, rail, lines, expect)
             if protocol == "wayland":
                 log = wire.read_text(errors="replace")
                 for event, code in [("wl_pointer", 272), ("wl_keyboard", 15)]:
@@ -223,13 +223,45 @@ def exercise(protocol, executable, output, archive, retained=None):
         print(f"PASS {protocol}: {endpoint}, projected cursor motion and Escape, four NumberField outline states")
 
 
-def retained_siblings(theme, output, client, window, rail, lines, expect):
+def retained_siblings(protocol, theme, output, client, window, rail, lines, expect):
     command = output / "command.txt"
     samples = output / "retained-siblings.tsv"
     points = {name: (int(x), int(y)) for name, x, y in [
         row.split("\t") for row in (output / "points.tsv").read_text().splitlines()]}
     serial = 0
     rows = []
+
+    def move(x, y):
+        start = len(lines())
+        rail.send("move", hwnd=window, x=x, y=y, width=760, height=580)
+        return start
+
+    def cursor_rows(start):
+        return [tuple(map(float, line.split()[1:3])) for line in lines()[start:]
+                if line.startswith("cursor ")]
+
+    request_point = lambda x, y: (x, y)
+    if protocol == "x11":
+        # The projected Win32 bounds include margins absent from the X11 client.
+        # Calibrate using winit's actual client coordinates before any focus setup.
+        anchors = [(120, 100), (620, 480)]
+        observed = []
+        for x, y in anchors:
+            start = move(x, y)
+            wait_for(lambda: cursor_rows(start), f"XWayland calibration at ({x}, {y})")
+            time.sleep(.1)
+            observed.append(cursor_rows(start)[-1])
+        scale = tuple((b - a) / (end - begin) for a, b, begin, end in zip(*observed, *anchors))
+        if not all(.7 <= factor <= 1.4 for factor in scale):
+            raise RuntimeError(f"Unexpected XWayland projection {observed}")
+
+        def request_point(x, y):
+            return tuple(round(origin + (target - actual) / factor)
+                         for origin, target, actual, factor in zip(anchors[0], (x, y), observed[0], scale))
+
+        (output / "coordinate-calibration.json").write_text(json.dumps({
+            "anchors": anchors, "winit_client": observed, "scale": scale,
+        }, indent=2) + "\n", encoding="utf-8")
 
     def send(action):
         nonlocal serial
@@ -269,16 +301,10 @@ def retained_siblings(theme, output, client, window, rail, lines, expect):
         sample(case, "retained")
         if case.endswith("-click"):
             x, y = points[target]
-            start = len(lines())
-            rail.send("move", hwnd=window, x=x, y=y, width=760, height=580)
-            def cursor_in_target():
-                for line in lines()[start:]:
-                    if line.startswith("cursor "):
-                        _, point_x, point_y, _ = line.split()
-                        if abs(float(point_x) - x) <= 4 and abs(float(point_y) - y) <= 4:
-                            return line
-                return None
-            wait_for(cursor_in_target, f"projected cursor near {target} ({x}, {y})")
+            start = move(*request_point(x, y))
+            wait_for(lambda: any(abs(point_x - x) <= 4 and abs(point_y - y) <= 4
+                                 for point_x, point_y in cursor_rows(start)),
+                     f"projected cursor near {target} ({x}, {y})")
             sample(case, "hover")
             start = len(lines())
             rail.send("button", source=window, down=True)

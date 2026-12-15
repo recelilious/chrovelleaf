@@ -74,6 +74,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             range_track::run(Some(destination.join("range-track")), frameless, true)?;
             locale::run(destination.join("numeric-locales"), frameless, true)?;
             fixture::verify_editor_key_paint()?;
+            fixture::verify_numeric_sibling_paint()?;
             return currency::run(destination.join("number-field"), frameless, true);
         }
         return if mode
