@@ -918,7 +918,7 @@ Both native panels were configured to 114 px with the public `menu-width` proper
 
 ### Reproduce the narrow touch comparison
 
-Use a fresh output directory in the main checkout's ignored `.project-local`. Build Windows stock with the fixture's `coarse-popover-observer` feature, then run the external executable under the Windows desktop guard. Windows injections use fixed client positions derived from the real bounds and verify the foreground and the window under each point.
+Use a fresh output directory in the main checkout's ignored `.project-local`. Build Windows stock with the fixture's `windows-touch-observer` feature, then run the external executable under the Windows desktop guard. Windows injections use fixed client positions derived from the real bounds and verify the foreground and the window under each point.
 
 ```powershell
 $project = 'E:/Dev/chrovelleaf'
@@ -928,14 +928,14 @@ node reference/menus.mjs "$project/reference" "$out/chromium" --coarse-popover
 node tools/check-consumer-package.mjs --audit --save-archive "$out/package"
 $archive = "$out/package/chrovelleaf-0.1.0.crate"
 node tools/native-semantics/prepare.mjs stock $archive "$out/windows-stage" --menus
-cargo build --offline --locked -j2 --manifest-path "$out/windows-stage/consumer/Cargo.toml" --features coarse-popover-observer
+cargo build --offline --locked -j2 --manifest-path "$out/windows-stage/consumer/Cargo.toml" --features windows-touch-observer
 $env:SLINT_SCALE_FACTOR = '1'
 & "$project/tools/with-desktop.ps1" -RequireQuotaGate -Program "$env:CARGO_TARGET_DIR/debug/chrovelleaf-menus-consumer.exe" -ArgumentList @(
     "$out/windows", '--coarse-popover', '--system-touch'
 )
 ```
 
-The report identifies the actual native window handle. The WSLg Wayland seat in this environment has no touch capability and none of the eight queried XI2 devices exposed a touch class. The fixture directs touch phases into Slint in the mapped WSLg windows. Physical touch, pen, projected `wl_touch` and XInput2 touch input remain unmeasured.
+The report identifies the actual native window handle through Slint's raw window handle feature. Keep the Windows-only winit observer disabled for the Linux builds. Its feature enables both winit transports, which made the first Wayland attempt select X11 under WSL. The WSLg Wayland seat in this environment has no touch capability and none of the eight queried XI2 devices exposed a touch class. The fixture directs touch phases into Slint in the mapped WSLg windows. Physical touch, pen, projected `wl_touch` and XInput2 touch input remain unmeasured.
 
 ```powershell
 node tools/native-semantics/prepare.mjs stock $archive "$out/linux-stage" --menus
