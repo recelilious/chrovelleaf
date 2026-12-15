@@ -47,3 +47,5 @@ These observations cover software-rendered development builds on Win32 and the t
 The later Windows reader probe isolated a redundant Focus request that can precede a retained UIA Invoke. The updated extended adapter keeps the current descendant focus when Windows requests the already focused, fully clipped control. The stable identity, stock discovery gap and modal scope described above still apply. [Windows NVDA and provider-only replay](action-bar-nvda.md)
 
 The later WSLg reader comparison records Orca's own locus, AT-SPI focus and action results, and the speech accepted by a muted Speech Dispatcher. [Orca replay](action-bar-orca.md)
+
+The prepared ListView grid retained Orca's Copy locus through reversal and held activation on both WSLg transports. The comparison records the earlier list's transition to Item 1, the grid's parent selection event difference from Chromium, and the distinct restoration targets. [Grid and list reader comparison](action-bar-grid-orca.md)

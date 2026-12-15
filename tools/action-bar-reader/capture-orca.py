@@ -238,7 +238,7 @@ class Replay:
         self.command("quit")
 
 
-def run(args, runtime, replay=Replay):
+def run(args, runtime, replay=Replay, extra_events=()):
     output = args.output.resolve()
     output.mkdir(parents=True)
     env, point, projected = common.session(args.protocol)
@@ -324,7 +324,7 @@ def run(args, runtime, replay=Replay):
             common.wait_for(lambda: any(note["code"] == 225 for note in common.read_trace(output / "speech.jsonl")),
                             "Orca's startup submission to the muted endpoint")
             listener = common.track_provider(host.get_application(), provider,
-                                             ("object:selection-changed", "object:state-changed:showing"))
+                                             ("object:selection-changed", "object:state-changed:showing", *extra_events))
             replay(args, output, runtime, host, active_host).run()
             if client.wait(12) or reader.poll() is not None:
                 raise RuntimeError("The client or Orca stopped unexpectedly")
