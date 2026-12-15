@@ -48,13 +48,13 @@ These checks apply to every import through the packaged consumer and its family 
 
 ### Physical macOS runtime
 
-**Recorded evidence** The retained Windows-hosted Cargo graphs from the combined extended source kit at 11413da3 select the prepared Slint backend and registry accesskit_macos 0.27.2 for both Apple desktop targets. Existing stock cross-target checks cover Rust compilation up to linking.
+**Recorded evidence** The combined extended kit at d9f7cb75 passed locked graph verification and repeated Windows-hosted Cargo checks for Apple Silicon and Intel. Both selected the prepared Slint and AccessKit paths with the reviewed registry accesskit_macos adapter. The checks stopped before linking.
 
-Extended workspace graph verification for both Apple triples is tracked separately from native macOS acceptance. A Mac is required for linking and for native window, VoiceOver, system IME or presentation evidence.
+Native linking, launching, VoiceOver, system IME and presentation evidence require a Mac. macOS remains unsupported.
 
 **Reproduce** Build a downstream app from the retained candidate archive on actual macOS. Capture the winit/renderer and Retina settings. Run the all-import smoke, then reproduce toolkit focus, Command shortcuts, marked text, VoiceOver actions and reduce-motion cases with the relevant family fixtures.
 
-**Areas** visual, runtime, input, accessibility, motion, performance. **Targets** macOS. [Source and limits](platform-gaps.md#target-checks-from-the-public-api-archive) · [#11](https://github.com/recelilious/chrovelleaf/issues/11) · [#533](https://github.com/recelilious/chrovelleaf/issues/533)
+**Areas** visual, runtime, input, accessibility, motion, performance. **Targets** macOS. [Source and limits](extended-workspace-verification.md#apple-desktop-graph-and-cross-target-checks) · [#11](https://github.com/recelilious/chrovelleaf/issues/11) · [#533](https://github.com/recelilious/chrovelleaf/issues/533)
 
 ### Physical Linux Wayland and X11 runtime
 
@@ -956,7 +956,7 @@ Some projected trials missed the initial press or timed out before transfer. Oth
 - Intrinsic command menu and trigger widths [#523](https://github.com/recelilious/chrovelleaf/issues/523)
 - Extended workspace dependency graph for both Apple desktop targets [#533](https://github.com/recelilious/chrovelleaf/issues/533)
 
-Issue links reflect the 2026-12-12 acceptance review. Run `node tools/release-acceptance.mjs --check --github` with an authenticated GitHub CLI to check for changes to scheduled issues.
+Issue links reflect the 2026-12-15 acceptance review. Run `node tools/release-acceptance.mjs --check --github` with an authenticated GitHub CLI to check for changes to scheduled issues.
 
 [evidence-1]: actions.md#windows
 [evidence-2]: actions.md#known-differences
