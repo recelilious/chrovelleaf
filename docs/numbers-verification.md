@@ -375,18 +375,56 @@ node reference/compare-numberfield-retained-siblings.mjs "$browser/browser-retai
   stock "$new_capture"
 ```
 
-Repeat with `--retained dark` and use `extended` for the prepared profile. The comparator requires all 29 Chromium checkpoints and 33 native checkpoints per route. Four of the native checkpoints verify that the explicit paint reset clears the retained visuals without changing the current focus owner. The older archive uses `baseline` mode, which requires its six slider-related paint differences. The regular packaged numeric regression also checks each Slider and RangeSlider thumb through a programmatic focus acquisition in both themes.
+Repeat with `--retained dark` and use `extended` for the prepared profile. Use `baseline-extended` to replay the earlier prepared archive that reached the preceding control on Tab. The comparator requires all 29 Chromium checkpoints and 33 native checkpoints per route. Four of the native checkpoints verify that the explicit paint reset clears the retained visuals without changing the current focus owner. The older stock archive uses `baseline` mode, which requires its six slider-related paint differences. The regular packaged numeric regression also checks each Slider and RangeSlider thumb through a programmatic focus acquisition in both themes.
 
 An ordinary unrelated focus acquisition, such as a programmatically focused `FocusScope`, can occur without delivering a window input event. Slint 1.19.1 `i-slint-core/window.rs` sends focus events to the old and new items and calls the internal backend's `handle_focus_change`. It exposes no public item-focus observer to the already-unfocused NumberField. Stock hosts can call `clear-retained-focus-paint()` for those transfers. The prepared observer covers them before synchronous sibling callbacks. Slider and RangeSlider can signal their own accepted thumb focus on stock and prepared Slint.
 
 The baseline archive `6709af41cd1967d4564dba7e0ce275e09e3e3679` differed at 14 of 33 checkpoints per theme and protocol. The candidate archive `36bab30f398bad558a4f90611c059b76b82d6e44`, SHA-256 `863f251786a6474d9d4f72d5cdd47b0690c773a53a0e6c6590dec8c49f2cca27`, reduced this to eight on stock Wayland and XWayland. All six Slider and RangeSlider differences cleared in each route. The prepared candidate recorded four remaining differences per route. Each native trace had a successful exit. The four stock explicit-reset observations per route verified that the ordinary sibling, the focus target after Tab, or the absence of focus was preserved while the border and outline cleared. The Win32 stock archive passed the three-thumb isolated regression, matched 70 isolated mixed focus states and 96 paint lifecycle frames with four documented outside-focus witnesses, and passed the 36-checkpoint foreground comparison with the six documented unrelated-sibling paint differences.
 
+#### Sequential navigation after disabling the editor
+
+The Windows probe places ordinary controls in the order First → Before → Amount → After amount → Last. It samples 84 checkpoints per theme in Chromium 141.0.7390.37 with S2 1.8.2 and in each archived Slint 1.19.1 profile. It records normal entry and exit, disable with and without re-enable, direct and stepper-to-editor entry, editing an uncommitted draft, and a plain host sibling accepting focus before traversal. It samples Tab and Shift+Tab before releasing the key and again after release. Trusted browser events and native winit logs confirm the delivered key edges. The Windows client separately verifies the actual UI Automation owner and role, the Slint item, the rendered 2 px outline and border RGB, the draft, the value and the callback log.
+
+Before the fix, both native profiles reached First on Tab and Last on Shift+Tab when the disabled editor had lost focus. Chromium went to After amount or Before on key-down. The prepared fix brings all 26 differing NumberField frames per theme into agreement, including reverse traversal back into an enabled editor. The blur frames keep no actual focused item in Slint, and UI Automation reports the Window. Chromium reports its Document during those frames. With a typed draft of `6`, disable restores the committed `3` and emits no change callback. After the host gives focus to a sibling and explicitly clears that sibling, the four native press/release frames per theme retain standard Slint traversal from the window boundary. Chromium instead remembers the sibling's own position. That host-clear control checks that the prepared NumberField's origin was invalidated by the sibling's accepted focus.
+
+The Windows baseline Cargo archive is source `36bab30f398bad558a4f90611c059b76b82d6e44`, SHA-256 `863f251786a6474d9d4f72d5cdd47b0690c773a53a0e6c6590dec8c49f2cca27`. The candidate is source `4e2d500e977b92ce49ae8927ab934758f9d4fbfe`, archive SHA-256 `0fc42c45d865124ae2c0527a63d5a26a27ae5d41991a107df27302245ec65d78`. The prepared Win32 executable SHA-256 is `610d4f1060dec45bde86b308c2a5d3694e5ced9844cb2942038317fd2d6fecf8`. The stock and prepared software regressions passed, including the existing disabled-stepper retention, departure and repeat checks. The prepared build also passed the reentrant outside-focus regression.
+
+Stage the Cargo archive and prepared sources as described in [Extended workspace](extended-workspace.md#numberfield-outside-focus). Build the standalone numbers fixture with `winit-repeat-probe`. When staging with `prepare.mjs --numbers`, copy `examples/numbers/*-cases.tsv` into the prepared `consumer` directory. Set `$exe` to the resulting external application's executable and use a fresh private output directory for each profile.
+
+```powershell
+$argsForProbe = @('-NoProfile', '-File', 'tools/check-numberfield-windows-focus.ps1',
+    '-Executable', $exe, '-Output', $capture, '-Profile', 'extended', '-WindowInput', '-TabBlurOnly')
+& ./tools/with-desktop.ps1 -Program pwsh.exe -ArgumentList $argsForProbe
+node reference/compare-numberfield-tab-after-blur.mjs extended $capture
+```
+
+Use `stock` for the stock driver and comparator or `baseline-extended` for replay of the pre-fix prepared capture. An old prepared capture fails the fixed comparison at `direct-disabled/forward/press`. The strict replay also checks that removing a held frame, replacing the external provider owner, or moving browser key-up into the held frame fails.
+
+For WSLg use the same standalone fixture and the protocol-specific winit features from the preceding section. Run under `tools/with-linux.ps1 -Desktop` and compare the protocol receipt and software frames with the same sequence. The projected set covers both directions with the draft route left to the Win32 comparison.
+
+```sh
+python3 -B tools/linux/check-numberfield-wslg-input.py "$protocol" "$exe" "$capture" \
+  --archive "$archive" --tab-blur light
+node reference/compare-numberfield-tab-after-blur.mjs extended "$capture"
+```
+
+The WSLg receipts use the same audited candidate archive and independently identify each executable. The probe requires Tab and Shift edges on the Wayland wire. On XWayland it verifies the X11 window and owning PID on the projected server, together with the native winit key edges. Both routes also replay the RAIL driver commands. The 210 ms software-frame sample matches the Win32 probe's settle time and occurs before key-up on the held frame. The 150 ms border transition was still running in the first, earlier samples. The projector used WSLg copy mode.
+
+The prepared build matched Chromium's NumberField state and destination on Wayland and XWayland. Each theme and protocol checked 70 frames and found four differences, all from explicitly clearing the unrelated host sibling. The stock build differed at 24 of 70 frames per theme and protocol, including those same four host-clear frames. Replaying those stock captures against the prepared expectations fails at the held forward key after direct editor disable. All clients exited successfully. Native focus-item checks on these routes used the Slint item and native key logs. External provider ownership in this traversal matrix was sampled through UI Automation on Windows.
+
+The earlier retained-sibling captures replay in `baseline-extended` mode and fail the current prepared comparator at `plain-tab/press`. A separate rerun of the older Wayland pointer suite stopped when the guarded driver found an obscured point in the projected window. The keyboard matrix above and the Windows reentrant regression completed.
+
+| WSLg build | Wayland executable SHA-256 | XWayland executable SHA-256 |
+| --- | --- | --- |
+| Stock | `e220b302f203434569371a35ca87e326ab3edc54d2dc60cdd77e7a3dc0ec254b` | `8155b2299f62d5e1eb849a15ce01882d520dc612492707b0ff6426f46e8754ad` |
+| Prepared | `77ccbbf4dedeb07e1e42491ddcaf32a832e75e56a94080637e5fc789605cdc41` | `f1fb75815b5546dfb95e1f555fc080a5f1eb4ac4a9efae06b6dc1e7e17e5d03b` |
+
 The original NumberField focus acceptance still has these limits.
 
-- After disabling and re-enabling the editor with no actual focus, held Tab and Tab release land on the following sibling in Chromium and the preceding control in both native profiles. A subsequent traversal fix needs both directions and must preserve the actual focus owner through key-up.
+- On stock Slint 1.19.1, the first Tab or Shift+Tab after implicit editor blur still starts from the window boundary. In `i-slint-core/window.rs`, `take_focus_item` clears the old owner, and `focus_next_item` and `focus_previous_item` start at the window or popup root when no live owner exists. The public window input observer sees key events and activation. The prepared runtime retains the field's position until navigation or an accepted focus move. It defers to stock traversal when the field disappears or a popup owns navigation.
 - A press on an empty host area leaves focus unset. Chromium clears just the retained outline while both native profiles keep the outline and focused border. Any fix needs to distinguish a press from hover and preserve the border until an accepted outside acquisition.
 - An unrelated accepted focus acquisition still requires the stock host reset. The prepared observer and the stock numeric sibling path have real-window evidence in both WSLg client protocols.
-- The current WSLg run exercises pointer and Tab ordering, and the earlier Win32 run exercises window reactivation and held-stepper cancellation. Comparable WSLg restoration and held-repeat release or deactivation still need live verification.
+- The WSLg runs exercise pointer and Tab ordering, and the earlier Win32 run exercises window reactivation and held-stepper cancellation. Comparable WSLg restoration and held-repeat release or deactivation still need live verification. This comparison uses injected system input, and native macOS and physical device input remain untested.
 
 ## Known differences
 

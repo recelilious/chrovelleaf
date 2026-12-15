@@ -67,6 +67,11 @@ test('standard and specialized fixtures use the same combined native semantics',
   const focusItems = staged('vendor/i-slint-core-1.19.1/items/input_items.rs');
   assert.match(focusItems, /if \*reason != FocusReason::WindowActivation \{\n\s*WindowInner::from_pub\(window_adapter\.window\(\)\)\n\s*\.notify_outside_focus_observers\(self_rc\);\n\s*}\n\s*Self::FIELD_OFFSETS.focus_changed_event/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/number-field.slint'), /outside-focus-observer := FocusOutsideObserver/);
+    assert.match(staged('chrovelleaf-0.1.0/ui/controls/number-field.slint'),
+      /if editor\.has-focus \{ outside-focus-observer\.remember-tab-origin\(\); \}\n\s*editor\.clear-focus\(\)/);
+    const window = staged('vendor/i-slint-core-1.19.1/window.rs');
+    assert.match(window, /\.or_else\(\|\| self\.take_numberfield_tab_start\(next_focus_item\)\)/);
+    assert.match(window, /\.or_else\(\|\| self\.take_numberfield_tab_start\(previous_focus_item\)\)/);
   assert.doesNotMatch(staged('vendor/i-slint-core-1.19.1/input.rs'), /\r\n/,
     'Prepared pointer sources should have the same bytes with Windows checkout settings');
   const optedIn = join(scratch, 'divider-placement');

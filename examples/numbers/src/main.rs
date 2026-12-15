@@ -20,7 +20,7 @@ mod stepper_winit;
 mod wide_integers;
 #[cfg(feature = "window-input")]
 mod window_input;
-#[cfg(all(feature = "fixture", windows))]
+#[cfg(feature = "fixture")]
 mod windows_focus;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -92,10 +92,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .backend_name("winit".into())
         .renderer_name("software".into())
         .select()?;
-    #[cfg(all(feature = "fixture", windows))]
+    #[cfg(feature = "fixture")]
     if mode
         .as_deref()
-        .is_some_and(|arg| arg == "--windows-system-focus")
+        .is_some_and(|arg| arg == "--desktop-system-focus" || arg == "--windows-system-focus")
     {
         let output = args.next().expect("desktop focus output directory");
         let options: Vec<_> = args.collect();
@@ -103,6 +103,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             output.into(),
             options.iter().any(|arg| arg == "--dark"),
             options.iter().any(|arg| arg == "--window-input"),
+            options.iter().any(|arg| arg == "--tab-blur"),
+            frameless,
         );
     }
     #[cfg(feature = "fixture")]
