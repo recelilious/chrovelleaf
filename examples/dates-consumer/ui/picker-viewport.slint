@@ -18,6 +18,7 @@ export component PickerViewportExample inherits Window {
     in property <DateGranularity> precision: DateGranularity.minute;
     in property <DatePickerValidationMode> validation-mode;
     in property <bool> in-form;
+    in property <bool> coarse;
     in property <string> clock-label: "Time";
     in property <string> start-clock-label: "Start time";
     in property <string> end-clock-label: "End time";
@@ -41,7 +42,8 @@ export component PickerViewportExample inherits Window {
     callback trace(string);
     pure callback translate-clock-bound(DateValue, bool, string) -> string;
 
-    init => { ChrovelleafTheme.font-family = "Arial"; ChrovelleafTheme.reduced-motion = true; }
+    init => { ChrovelleafTheme.font-family = "Arial"; ChrovelleafTheme.reduced-motion = true; ChrovelleafTheme.coarse-input = root.coarse; }
+    changed coarse => { ChrovelleafTheme.coarse-input = root.coarse; }
 
     public function focus-trigger() {
         if (root.range) { range-picker.focus-calendar-button(); } else { picker.focus-calendar-button(); }

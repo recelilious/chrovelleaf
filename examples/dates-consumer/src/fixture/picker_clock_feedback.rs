@@ -266,10 +266,7 @@ pub fn run(output: PathBuf, profile: &str) -> Result<(), slint::PlatformError> {
     assert!(matches!(locale, "en-GB" | "fr-FR"));
     let range = kind == "range";
     let app = PickerViewportExample::new()?;
-    if std::env::var_os("CHROVELLEAF_CLOCK_FEEDBACK_COARSE").is_some() {
-        app.global::<crate::ChrovelleafTheme>()
-            .set_coarse_input(true);
-    }
+    app.set_coarse(std::env::var_os("CHROVELLEAF_CLOCK_FEEDBACK_COARSE").is_some());
     app.set_provider_probe(true);
     app.set_range(range);
     // Match the mounted popup's stable origin (24, 135) in the 720 × 650 feedback capture.
