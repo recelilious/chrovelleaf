@@ -236,6 +236,18 @@ function compareStatus(browser,native,profile) {
     const text = painted(phase,labels[index]);
     assert.deepEqual(phase.rows,[],'status stays outside command navigation');
     assert.deepEqual(phase.events,[['open',true]]);
+    if (index === 2 && Object.hasOwn(phase,'progress')) {
+      assert.equal(phase.progress.length,1,'empty loading has one progress indicator');
+      const [indicator] = phase.progress;
+      assert.equal(indicator.name,labels[index]);
+      const diameter = native.density === 'coarse' ? 21 : 18;
+      near(indicator.bounds.width,diameter,0.25,'loading indicator diameter');
+      near(indicator.bounds.height,diameter,0.25,'loading indicator is circular');
+      near(panel.height,diameter+32,0.25,'loading height fits indicator and insets');
+      near(indicator.bounds.x-panel.x,(panel.width-diameter)/2,0.25,'loading indicator is centered');
+      return panel.width;
+    }
+    const text = painted(phase,labels[index]);
     near(panel.height,16+rowHeight(native.density),0.25,'status occupies one control row');
     near(text.x-panel.x,inset,0.25,'status starts at the command text inset');
     near(panel.x+panel.width-text.x-text.width,inset,0.25,'status ends at the command text inset');
@@ -249,7 +261,9 @@ function compareStatus(browser,native,profile) {
   const webText=rect(browser.text);
   near(webText.x-webPanel.x,inset,0.25,'browser status text starts at its fitted edge');
   near(widths[0],webPanel.width,13,'default no-results panel fits the status text across font stacks');
-  assert(widths[0]<widths[1] && widths[0]<widths[2],'empty and loading labels remeasure the open panel');
+  assert(widths[0]<widths[1],'empty labels remeasure the open panel');
+  if (Object.hasOwn(native.phases[2],'progress')) assert(widths[2]<widths[0],'loading fits the circle without the status text');
+  else assert(widths[0]<widths[2],'historical loading labels remeasure the open panel');
   assert.deepEqual(native.phases[0].panels,native.phases[3].panels,'restoring the empty label restores the original bounds');
 }
 

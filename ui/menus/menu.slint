@@ -88,19 +88,29 @@ export component Menu inherits MenuStyle {
     private property <[float]> measured-offsets: self.measure-content
         ? MenuLogic.default-menu-offsets(self.measured-heights, self.row-height / 1px) : [];
     private property <length> inset: self.padded ? T.menu-padding : 0px;
-    private property <length> spinner-size: MenuMetrics.option-label-line(self.size, self.coarse-input);
-    private property <length> loader-height: self.progress-placeholder ? self.spinner-size + 16px : self.row-height;
+    private property <bool> initial-progress: self.loading && (self.command-menu || self.progress-placeholder);
+    private property <length> spinner-size: self.command-menu
+        ? max(1px, round(progress-line.line-advance / 1px) * 1px)
+        : MenuMetrics.option-label-line(self.size, self.coarse-input);
+    private property <length> loader-height: self.command-menu || self.progress-placeholder
+        ? self.spinner-size + 16px : self.row-height;
+    private property <bool> progress-before-empty: self.command-menu && self.loading-more && self.displayed.length == 0;
     private property <length> collection-height: 2 * self.inset + (self.displayed.length == 0
-        ? (self.progress-placeholder && self.loading ? self.loader-height : self.row-height)
+        ? (self.initial-progress ? self.loader-height : self.row-height)
         : self.measure-content
             ? max(self.row-height * self.displayed.length, self.measured-offsets[self.displayed.length] * 1px)
             : self.row-height * self.displayed.length) + self.gaps-before(self.displayed.length) * self.section-gap;
     private property <int> requested-count: -1;
     private property <int> requested-generation;
+    private property <bool> command-page-requested;
+    private property <length> sentinel-y: self.command-menu && self.displayed.length == 0
+        ? self.inset : self.collection-height - self.inset;
     private property <bool> page-in-range: self.interactive && self.visible && self.has-more
-        && !self.loading && !self.loading-more && list.width > 0px && list.height > 0px
-        && 2 * list.height - list.content-y >= self.collection-height - self.inset
-        && (self.requested-count != self.displayed.length || self.requested-generation != self.load-generation);
+        && list.width > 0px && list.height > 0px && 2 * list.height - list.content-y >= self.sentinel-y;
+    private property <bool> page-request-ready: self.page-in-range && (self.command-menu
+        ? !self.command-page-requested
+        : !self.loading && !self.loading-more
+            && (self.requested-count != self.displayed.length || self.requested-generation != self.load-generation));
     private property <bool> option-section-gaps: !self.command-menu && self.padded;
     private property <length> section-gap: self.coarse-input ? T.section-gap-coarse : T.section-gap-fine;
     private property <[int]> section-gaps: self.option-section-gaps ? MenuLogic.default-section-gaps(self.displayed) : [];
@@ -112,12 +122,14 @@ export component Menu inherits MenuStyle {
     private property <bool> retain-active: self.virtual-focus && self.viewport-count > 0 && self.active-index >= 0
         && (self.active-index < self.first-mounted || self.active-index >= self.first-mounted + self.viewport-count);
     private property <int> mounted-count: self.viewport-count + (self.retain-active ? 1 : 0);
-    private property <bool> invalid-active-option: self.virtual-focus && self.focused-key != ""
-        && (self.active-index < 0 || !self.displayed[self.active-index].enabled
+    private property <bool> invalid-active-row: (self.virtual-focus || (self.command-menu && self.parent-key == ""))
+        && self.focused-key != "" && (self.active-index < 0 || !self.displayed[self.active-index].enabled
             || self.displayed[self.active-index].kind == MenuRowKind.section);
     private property <length> viewport-height: list.height;
     private property <length> scroll-range: list.content-height - list.height;
     private property <bool> keyboard-focus;
+    private property <bool> wait-for-loading-focus;
+    private property <MenuMovement> loading-focus-move;
     private property <string> armed-key;
     private property <string> armed-row;
     private property <string> search-prefix;
@@ -212,6 +224,8 @@ export component Menu inherits MenuStyle {
         root.awaiting-reopen-input = false;
         root.keyboard-focus = keyboard;
         root.focused-key = MenuLogic.navigate(root.displayed, key, move, "", root.wrap-navigation);
+        root.wait-for-loading-focus = root.command-menu && keyboard && root.loading && root.focused-key == "";
+        root.loading-focus-move = move;
         if (!root.virtual-focus && root.interactive) { scope.focus(); }
         root.reveal-focused();
     }
@@ -221,6 +235,7 @@ export component Menu inherits MenuStyle {
     }
 
     public function focus-panel(keyboard: bool) {
+        root.wait-for-loading-focus = false;
         root.awaiting-reopen-input = false;
         root.keyboard-focus = keyboard;
         root.focused-key = "";
@@ -343,25 +358,35 @@ export component Menu inherits MenuStyle {
     changed measured-count => { root.ensure-measurements(); }
 
     changed displayed => {
+        if (root.command-menu) { root.command-page-requested = false; }
+        if (root.wait-for-loading-focus && scope.has-focus && root.interactive) {
+            let candidate = MenuLogic.navigate(root.displayed, "", root.loading-focus-move, "", root.wrap-navigation);
+            if (candidate != "") {
+                root.wait-for-loading-focus = false;
+                root.focused-key = candidate;
+                root.reveal-focused();
+            }
+        }
         if (root.focused-key != "") {
-            if (!root.virtual-focus) {
+            if (root.invalid-active-row) { root.clear-highlight(); }
+            else if (!root.virtual-focus && !(root.command-menu && root.parent-key == "")) {
                 root.focused-key = MenuLogic.navigate(root.displayed, root.focused-key, MenuMovement.keep, "", false);
             }
-            root.reveal-focused();
+            if (!root.command-menu) { root.reveal-focused(); }
         }
     }
 
-    changed invalid-active-option => { if (root.invalid-active-option) { root.clear-highlight(); } }
+    changed invalid-active-row => { if (root.invalid-active-row) { root.clear-highlight(); } }
+    changed page-in-range => { if (!root.page-in-range) { root.command-page-requested = false; } }
+    changed load-generation => { if (root.command-menu) { root.command-page-requested = false; } }
 
-    changed measured-offsets => {
-        if (root.interactive && root.keyboard-focus) { root.reveal-focused(); }
-    }
     changed viewport-height => {
         if (root.interactive && root.keyboard-focus && root.focused-key != "") { root.reveal-focused(); }
     }
     changed scroll-range => { list.content-y = clamp(list.content-y, -root.scroll-range, 0px); }
     changed interactive => {
         if (!root.interactive) {
+            root.wait-for-loading-focus = false;
             root.awaiting-reopen-input = false;
             root.reopen-tab-down = false;
             if (root.option-section-gaps) { list.content-y = 0px; }
@@ -370,11 +395,14 @@ export component Menu inherits MenuStyle {
 
     Timer {
         interval: 1ms;
-        running: root.page-in-range;
+        running: root.page-request-ready;
         triggered => {
-            if (root.page-in-range) {
-                root.requested-count = root.displayed.length;
-                root.requested-generation = root.load-generation;
+            if (root.page-request-ready) {
+                if (root.command-menu) { root.command-page-requested = true; }
+                else {
+                    root.requested-count = root.displayed.length;
+                    root.requested-generation = root.load-generation;
+                }
                 root.load-more();
             }
         }
@@ -390,7 +418,16 @@ export component Menu inherits MenuStyle {
         enabled: (root.interactive || root.hold-focus) && !root.virtual-focus;
         focus-on-tab-navigation: root.interactive;
         focus-on-click: false;
+        focus-gained(reason) => {
+            if (root.command-menu && !root.contain-tab && reason == FocusReason.tab-navigation
+                && root.focused-key == "" && root.displayed.length > 0) {
+                root.keyboard-focus = true;
+                root.focused-key = MenuLogic.navigate(root.displayed, "", MenuMovement.first, "", false);
+                root.reveal-focused();
+            }
+        }
         focus-lost(_) => {
+            root.wait-for-loading-focus = false;
             root.armed-key = "";
             root.armed-row = "";
             root.search-active = false;
@@ -480,6 +517,8 @@ export component Menu inherits MenuStyle {
         triggered => { root.scrolling-under-pointer = false; }
     }
 
+    // Spectrum sizes command progress to the effective menu font's normal line height.
+    progress-line := CommandLineMeasure { font-size: root.font-size; }
     label-line := CommandLineMeasure {
         font-size: root.font-size;
         font-weight: 500;
@@ -606,10 +645,10 @@ export component Menu inherits MenuStyle {
         }
 
         status-text := Text {
-            visible: root.displayed.length == 0 && !(root.progress-placeholder && root.loading);
+            visible: root.displayed.length == 0 && !root.initial-progress;
             x: root.inset + (root.measure-content
                 ? MenuMetrics.command-edge(root.size) + root.control-height * 3 / 8 : 8px);
-            y: root.inset;
+            y: root.inset + (root.progress-before-empty ? root.loader-height : 0px);
             width: max(0px, list.width - 2 * self.x);
             height: root.control-height;
             text: root.loading ? root.loading-label : root.empty-label;
@@ -619,9 +658,10 @@ export component Menu inherits MenuStyle {
             vertical-alignment: center;
         }
 
-        if root.displayed.length == 0 && root.progress-placeholder && root.loading: ProgressCircle {
+        if root.displayed.length == 0 && root.initial-progress: initial-loader := ProgressCircle {
             x: (list.width - self.width) / 2;
-            y: root.inset + (root.loader-height - self.height) / 2;
+            y: root.inset + (root.loader-height - self.height) / 2
+                + (root.progress-before-empty ? root.loader-height : 0px);
             width: root.spinner-size;
             height: self.width;
             size: ProgressCircleSize.s;
@@ -631,9 +671,10 @@ export component Menu inherits MenuStyle {
             accessibility-label: root.loading-label;
         }
 
-        if root.loading-more: ProgressCircle {
+        if root.loading-more: page-loader := ProgressCircle {
             x: (list.width - self.width) / 2;
-            y: root.collection-height - root.inset + (root.loader-height - self.height) / 2;
+            y: (root.progress-before-empty ? root.inset : root.collection-height - root.inset)
+                + (root.loader-height - self.height) / 2;
             width: root.spinner-size;
             height: self.width;
             size: ProgressCircleSize.s;

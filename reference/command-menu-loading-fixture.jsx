@@ -23,7 +23,7 @@ export function CommandMenuLoadingFixture({standalone, scroll, size, raw}) {
   return <>
     <ActionButton>Before</ActionButton>
     {standalone
-      ? <div id="command-scroll" style={{width: 220, ...(scroll ? {overflowY: 'auto', maxHeight: 250} : {})}}>{menu}</div>
+      ? <div id="command-scroll" style={{width: 220, overflowY: 'auto', maxHeight: scroll ? 250 : 362}}>{menu}</div>
       : <MenuTrigger onOpenChange={open => record('open', open)}>
         <ActionButton>Actions</ActionButton>
         {menu}

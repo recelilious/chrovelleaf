@@ -28,6 +28,8 @@ async function capture(page, cdp) {
       active: {role: focus?.getAttribute('role'), text: focus?.textContent.trim().slice(0, 55),
         tag: focus?.tagName, inMenu: menu?.contains(focus) ?? false, isMenu: focus === menu},
       bounds: bounds(menu),
+      font: menu ? {family: getComputedStyle(menu).fontFamily, size: getComputedStyle(menu).fontSize,
+        lineHeight: getComputedStyle(menu).lineHeight} : null,
       viewport: scroll ? {bounds: bounds(scroll), height: scroll.clientHeight, offset: scroll.scrollTop,
         content: scroll.scrollHeight} : null,
       rows: [...(menu?.querySelectorAll('[data-key][role=menuitem]') ?? [])].map(node => ({
@@ -56,6 +58,9 @@ async function fresh(browser, origin, standalone, scroll, french = false, option
     + (scroll ? '&scroll' : '') + (french ? '&option-locale=fr-FR' : '')
     + (options.size ? '&command-size=' + options.size : '') + (options.raw ? '&command-raw' : ''));
   await page.waitForFunction(() => Boolean(window.commandMenuLoading));
+  if (process.argv.includes('--command-arial')) {
+    await page.addStyleTag({content: '[role=menu] { font-family: Arial !important; }'});
+  }
   const cdp = await page.context().newCDPSession(page);
   assert.equal(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), french);
   assert.equal(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches), french);
@@ -164,6 +169,16 @@ async function scrollTrace(browser, origin, standalone) {
       while (scroll && !['auto', 'scroll'].includes(getComputedStyle(scroll).overflowY)) scroll = scroll.parentElement;
       scroll.scrollTop = offset;
     }, offset);
+    const {x, y} = trace.top.viewport.bounds;
+    await page.mouse.move(x + 2, y + 25);
+    await page.mouse.wheel(0, 90);
+    await page.waitForFunction(() => {
+      let scroll = document.querySelector('[role=menu]');
+      while (scroll && !['auto', 'scroll'].includes(getComputedStyle(scroll).overflowY)) scroll = scroll.parentElement;
+      return scroll?.scrollTop > 0;
+    });
+    trace.wheel = await snapshot();
+    await page.keyboard.press('Home');
     const bottom = trace.top.viewport.content - trace.top.viewport.height;
     for (let offset = bottom - 400; offset <= bottom; offset += 10) {
       await step(offset);

@@ -3,6 +3,7 @@ use slint::ComponentHandle;
 mod accessibility;
 mod async_loading;
 mod coarse_popover;
+mod command_menu_loading;
 #[cfg(feature = "ime-probe")]
 mod ime_probe;
 mod menu_escape_focus;
@@ -66,6 +67,18 @@ fn main() -> Result<(), slint::PlatformError> {
         .backend_name("winit".into())
         .renderer_name("software".into())
         .select()?;
+    if flags
+        .iter()
+        .any(|argument| argument == "--command-menu-loading")
+    {
+        return command_menu_loading::run(
+            directory.expect("artifact directory").into(),
+            flags.iter().any(|arg| arg == "--frameless"),
+            flags
+                .iter()
+                .any(|arg| arg == "--command-menu-loading-provider"),
+        );
+    }
     if flags.iter().any(|argument| argument == "--model-work") {
         return model_work::run(
             directory.expect("artifact directory").into(),
@@ -78,7 +91,10 @@ fn main() -> Result<(), slint::PlatformError> {
             flags.iter().any(|argument| argument == "--frameless"),
         );
     }
-    if flags.iter().any(|argument| argument == "--intrinsic-pointer") {
+    if flags
+        .iter()
+        .any(|argument| argument == "--intrinsic-pointer")
+    {
         return coarse_popover::intrinsic_width::run_pointer(
             directory.expect("artifact directory").into(),
             flags.iter().any(|argument| argument == "--system-touch"),

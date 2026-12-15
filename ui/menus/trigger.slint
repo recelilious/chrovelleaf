@@ -153,7 +153,8 @@ export component MenuTrigger inherits MenuStyle {
     private property <bool> field-pending: self.editable && !self.inline
         && (self.loading-state == MenuLoadingState.loading || self.loading-state == MenuLoadingState.filtering);
     private property <bool> can-request-page: self.presented && self.visible && self.enabled && self.has-more
-        && self.loading-state == MenuLoadingState.idle && (self.editable || (self.ordinary-picker && main.has-rows));
+        && (self.editable || self.ordinary-picker
+            ? self.loading-state == MenuLoadingState.idle && (self.editable || main.has-rows) : true);
     private property <bool> pending-field-delay-elapsed;
     private property <length> field-spinner-space: self.field-loading ? self.label-line + 6px : 0px;
     private property <bool> input-blur-pending;
@@ -1134,8 +1135,8 @@ export component MenuTrigger inherits MenuStyle {
             accessible-name: root.field-name;
             empty-label: root.empty-label;
             loading-label: root.loading-label;
-            loading: root.editable || root.ordinary-picker ? root.loading-state == MenuLoadingState.loading : root.loading;
-            loading-more: (root.editable || root.ordinary-picker) && root.loading-state == MenuLoadingState.loading-more;
+            loading: root.loading-state == MenuLoadingState.loading;
+            loading-more: root.loading-state == MenuLoadingState.loading-more;
             loading-more-label: root.loading-more-label;
             has-more: root.can-request-page;
             load-generation: root.load-generation;
