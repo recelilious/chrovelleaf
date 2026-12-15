@@ -1523,7 +1523,7 @@
       "status": "in-progress",
       "acceptance": "Compare omitted trigger and panel widths, independent submenu sizing, constrained wrapping and live updates with locked S2. Preserve explicit widths and Picker sizing. Exercise the archived native defaults on Windows and both WSLg protocols.",
       "pr": 526,
-      "resume": "PR #526 measures default-width triggers, panels and wrapped rows. The Windows development fixture matched all 56 shared-column row heights with Arial. Verify the exact archived clients and the independent submenu width and input cases across Windows and both WSLg protocols."
+      "resume": "PR #526 passed the audited Windows and both projected WSLg profiles, including intrinsic sizing, 56 matched Arial phases, empty and loading widths, stationary mouse retargeting, disabled and sibling rows, and keyboard takeover. Ready for independent root review."
     },
     {
       "id": "menu-depth-reader",

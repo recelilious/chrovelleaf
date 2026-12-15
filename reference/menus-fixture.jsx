@@ -9,6 +9,7 @@ import {Autocomplete, useFilter} from '@react-spectrum/s2/Autocomplete';
 import {AsyncMenuFixture} from './menu-async-fixture.jsx';
 import {PickerAsyncFixture} from './picker-async-fixture.jsx';
 import {CoarseMenuFixture} from './menu-coarse-fixture.jsx';
+import {IntrinsicMenuFixture} from './menu-intrinsic-fixture.jsx';
 import '@react-spectrum/s2/page.css';
 
 const trace = window.menuTrace = [];
@@ -352,8 +353,12 @@ function LayoutExamples() {
 }
 
 createRoot(document.getElementById('app')).render(
-  params.has('coarse-menu') ? <Provider locale="en-US" colorScheme="light">
-    <CoarseMenuFixture edge={params.get('edge')} control={params.get('control')} trace={trace} />
+  params.has('intrinsic-menu') ? <Provider locale="en-US" colorScheme="light"
+    UNSAFE_style={params.has('arial') ? {'--s2-font-family-sans':'Arial'} : undefined}>
+    <IntrinsicMenuFixture control={params.get('control')} label={params.get('label')} size={params.get('size')} edge={params.get('edge')} rtl={params.has('rtl')}
+      fixed={params.has('fixed')} neighbour={params.get('neighbour')} trace={trace} />
+  </Provider> : params.has('coarse-menu') ? <Provider locale="en-US" colorScheme="light">
+    <CoarseMenuFixture edge={params.get('edge')} rtl={params.has('rtl')} control={params.get('control')} trace={trace} />
   </Provider> :
   <Provider locale={params.get('option-locale') ?? (params.has('rtl') ? 'ar' : 'en-US')} background="base"
     UNSAFE_style={{width: 640, height: params.has('layout') ? 390 : 470, fontFamily: 'Arial'}}>

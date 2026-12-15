@@ -2,8 +2,8 @@
 import { SpectrumMenuTokens as T } from "../generated/menus-tokens.slint";
 import { SpectrumGlyph, SpectrumGlyphKind } from "../internal/glyph.slint";
 import { ChrovelleafTheme } from "../theme.slint";
-import { MenuStyle, MenuChevron } from "metrics.slint";
-import { MenuRow, MenuRowKind } from "model.slint";
+import { MenuStyle, MenuChevron, MenuMetrics } from "metrics.slint";
+import { MenuRow, MenuRowKind, MenuRowMeasure } from "model.slint";
 
 export component MenuItem inherits MenuStyle {
     in property <MenuRow> row-data: { enabled: true };
@@ -18,6 +18,26 @@ export component MenuItem inherits MenuStyle {
     in property <bool> interactive: true;
     in property <bool> branch: row-data.kind == MenuRowKind.submenu || row-data.kind == MenuRowKind.unavailable;
     in property <bool> unavailable: row-data.kind == MenuRowKind.unavailable;
+    in property <bool> measure-content;
+    in property <float> label-line-height-factor: 1;
+    in property <float> description-line-height-factor: 1;
+    in property <length> shared-indicator;
+    in property <length> shared-icon;
+    in property <length> shared-shortcut;
+    in property <length> shared-branch;
+    private property <length> own-indicator: root.selectable ? 16px : 0px;
+    private property <length> own-icon: root.row-data.icon.width > 0 ? root.font-size + 6px : 0px;
+    private property <length> own-shortcut: root.row-data.shortcut.is-empty ? 0px : shortcut.preferred-width + 8px;
+    private property <length> own-branch: root.branch ? MenuMetrics.command-branch-column(root.size, root.coarse-input) : 0px;
+    out property <MenuRowMeasure> measurement: !root.measure-content ? {} : {
+        label: max(label.preferred-width, description.visible ? description.preferred-width : 0px) / 1px,
+        indicator: root.own-indicator / 1px,
+        icon: root.own-icon / 1px,
+        shortcut: root.own-shortcut / 1px,
+        branch: root.own-branch / 1px,
+    };
+    out property <length> measured-height: root.measure-content
+        ? root.control-height + max(0px, label.height - root.label-line) + root.description-height : 0px;
     out property <bool> hovered: hit.has-hover && (root.command-role == 0 || root.pointer-is-mouse);
     callback activated();
     callback activate-accessibly();
@@ -55,10 +75,16 @@ export component MenuItem inherits MenuStyle {
         border-width: 2px;
     }
 
-    private property <length> inset: root.control-height * 3 / 8 - 1px;
-    private property <length> indicator-space: root.selectable ? 16px : 0px;
-    private property <length> icon-space: root.row-data.icon.width > 0 ? root.font-size + 6px : 0px;
-    private property <length> trailing: root.branch ? 16px : root.row-data.shortcut.is-empty ? 0px : shortcut.preferred-width + 8px;
+    private property <length> inset: root.measure-content ? MenuMetrics.command-edge(root.size)
+        : root.control-height * 3 / 8 - 1px;
+    private property <length> indicator-space: root.measure-content ? root.shared-indicator : root.own-indicator;
+    private property <length> icon-space: root.measure-content ? root.shared-icon : root.own-icon;
+    private property <length> trailing: root.measure-content ? root.shared-shortcut + root.shared-branch
+        : root.branch ? 16px : root.own-shortcut;
+    private property <length> label-line: MenuMetrics.option-label-line(root.size, root.coarse-input);
+    private property <length> description-line: MenuMetrics.command-description-line(root.size, root.coarse-input);
+    private property <length> description-height: description.visible
+        ? description.height + (root.measure-content ? 1px : 0px) : 0px;
     private property <color> item-color: root.row-data.enabled ? root.foreground : root.disabled-color;
     private property <string> pressed-key;
     private property <bool> pointer-armed;
@@ -82,7 +108,7 @@ export component MenuItem inherits MenuStyle {
         y: (root.height - self.height) / 2;
     }
 
-    if root.icon-space > 0px: Image {
+    if root.own-icon > 0px: Image {
         source: root.row-data.icon;
         width: root.font-size;
         height: root.font-size;
@@ -92,35 +118,55 @@ export component MenuItem inherits MenuStyle {
         accessible-role: none;
     }
 
-    VerticalLayout {
+    Rectangle {
         x: root.rtl ? root.inset + root.trailing : root.inset + root.indicator-space + root.icon-space;
         width: max(0px, root.width - 2 * root.inset - root.indicator-space - root.icon-space - root.trailing);
-        alignment: center;
-        Text {
+        height: root.height;
+        clip: root.measure-content;
+        label := Text {
+            x: root.rtl ? parent.width - self.width : 0px;
+            width: root.measure-content ? max(parent.width, self.min-width) : parent.width;
+            y: (root.height - self.height - root.description-height) / 2;
+            height: root.measure-content
+                ? (parent.width >= self.preferred-width ? root.label-line
+                    : max(1, round(self.preferred-height / root.label-line)) * root.label-line)
+                : self.preferred-height;
             text: root.row-data.label;
             font-family: ChrovelleafTheme.font-family;
             font-size: root.font-size;
             color: root.item-color;
             horizontal-alignment: root.rtl ? right : left;
-            overflow: elide;
+            font-weight: root.measure-content ? 500 : 400;
+            wrap: root.measure-content ? word-wrap : no-wrap;
+            overflow: root.measure-content ? clip : elide;
+            line-height-factor: root.label-line-height-factor;
             accessible-role: none;
-            vertical-stretch: 0;
         }
-        if !root.row-data.description.is-empty: Text {
+        description := Text {
+            visible: !root.row-data.description.is-empty;
+            x: root.rtl ? parent.width - self.width : 0px;
+            width: root.measure-content ? max(parent.width, self.min-width) : parent.width;
+            y: label.y + label.height + (root.measure-content ? 1px : 0px);
+            height: root.measure-content
+                ? (parent.width >= self.preferred-width ? root.description-line
+                    : max(1, round(self.preferred-height / root.description-line)) * root.description-line)
+                : self.preferred-height;
             text: root.row-data.description;
             font-family: ChrovelleafTheme.font-family;
-            font-size: max(10px, root.font-size - 2px);
+            font-size: MenuMetrics.command-description-font(root.font-size);
             color: root.row-data.enabled ? root.subdued : root.disabled-color;
             horizontal-alignment: root.rtl ? right : left;
-            overflow: elide;
+            line-height-factor: root.description-line-height-factor;
+            wrap: root.measure-content ? word-wrap : no-wrap;
+            overflow: root.measure-content ? clip : elide;
             accessible-role: none;
-            vertical-stretch: 0;
         }
     }
 
     shortcut := Text {
         visible: !root.branch && !root.row-data.shortcut.is-empty;
-        x: root.rtl ? root.inset : root.width - root.inset - self.width;
+        property <length> branch-column: root.measure-content ? root.shared-branch : 0px;
+        x: root.rtl ? root.inset + self.branch-column : root.width - root.inset - self.branch-column - self.width;
         y: (root.height - self.height) / 2;
         text: root.row-data.shortcut;
         font-family: ChrovelleafTheme.font-family;
@@ -182,12 +228,13 @@ export component UnavailableMenuItemTrigger inherits SubmenuTrigger { unavailabl
 export component MenuSection inherits MenuStyle {
     in property <string> label;
     in property <bool> separated;
+    out property <length> label-width: heading.preferred-width;
     min-height: root.control-height;
     accessible-role: groupbox;
     accessible-label: root.label;
 
     if root.separated: Rectangle { y: 0px; height: 1px; background: root.active-color; }
-    Text {
+    heading := Text {
         x: root.control-height * 3 / 8 - 1px;
         width: max(0px, parent.width - 2 * self.x);
         text: root.label;

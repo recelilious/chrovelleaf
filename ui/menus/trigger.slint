@@ -41,9 +41,10 @@ export component MenuTrigger inherits MenuStyle {
     in property <bool> quiet;
     in property <length> trigger-x;
     in property <length> trigger-y;
-    in property <length> trigger-width: self.control-height;
+    in property <length> trigger-width: max(self.control-height, trigger-measure.preferred-width + 2 * self.text-trigger-padding);
     in property <length> trigger-height: self.control-height;
-    in property <length> menu-width: 192px;
+    /// Zero fits each command panel independently; a positive length applies to the whole cascade.
+    in property <length> menu-width;
     in property <length> max-menu-height: 320px;
     in property <OverlayAnchor> popup-viewport: MenuViewportState.bounds;
     in property <ControlSize> menu-size: self.size;
@@ -167,6 +168,15 @@ export component MenuTrigger inherits MenuStyle {
     private property <length> field-y: self.trigger-y + (self.label == "" || self.side-label ? 0px
         : self.option-trigger ? self.option-label-height : field-label.height + 4px);
     private property <length> field-width: self.trigger-width;
+    private property <length> text-trigger-padding: self.control-height * 3 / 8;
+
+    trigger-measure := Text {
+        visible: false;
+        text: root.trigger-text;
+        font-family: ChrovelleafTheme.font-family;
+        font-size: root.font-size;
+        font-weight: 500;
+    }
     private property <string> field-name: self.accessible-name == "" ? self.label : self.accessible-name;
     private property <string> help: self.invalid && self.error-message != "" ? self.error-message : self.description;
     private property <string> committed-label: self.lookup-label(self.selected-key);
@@ -976,13 +986,14 @@ export component MenuTrigger inherits MenuStyle {
             }
 
             if !root.editable && !root.overflow-glyph: Text {
-                x: root.rtl && root.option-trigger ? 28px + root.field-spinner-space : 10px;
+                x: root.option-trigger ? (root.rtl ? 28px + root.field-spinner-space : 10px) : root.text-trigger-padding;
                 y: 0px;
-                width: max(0px, parent.width - (root.option-trigger ? 38px : 20px) - root.field-spinner-space);
+                width: max(0px, parent.width - (root.option-trigger ? 38px : 2 * root.text-trigger-padding) - root.field-spinner-space);
                 height: parent.height;
                 text: root.option-trigger ? (root.committed-label == "" ? root.placeholder : root.committed-label) : root.trigger-text;
                 font-family: ChrovelleafTheme.font-family;
                 font-size: root.font-size;
+                font-weight: root.option-trigger ? 400 : 500;
                 color: !root.enabled ? root.disabled-color
                     : root.option-trigger && root.committed-label == "" ? root.subdued : root.foreground;
                 vertical-alignment: center;
@@ -1111,7 +1122,9 @@ export component MenuTrigger inherits MenuStyle {
             should-flip: root.should-flip;
             gap-offset: root.gap;
             cross-offset: root.option-trigger && root.quiet ? (root.rtl ? 12px : -12px) : 0px;
-            requested-width: root.option-trigger ? root.menu-width : min(T.maximum-menu-width, root.menu-width);
+            intrinsic-width: !root.option-trigger && root.menu-width <= 0px;
+            requested-width: self.intrinsic-width ? self.natural-width
+                : root.option-trigger ? root.menu-width : min(T.maximum-menu-width, root.menu-width);
             max-menu-height: root.max-menu-height;
             rows: root.inline ? [] : root.rows;
             branch-key: root.submenu-key(1);
@@ -1144,8 +1157,12 @@ export component MenuTrigger inherits MenuStyle {
             held-focus-lost => { root.exit-focus-lost(); }
             selection-changed => { root.selection-changed(); }
             load-more => { root.load-more(); }
+            mouse-held: root.opener-armed || root.outside-armed || root.row-dragging;
             property <OverlayAnchor> child-anchor: self.branch-key == "" ? {} : self.item-anchor(self.branch-key);
-            changed child-anchor => { root.update-submenu-anchor(0, self.branch-key, self.child-anchor); }
+            changed child-anchor => {
+                root.update-submenu-anchor(0, self.branch-key, self.child-anchor);
+                self.reflow-under-pointer();
+            }
             branch-requested(key, keyboard) => { root.open-branch(0, key, self.item-anchor(key), keyboard); }
             branch-dismissed(key) => { if (self.branch-key == key) { root.close-branch(1); } }
             branch-hovered(key) => { root.hover-branch(0, key, self.item-anchor(key)); }
@@ -1163,13 +1180,14 @@ export component MenuTrigger inherits MenuStyle {
         for slot[index] in root.submenu-slots: pane := MenuSurface {
             property <int> level: index + 1;
             property <int> release-level: root.captured-release.level;
+            property <OverlayAnchor> child-anchor: self.branch-key == "" ? {} : self.item-anchor(self.branch-key);
             property <MenuDragPosition> drag-point: root.drag-position;
             property <bool> tip: self.open && self.level == root.submenu-depth;
             property <bool> announced;
             property <bool> continuing;
             property <string> closing-key;
             property <bool> valid: !self.open || root.valid-branch(slot.key, root.submenu-key(index));
-            property <OverlayAnchor> child-anchor: self.branch-key == "" ? {} : self.item-anchor(self.branch-key);
+            mouse-held: root.opener-armed || root.outside-armed || root.row-dragging;
 
             open: root.open && self.level <= root.submenu-depth;
             submenu: true;
@@ -1179,7 +1197,8 @@ export component MenuTrigger inherits MenuStyle {
             should-flip: root.should-flip;
             gap-offset: T.submenu-offset;
             cross-offset: T.submenu-cross-offset;
-            requested-width: min(T.maximum-menu-width, root.menu-width);
+            intrinsic-width: root.menu-width <= 0px;
+            requested-width: self.intrinsic-width ? self.natural-width : min(T.maximum-menu-width, root.menu-width);
             max-menu-height: root.max-menu-height;
             rows: root.rows;
             parent-key: slot.key;
@@ -1236,7 +1255,10 @@ export component MenuTrigger inherits MenuStyle {
                 }
             }
             changed parent-key => { root.update-submenu-bounds(index, slot.key, self.surface-bounds); }
-            changed child-anchor => { root.update-submenu-anchor(self.level, self.branch-key, self.child-anchor); }
+            changed child-anchor => {
+                root.update-submenu-anchor(self.level, self.branch-key, self.child-anchor);
+                self.reflow-under-pointer();
+            }
             changed tip => {
                 if (self.tip) {
                     root.tip-focus = self.focused-key;

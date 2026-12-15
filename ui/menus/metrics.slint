@@ -20,6 +20,23 @@ export global MenuMetrics {
                 : size == ControlSize.l ? T.font-l-fine : T.font-xl-fine);
     }
 
+    public pure function command-edge(size: ControlSize) -> length {
+        return MenuMetrics.control-height(size, false) * 3 / 8;
+    }
+
+    public pure function command-branch-column(size: ControlSize, coarse: bool) -> length {
+        let glyph = max(14px, MenuMetrics.font-size(size, false));
+        return coarse ? glyph * 1.25 + 3px : glyph + 4px;
+    }
+
+    public pure function command-description-font(label-size: length) -> length {
+        return max(10px, label-size - 2px);
+    }
+
+    public pure function command-description-line(size: ControlSize, coarse: bool) -> length {
+        return MenuMetrics.option-label-line(size, coarse) - (coarse ? 4px : 2px);
+    }
+
     public pure function option-offset(size: ControlSize) -> length {
         return size == ControlSize.s ? T.option-offset-s : size == ControlSize.m ? T.option-offset-m
             : size == ControlSize.l ? T.option-offset-l : T.option-offset-xl;

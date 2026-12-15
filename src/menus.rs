@@ -465,6 +465,50 @@ macro_rules! install_menu_logic {
             }
             model_index(&rows, key.as_str()).map_or(-1, |index| index as i32)
         });
+        logic.on_default_menu_measurements(|count| {
+            ModelRc::new(VecModel::from(vec![Default::default(); count.max(0) as usize]))
+        });
+        logic.on_default_menu_columns(|rows| {
+            let mut columns = rows.row_data(0).unwrap_or_default();
+            rows.model_tracker().track_row_count_changes();
+            for row in (0..rows.row_count()).filter_map(|index| rows.row_data_tracked(index)) {
+                columns.label = columns.label.max(row.label);
+                columns.indicator = columns.indicator.max(row.indicator);
+                columns.icon = columns.icon.max(row.icon);
+                columns.shortcut = columns.shortcut.max(row.shortcut);
+                columns.branch = columns.branch.max(row.branch);
+            }
+            columns
+        });
+        logic.on_default_menu_heights(|count| {
+            ModelRc::new(VecModel::from(vec![0.0; count.max(0) as usize]))
+        });
+        logic.on_default_menu_offsets(|heights, minimum_height| {
+            heights.model_tracker().track_row_count_changes();
+            let mut offsets = Vec::with_capacity(heights.row_count() + 1);
+            offsets.push(0.0);
+            let mut y = 0.0;
+            for index in 0..heights.row_count() {
+                y += heights.row_data_tracked(index).unwrap_or_default().max(minimum_height);
+                offsets.push(y);
+            }
+            ModelRc::new(VecModel::from(offsets))
+        });
+        logic.on_default_measured_row_at(|layout, offset| {
+            let mut first = 1;
+            let mut end = layout.row_count();
+            while first < end {
+                let index = first + (end - first) / 2;
+                if layout.row_data(index).unwrap_or_default() <= offset {
+                    first = index + 1;
+                } else {
+                    end = index;
+                }
+            }
+            first
+                .min(layout.row_count().saturating_sub(1))
+                .saturating_sub(1) as i32
+        });
         logic.on_default_section_gaps(|rows| {
             let mut seen_section = false;
             let mut gaps = 0;

@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ActionMenu, ActionMenuSize, ChrovelleafTheme, ControlSize, MenuRow, MenuTrigger, MenuViewport,
+    OverlayAnchor, Picker } from "@chrovelleaf";
+
+component WidthTrigger inherits MenuTrigger {
+    in property <bool> far-edge;
+    trigger-x: self.far-edge ? self.width - self.trigger-width - 24px : 24px;
+    trigger-y: 24px;
+    reduced-motion: true;
+}
+
+export component IntrinsicMenuWindow inherits Window {
+    in property <length> viewport-width;
+    in property <length> viewport-height;
+    in property <bool> coarse;
+    in property <bool> action-menu;
+    in property <bool> fixed;
+    in property <bool> far-edge;
+    in property <bool> field;
+    in property <bool> rtl;
+    in property <bool> loading;
+    in property <string> status-label: "No results";
+    in property <string> pending-label: "Fetching available commands";
+    in property <ControlSize> density-size: ControlSize.m;
+    in property <string> trigger-label: "Actions";
+    in property <string> fixture-font: "Arial";
+    in property <[MenuRow]> rows;
+    out property <bool> open: root.field ? picker.open : root.action-menu ? overflow.open : root.fixed ? fixed-trigger.open : ordinary.open;
+    out property <string> active-key: root.field ? picker.focused-key : root.action-menu ? overflow.focused-key
+        : root.fixed ? fixed-trigger.focused-key : ordinary.focused-key;
+    out property <OverlayAnchor> popup: root.field ? picker.popup-bounds : root.action-menu ? overflow.popup-bounds
+        : root.fixed ? fixed-trigger.popup-bounds : ordinary.popup-bounds;
+    out property <OverlayAnchor> submenu: root.action-menu ? overflow.submenu-bounds
+        : root.fixed ? fixed-trigger.submenu-bounds : ordinary.submenu-bounds;
+    callback action(string);
+    callback opening(bool);
+
+    width: root.viewport-width;
+    height: root.viewport-height;
+    title: "Chrovelleaf menu intrinsic width";
+    background: #fff;
+    no-frame: true;
+    init => { ChrovelleafTheme.font-family = root.fixture-font; }
+    MenuViewport {}
+
+    ordinary := WidthTrigger {
+        width: 100%;
+        loading: root.loading;
+        empty-label: root.status-label;
+        loading-label: root.pending-label;
+        visible: !root.field && !root.action-menu && !root.fixed;
+        rows: root.rows;
+        coarse-input: root.coarse;
+        rtl: root.rtl;
+        size: root.density-size;
+        trigger-text: root.trigger-label;
+        far-edge: root.far-edge;
+        action(key) => { root.action(key); }
+        open-changed(open) => { root.opening(open); }
+    }
+    fixed-trigger := WidthTrigger {
+        width: 100%;
+        visible: !root.field && !root.action-menu && root.fixed;
+        rows: root.rows;
+        coarse-input: root.coarse;
+        rtl: root.rtl;
+        size: root.density-size;
+        trigger-text: root.trigger-label;
+        trigger-width: 128px;
+        menu-width: 160px;
+        far-edge: root.far-edge;
+        action(key) => { root.action(key); }
+        open-changed(open) => { root.opening(open); }
+    }
+    overflow := ActionMenu {
+        visible: !root.field && root.action-menu;
+        rows: root.rows;
+        coarse-input: root.coarse;
+        rtl: root.rtl;
+        trigger-size: root.density-size == ControlSize.s ? ActionMenuSize.s
+            : root.density-size == ControlSize.l ? ActionMenuSize.l
+            : root.density-size == ControlSize.xl ? ActionMenuSize.xl : ActionMenuSize.m;
+        reduced-motion: true;
+        accessible-name: "Actions";
+        trigger-x: root.far-edge ? root.width - self.trigger-width - 24px : 24px;
+        trigger-y: 24px;
+        action(key) => { root.action(key); }
+        open-changed(open) => { root.opening(open); }
+    }
+    picker := Picker {
+        visible: root.field;
+        rows: root.rows;
+        coarse-input: root.coarse;
+        rtl: root.rtl;
+        reduced-motion: true;
+        accessible-name: "Actions";
+        trigger-x: 24px;
+        trigger-y: 24px;
+        trigger-width: 210px;
+        action(key) => { root.action(key); }
+        open-changed(open) => { root.opening(open); }
+    }
+}

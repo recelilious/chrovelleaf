@@ -20,6 +20,9 @@ use std::{cell::RefCell, fs, path::PathBuf, rc::Rc, time::Instant};
 #[path = "coarse_popover_windows.rs"]
 mod windows_touch;
 
+#[path = "menu_intrinsic_width.rs"]
+pub(crate) mod intrinsic_width;
+
 type Trace = Rc<RefCell<Vec<Value>>>;
 type Point = (f32, f32);
 
@@ -35,8 +38,9 @@ fn row(key: &str, parent: &str, label: &str, kind: MenuRowKind, enabled: bool) -
 }
 
 fn rect(item: &ItemRc) -> OverlayAnchor {
-    let origin = item.map_to_window(LogicalPoint::zero());
-    let size = item.geometry().size;
+    let geometry = item.geometry();
+    let origin = item.map_to_window(geometry.origin);
+    let size = geometry.size;
     OverlayAnchor {
         x: origin.x,
         y: origin.y,
@@ -55,7 +59,7 @@ fn name(item: &ItemRc) -> String {
         .to_string()
 }
 
-fn focus(inner: &WindowInner) -> String {
+fn focus(inner: &WindowInner, trigger_label: &str) -> String {
     let mut current = inner.focus_item.borrow().upgrade();
     if current.is_none() {
         return "window".into();
@@ -64,7 +68,7 @@ fn focus(inner: &WindowInner) -> String {
         match item.accessible_role() {
             AccessibleRole::List => return format!("menu:{}", name(&item)),
             AccessibleRole::ListItem => return format!("row:{}", name(&item)),
-            AccessibleRole::Button if name(&item) == "Actions" => return "trigger".into(),
+            AccessibleRole::Button if name(&item) == trigger_label => return "trigger".into(),
             _ => {}
         }
         current = item.parent_item(ParentItemTraversalMode::StopAtPopups);
@@ -72,10 +76,10 @@ fn focus(inner: &WindowInner) -> String {
     "scope".into()
 }
 
-fn items(ui: &CoarseMenuWindow, role: AccessibleRole) -> Vec<ItemRc> {
+fn items(window: &Window, role: AccessibleRole) -> Vec<ItemRc> {
     let mut found = Vec::new();
     visit_items(
-        &WindowInner::from_pub(ui.window()).component(),
+        &WindowInner::from_pub(window).component(),
         TraversalOrder::BackToFront,
         |tree, _, index, _| {
             let item = ItemRc::new(tree.clone(), index);
@@ -91,7 +95,7 @@ fn items(ui: &CoarseMenuWindow, role: AccessibleRole) -> Vec<ItemRc> {
 
 fn trigger(ui: &CoarseMenuWindow) -> OverlayAnchor {
     rect(
-        &items(ui, AccessibleRole::Button)
+        &items(ui.window(), AccessibleRole::Button)
             .into_iter()
             .find(|item| name(item) == "Actions")
             .expect("visible Actions button"),
@@ -107,7 +111,7 @@ fn sample(ui: &CoarseMenuWindow, events: &Trace, input: &Trace) -> Value {
             panels.push(json!({"name":"More","bounds":bounds(&child)}));
         }
     }
-    let rows: Vec<_> = items(ui, AccessibleRole::ListItem)
+    let rows: Vec<_> = items(ui.window(), AccessibleRole::ListItem)
         .into_iter()
         .map(|item| {
             let enabled = item
@@ -117,7 +121,7 @@ fn sample(ui: &CoarseMenuWindow, events: &Trace, input: &Trace) -> Value {
             json!({"name":name(&item), "bounds":bounds(&rect(&item)), "enabled":enabled})
         })
         .collect();
-    json!({"open":ui.get_open(), "focus":focus(WindowInner::from_pub(ui.window())),
+    json!({"open":ui.get_open(), "focus":focus(WindowInner::from_pub(ui.window()), "Actions"),
         "activeKey":ui.get_active_key().as_str(), "anchor":bounds(&trigger(ui)),
         "panels":panels, "rows":rows, "events":&*events.borrow(),
         "input":std::mem::take(&mut *input.borrow_mut())})
@@ -137,7 +141,7 @@ fn point(ui: &CoarseMenuWindow, target: &str) -> Option<Point> {
         "export" => "Export",
         _ => panic!("unknown coarse popover touch target {target}"),
     };
-    items(ui, AccessibleRole::ListItem)
+    items(ui.window(), AccessibleRole::ListItem)
         .into_iter()
         .find(|item| name(item) == label)
         .map(|item| center(rect(&item)))

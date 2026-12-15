@@ -972,3 +972,74 @@ node --test tools/compare-menu-coarse-popover.test.mjs
 - The full filtered model is materialized even though editable result delegates are bounded by their viewport. Command-menu pagination and spinner pixel and phase parity across sizes remain open. The public localized matching comparison covers `en-US`, `tr-TR`, `sv-SE`, `de-DE`, `ar`, `cs`, `lt` and `th-TH`. Broader locale tailoring across ICU data versions remains unmeasured.
 - Menu and option rows use a fixed height per size. Rich slots, long labels, quiet layouts and press-scale motion have limited coverage. The popup geometry comparison covers M controls at scale 1 with synthetic labels. Physical touch, pen input, interruptions outside the animated submenu fixture, other control sizes and additional scale factors were untested.
 - macOS and native Linux compositor sessions were untested. The WSLg desktop tests use the winit software backend without physical timing or latency measurement.
+
+## Intrinsic command menu widths (issue #523)
+
+The pinned Chromium 141.0.739.0.37 run exercises 46 mounted S2 profiles. It varies 390 and 820 px viewports, fine and coarse input, text and glyph triggers, S through XL, placement on either side and live labels. Eight additional profiles keep a description on Save and add, remove and restore a keyboard shortcut on Export in LTR and RTL, then reset both rows to their initial contents. Each profile runs in the default Spectrum font stack and with Arial matched to the native client, for 56 measured phases per font run. The shared-column samples wait for 12 identical Chromium frames. Chromium DevTools reports Microsoft YaHei UI for the default glyphs and Arial for the matched glyphs. The native fixture uses Arial. The native fixture compares equivalent profiles and adds two Picker controls to verify that the popup still follows the 210 px field. Explicit command-menu requests of 128 px for the trigger and 160 px for the panels stay fixed during a live update. [Intrinsic sizing contract](menus-contract.md#command-menu-intrinsic-width)
+
+The earlier Windows archive measured 192 px at both menu depths in all 16 coarse default cases. The new comparison checks the actual text layout boxes of the native Text items, row bounds, the branch offset and chosen side, the activation sequence and focus. For the M long-label case, the root cap is 320 px fine, 366 px coarse at a 390 px viewport, and 400 px coarse at an 820 px viewport. A short child on the narrow route has 56 px fine or 40 px coarse available. The minimum-width coarse child can extend beyond the client edge. The test inserts its press within the visible client. The input source record separates Windows injected touch from directed Slint input. The Fedora WSLg seats in this environment expose no projected touch device. The fine-density fixed-width update with the mouse at the old center of More leaves the root open and closes the child. The row under the cursor becomes Export, which receives focus and dispatches once on the next click. The other three live combinations preserve the branch and the renamed child still dispatches its original key. In the two coarse live routes, Chromium keeps the menu focused without a focused item. Slint keeps the native menu scope focused and delegates its accessibility focus to More. The comparison checks the two observations separately.
+
+The audited integrated runtime archive is `28126b4aea51f9a3ebf5dd5b5bec5f4d14691624`, SHA-256 `94e79997c8e572ba607b064228dd0cf54383ee8d54b50f1db92b00351e4941d7`. It includes main at `17415f91`. The Windows 11 consumer's 56 matched-font phases agree on the Save row height, including all four 95 px coarse rows, with a maximum panel-width difference of 0.922 px. The final reset returns every row and panel to its initial bounds. The Windows run also exercised 71 Win32-injected contacts in the intrinsic comparison, the 12 earlier fixed-width touch profiles and the four five-level keyboard and pointer profiles. Fine-density pointer sequences in the sizing matrix are directed into Slint. A separate stationary suite uses Win32 mouse injection and directed Slint input. It records each window's accessible focus delegate, the absolute checkpoint, whether the descendant is open, and the callback sequence before and after a one-pixel motion. The Windows probe uses the independently observed click targets at 20%, 50% and 85% of More's original height. It includes both widths and a keyboard takeover check. The integrated baseline at `0b8a5987` retained the old branch under both Windows input paths until the next move. The corrected Windows cases close the branch before the first measurement at 22.7–26.3 ms without a new move or action. In the Chromium frame trace the focus transfer is visible at 36.7–38.8 ms, with the old descendant still mounted and marked as exiting until 238.5–256.7 ms. Native reduced motion removes the descendant at close, and the comparison checks the settled depth as well as the transition frames. The later click dispatches Export once. Keyboard takeover keeps focus on the child and Return dispatches its original PDF key after the rename.
+
+The additional fixed-width cases place a disabled row or a sibling submenu under the same point. A disabled row leaves More focused and keeps its child open. A sibling branch receives focus, closes More's child and opens its own after the existing hover delay. Chromium can mount the sibling while More is still exiting. The native reduced-motion trace records an empty descendant slot before the sibling opens. The layout, the next movement and the next click dispatch no command in either case. All three row types keep More at the 85% checkpoint.
+
+The two empty-menu profiles open the default `No results` state. At 390 px the measured S2 panels are 132.05 px fine and 152.64 px coarse. The Windows values are 128 and 147 px. The native fixture also changes the host's empty and loading labels while the same popup stays open, clears the loading state, and closes with Escape. It verifies that the restored label restores the starting bounds and that no command dispatches. S2 uses a progress indicator for initial loading, and the native fixture verifies the existing localized loading text API.
+
+Windows 11, Fedora WSLg Wayland and Fedora WSLg XWayland each passed the 46 command configurations, two Picker controls, two empty-status controls, 56 matched-font phases and 13 deliberate receipt corruptions. The stationary matrix covered 18 Windows routes and 12 routes per WSLg client, plus one keyboard takeover per client. Each client also passed the 12 earlier fixed-width touch routes. The Windows archive passed all four deep-menu profiles and all 32 existing pointer-trajectory routes. The Wayland receipt verifies a committed software-rendered buffer. The XWayland receipt verifies a viewable window and an Xlib handle. WSLg pointers and touch contacts were directed into Slint. Windows also exercised touch injection and mouse delivery through Win32 and winit.
+
+### Reproduce the intrinsic width comparison
+
+Use a new ignored output directory in the main checkout. Run the reference and package audit from this checkout at the revision under review. Use the same audited archive for every external consumer.
+
+```powershell
+$checkout = (Get-Location).Path
+$project = Split-Path -Parent (git -C $checkout rev-parse --path-format=absolute --git-common-dir)
+$out = "$project/.project-local/menu-intrinsic-width-replay"
+$linuxOut = '/mnt/' + $out[0].ToString().ToLowerInvariant() + $out.Substring(2).Replace('\','/')
+$linuxOutput = "out='" + $linuxOut.Replace("'","'\''") + "'" + [Environment]::NewLine
+$archive = "$out/package/chrovelleaf-0.1.0.crate"
+$env:CARGO_TARGET_DIR = "$project/.project-local/cargo-target"
+$env:SLINT_SCALE_FACTOR = '1'
+$env:SLINT_BACKEND = 'winit-software'
+node reference/menus.mjs "$project/reference" "$out/chromium" --intrinsic-width
+node tools/check-consumer-package.mjs --audit --save-archive "$out/package"
+node tools/native-semantics/prepare.mjs stock $archive "$out/windows-stage" --menus
+cargo build --offline --locked -j2 --manifest-path "$out/windows-stage/consumer/Cargo.toml" --features windows-touch-observer
+& "$project/tools/with-desktop.ps1" -RequireQuotaGate -Program "$env:CARGO_TARGET_DIR/debug/chrovelleaf-menus-consumer.exe" -ArgumentList @(
+    "$out/windows", '--intrinsic-width', '--system-touch'
+)
+& "$project/tools/with-desktop.ps1" -RequireQuotaGate -Program "$env:CARGO_TARGET_DIR/debug/chrovelleaf-menus-consumer.exe" -ArgumentList @(
+    "$out/windows-pointer", '--intrinsic-pointer', '--system-touch'
+)
+```
+
+Build the Linux transports in the project queue. The Windows-only observer feature must be disabled to exercise separate Linux transport builds. Run the two frameless projected clients through the same guarded desktop, then replay the comparison and its corrupted-input checks.
+
+```powershell
+node tools/native-semantics/prepare.mjs stock $archive "$out/linux-stage" --menus
+& "$project/tools/with-linux.ps1" -Worktree $checkout -Command ($linuxOutput + @'
+    set -e
+    mkdir -p "$out/linux-target" "$out/linux-tmp"
+    export CARGO_TARGET_DIR="$out/linux-target" TMPDIR="$out/linux-tmp"
+    export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
+    for protocol in wayland x11; do
+        cargo build --offline --locked -j2 --manifest-path "$out/linux-stage/consumer/Cargo.toml" \
+            --no-default-features --features "$protocol,coarse-popover-observer"
+        cp "$CARGO_TARGET_DIR/debug/chrovelleaf-menus-consumer" "$out/client-$protocol"
+    done
+'@)
+& "$project/tools/with-linux.ps1" -Worktree $checkout -Desktop -Command ($linuxOutput + @'
+    set -e
+    export SLINT_SCALE_FACTOR=1 SLINT_BACKEND=winit-software
+    /usr/bin/python3 -B tools/linux/smoke.py --logs "$out/wayland-smoke" --require-exit \
+        --timeout 110 wayland -- "$out/client-wayland" "$out/wayland" --intrinsic-width
+    /usr/bin/python3 -B tools/linux/smoke.py --logs "$out/xwayland-smoke" --require-exit \
+        --timeout 110 x11 -- "$out/client-x11" "$out/xwayland" --intrinsic-width
+    /usr/bin/python3 -B tools/linux/smoke.py --logs "$out/wayland-pointer-smoke" --require-exit \
+        --timeout 75 wayland -- "$out/client-wayland" "$out/wayland-pointer" --intrinsic-pointer
+    /usr/bin/python3 -B tools/linux/smoke.py --logs "$out/xwayland-pointer-smoke" --require-exit \
+        --timeout 75 x11 -- "$out/client-x11" "$out/xwayland-pointer" --intrinsic-pointer
+'@)
+node tools/compare-menu-intrinsic-width.mjs "$out/chromium" "$out/windows" "$out/wayland" "$out/xwayland" `
+    "$out/windows-pointer" "$out/wayland-pointer" "$out/xwayland-pointer"
+```

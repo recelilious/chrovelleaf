@@ -1,0 +1,15 @@
+{
+  "widths": [390, 820],
+  "densities": ["fine", "coarse"],
+  "controls": ["menu-trigger", "action-menu"],
+  "labels": [
+    "A",
+    "Export",
+    "Export selected documents",
+    "Export all selected documents to the shared archive folder"
+  ],
+  "flip": {"width": 390, "label": "Export selected documents", "edge": "right"},
+  "updatedRoot": "Export selected documents",
+  "updatedChild": "Portable Document Format",
+  "updatedTrigger": "Document actions"
+}
