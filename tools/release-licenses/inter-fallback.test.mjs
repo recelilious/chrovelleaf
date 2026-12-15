@@ -14,7 +14,7 @@ test('extracts a gzip archive from regular-file stdin and verifies its digest', 
   const archive = join(scratch, 'example.crate');
   const output = join(scratch, 'output');
   writeFileSync(join(scratch, 'asset.txt'), 'known gzip input\n');
-  execFileSync('tar', ['-czf', archive, 'asset.txt'], {cwd: scratch});
+  execFileSync('tar', ['-czf', 'example.crate', 'asset.txt'], {cwd: scratch});
   const digest = createHash('sha256').update(readFileSync(archive)).digest('hex');
   extractPinnedGzip(archive, digest, output);
   assert.equal(readFileSync(join(output, 'asset.txt'), 'utf8'), 'known gzip input\n');
