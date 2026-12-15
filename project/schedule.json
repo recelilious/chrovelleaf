@@ -1827,13 +1827,13 @@
       "title": "Match NumberField focus indication across editor and stepper input",
       "owner": "numbers",
       "branch": "codex/numberfield-retained-sibling-focus",
-      "pr": 541,
+      "pr": 554,
       "needs": [
         "numbers"
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "PR 541 matched 74 paired Win32 restoration checkpoints and PR 546 packaged its optional observer. The retained sibling focus follow-up compares actual WSLg acquisition ordering, the stock host reset, and focus in shipped numeric siblings."
+      "resume": "PR 554 verifies retained-paint focus acquisition and records the stock host reset. Its runtime lets accepted stock Slider and RangeSlider focus clear the previous field's retained paint. Resume with the Tab origin after implicit blur, blank-pointer outline, and live WSLg window restore and repeat cancellation."
     },
     {
       "id": "numeric-window-input-consumer",
