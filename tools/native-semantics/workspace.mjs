@@ -319,7 +319,16 @@ function normalTreeEdges(args, options) {
   return edges;
 }
 
-function verifyMacosAccessKit(packages, nodes, backend, winit, treeArgs, cargoOptions, selectedName) {
+function verifyMacosAccessKit(packages, nodes, selected, backend, winit, treeArgs, cargoOptions) {
+  const selectedName = selected.name;
+  const normal = normalTreeEdges(treeArgs, cargoOptions);
+  const normalEdge = (parent, child) => normal.get(metadataKey(parent))?.has(metadataKey(child));
+  const slint = runtimeDependency(packages, nodes, selected, 'slint');
+  const selector = slint && runtimeDependency(packages, nodes, slint, 'i-slint-backend-selector');
+  const slintBackend = selector && runtimeDependency(packages, nodes, selector, 'i-slint-backend-winit');
+  assert(slintBackend?.id === backend.id && normalEdge(selected, slint) && normalEdge(slint, selector) && normalEdge(selector, backend),
+    `Missing the prepared winit backend on the selected Slint runtime path for package ${selectedName}`);
+
   const adapter = verifyRegistryAdapter(packages, nodes, winit, 'accesskit_macos', selectedName);
   const consumer = runtimeDependency(packages, nodes, adapter, 'accesskit_consumer');
   const core = consumer && runtimeDependency(packages, nodes, consumer, 'accesskit');
@@ -327,11 +336,10 @@ function verifyMacosAccessKit(packages, nodes, backend, winit, treeArgs, cargoOp
   assert(core?.source === null && consumer.source === null && directCore?.id === core.id,
     `Expected the macOS adapter and its prepared accesskit_consumer to use the same prepared accesskit core for package ${selectedName}`);
 
-  const normal = normalTreeEdges(treeArgs, cargoOptions);
   // Check every edge in the selected tree as well as its source-qualified Cargo metadata.
   const reviewed = [[backend, winit], [winit, adapter], [adapter, consumer], [adapter, core], [consumer, core]];
   return reviewed.map(([parent, child]) => {
-    assert(normal.get(metadataKey(parent))?.has(metadataKey(child)),
+    assert(normalEdge(parent, child),
       `Missing ${parent.name} -> ${child.name} in the selected normal graph for package ${selectedName}`);
     return {from: parent.name, to: child.name, version: child.version, source: child.source ?? 'prepared'};
   });
@@ -399,7 +407,7 @@ function verifyWorkspace(destination, workspace, manifest, flags) {
   }
   const winit = verifyRegistryAdapter(packages, nodes, backend, 'accesskit_winit', selected.name);
   if (target.includes('-linux-')) verifyRegistryAdapter(packages, nodes, winit, 'accesskit_unix', selected.name);
-  const accessKitEdges = macos && verifyMacosAccessKit(packages, nodes, backend, winit, treeArgs, cargoOptions, selected.name);
+  const accessKitEdges = macos && verifyMacosAccessKit(packages, nodes, selected, backend, winit, treeArgs, cargoOptions);
   if (manifest.windowsUnicodePackets) {
     const input = runtimeDependency(packages, nodes, backend, 'winit');
     assert(input && runtime.has(metadataKey(input)) && input.source === null && input.version === prepared.get('winit').version
