@@ -1,0 +1,444 @@
+{
+  "issue": 220,
+  "stockCargoArchive": {
+    "sourceRevision": "314288f77536b1c4cdcba78c8a0aedb17916621b",
+    "sha256": "39f69f6b8ffb8e279f006f50b9d91f0dd0de140dcc5f313087e06379cb9eb26d"
+  },
+  "extendedSourceBundle": {
+    "sourceRevision": "314288f77536b1c4cdcba78c8a0aedb17916621b",
+    "sha256": "62a2e79cbb321943efaa36d414ad54d41c08b537bdbb86e5559d01d77a88970a",
+    "preparedSha256": "26ce006e0ce25e3ff8c341abab662b325f9cc9dfdfda309fae7b1e189e7a61e4",
+    "workspaceGraphSha256": {
+      "wayland": "588dc7e4c194c6f0bee35b0f4e8140c24fa67e9a642bc1b51d76a673d9dde8bd",
+      "x11": "588dc7e4c194c6f0bee35b0f4e8140c24fa67e9a642bc1b51d76a673d9dde8bd"
+    }
+  },
+  "chromium": "141.0.7390.37",
+  "nativeAnimationSlowdown": 36,
+  "profiles": [
+    {
+      "protocol": "wayland",
+      "profile": "browser",
+      "removedOrigin": true,
+      "projectedSocket": "/mnt/wslg/runtime-dir/wayland-0",
+      "executableSha256": "85918a9937192b78da8edb51c38a7af4920ac6bd9ba19939ecb0bb724d5a1a95",
+      "lateAnimationMs": 150,
+      "lateCopyDiscoverable": true,
+      "lateClearDiscoverable": true,
+      "lateCountDiscoverable": true,
+      "clippedOrca": {
+        "scope": "fixture",
+        "role": "button",
+        "name": "Copy",
+        "originalCopyPath": true,
+        "error": null
+      },
+      "afterInvokeOrca": {
+        "scope": "fixture",
+        "role": "button",
+        "name": "Copy",
+        "originalCopyPath": true,
+        "error": null
+      },
+      "freshPostActionPoll": true,
+      "freshPostRestorePoll": true,
+      "heldAction": true,
+      "callbackDelta": 1,
+      "finalFreshCopy": false,
+      "finalFreshOrigin": false,
+      "finalOrca": {
+        "scope": "fixture",
+        "role": "button",
+        "name": "Copy",
+        "originalCopyPath": true,
+        "error": null
+      },
+      "fallback": {
+        "dom": "BODY"
+      },
+      "staleAction": true,
+      "staleCallbackDelta": 0,
+      "receipts": {
+        "captureSha256": "0bdf7f6d20357c1ef0751607793e0a1cfd36a9d2f8803898276141c1f465219e",
+        "displaySha256": "a14e94ec9fd1d34f3753aa1c5fd92b69bc8ffaff13763a49a2062f1d74a74d85",
+        "providerSha256": "26985496943d48140584851d937943eacf50b883ad3db26420e5de388e4d4bde",
+        "orcaFocusSha256": "7844e3003efba5dc8d468da11d443feae544c2938edf0bef5cf0df95315e0c19",
+        "speechSha256": "ab7c34237160cb558319ad8bbe4644160e6efdce06530a35065f26a9895b04b8"
+      }
+    },
+    {
+      "protocol": "x11",
+      "profile": "browser",
+      "removedOrigin": true,
+      "projectedSocket": "/mnt/wslg/.X11-unix/X0",
+      "executableSha256": "85918a9937192b78da8edb51c38a7af4920ac6bd9ba19939ecb0bb724d5a1a95",
+      "lateAnimationMs": 150,
+      "lateCopyDiscoverable": true,
+      "lateClearDiscoverable": true,
+      "lateCountDiscoverable": true,
+      "clippedOrca": {
+        "scope": "fixture",
+        "role": "button",
+        "name": "Copy",
+        "originalCopyPath": true,
+        "error": null
+      },
+      "afterInvokeOrca": {
+        "scope": "fixture",
+        "role": "button",
+        "name": "Copy",
+        "originalCopyPath": true,
+        "error": null
+      },
+      "freshPostActionPoll": true,
+      "freshPostRestorePoll": true,
+      "heldAction": true,
+      "callbackDelta": 1,
+      "finalFreshCopy": false,
+      "finalFreshOrigin": false,
+      "finalOrca": {
+        "scope": "fixture",
+        "role": "button",
+        "name": "Copy",
+        "originalCopyPath": true,
+        "error": null
+      },
+      "fallback": {
+        "dom": "BODY"
+      },
+      "staleAction": true,
+      "staleCallbackDelta": 0,
+      "receipts": {
+        "captureSha256": "40e2c382801d1a2c38de895bcad9dd02cee531a455a48a6814d1d425bbbaf969",
+        "displaySha256": "b48fecb3f84c7fc54209b14ff05ade84bd2d265f8867cd82919e579e7d6b5250",
+        "providerSha256": "e9f8417f5a7cbbaf06fe5f225fea1390a590a1eb54a7c9403127317340cf1eda",
+        "orcaFocusSha256": "e79927035cca4f5cc1c20fa75a5f2d75e9849c009e3ac8d4edce6ce19cba7892",
+        "speechSha256": "37ac2b6bf289c1285533b8fda4d7bc1ff0fa1e681e30b4b113fcb9b4a063f044"
+      }
+    },
+    {
+      "protocol": "wayland",
+      "profile": "stock",
+      "removedOrigin": false,
+      "projectedSocket": "/mnt/wslg/runtime-dir/wayland-0",
+      "executableSha256": "33e9ddf77dea605777b9da6c7208c19bb1a299de8cfa606d55dfb4b668578f25",
+      "lateAnimationMs": 150.78,
+      "lateCopyDiscoverable": false,
+      "lateClearDiscoverable": false,
+      "lateCountDiscoverable": true,
+      "clippedOrca": {
+        "scope": "outside",
+        "role": null,
+        "name": null,
+        "originalCopyPath": false,
+        "error": null
+      },
+      "afterInvokeOrca": {
+        "scope": "outside",
+        "role": null,
+        "name": null,
+        "originalCopyPath": false,
+        "error": null
+      },
+      "freshPostActionPoll": true,
+      "freshPostRestorePoll": true,
+      "heldAction": "The application no longer exists",
+      "callbackDelta": 0,
+      "finalFreshCopy": false,
+      "finalFreshOrigin": true,
+      "finalOrca": {
+        "scope": "fixture",
+        "role": "button",
+        "name": "Select one",
+        "originalCopyPath": false,
+        "error": null
+      },
+      "fallback": {
+        "origin": true,
+        "items": false,
+        "providerItemsFocused": false,
+        "restoreOriginCallbacks": 1,
+        "restoreItemsCallbacks": 0
+      },
+      "staleAction": "The application no longer exists",
+      "staleCallbackDelta": 0,
+      "receipts": {
+        "captureSha256": "eaa9d2add83b1a48ead74f4e1bb63d2286cf874ff083934831b2b1a7fe95f476",
+        "displaySha256": "cbfc14a6709c64a85b324164300145692ff7ddca7f763db4bf91c710fb390d88",
+        "providerSha256": "17b593aa6459d2c6fd45bfe6a4f699d8f1488bac81d5450a867e23276fd77d09",
+        "orcaFocusSha256": "22c3de4e50897387832d6c7f2888f5e8ece59affe53491da6b39ba7b154f900b",
+        "speechSha256": "56f4762986c9c59da9f29106de44f498686724093d6008cfc1788e2678239c5a"
+      }
+    },
+    {
+      "protocol": "wayland",
+      "profile": "stock",
+      "removedOrigin": true,
+      "projectedSocket": "/mnt/wslg/runtime-dir/wayland-0",
+      "executableSha256": "33e9ddf77dea605777b9da6c7208c19bb1a299de8cfa606d55dfb4b668578f25",
+      "lateAnimationMs": 150.86,
+      "lateCopyDiscoverable": false,
+      "lateClearDiscoverable": false,
+      "lateCountDiscoverable": true,
+      "clippedOrca": {
+        "scope": "outside",
+        "role": null,
+        "name": null,
+        "originalCopyPath": false,
+        "error": null
+      },
+      "afterInvokeOrca": {
+        "scope": "outside",
+        "role": null,
+        "name": null,
+        "originalCopyPath": false,
+        "error": null
+      },
+      "freshPostActionPoll": true,
+      "freshPostRestorePoll": true,
+      "heldAction": "The application no longer exists",
+      "callbackDelta": 0,
+      "finalFreshCopy": false,
+      "finalFreshOrigin": false,
+      "finalOrca": {
+        "scope": "fixture",
+        "role": "list-box",
+        "name": "Items",
+        "originalCopyPath": false,
+        "error": null
+      },
+      "fallback": {
+        "origin": false,
+        "items": true,
+        "providerItemsFocused": true,
+        "restoreOriginCallbacks": 0,
+        "restoreItemsCallbacks": 1
+      },
+      "staleAction": "The application no longer exists",
+      "staleCallbackDelta": 0,
+      "receipts": {
+        "captureSha256": "8b714302779b56388ed7e6b9dc778963115e5a1fe3e52f5b4acba10c82f4af68",
+        "displaySha256": "73e967c80a63f05fc6dbb0bbd7f36af43f4e127d80cdce0ebb09eecd7a524f23",
+        "providerSha256": "fae9a365238d676c3244ad868ff4126c1241753a277ee0116761f99955bc04c7",
+        "orcaFocusSha256": "12657dd555150d46815db4fabb6b76dd02a7470ae5d370d44e66ab293fa7fffc",
+        "speechSha256": "9ef67bffcd720111ff0398766642366fe516de8d704e4384d945d7b99f4995a6"
+      }
+    },
+    {
+      "protocol": "x11",
+      "profile": "stock",
+      "removedOrigin": false,
+      "projectedSocket": "/mnt/wslg/.X11-unix/X0",
+      "executableSha256": "e2922247bbd4673355bdbbf2b0ad180460517c40b41ab8a335d525802c6ee0dd",
+      "lateAnimationMs": 150.22,
+      "lateCopyDiscoverable": false,
+      "lateClearDiscoverable": false,
+      "lateCountDiscoverable": true,
+      "clippedOrca": {
+        "scope": "outside",
+        "role": null,
+        "name": null,
+        "originalCopyPath": false,
+        "error": null
+      },
+      "afterInvokeOrca": {
+        "scope": "outside",
+        "role": null,
+        "name": null,
+        "originalCopyPath": false,
+        "error": null
+      },
+      "freshPostActionPoll": true,
+      "freshPostRestorePoll": true,
+      "heldAction": "The application no longer exists",
+      "callbackDelta": 0,
+      "finalFreshCopy": false,
+      "finalFreshOrigin": true,
+      "finalOrca": {
+        "scope": "fixture",
+        "role": "button",
+        "name": "Select one",
+        "originalCopyPath": false,
+        "error": null
+      },
+      "fallback": {
+        "origin": true,
+        "items": false,
+        "providerItemsFocused": false,
+        "restoreOriginCallbacks": 1,
+        "restoreItemsCallbacks": 0
+      },
+      "staleAction": "The application no longer exists",
+      "staleCallbackDelta": 0,
+      "receipts": {
+        "captureSha256": "e5609e4f4134d54cc1ebb64049851c580117ba7f2f4d015b4b6f3f567b4a8963",
+        "displaySha256": "bdc67e593c4e02f2de887700948208387354cc6ca7bd374dac73f04fd5c0de89",
+        "providerSha256": "6f9ee53888fd5b8eb7f4a504937c9ddca8e5e0bd7ee35c0ced97f134ad94ba79",
+        "orcaFocusSha256": "22e68db22c99404d07f6c0f059bdbc764937f74c4108a68d2449488a86ab0106",
+        "speechSha256": "bb88f89ac4830894a23bc638a23400c0d148a2657bdc8cdb9c5d5a07cc8c25cb"
+      }
+    },
+    {
+      "protocol": "x11",
+      "profile": "stock",
+      "removedOrigin": true,
+      "projectedSocket": "/mnt/wslg/.X11-unix/X0",
+      "executableSha256": "e2922247bbd4673355bdbbf2b0ad180460517c40b41ab8a335d525802c6ee0dd",
+      "lateAnimationMs": 150.81,
+      "lateCopyDiscoverable": false,
+      "lateClearDiscoverable": false,
+      "lateCountDiscoverable": true,
+      "clippedOrca": {
+        "scope": "outside",
+        "role": null,
+        "name": null,
+        "originalCopyPath": false,
+        "error": null
+      },
+      "afterInvokeOrca": {
+        "scope": "outside",
+        "role": null,
+        "name": null,
+        "originalCopyPath": false,
+        "error": null
+      },
+      "freshPostActionPoll": true,
+      "freshPostRestorePoll": true,
+      "heldAction": "The application no longer exists",
+      "callbackDelta": 0,
+      "finalFreshCopy": false,
+      "finalFreshOrigin": false,
+      "finalOrca": {
+        "scope": "fixture",
+        "role": "list-box",
+        "name": "Items",
+        "originalCopyPath": false,
+        "error": null
+      },
+      "fallback": {
+        "origin": false,
+        "items": true,
+        "providerItemsFocused": true,
+        "restoreOriginCallbacks": 0,
+        "restoreItemsCallbacks": 1
+      },
+      "staleAction": "The application no longer exists",
+      "staleCallbackDelta": 0,
+      "receipts": {
+        "captureSha256": "0ee1cae02b4161d6c50a173019b60de7c8a35fe5cdabda55baaa9a1141268fff",
+        "displaySha256": "eb3aaf5d9bb313e8e187dda987138889475785b7f80b1bf76a01a97308c4c260",
+        "providerSha256": "fadfe1a6217218067171ca160807bbfa516256004f785c429af9b522fa5bf09a",
+        "orcaFocusSha256": "c2700b95270d7c6c34efe1307e3c13ba21b94b9059c8e17f8b4fdaed7f558a98",
+        "speechSha256": "95cd950d7c8a3475cc410612b38519e429faed19be1b9ce18907c5186c1c7f76"
+      }
+    },
+    {
+      "protocol": "wayland",
+      "profile": "extended-reader",
+      "removedOrigin": true,
+      "projectedSocket": "/mnt/wslg/runtime-dir/wayland-0",
+      "executableSha256": "84d5c76d5934858768b291edbc20af1c68f628427628b9ad8444e74d6f362a48",
+      "lateAnimationMs": 151.33,
+      "lateCopyDiscoverable": true,
+      "lateClearDiscoverable": true,
+      "lateCountDiscoverable": true,
+      "clippedOrca": {
+        "scope": "fixture",
+        "role": "list-item",
+        "name": "Item 1",
+        "originalCopyPath": false,
+        "error": null
+      },
+      "afterInvokeOrca": {
+        "scope": "fixture",
+        "role": "list-item",
+        "name": "Item 1",
+        "originalCopyPath": false,
+        "error": null
+      },
+      "freshPostActionPoll": true,
+      "freshPostRestorePoll": true,
+      "heldAction": true,
+      "callbackDelta": 1,
+      "finalFreshCopy": false,
+      "finalFreshOrigin": false,
+      "finalOrca": {
+        "scope": "fixture",
+        "role": "list-box",
+        "name": "Items",
+        "originalCopyPath": false,
+        "error": null
+      },
+      "fallback": {
+        "origin": false,
+        "items": true,
+        "providerItemsFocused": true,
+        "restoreOriginCallbacks": 0,
+        "restoreItemsCallbacks": 1
+      },
+      "staleAction": "The application no longer exists",
+      "staleCallbackDelta": 0,
+      "receipts": {
+        "captureSha256": "8733d04e5e4785d7584f01a7b34c1b93b2f58a5c02ad6c6a5b99c4666d6fc495",
+        "displaySha256": "c968ec8f5dabe11665f7f73fd38c006beb9bada24eaec2db9a7ed4273dbc3992",
+        "providerSha256": "d4dfebcc88edc77a27ea876b5aca3d35ba96eaedb505166af427ccb4e94c4126",
+        "orcaFocusSha256": "2bc10cfc59263a6290018f6ea3b185822a03212a99ec1f5659079e336a55f352",
+        "speechSha256": "329110ec94489fbeb79a1cec7f9c24f9c1938d3ad4883d3fae043279b6d91e35"
+      }
+    },
+    {
+      "protocol": "x11",
+      "profile": "extended-reader",
+      "removedOrigin": true,
+      "projectedSocket": "/mnt/wslg/.X11-unix/X0",
+      "executableSha256": "826221579754210e2e4ec920ac5f002d6efefcb5930eeed8f2d1444fa2886fa7",
+      "lateAnimationMs": 150.08,
+      "lateCopyDiscoverable": true,
+      "lateClearDiscoverable": true,
+      "lateCountDiscoverable": true,
+      "clippedOrca": {
+        "scope": "fixture",
+        "role": "button",
+        "name": "Copy",
+        "originalCopyPath": true,
+        "error": null
+      },
+      "afterInvokeOrca": {
+        "scope": "fixture",
+        "role": "button",
+        "name": "Copy",
+        "originalCopyPath": true,
+        "error": null
+      },
+      "freshPostActionPoll": true,
+      "freshPostRestorePoll": true,
+      "heldAction": true,
+      "callbackDelta": 1,
+      "finalFreshCopy": false,
+      "finalFreshOrigin": false,
+      "finalOrca": {
+        "scope": "fixture",
+        "role": "list-box",
+        "name": "Items",
+        "originalCopyPath": false,
+        "error": null
+      },
+      "fallback": {
+        "origin": false,
+        "items": true,
+        "providerItemsFocused": true,
+        "restoreOriginCallbacks": 0,
+        "restoreItemsCallbacks": 1
+      },
+      "staleAction": "The application no longer exists",
+      "staleCallbackDelta": 0,
+      "receipts": {
+        "captureSha256": "9c25ebfec7196dc649de83fda55a1e3d8fc9104217e5906e385af3c10d40700d",
+        "displaySha256": "f467ace4db2adbe8c07e530d856570c2e0e218244373ff911ac2fcdc1786c57f",
+        "providerSha256": "dd1d029285b6151a6e72a250c5568bbd0c80f2fa8d1becee9585c19ae600afe1",
+        "orcaFocusSha256": "4c938f71b3ff7a6db9497390001ff48add0cd3ec63eddfba8d87587d0b0ea629",
+        "speechSha256": "3aa9844ae3e0a07fe7afc28feec97a6d12a788e16303dcbc935c670b24e02b5d"
+      }
+    }
+  ]
+}

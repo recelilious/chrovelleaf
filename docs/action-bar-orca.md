@@ -94,6 +94,48 @@ list/row context while the actual provider keyboard focus stays on Copy.
 The native event describes a real host selection change. This replay
 preserves the list selection event and the ActionBar's keyboard focus.
 
+## Independent Orca selection reproducer
+
+Spectrum 2 ListView builds on React Aria GridList. The pinned Chromium
+fixture exposes an AT-SPI table and table rows. Slint 1.19.1 maps its
+list and list-item roles through AccessKit to an AT-SPI list box and
+list items. The native ListView emits a genuine selection-changed event
+from the container and its Selection interface returns the selected item.
+Collections tracks the structural comparison, including grid cells and the
+named selection checkbox, in [issue #553](https://github.com/recelilious/chrovelleaf/issues/553).
+[Spectrum 2 ListView](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/ListView.tsx) · [Slint provider mapping](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/backends/winit/accesskit.rs)
+
+The independent GTK3 fixture exposes the same list-box and list-item roles
+and performs a real programmatic selection with keyboard focus on the
+sibling Copy button. Use GTK 3.24 and Python GObject on the same guarded
+Fedora session as the ActionBar fixture, with fresh output directories.
+
+```sh
+python3 -B tools/action-bar-reader/reproduce-orca-selection.py <wayland|x11> <managed-output> managed
+python3 -B tools/action-bar-reader/reproduce-orca-selection.py <wayland|x11> <unmanaged-output> unmanaged
+```
+
+The normal GTK list exposes `manages-descendants`. The test-only subclass
+publishes its actual enabled, sensitive, showing and visible states and
+omits that bit. The probe verifies the complete state and reads the selected
+members through the provider. On both WSLg transports the default GTK list
+kept Orca on Copy. The test list moved Orca to Item 1 and the muted dispatcher
+accepted the list and row context. AT-SPI keyboard focus stayed on Copy
+throughout. With actual focus on Item 2 inside the list, selecting it
+preserved both provider and reader focus on Item 2 in both modes.
+
+In Orca 50.3, `ax_utilities_event.py` filters managed descendants in
+`is_presentable_selection_change`. For an admitted event, the default
+script asks `get_selected_child_for_focus` for an eligible member. The
+recorded default handler called `set_locus_of_focus` for the selected child
+in the archived Slint consumer and in the independent test. The next
+reader comparison should distinguish an unrelated, still-focused action
+from an actual selection inside the list. The provider selection signal
+and selected members remain available to clients.
+[GTK and AT-SPI receipts](../research/action-bar-orca-selection.json)
+
+## Activation and restoration
+
 Chromium's private queue accepted Actions available at 464 ms on Wayland
 and 468 ms on XWayland from the opening checkpoint. Orca submitted the
 phrase asynchronously without an attached AT-SPI trigger in the speech
@@ -112,10 +154,80 @@ Chromium returned true to the stale request; the extended native AT-SPI
 adapter reported that the application no longer exists, although the host
 remained alive. This is separate from the Windows UIA exception evidence.
 
-The archived modal consumer has no command to remove the Select one
-origin. The removed-origin fallback and the Windows redundant provider
-focus path are covered by the earlier Windows reader replay. The present
-scope is the extended WSLg consumer. Stock fresh discovery, physical
-Wayland or Xorg desktops, audible speech, hardware keyboard input,
-Braille and other readers require separate evidence.
+## Removing the origin
+
+The ActionBar leaves the fallback to its collection host. The existing
+external `examples/actions --collection-reader` fixture hides Select one
+while Copy has focus and restores the Items list after dismissal. The
+browser fixture removes the origin from the DOM and lets the pinned
+React Aria FocusScope finish. Use the guarded WSLg session described
+above, with fresh output directories.
+
+```sh
+python3 -B tools/action-bar-reader/capture-orca-edge.py <wayland|x11> browser <output> --remove-origin
+python3 -B tools/action-bar-reader/capture-orca-edge.py <wayland|x11> stock <output> --executable <client>
+python3 -B tools/action-bar-reader/capture-orca-edge.py <wayland|x11> stock <output> --executable <client> --remove-origin
+python3 -B tools/action-bar-reader/capture-orca-edge.py <wayland|x11> extended-reader <output> --executable <client> --remove-origin
+```
+
+For the stock profiles, build the named external fixture against the audited
+stock Cargo extract with the respective `wayland` or `x11` feature and run
+its resulting executable. Keep compilation outside the desktop guard.
+The stock check requires that both clipped buttons disappear from fresh
+provider queries and that the held action produces zero callbacks. Specify
+`--remove-origin` for the host fallback instead of normal origin restoration.
+[Archive staging](action-bar-stock-clipping.md#stock-reproducer)
+
+For the extended profile, prepare the matching source bundle and stage the
+fixture in a separate directory that points to the prepared Cargo source.
+Verify the consumer's graph with the matching Wayland or X11 features and
+build offline with the prepared Cargo overlay. The removal probe samples
+fresh provider focus on the original Items node after the host confirms
+restoration. A new Orca phase then checks the same node.
+[Source bundle preparation and graph verification](extended-workspace.md)
+
+On both browser transports, the DOM fell back to BODY and a fresh AT-SPI
+lookup found neither the origin nor Copy. The subsequent Orca poll still
+returned the previously focused Copy path. Before removal the original
+held action delivered one Copy callback. After removal the stale AT-SPI
+request returned true and delivered zero extra callbacks. The reader
+sample and the fresh provider lookup describe different points of
+observation.
+
+The two stock builds used Slint 1.19.1 and the audited Cargo archive from
+`314288f77536b1c4cdcba78c8a0aedb17916621b`. At 150.22–150.86 ms, all
+four stock captures found the count and omitted Copy and Clear selection.
+The clipped Orca poll reported no focus inside the fixture. The held
+AT-SPI request returned “The application no longer exists” and delivered
+zero Copy callbacks, while the fixture stayed active. The same error and
+zero additional callbacks followed the stale request after removal.
+
+With the origin still present, both stock clients restored provider and
+Orca focus to Select one. With it removed, both clients restored provider
+and Orca focus to Items, and the host recorded one Items restoration
+callback.
+
+Both extended executables use the verified source bundle from the same
+revision. The original Copy remained discoverable and held AT-SPI
+keyboard focus through clipping and a held activation. Each activation
+delivered one callback. After removal a fresh provider lookup found focus
+on the original Items list, a fresh Orca poll returned that same path, and
+the host recorded exactly one Items restoration. The stale action raised
+“The application no longer exists” and delivered no extra callbacks.
+
+| Extended protocol | Late exit | Orca while clipped | Orca after the held callback | Fresh provider and Orca focus after removal |
+| --- | ---: | --- | --- | --- |
+| WSLg Wayland | 151.33 ms | Item 1 | Item 1 | Items |
+| WSLg XWayland | 150.08 ms | Copy | Copy | Items |
+
+In the Wayland replay Orca processed the initial row-selection event after
+it had already queued Copy. The reader moved to Item 1 before clipping,
+while AT-SPI continued to report focus on Copy. On XWayland, Orca processed
+the opening selection before it focused Copy. In an earlier startup
+attempt on each protocol, AT-SPI reported Copy focus without a corresponding
+Orca observation. Those attempts are separate from the measured results.
+[Archive and edge receipts](../research/action-bar-orca-edges.json)
+
+Physical Wayland and Xorg desktops, audible speech, hardware keyboard
+input, Braille and other readers require separate evidence.
 [Archive and comparison receipt](../research/action-bar-orca.json) · [Windows NVDA replay](action-bar-nvda.md) · [Stock clipping evidence](action-bar-stock-clipping.md)

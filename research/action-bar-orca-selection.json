@@ -1,0 +1,171 @@
+{
+  "issues": [
+    220,
+    553
+  ],
+  "environment": {
+    "distribution": "Fedora 44",
+    "projection": "WSLg 1.0.73",
+    "orca": "50.3",
+    "gtk": "3.24.52",
+    "atspi": "2.60.6",
+    "speechDispatcher": "0.12.1",
+    "output": "eSpeak NG through ALSA null PCM"
+  },
+  "profiles": [
+    {
+      "protocol": "wayland",
+      "mode": "managed",
+      "projectedSocket": "/mnt/wslg/runtime-dir/wayland-0",
+      "listRole": "list-box",
+      "listStates": [
+        "enabled",
+        "manages-descendants",
+        "sensitive",
+        "showing",
+        "visible"
+      ],
+      "outside": {
+        "selection": [
+          "Item 1"
+        ],
+        "providerFocus": "Copy",
+        "orcaLocus": "Copy",
+        "selectionSpeech": []
+      },
+      "inside": {
+        "selection": [
+          "Item 1",
+          "Item 2"
+        ],
+        "providerFocus": "Item 2",
+        "orcaLocus": "Item 2",
+        "selectionSpeech": []
+      },
+      "receipts": {
+        "observationsSha256": "96d2210295bd62d91a6654eced0d2e72b7b57920d5fcc9d2a861b17ca9299c38",
+        "displaySha256": "9e196c4878abbb1876f15395e80aa09a61191f10a90380bea3172a6a96b2f4ec",
+        "providerSha256": "6a14066e5e1742694c36ae1ca55521fa212239d2ec79e7f8697f8149f99bb1a2",
+        "orcaFocusSha256": "481524ed2baf72c77369e7ac17b226dfbbdb789058383070d021454e29562305",
+        "speechSha256": "76bc1b35d4e136f562c35fcb34ff71a8cdfe5f158d1eb504b66c258c9d5fd616"
+      }
+    },
+    {
+      "protocol": "wayland",
+      "mode": "unmanaged",
+      "projectedSocket": "/mnt/wslg/runtime-dir/wayland-0",
+      "listRole": "list-box",
+      "listStates": [
+        "enabled",
+        "sensitive",
+        "showing",
+        "visible"
+      ],
+      "outside": {
+        "selection": [
+          "Item 1"
+        ],
+        "providerFocus": "Copy",
+        "orcaLocus": "Item 1",
+        "selectionSpeech": [
+          "Collection items",
+          "List with 3 items",
+          "Item 1."
+        ]
+      },
+      "inside": {
+        "selection": [
+          "Item 1",
+          "Item 2"
+        ],
+        "providerFocus": "Item 2",
+        "orcaLocus": "Item 2",
+        "selectionSpeech": []
+      },
+      "receipts": {
+        "observationsSha256": "db589c5d8e965945eaafa8526fdd3c8302561f802eada577c763934fbef450a1",
+        "displaySha256": "f466cc933fff16f1587d719e914fdd96fa95e64ac694a953b310051b6c69f4bb",
+        "providerSha256": "33d299e82cd461351b69b02ecbaeaa8dfff8c73df1b41f57ffd2f25323084b4e",
+        "orcaFocusSha256": "e8a85e6b9090159d1a793a37ce03eecebf290242c11eeba449b0b3ca306c03b9",
+        "speechSha256": "51dd4ce8591ed36f8feddfab342c55f310afe092b0dcde1c05e49f4867ecf3ca"
+      }
+    },
+    {
+      "protocol": "x11",
+      "mode": "managed",
+      "projectedSocket": "/mnt/wslg/.X11-unix/X0",
+      "listRole": "list-box",
+      "listStates": [
+        "enabled",
+        "manages-descendants",
+        "sensitive",
+        "showing",
+        "visible"
+      ],
+      "outside": {
+        "selection": [
+          "Item 1"
+        ],
+        "providerFocus": "Copy",
+        "orcaLocus": "Copy",
+        "selectionSpeech": []
+      },
+      "inside": {
+        "selection": [
+          "Item 1",
+          "Item 2"
+        ],
+        "providerFocus": "Item 2",
+        "orcaLocus": "Item 2",
+        "selectionSpeech": []
+      },
+      "receipts": {
+        "observationsSha256": "96d2210295bd62d91a6654eced0d2e72b7b57920d5fcc9d2a861b17ca9299c38",
+        "displaySha256": "716340228099ed07800c35735a0942b968968027e0724da5ed87c2c6094c69f0",
+        "providerSha256": "2b2ff706c93645df406266883d5974b220c75be75d13c216f5c5eac2f1a65fe7",
+        "orcaFocusSha256": "cd28203b6d0d3243f7828d162e88a48e7f7ca435a173e774ce590824b5551a20",
+        "speechSha256": "0797e0f9982059b9541953675d9b87787d9cb57d493e25362491c7da60a6e0df"
+      }
+    },
+    {
+      "protocol": "x11",
+      "mode": "unmanaged",
+      "projectedSocket": "/mnt/wslg/.X11-unix/X0",
+      "listRole": "list-box",
+      "listStates": [
+        "enabled",
+        "sensitive",
+        "showing",
+        "visible"
+      ],
+      "outside": {
+        "selection": [
+          "Item 1"
+        ],
+        "providerFocus": "Copy",
+        "orcaLocus": "Item 1",
+        "selectionSpeech": [
+          "Collection items",
+          "List with 3 items",
+          "Item 1."
+        ]
+      },
+      "inside": {
+        "selection": [
+          "Item 1",
+          "Item 2"
+        ],
+        "providerFocus": "Item 2",
+        "orcaLocus": "Item 2",
+        "selectionSpeech": []
+      },
+      "receipts": {
+        "observationsSha256": "db589c5d8e965945eaafa8526fdd3c8302561f802eada577c763934fbef450a1",
+        "displaySha256": "77e19352e1f0f02fb323fe415b4a2665be6d2a680420fb7374508885593c95a3",
+        "providerSha256": "e8da7c36fe08d69b13d942b4da40a91b7e6fbb4ca923550b640f942e2e917bf7",
+        "orcaFocusSha256": "9c00cddcc86d436592034f2aa61933f08066ae36771b4ff6ad3bedc15bb3af5d",
+        "speechSha256": "6c21795a29bd91565a7971e336b90c73999ba42fde07e64088582242555bbe1f"
+      }
+    }
+  ]
+}
