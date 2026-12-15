@@ -1831,13 +1831,13 @@
       "title": "Include the full Inter font license in prepared extended source distributions",
       "owner": "consumer",
       "branch": "codex/inter-source-distribution",
-      "pr": null,
+      "pr": 524,
       "needs": [
         "inter-fallback-audit"
       ],
       "status": "in-progress",
       "acceptance": "Ship the pinned full OFL and existing Inter attribution for offline prepared vendor source, preserve historical Preview 7 and verify positive, missing and changed license cases from actual bundles.",
-      "resume": "Apply the pinned OFL text to new extended source bundles and all prepared i-slint-common trees. Use the archived Preview 7 toolset for the historical comparison."
+      "resume": "Draft PR 524 verified reproducible default assembly, both offline preparation routes, the combined optional kit, and missing or changed license rejection. The stock archive scan and the four historical Preview 7 hashes passed. Root is reviewing the independently reproducible bundle."
     },
     {
       "id": "consumer-font-parser-locks",
