@@ -53,7 +53,7 @@ node /path/to/bundle/tools/native-semantics/workspace.mjs verify /path/to/extend
 cargo check --locked --offline --config /path/to/extended/cargo-overlay.toml --package my-app --target aarch64-apple-darwin
 ~~~
 
-Repeat with `x86_64-apple-darwin`. `resolve --offline` uses already cached dependencies. Cargo graph verification and `cargo check` provide dependency and compile-time evidence. A separate macOS host run is required for application linking, launching and checking native input and accessibility. The macOS release status remains unsupported. [Platform support and Apple target limits](platform-gaps.md#apple-targets) · [Rust target toolchain requirements](https://doc.rust-lang.org/rustc/platform-support/apple-darwin.html#cross-compilation-toolchains-and-c-code)
+Repeat with `x86_64-apple-darwin`. `resolve --offline` uses already cached dependencies. Cargo graph verification and `cargo check` provide dependency and compile-time evidence. Cross-linking may require Clang and a macOS SDK. Native acceptance requires launching the linked application on a Mac and checking native input and accessibility. The macOS release status remains unsupported. [Platform support and Apple target limits](platform-gaps.md#apple-targets) · [Rust target toolchain requirements](https://doc.rust-lang.org/rustc/platform-support/apple-darwin.html#cross-compilation-toolchains-and-c-code)
 
 ## Resolve the reviewed AccessKit versions
 
