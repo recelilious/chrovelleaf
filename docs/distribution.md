@@ -30,6 +30,18 @@ The [distribution inventory](../distribution-inventory.json) assigns provenance 
 
 The README screenshot and animation show an original example layout with the packaged controls. They were rendered on Windows with the installed Segoe UI font. The images contain rendered pixels. The showcase does not distribute the font file.
 
+### Generate the Rust API reference
+
+From the extracted package directory containing `Cargo.toml`, run `cargo doc --locked --no-deps --open` to browse the default Rust APIs, including `chrovelleaf::library_paths()`. For Slint properties, callbacks and runnable control examples, start with the [component index](components.md).
+
+To include the optional Rust modules available on 64-bit Windows, choose winit and its software renderer for the documentation build. Ordinarily the consuming application supplies those features. This command works from a standalone extraction.
+
+```powershell
+cargo doc --locked --no-deps --target x86_64-pc-windows-msvc --all-features --features "slint/backend-winit,slint/renderer-software" --open
+```
+
+Preview 7 includes `library_paths` and the `collection` module. Later source snapshots also include `numeric_window_input::WindowInput::observe` for NumberField hosts. If you compare two archives with the same crate version using a shared `CARGO_TARGET_DIR`, give each archive its own target directory so its generated HTML reflects that source.
+
 ### Reproduce the source audit
 
 Run locally from the checkout with Node 24, Cargo and `tar`. Use a clean commit when retaining an archive for review. Audit a retained file from the checkout for its source revision. The package version and the reviewed inventory must match, including the generated-file digests. The report includes the source revision from Cargo metadata when available.
