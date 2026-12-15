@@ -683,7 +683,8 @@
       "needs": ["listview-grid-semantics"],
       "acceptance": "Compare the four header arrays, row-major traversal and realized Grid coordinates with pinned Chromium Windows UIA. Verify prepared, stock, ordinary list and TableView scope, including reorder, removal and a bounded large model.",
       "status": "in-progress",
-      "resume": "Verify the archived external ListView client through native Windows UIA. Keep the change in the existing accesskit_windows adapter for independent integration with #560 and #567."
+      "pr": 571,
+      "resume": "Draft PR #571 records the matching Chromium and archived native Windows UIA projections plus the million-row check. Review the existing AccessKit Windows adapter change alongside the separate #560 and #567 work."
     },
     {
       "id": "collections",
