@@ -129,6 +129,20 @@ On Fedora 44 under WSLg, Wayland and XWayland exposed list-box and list-item in 
 
 All four WSLg runs used winit/software and measured six delegates and 53 model reads at End in the same lazy million-row model as Windows. An attempted action through a retired prepared checkbox produced no application callback. The ordinary list retained list-box and list-item roles. The inline Menu exposed list-box/list-item in stock and menu/menu-item in prepared mode. The native probes used isolated AT-SPI sessions over the WSLg Wayland socket and XWayland display.
 
+### Read Windows selection through UI Automation
+
+Read each realized row's `SelectionItemPattern.IsSelected` to identify the selected rows. In a three-row multiselect, Chromium 141 and the prepared ListView both reported the selected rows correctly and identified the grid as their selection container. The grid's separate `SelectionPattern.GetSelection()` call returned an empty array at every stage. Stock Slint's List returned the selected rows from that call, including both rows during multiple selection.
+
+Run the pinned Chromium reference from the repository root after installing the reference dependencies. This opens an owned browser window and queries Windows UI Automation while the host sets the selection to empty, First, First and Third, then empty again. Copy retains keyboard focus. The JSON output includes the browser accessibility tree, provider identities, row states and the container's returned members.
+
+```powershell
+& ./tools/with-desktop.ps1 -Program (Get-Command node).Source -RequireQuotaGate -ArgumentList @(
+    'reference/collections-capture.mjs', 'reference/artifacts/listview-uia', '--grid-uia'
+)
+```
+
+The stock and extended `listview-grid-uia.ps1` runs described above apply the same provider check to the archived consumers. The headless `--grid-semantics` route remains available for browser tree comparisons. Windows table-header patterns and Linux table queries have their own tracking issues. [Windows Table and TableItem](https://github.com/recelilious/chrovelleaf/issues/568) · [Linux AT-SPI queries](https://github.com/recelilious/chrovelleaf/issues/560)
+
 ### Content-height comparison
 
 The Windows CI trace also runs the content-height fixture. For a standalone repeat, use `--row-heights <output-directory>` on the native example and `node reference/collections-capture.mjs <browser-directory> --row-heights` for Chromium. Compare the native TSV and software-rendered pixels against the browser JSON and screenshots with `node reference/collections-row-heights-compare.mjs <browser-directory> <native-directory>`. To run the directed trace on both WSLg backends, use the build above and substitute `--row-heights` for `--trace` in the WSLg command. The fixture sends input through Slint `WindowEvent` and Playwright at scale 1. The fixed native window is 420 × 240 px and the bordered ListView is 160 px tall. Both use Arial and a light background.

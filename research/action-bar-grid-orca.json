@@ -1,0 +1,1832 @@
+{
+  "issue": 220,
+  "listStructureIssue": 553,
+  "gridPatchPr": 557,
+  "reference": {
+    "chromium": "141.0.7390.37",
+    "spectrum": "064154814f6de5cd96968947b982431f8e6ff605",
+    "reactAria": "740c6c5c4a717ca8c82fc4d15d199f6166cd42dc"
+  },
+  "native": {
+    "toolkit": "Slint 1.19.1",
+    "reader": "Orca 50.3",
+    "engine": "winit/software",
+    "animationSlowdown": 36
+  },
+  "inputs": {
+    "list": {
+      "archiveRevision": "314288f77536b1c4cdcba78c8a0aedb17916621b",
+      "archiveSha256": "39f69f6b8ffb8e279f006f50b9d91f0dd0de140dcc5f313087e06379cb9eb26d",
+      "bundleSha256": "62a2e79cbb321943efaa36d414ad54d41c08b537bdbb86e5559d01d77a88970a",
+      "preparedSha256": "26ce006e0ce25e3ff8c341abab662b325f9cc9dfdfda309fae7b1e189e7a61e4"
+    },
+    "grid": {
+      "archiveRevision": "6596d80188e0ba2882ee5355e76c795dd6129577",
+      "archiveSha256": "8a9fca313d5a2c3d7d766410e1dd7cd7ebffede4904c34110a754cfe89a76dfd",
+      "bundleSha256": "abc61960dae4e090d3b8517ca79482af5982feb5b9253a2197aa98f1ff61186e",
+      "preparedSha256": "d9bdb2be42b37f612266c9c4f388212fd50c56f58a1031f359247493262dfeac",
+      "workspaceSha256": {
+        "wayland": "f1572342536177b02dbaf399103a9dcd71728c40c44f9bf335d8d871af2a42a3",
+        "x11": "f1572342536177b02dbaf399103a9dcd71728c40c44f9bf335d8d871af2a42a3"
+      }
+    }
+  },
+  "stability": [
+    {
+      "protocol": "wayland",
+      "topology": "browser",
+      "results": [
+        {
+          "phase": "first-clipped",
+          "description": "before any origin removal",
+          "verdict": "repeated",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "reversed",
+          "description": "before any origin removal",
+          "verdict": "repeated",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "clipped",
+          "description": "removed origin",
+          "verdict": "repeated",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "held-after",
+          "description": "removed origin",
+          "verdict": "repeated",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "restored",
+          "description": "removed origin",
+          "verdict": "repeated",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "clipped",
+          "description": "live origin",
+          "verdict": "single-observation",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "held-after",
+          "description": "live origin",
+          "verdict": "single-observation",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "restored",
+          "description": "live origin",
+          "verdict": "single-observation",
+          "identities": [
+            "button: Select one"
+          ]
+        }
+      ]
+    },
+    {
+      "protocol": "wayland",
+      "topology": "list",
+      "results": [
+        {
+          "phase": "first-clipped",
+          "description": "before any origin removal",
+          "verdict": "repeated",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "reversed",
+          "description": "before any origin removal",
+          "verdict": "repeated",
+          "identities": [
+            "list-item: Item 1"
+          ]
+        },
+        {
+          "phase": "clipped",
+          "description": "removed origin",
+          "verdict": "repeated",
+          "identities": [
+            "list-item: Item 1"
+          ]
+        },
+        {
+          "phase": "held-after",
+          "description": "removed origin",
+          "verdict": "repeated",
+          "identities": [
+            "list-item: Item 1"
+          ]
+        },
+        {
+          "phase": "restored",
+          "description": "removed origin",
+          "verdict": "repeated",
+          "identities": [
+            "list-box: Items"
+          ]
+        },
+        {
+          "phase": "clipped",
+          "description": "live origin",
+          "verdict": "single-observation",
+          "identities": [
+            "list-item: Item 1"
+          ]
+        },
+        {
+          "phase": "held-after",
+          "description": "live origin",
+          "verdict": "single-observation",
+          "identities": [
+            "list-item: Item 1"
+          ]
+        },
+        {
+          "phase": "restored",
+          "description": "live origin",
+          "verdict": "single-observation",
+          "identities": [
+            "button: Select one"
+          ]
+        }
+      ]
+    },
+    {
+      "protocol": "wayland",
+      "topology": "grid",
+      "results": [
+        {
+          "phase": "first-clipped",
+          "description": "before any origin removal",
+          "verdict": "repeated",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "reversed",
+          "description": "before any origin removal",
+          "verdict": "repeated",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "clipped",
+          "description": "removed origin",
+          "verdict": "repeated",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "held-after",
+          "description": "removed origin",
+          "verdict": "repeated",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "restored",
+          "description": "removed origin",
+          "verdict": "repeated",
+          "identities": [
+            "table-row: Item 1"
+          ]
+        },
+        {
+          "phase": "clipped",
+          "description": "live origin",
+          "verdict": "single-observation",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "held-after",
+          "description": "live origin",
+          "verdict": "single-observation",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "restored",
+          "description": "live origin",
+          "verdict": "single-observation",
+          "identities": [
+            "button: Select one"
+          ]
+        }
+      ]
+    },
+    {
+      "protocol": "x11",
+      "topology": "browser",
+      "results": [
+        {
+          "phase": "first-clipped",
+          "description": "before any origin removal",
+          "verdict": "repeated",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "reversed",
+          "description": "before any origin removal",
+          "verdict": "repeated",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "clipped",
+          "description": "removed origin",
+          "verdict": "repeated",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "held-after",
+          "description": "removed origin",
+          "verdict": "repeated",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "restored",
+          "description": "removed origin",
+          "verdict": "repeated",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "clipped",
+          "description": "live origin",
+          "verdict": "single-observation",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "held-after",
+          "description": "live origin",
+          "verdict": "single-observation",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "restored",
+          "description": "live origin",
+          "verdict": "single-observation",
+          "identities": [
+            "button: Select one"
+          ]
+        }
+      ]
+    },
+    {
+      "protocol": "x11",
+      "topology": "list",
+      "results": [
+        {
+          "phase": "first-clipped",
+          "description": "before any origin removal",
+          "verdict": "repeated",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "reversed",
+          "description": "before any origin removal",
+          "verdict": "repeated",
+          "identities": [
+            "list-item: Item 1"
+          ]
+        },
+        {
+          "phase": "clipped",
+          "description": "removed origin",
+          "verdict": "repeated",
+          "identities": [
+            "list-item: Item 1"
+          ]
+        },
+        {
+          "phase": "held-after",
+          "description": "removed origin",
+          "verdict": "repeated",
+          "identities": [
+            "list-item: Item 1"
+          ]
+        },
+        {
+          "phase": "restored",
+          "description": "removed origin",
+          "verdict": "repeated",
+          "identities": [
+            "list-box: Items"
+          ]
+        },
+        {
+          "phase": "clipped",
+          "description": "live origin",
+          "verdict": "single-observation",
+          "identities": [
+            "list-item: Item 1"
+          ]
+        },
+        {
+          "phase": "held-after",
+          "description": "live origin",
+          "verdict": "single-observation",
+          "identities": [
+            "list-item: Item 1"
+          ]
+        },
+        {
+          "phase": "restored",
+          "description": "live origin",
+          "verdict": "single-observation",
+          "identities": [
+            "button: Select one"
+          ]
+        }
+      ]
+    },
+    {
+      "protocol": "x11",
+      "topology": "grid",
+      "results": [
+        {
+          "phase": "first-clipped",
+          "description": "before any origin removal",
+          "verdict": "repeated",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "reversed",
+          "description": "before any origin removal",
+          "verdict": "repeated",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "clipped",
+          "description": "removed origin",
+          "verdict": "repeated",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "held-after",
+          "description": "removed origin",
+          "verdict": "repeated",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "restored",
+          "description": "removed origin",
+          "verdict": "repeated",
+          "identities": [
+            "table-row: Item 1"
+          ]
+        },
+        {
+          "phase": "clipped",
+          "description": "live origin",
+          "verdict": "single-observation",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "held-after",
+          "description": "live origin",
+          "verdict": "single-observation",
+          "identities": [
+            "original Copy"
+          ]
+        },
+        {
+          "phase": "restored",
+          "description": "live origin",
+          "verdict": "single-observation",
+          "identities": [
+            "button: Select one"
+          ]
+        }
+      ]
+    }
+  ],
+  "incomplete": [],
+  "ambiguous": [],
+  "selectionComparison": [
+    {
+      "protocol": "wayland",
+      "removedOrigin": false,
+      "membership": {
+        "verdict": "matched",
+        "browser": [
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "grid": [
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "parentSignals": {
+        "verdict": "different",
+        "browser": [
+          [
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "grid": [
+          [
+            false,
+            false,
+            false,
+            false
+          ]
+        ]
+      }
+    },
+    {
+      "protocol": "wayland",
+      "removedOrigin": true,
+      "membership": {
+        "verdict": "matched",
+        "browser": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "grid": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "parentSignals": {
+        "verdict": "different",
+        "browser": [
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "grid": [
+          [
+            false,
+            false,
+            false,
+            false
+          ],
+          [
+            false,
+            false,
+            false,
+            false
+          ]
+        ]
+      }
+    },
+    {
+      "protocol": "x11",
+      "removedOrigin": false,
+      "membership": {
+        "verdict": "matched",
+        "browser": [
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "grid": [
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "parentSignals": {
+        "verdict": "different",
+        "browser": [
+          [
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "grid": [
+          [
+            false,
+            false,
+            false,
+            false
+          ]
+        ]
+      }
+    },
+    {
+      "protocol": "x11",
+      "removedOrigin": true,
+      "membership": {
+        "verdict": "matched",
+        "browser": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "grid": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "parentSignals": {
+        "verdict": "different",
+        "browser": [
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "grid": [
+          [
+            false,
+            false,
+            false,
+            false
+          ],
+          [
+            false,
+            false,
+            false,
+            false
+          ]
+        ]
+      }
+    }
+  ],
+  "profiles": [
+    {
+      "capture": "browser-wayland-fallback-01",
+      "topology": "browser",
+      "protocol": "wayland",
+      "removedOrigin": true,
+      "executableSha256": "85918a9937192b78da8edb51c38a7af4920ac6bd9ba19939ecb0bb724d5a1a95",
+      "roles": {
+        "container": "table",
+        "row": "table-row",
+        "cell": "table-cell",
+        "checkbox": "Select Item 1"
+      },
+      "restoredProvider": {
+        "dom": "BODY"
+      },
+      "projectedSocket": "/mnt/wslg/runtime-dir/wayland-0",
+      "heldCallbackDelta": 1,
+      "staleAction": true,
+      "staleCallbackDelta": 0,
+      "timedExitMs": 150,
+      "readerLocus": {
+        "copy": "original Copy",
+        "first-clipped": "original Copy",
+        "reversed": "original Copy",
+        "clipped": "original Copy",
+        "held-after": "original Copy",
+        "restored": "original Copy"
+      },
+      "containerInterfaces": [
+        "Accessible",
+        "Action",
+        "Collection",
+        "Component",
+        "Document",
+        "Hypertext",
+        "Hyperlink",
+        "Selection",
+        "Table",
+        "Text"
+      ],
+      "selectedMembersWhenOpened": 0,
+      "selectedMembersAfterReversal": 0,
+      "selectionSignals": {
+        "parent": 4,
+        "row": 2,
+        "checkbox": 4
+      },
+      "selectionSpeechAfterReversal": [],
+      "linkedFallbackSpeech": [],
+      "receipts": {
+        "edge.json": "f03cfb160e3cdc4170dcfe7a3e939ada8721c598bb2282af15da34e91d572cc5",
+        "display.json": "601997ccd92260cce5321899623d295583c11909600a29d937249e4c7149d738",
+        "provider.jsonl": "5597ab0b25307c2e58bc2bd71f83172b3a2658b8fa2e65e2ad0a5e09f94e5205",
+        "orca-focus.jsonl": "b286143f8ce67ac39c6e867bf34f86cc3344c1f85e256169259b7d7a8b33c236",
+        "speech.jsonl": "474622154b0dd89f80d6d3f44b1158d16c47e80db22b77c0543a4548fb1bb707"
+      }
+    },
+    {
+      "capture": "browser-wayland-fallback-02",
+      "topology": "browser",
+      "protocol": "wayland",
+      "removedOrigin": true,
+      "executableSha256": "85918a9937192b78da8edb51c38a7af4920ac6bd9ba19939ecb0bb724d5a1a95",
+      "roles": {
+        "container": "table",
+        "row": "table-row",
+        "cell": "table-cell",
+        "checkbox": "Select Item 1"
+      },
+      "restoredProvider": {
+        "dom": "BODY"
+      },
+      "projectedSocket": "/mnt/wslg/runtime-dir/wayland-0",
+      "heldCallbackDelta": 1,
+      "staleAction": true,
+      "staleCallbackDelta": 0,
+      "timedExitMs": 150,
+      "readerLocus": {
+        "copy": "original Copy",
+        "first-clipped": "original Copy",
+        "reversed": "original Copy",
+        "clipped": "original Copy",
+        "held-after": "original Copy",
+        "restored": "original Copy"
+      },
+      "containerInterfaces": [
+        "Accessible",
+        "Action",
+        "Collection",
+        "Component",
+        "Document",
+        "Hypertext",
+        "Hyperlink",
+        "Selection",
+        "Table",
+        "Text"
+      ],
+      "selectedMembersWhenOpened": 0,
+      "selectedMembersAfterReversal": 0,
+      "selectionSignals": {
+        "parent": 4,
+        "row": 2,
+        "checkbox": 4
+      },
+      "selectionSpeechAfterReversal": [],
+      "linkedFallbackSpeech": [],
+      "receipts": {
+        "edge.json": "028d4c044ab403db91a9e3472dcd62b0a79f7e9f5c07cd91f013315b28a8b8ea",
+        "display.json": "8051484dae38c665541c114ff5be6cbf243e7322003c29aeec99cf8435f7b4b2",
+        "provider.jsonl": "bc289d3711045c9c60aad3bac615380b7741fea9d00807ea7e5b8fde58c4efdf",
+        "orca-focus.jsonl": "52aa27dd2ce7075c4b3f58fca923ddf2ce52f0f89f93bdc5b6f1018015334ee7",
+        "speech.jsonl": "d791644be72131f73a8b8e27b4811a8dff4c8ca76485cd764f60e6eca407c152"
+      }
+    },
+    {
+      "capture": "browser-wayland-live-01",
+      "topology": "browser",
+      "protocol": "wayland",
+      "removedOrigin": false,
+      "executableSha256": "85918a9937192b78da8edb51c38a7af4920ac6bd9ba19939ecb0bb724d5a1a95",
+      "roles": {
+        "container": "table",
+        "row": "table-row",
+        "cell": "table-cell",
+        "checkbox": "Select Item 1"
+      },
+      "restoredProvider": {
+        "name": "Select one",
+        "role": "button"
+      },
+      "projectedSocket": "/mnt/wslg/runtime-dir/wayland-0",
+      "heldCallbackDelta": 1,
+      "staleAction": true,
+      "staleCallbackDelta": 0,
+      "timedExitMs": 150,
+      "readerLocus": {
+        "copy": "original Copy",
+        "first-clipped": "original Copy",
+        "reversed": "original Copy",
+        "clipped": "original Copy",
+        "held-after": "original Copy",
+        "restored": "Select one"
+      },
+      "containerInterfaces": [
+        "Accessible",
+        "Action",
+        "Collection",
+        "Component",
+        "Document",
+        "Hypertext",
+        "Hyperlink",
+        "Selection",
+        "Table",
+        "Text"
+      ],
+      "selectedMembersWhenOpened": 0,
+      "selectedMembersAfterReversal": 0,
+      "selectionSignals": {
+        "parent": 4,
+        "row": 2,
+        "checkbox": 4
+      },
+      "selectionSpeechAfterReversal": [],
+      "linkedFallbackSpeech": [
+        {
+          "subject": "origin",
+          "type": "object:state-changed:focused",
+          "text": "Select one"
+        },
+        {
+          "subject": "origin",
+          "type": "object:state-changed:focused",
+          "text": "button."
+        },
+        {
+          "subject": "origin",
+          "type": "object:state-changed:focused",
+          "text": "Browse mode"
+        }
+      ],
+      "receipts": {
+        "edge.json": "4928b095c47a1d2697b86fe45048caed27ab395b1a0a9715409af1b70f2bb721",
+        "display.json": "67f55d5fbe64773852a7aaccde074f2fcf61aabbb0f9e89cd65a8183e98c4200",
+        "provider.jsonl": "0e4e85a042792d330a2b03a2c19f468262bf627b9cf063f955a6fdfff96e84a8",
+        "orca-focus.jsonl": "d26f2a29a0f1fc7f83c89445bb71a0f3e368603797355f886ea01fd626055b40",
+        "speech.jsonl": "44017002528ecdefb659012c3559ae6394f3108c8d9cc18f9c85892a764fdc66"
+      }
+    },
+    {
+      "capture": "browser-x11-fallback-02",
+      "topology": "browser",
+      "protocol": "x11",
+      "removedOrigin": true,
+      "executableSha256": "85918a9937192b78da8edb51c38a7af4920ac6bd9ba19939ecb0bb724d5a1a95",
+      "roles": {
+        "container": "table",
+        "row": "table-row",
+        "cell": "table-cell",
+        "checkbox": "Select Item 1"
+      },
+      "restoredProvider": {
+        "dom": "BODY"
+      },
+      "projectedSocket": "/mnt/wslg/.X11-unix/X0",
+      "heldCallbackDelta": 1,
+      "staleAction": true,
+      "staleCallbackDelta": 0,
+      "timedExitMs": 150,
+      "readerLocus": {
+        "copy": "original Copy",
+        "first-clipped": "original Copy",
+        "reversed": "original Copy",
+        "clipped": "original Copy",
+        "held-after": "original Copy",
+        "restored": "original Copy"
+      },
+      "containerInterfaces": [
+        "Accessible",
+        "Action",
+        "Collection",
+        "Component",
+        "Document",
+        "Hypertext",
+        "Hyperlink",
+        "Selection",
+        "Table",
+        "Text"
+      ],
+      "selectedMembersWhenOpened": 0,
+      "selectedMembersAfterReversal": 0,
+      "selectionSignals": {
+        "parent": 4,
+        "row": 2,
+        "checkbox": 4
+      },
+      "selectionSpeechAfterReversal": [],
+      "linkedFallbackSpeech": [],
+      "receipts": {
+        "edge.json": "c18082122f46eb9c664f2e87fcf903659ccb3f7e76f0b8121fd2c07fe028cc5a",
+        "display.json": "d47c44d4a4a69095bb8607fbf5191e31e343d1844f5fed490f3d065d2cb5d4a0",
+        "provider.jsonl": "099846d9e260cadd53e92e129aba2a183661e0a9ece858753e3708edaaed35c0",
+        "orca-focus.jsonl": "c9efca5150aa0d62ae1934edf751c563c523a2efab470cb0fa283e49aae344e9",
+        "speech.jsonl": "0fbfc1ac902192a7e868175d4240407ace049c3cb5641dd862fecce4ba4d1fc4"
+      }
+    },
+    {
+      "capture": "browser-x11-live-01",
+      "topology": "browser",
+      "protocol": "x11",
+      "removedOrigin": false,
+      "executableSha256": "85918a9937192b78da8edb51c38a7af4920ac6bd9ba19939ecb0bb724d5a1a95",
+      "roles": {
+        "container": "table",
+        "row": "table-row",
+        "cell": "table-cell",
+        "checkbox": "Select Item 1"
+      },
+      "restoredProvider": {
+        "name": "Select one",
+        "role": "button"
+      },
+      "projectedSocket": "/mnt/wslg/.X11-unix/X0",
+      "heldCallbackDelta": 1,
+      "staleAction": true,
+      "staleCallbackDelta": 0,
+      "timedExitMs": 150,
+      "readerLocus": {
+        "copy": "original Copy",
+        "first-clipped": "original Copy",
+        "reversed": "original Copy",
+        "clipped": "original Copy",
+        "held-after": "original Copy",
+        "restored": "Select one"
+      },
+      "containerInterfaces": [
+        "Accessible",
+        "Action",
+        "Collection",
+        "Component",
+        "Document",
+        "Hypertext",
+        "Hyperlink",
+        "Selection",
+        "Table",
+        "Text"
+      ],
+      "selectedMembersWhenOpened": 0,
+      "selectedMembersAfterReversal": 0,
+      "selectionSignals": {
+        "parent": 4,
+        "row": 2,
+        "checkbox": 4
+      },
+      "selectionSpeechAfterReversal": [],
+      "linkedFallbackSpeech": [
+        {
+          "subject": "origin",
+          "type": "object:state-changed:focused",
+          "text": "Select one"
+        },
+        {
+          "subject": "origin",
+          "type": "object:state-changed:focused",
+          "text": "button."
+        },
+        {
+          "subject": "origin",
+          "type": "object:state-changed:focused",
+          "text": "Browse mode"
+        }
+      ],
+      "receipts": {
+        "edge.json": "3ef4ce82f2fe5007097e2fa84d4e54ff635e8f5ab98fdc3c90ada59b4a81af97",
+        "display.json": "a01246beb1fb61cbaf94cb343b268e4315078f46d5381511002035c28cbc2b74",
+        "provider.jsonl": "b24479b6db49aabae9c3d21057fddf4908595d97e876d295d6c8876866edebb3",
+        "orca-focus.jsonl": "5c910fb3232227fe6265c2afa928faa704d304e9fbd971c673d78e27f2fb8030",
+        "speech.jsonl": "d8570c1f83aff33c38b9a863d7f4d7a1ae878cf732f17c1ce03afa12810f79c2"
+      }
+    },
+    {
+      "capture": "grid-wayland-fallback-01",
+      "topology": "grid",
+      "protocol": "wayland",
+      "removedOrigin": true,
+      "executableSha256": "78ae34470f798d0271a75b9d030118f2dc3522932d4b99325055924ac338d58e",
+      "roles": {
+        "container": "table",
+        "row": "table-row",
+        "cell": "table-cell",
+        "checkbox": "Select Item 1"
+      },
+      "restoredProvider": {
+        "name": "Item 1",
+        "role": "table-row"
+      },
+      "projectedSocket": "/mnt/wslg/runtime-dir/wayland-0",
+      "heldCallbackDelta": 1,
+      "staleAction": "The application no longer exists",
+      "staleCallbackDelta": 0,
+      "timedExitMs": 150.36,
+      "readerLocus": {
+        "copy": "original Copy",
+        "first-clipped": "original Copy",
+        "reversed": "original Copy",
+        "clipped": "original Copy",
+        "held-after": "original Copy",
+        "restored": "Item 1"
+      },
+      "containerInterfaces": [
+        "Accessible",
+        "Component",
+        "Selection"
+      ],
+      "selectedMembersWhenOpened": 0,
+      "selectedMembersAfterReversal": 0,
+      "selectionSignals": {
+        "parent": 0,
+        "row": 4,
+        "checkbox": 4
+      },
+      "selectionSpeechAfterReversal": [],
+      "linkedFallbackSpeech": [
+        {
+          "subject": "row",
+          "type": "object:state-changed:focused",
+          "text": "Item 1."
+        }
+      ],
+      "receipts": {
+        "edge.json": "622cf99aad64f5b9f2de92f88c5048e20afc394e6f93340ce34da028f0b8f0d4",
+        "display.json": "c297104322fa9d029a61e52aa264ce49f232ad4a8a756567e5b2d1378733533c",
+        "provider.jsonl": "2f924faeabd0f94fc785178342d44b93412882db1abd128c388d107ab0a6363d",
+        "orca-focus.jsonl": "6f849da23a1eedd76e81e46f166f1f79b19e505613a07c9b8590e02fda9eb23f",
+        "speech.jsonl": "1b8009bf63206a67f8f7be6e7cc46118fe60c4457bbf58c9ea24539f71ea241a"
+      }
+    },
+    {
+      "capture": "grid-wayland-fallback-02",
+      "topology": "grid",
+      "protocol": "wayland",
+      "removedOrigin": true,
+      "executableSha256": "78ae34470f798d0271a75b9d030118f2dc3522932d4b99325055924ac338d58e",
+      "roles": {
+        "container": "table",
+        "row": "table-row",
+        "cell": "table-cell",
+        "checkbox": "Select Item 1"
+      },
+      "restoredProvider": {
+        "name": "Item 1",
+        "role": "table-row"
+      },
+      "projectedSocket": "/mnt/wslg/runtime-dir/wayland-0",
+      "heldCallbackDelta": 1,
+      "staleAction": "The application no longer exists",
+      "staleCallbackDelta": 0,
+      "timedExitMs": 150.17,
+      "readerLocus": {
+        "copy": "original Copy",
+        "first-clipped": "original Copy",
+        "reversed": "original Copy",
+        "clipped": "original Copy",
+        "held-after": "original Copy",
+        "restored": "Item 1"
+      },
+      "containerInterfaces": [
+        "Accessible",
+        "Component",
+        "Selection"
+      ],
+      "selectedMembersWhenOpened": 0,
+      "selectedMembersAfterReversal": 0,
+      "selectionSignals": {
+        "parent": 0,
+        "row": 4,
+        "checkbox": 4
+      },
+      "selectionSpeechAfterReversal": [],
+      "linkedFallbackSpeech": [
+        {
+          "subject": "row",
+          "type": "object:state-changed:focused",
+          "text": "Item 1."
+        }
+      ],
+      "receipts": {
+        "edge.json": "e6a57b38fc26b9a444a3b7f2bb4d9af7cd5f98d15e1b359c8d748883a8061b51",
+        "display.json": "598779d5510c2104ea4008925efceb9dc991913667ac22a5ce52fafcecc75f11",
+        "provider.jsonl": "64d27df03cc5eb69f437bcf339bf21fab96cb48527580b5c98993ccfcfd73bd7",
+        "orca-focus.jsonl": "271e37ac02ec009f5132ca50677289c5de4a0ffa9cf36991bc1fb299730892a3",
+        "speech.jsonl": "3820602d1dd5ea2a7408044d0b105992ec3aa9d64373327a570223d093ddc22e"
+      }
+    },
+    {
+      "capture": "grid-wayland-live-01",
+      "topology": "grid",
+      "protocol": "wayland",
+      "removedOrigin": false,
+      "executableSha256": "78ae34470f798d0271a75b9d030118f2dc3522932d4b99325055924ac338d58e",
+      "roles": {
+        "container": "table",
+        "row": "table-row",
+        "cell": "table-cell",
+        "checkbox": "Select Item 1"
+      },
+      "restoredProvider": {
+        "name": "Select one",
+        "role": "button"
+      },
+      "projectedSocket": "/mnt/wslg/runtime-dir/wayland-0",
+      "heldCallbackDelta": 1,
+      "staleAction": "The application no longer exists",
+      "staleCallbackDelta": 0,
+      "timedExitMs": 151.06,
+      "readerLocus": {
+        "copy": "original Copy",
+        "first-clipped": "original Copy",
+        "reversed": "original Copy",
+        "clipped": "original Copy",
+        "held-after": "original Copy",
+        "restored": "Select one"
+      },
+      "containerInterfaces": [
+        "Accessible",
+        "Component",
+        "Selection"
+      ],
+      "selectedMembersWhenOpened": 0,
+      "selectedMembersAfterReversal": 0,
+      "selectionSignals": {
+        "parent": 0,
+        "row": 4,
+        "checkbox": 4
+      },
+      "selectionSpeechAfterReversal": [],
+      "linkedFallbackSpeech": [
+        {
+          "subject": "origin",
+          "type": "object:state-changed:focused",
+          "text": "Select one"
+        },
+        {
+          "subject": "origin",
+          "type": "object:state-changed:focused",
+          "text": "button."
+        }
+      ],
+      "receipts": {
+        "edge.json": "ccff6c16f1f0d508b0f55b1bac37ada95091af17ac4785ad8adc43f95d9c4bf2",
+        "display.json": "ca4c01ced9bc5661376fa59902de50d000ca1eb513bb5e2921450466664cebb1",
+        "provider.jsonl": "0a0b55cfe053d5c7facec574694c828f735fac10bbe73439bf011d2911d3b1c1",
+        "orca-focus.jsonl": "94908aace28ec2cf666ca642f9bf444ae915af0b9ffa243d3e0868e050e0a13d",
+        "speech.jsonl": "284db946877bd00722e7a133cd6ee244829cf9c9d0d410fee16255ed19a52e4b"
+      }
+    },
+    {
+      "capture": "grid-x11-fallback-01",
+      "topology": "grid",
+      "protocol": "x11",
+      "removedOrigin": true,
+      "executableSha256": "27b897c9f74e74cd20227a4820e13d2ddc99d65e4f38824e18823d7a63f6c29f",
+      "roles": {
+        "container": "table",
+        "row": "table-row",
+        "cell": "table-cell",
+        "checkbox": "Select Item 1"
+      },
+      "restoredProvider": {
+        "name": "Item 1",
+        "role": "table-row"
+      },
+      "projectedSocket": "/mnt/wslg/.X11-unix/X0",
+      "heldCallbackDelta": 1,
+      "staleAction": "The application no longer exists",
+      "staleCallbackDelta": 0,
+      "timedExitMs": 150.42,
+      "readerLocus": {
+        "copy": "original Copy",
+        "first-clipped": "original Copy",
+        "reversed": "original Copy",
+        "clipped": "original Copy",
+        "held-after": "original Copy",
+        "restored": "Item 1"
+      },
+      "containerInterfaces": [
+        "Accessible",
+        "Component",
+        "Selection"
+      ],
+      "selectedMembersWhenOpened": 0,
+      "selectedMembersAfterReversal": 0,
+      "selectionSignals": {
+        "parent": 0,
+        "row": 4,
+        "checkbox": 4
+      },
+      "selectionSpeechAfterReversal": [],
+      "linkedFallbackSpeech": [
+        {
+          "subject": "row",
+          "type": "object:state-changed:focused",
+          "text": "Item 1."
+        }
+      ],
+      "receipts": {
+        "edge.json": "3df12d927a5601b3b95686842e872af32ab229b9aac0bc646bc5af68c27bfc0e",
+        "display.json": "930fdbc7986a982abca53306ce9a1d7e62eead8fc5db5c828c72982a6e56c3f1",
+        "provider.jsonl": "ce1b326f64cb15c29831d7fc126a8bae7eae4c562474cbeee311e111903c7d82",
+        "orca-focus.jsonl": "452a9ddf823c173160a9766c9b142046dc2a52cf700a61ae2c40894669d62d16",
+        "speech.jsonl": "1dafaa693a5ac29f33f8865f20b9dfd4df26c83b43174f6e59a788dafaeca1ac"
+      }
+    },
+    {
+      "capture": "grid-x11-fallback-02",
+      "topology": "grid",
+      "protocol": "x11",
+      "removedOrigin": true,
+      "executableSha256": "27b897c9f74e74cd20227a4820e13d2ddc99d65e4f38824e18823d7a63f6c29f",
+      "roles": {
+        "container": "table",
+        "row": "table-row",
+        "cell": "table-cell",
+        "checkbox": "Select Item 1"
+      },
+      "restoredProvider": {
+        "name": "Item 1",
+        "role": "table-row"
+      },
+      "projectedSocket": "/mnt/wslg/.X11-unix/X0",
+      "heldCallbackDelta": 1,
+      "staleAction": "The application no longer exists",
+      "staleCallbackDelta": 0,
+      "timedExitMs": 150.53,
+      "readerLocus": {
+        "copy": "original Copy",
+        "first-clipped": "original Copy",
+        "reversed": "original Copy",
+        "clipped": "original Copy",
+        "held-after": "original Copy",
+        "restored": "Item 1"
+      },
+      "containerInterfaces": [
+        "Accessible",
+        "Component",
+        "Selection"
+      ],
+      "selectedMembersWhenOpened": 0,
+      "selectedMembersAfterReversal": 0,
+      "selectionSignals": {
+        "parent": 0,
+        "row": 4,
+        "checkbox": 4
+      },
+      "selectionSpeechAfterReversal": [],
+      "linkedFallbackSpeech": [
+        {
+          "subject": "row",
+          "type": "object:state-changed:focused",
+          "text": "Item 1."
+        }
+      ],
+      "receipts": {
+        "edge.json": "5d8e413cece83a238a5f45681bf8a2d63e0997a0216a66cf9bfee041791d89cb",
+        "display.json": "7056f02e59c755c69b0fbf124ae2fcbae23c85f10e32b88a282c3cf03d489b11",
+        "provider.jsonl": "1f1fd3802bf8ed5cd8f2ab1cffd4496bfa5358cef577d92d1e328ad960d6edd5",
+        "orca-focus.jsonl": "4f0702d53c61a085a261edcceae7a9f28042eeef647af2738f4ddeeecdb0134b",
+        "speech.jsonl": "7c35143cb5c1e09aa76782a6d4ea1dc4ccd3bd9a152690c4409295ce1870a073"
+      }
+    },
+    {
+      "capture": "grid-x11-live-02",
+      "topology": "grid",
+      "protocol": "x11",
+      "removedOrigin": false,
+      "executableSha256": "27b897c9f74e74cd20227a4820e13d2ddc99d65e4f38824e18823d7a63f6c29f",
+      "roles": {
+        "container": "table",
+        "row": "table-row",
+        "cell": "table-cell",
+        "checkbox": "Select Item 1"
+      },
+      "restoredProvider": {
+        "name": "Select one",
+        "role": "button"
+      },
+      "projectedSocket": "/mnt/wslg/.X11-unix/X0",
+      "heldCallbackDelta": 1,
+      "staleAction": "The application no longer exists",
+      "staleCallbackDelta": 0,
+      "timedExitMs": 150.86,
+      "readerLocus": {
+        "copy": "original Copy",
+        "first-clipped": "original Copy",
+        "reversed": "original Copy",
+        "clipped": "original Copy",
+        "held-after": "original Copy",
+        "restored": "Select one"
+      },
+      "containerInterfaces": [
+        "Accessible",
+        "Component",
+        "Selection"
+      ],
+      "selectedMembersWhenOpened": 0,
+      "selectedMembersAfterReversal": 0,
+      "selectionSignals": {
+        "parent": 0,
+        "row": 4,
+        "checkbox": 4
+      },
+      "selectionSpeechAfterReversal": [],
+      "linkedFallbackSpeech": [
+        {
+          "subject": "origin",
+          "type": "object:state-changed:focused",
+          "text": "Select one"
+        },
+        {
+          "subject": "origin",
+          "type": "object:state-changed:focused",
+          "text": "button."
+        }
+      ],
+      "receipts": {
+        "edge.json": "fe82c4260ca36732012a47efe6115369d17568aeec335f84c381f22182a1ae4d",
+        "display.json": "da6335c78ae4c7eb9e488e3893158001fd4cd11e71f29d71e2a6f1488d90df71",
+        "provider.jsonl": "ef1c5720760363a30e80e27452911ca21d40293b2ad4b26fd650c5119ed7f8ce",
+        "orca-focus.jsonl": "e75be71687983a69098679ce1e93e02bbad3aa1bf95d716031909870fb0b88a2",
+        "speech.jsonl": "140eb6628540043db6ddc5009346f9768d91a859290ff6093eecb0bc3cba7580"
+      }
+    },
+    {
+      "capture": "list-wayland-fallback-01",
+      "topology": "list",
+      "protocol": "wayland",
+      "removedOrigin": true,
+      "executableSha256": "84d5c76d5934858768b291edbc20af1c68f628427628b9ad8444e74d6f362a48",
+      "roles": {
+        "container": "list-box",
+        "row": "list-item",
+        "cell": null,
+        "checkbox": "Select Item 1"
+      },
+      "restoredProvider": {
+        "name": "Items",
+        "role": "list-box"
+      },
+      "projectedSocket": "/mnt/wslg/runtime-dir/wayland-0",
+      "heldCallbackDelta": 1,
+      "staleAction": "The application no longer exists",
+      "staleCallbackDelta": 0,
+      "timedExitMs": 150.58,
+      "readerLocus": {
+        "copy": "original Copy",
+        "first-clipped": "original Copy",
+        "reversed": "Item 1",
+        "clipped": "Item 1",
+        "held-after": "Item 1",
+        "restored": "Items"
+      },
+      "containerInterfaces": [
+        "Accessible",
+        "Component",
+        "Selection"
+      ],
+      "selectedMembersWhenOpened": 1,
+      "selectedMembersAfterReversal": 1,
+      "selectionSignals": {
+        "parent": 4,
+        "row": 4,
+        "checkbox": 4
+      },
+      "selectionSpeechAfterReversal": [
+        "Items",
+        "List with 6 items",
+        "Item 1.",
+        "Select Item 1",
+        "check box checked."
+      ],
+      "linkedFallbackSpeech": [
+        {
+          "subject": "collection",
+          "type": "object:state-changed:focused",
+          "text": "Items."
+        },
+        {
+          "subject": "collection",
+          "type": "object:state-changed:focused",
+          "text": "List with 6 items"
+        }
+      ],
+      "receipts": {
+        "edge.json": "d1574108b6c52aace990b2eb80f4e72477b3da6eb113986348f8af4e3da9e22b",
+        "display.json": "4aa78fe620ddb86b6428ba72b6fe0f06e963200ef047961073b27d31af8e9144",
+        "provider.jsonl": "3ac3af15cd3acd2f994952ef133ca70bbc80902adf4d8799e75acbae104792a8",
+        "orca-focus.jsonl": "1e2c6b012e53de9ca35c01ca2462ffc88d8db688636bc4e4a7df4729f6df09de",
+        "speech.jsonl": "1e1daed8ec9dd28b5df008eba7a2e2f766ef91bd3436b701b9f92c3d7d9d644a"
+      }
+    },
+    {
+      "capture": "list-wayland-fallback-02",
+      "topology": "list",
+      "protocol": "wayland",
+      "removedOrigin": true,
+      "executableSha256": "84d5c76d5934858768b291edbc20af1c68f628427628b9ad8444e74d6f362a48",
+      "roles": {
+        "container": "list-box",
+        "row": "list-item",
+        "cell": null,
+        "checkbox": "Select Item 1"
+      },
+      "restoredProvider": {
+        "name": "Items",
+        "role": "list-box"
+      },
+      "projectedSocket": "/mnt/wslg/runtime-dir/wayland-0",
+      "heldCallbackDelta": 1,
+      "staleAction": "The application no longer exists",
+      "staleCallbackDelta": 0,
+      "timedExitMs": 150.61,
+      "readerLocus": {
+        "copy": "original Copy",
+        "first-clipped": "original Copy",
+        "reversed": "Item 1",
+        "clipped": "Item 1",
+        "held-after": "Item 1",
+        "restored": "Items"
+      },
+      "containerInterfaces": [
+        "Accessible",
+        "Component",
+        "Selection"
+      ],
+      "selectedMembersWhenOpened": 1,
+      "selectedMembersAfterReversal": 1,
+      "selectionSignals": {
+        "parent": 4,
+        "row": 4,
+        "checkbox": 4
+      },
+      "selectionSpeechAfterReversal": [
+        "Items",
+        "List with 6 items",
+        "Item 1.",
+        "Select Item 1",
+        "check box checked."
+      ],
+      "linkedFallbackSpeech": [
+        {
+          "subject": "collection",
+          "type": "object:state-changed:focused",
+          "text": "Items."
+        },
+        {
+          "subject": "collection",
+          "type": "object:state-changed:focused",
+          "text": "List with 6 items"
+        }
+      ],
+      "receipts": {
+        "edge.json": "e5429cede4fca41ff99c9ca6abd05fc21f056f5196c38989a01a9055df2bcc29",
+        "display.json": "a3f53850e7ed691865eb821e894410ed504a6573480202cce6b0431f29d47bcc",
+        "provider.jsonl": "680796529e58baccaa4d4c0b8d47a50c2f0a088c2f72177f2235b5d1c0456713",
+        "orca-focus.jsonl": "4f9a770121ec1746e0b6e561e7fb74230c6cfbc5cbde2d4690b0021303642d6a",
+        "speech.jsonl": "d712b8d885d18ad542c210bed953a5f777cdbec42224c7249e759de20328ebe5"
+      }
+    },
+    {
+      "capture": "list-wayland-live-01",
+      "topology": "list",
+      "protocol": "wayland",
+      "removedOrigin": false,
+      "executableSha256": "84d5c76d5934858768b291edbc20af1c68f628427628b9ad8444e74d6f362a48",
+      "roles": {
+        "container": "list-box",
+        "row": "list-item",
+        "cell": null,
+        "checkbox": "Select Item 1"
+      },
+      "restoredProvider": {
+        "name": "Select one",
+        "role": "button"
+      },
+      "projectedSocket": "/mnt/wslg/runtime-dir/wayland-0",
+      "heldCallbackDelta": 1,
+      "staleAction": "The application no longer exists",
+      "staleCallbackDelta": 0,
+      "timedExitMs": 150.47,
+      "readerLocus": {
+        "copy": "original Copy",
+        "first-clipped": "original Copy",
+        "reversed": "Item 1",
+        "clipped": "Item 1",
+        "held-after": "Item 1",
+        "restored": "Select one"
+      },
+      "containerInterfaces": [
+        "Accessible",
+        "Component",
+        "Selection"
+      ],
+      "selectedMembersWhenOpened": 1,
+      "selectedMembersAfterReversal": 1,
+      "selectionSignals": {
+        "parent": 4,
+        "row": 4,
+        "checkbox": 4
+      },
+      "selectionSpeechAfterReversal": [
+        "Items",
+        "List with 6 items",
+        "Item 1.",
+        "Select Item 1",
+        "check box checked."
+      ],
+      "linkedFallbackSpeech": [
+        {
+          "subject": "origin",
+          "type": "object:state-changed:focused",
+          "text": "Select one"
+        },
+        {
+          "subject": "origin",
+          "type": "object:state-changed:focused",
+          "text": "button."
+        }
+      ],
+      "receipts": {
+        "edge.json": "15949e1051d2c4db2a0d109ed5a4b51630be215b799be73c50f62eaa25d8b4aa",
+        "display.json": "34f7b02d489c9f44f4794f17f67bca67c2dd0b1a8cdf4253c9829eb3272b6dd3",
+        "provider.jsonl": "efbd052accb9e9f1a01bc7a1d3d49319c53352fb878d37532e5e2f1af7d2180b",
+        "orca-focus.jsonl": "498313dda366400514b695adb5b7db1f19f32013f03a0a51c8821a9868113bf9",
+        "speech.jsonl": "1c961adede201cd753e84d3515db0e01d89124a343b3224c3ae7c8dfb77e7b34"
+      }
+    },
+    {
+      "capture": "list-x11-fallback-02",
+      "topology": "list",
+      "protocol": "x11",
+      "removedOrigin": true,
+      "executableSha256": "826221579754210e2e4ec920ac5f002d6efefcb5930eeed8f2d1444fa2886fa7",
+      "roles": {
+        "container": "list-box",
+        "row": "list-item",
+        "cell": null,
+        "checkbox": "Select Item 1"
+      },
+      "restoredProvider": {
+        "name": "Items",
+        "role": "list-box"
+      },
+      "projectedSocket": "/mnt/wslg/.X11-unix/X0",
+      "heldCallbackDelta": 1,
+      "staleAction": "The application no longer exists",
+      "staleCallbackDelta": 0,
+      "timedExitMs": 150.33,
+      "readerLocus": {
+        "copy": "original Copy",
+        "first-clipped": "original Copy",
+        "reversed": "Item 1",
+        "clipped": "Item 1",
+        "held-after": "Item 1",
+        "restored": "Items"
+      },
+      "containerInterfaces": [
+        "Accessible",
+        "Component",
+        "Selection"
+      ],
+      "selectedMembersWhenOpened": 1,
+      "selectedMembersAfterReversal": 1,
+      "selectionSignals": {
+        "parent": 4,
+        "row": 4,
+        "checkbox": 4
+      },
+      "selectionSpeechAfterReversal": [
+        "Items",
+        "List with 6 items",
+        "Item 1.",
+        "Select Item 1",
+        "check box checked."
+      ],
+      "linkedFallbackSpeech": [
+        {
+          "subject": "collection",
+          "type": "object:state-changed:focused",
+          "text": "Items."
+        },
+        {
+          "subject": "collection",
+          "type": "object:state-changed:focused",
+          "text": "List with 6 items"
+        }
+      ],
+      "receipts": {
+        "edge.json": "cd3d4dedaa0a834465ea5b1c1c5385f037e5c940c4811c9fc05bb5bfa11c570d",
+        "display.json": "d86b93a650ab054761575bb7791276371b1593d261aa46cd2b4368f10893c122",
+        "provider.jsonl": "b8df9c85061065c165ef16dad37549b114e5fe594452c81e39deaa66915eb5ba",
+        "orca-focus.jsonl": "07903f6e2cccfa35816fce0ec7166358e7431e812ef0e46b74575674f68c7a81",
+        "speech.jsonl": "914b033a9ded134d730bea9e511e59e1a20000f22d81966a26c8ec99e547a5d2"
+      }
+    },
+    {
+      "capture": "list-x11-live-01",
+      "topology": "list",
+      "protocol": "x11",
+      "removedOrigin": false,
+      "executableSha256": "826221579754210e2e4ec920ac5f002d6efefcb5930eeed8f2d1444fa2886fa7",
+      "roles": {
+        "container": "list-box",
+        "row": "list-item",
+        "cell": null,
+        "checkbox": "Select Item 1"
+      },
+      "restoredProvider": {
+        "name": "Select one",
+        "role": "button"
+      },
+      "projectedSocket": "/mnt/wslg/.X11-unix/X0",
+      "heldCallbackDelta": 1,
+      "staleAction": "The application no longer exists",
+      "staleCallbackDelta": 0,
+      "timedExitMs": 150.19,
+      "readerLocus": {
+        "copy": "original Copy",
+        "first-clipped": "original Copy",
+        "reversed": "Item 1",
+        "clipped": "Item 1",
+        "held-after": "Item 1",
+        "restored": "Select one"
+      },
+      "containerInterfaces": [
+        "Accessible",
+        "Component",
+        "Selection"
+      ],
+      "selectedMembersWhenOpened": 1,
+      "selectedMembersAfterReversal": 1,
+      "selectionSignals": {
+        "parent": 4,
+        "row": 4,
+        "checkbox": 4
+      },
+      "selectionSpeechAfterReversal": [
+        "Items",
+        "List with 6 items",
+        "Item 1.",
+        "Select Item 1",
+        "check box checked."
+      ],
+      "linkedFallbackSpeech": [
+        {
+          "subject": "origin",
+          "type": "object:state-changed:focused",
+          "text": "Select one"
+        },
+        {
+          "subject": "origin",
+          "type": "object:state-changed:focused",
+          "text": "button."
+        }
+      ],
+      "receipts": {
+        "edge.json": "33bf3fdfc42f9f9f2d13fb5d8800d60aa64ae96277a51fa14df9469e8446be14",
+        "display.json": "7a2579c35cc5d160ba770fc9eb40d3755f1d6fbfb49abaed65b7288bbeee0b23",
+        "provider.jsonl": "68b8e43d695e10ec991e99b006324d22f9829ab05028bc836a2c2294512af26d",
+        "orca-focus.jsonl": "b2dfe3dd71a7bbd70bc9d6f7a3f8bd2899f82e7096016149dcd314c59a578a37",
+        "speech.jsonl": "dacd3b9c53b367f7e03119deeea333bd4771e002817e2a02365f3d5b0df1c898"
+      }
+    },
+    {
+      "capture": "pilot-browser-x11",
+      "topology": "browser",
+      "protocol": "x11",
+      "removedOrigin": true,
+      "executableSha256": "85918a9937192b78da8edb51c38a7af4920ac6bd9ba19939ecb0bb724d5a1a95",
+      "roles": {
+        "container": "table",
+        "row": "table-row",
+        "cell": "table-cell",
+        "checkbox": "Select Item 1"
+      },
+      "restoredProvider": {
+        "dom": "BODY"
+      },
+      "projectedSocket": "/mnt/wslg/.X11-unix/X0",
+      "heldCallbackDelta": 1,
+      "staleAction": true,
+      "staleCallbackDelta": 0,
+      "timedExitMs": 150,
+      "readerLocus": {
+        "copy": "original Copy",
+        "first-clipped": "original Copy",
+        "reversed": "original Copy",
+        "clipped": "original Copy",
+        "held-after": "original Copy",
+        "restored": "original Copy"
+      },
+      "containerInterfaces": [
+        "Accessible",
+        "Action",
+        "Collection",
+        "Component",
+        "Document",
+        "Hypertext",
+        "Hyperlink",
+        "Selection",
+        "Table",
+        "Text"
+      ],
+      "selectedMembersWhenOpened": 0,
+      "selectedMembersAfterReversal": 0,
+      "selectionSignals": {
+        "parent": 4,
+        "row": 2,
+        "checkbox": 4
+      },
+      "selectionSpeechAfterReversal": [],
+      "linkedFallbackSpeech": [],
+      "receipts": {
+        "edge.json": "df4b0167caa1bce592e5428a4f4b77a496b106e4194ebf31a8adeabbfb0c9dd7",
+        "display.json": "37eae865ec006cfc4f85b264be3e418c6a4067ad472231eccb28391d1fb2f0cb",
+        "provider.jsonl": "9c85041a4fb6c00d4f55a504b4281b8f1d9b5022f808dda7e4cfaf6e2431d893",
+        "orca-focus.jsonl": "e0acdb853178eca44742da84d911e11148d58e04623a5f1c449a65a05fd8d245",
+        "speech.jsonl": "e56acceaa50ce4e22d27c23040447bd9760e27fb7dbd15dc310ae4adcc0fc0c9"
+      }
+    },
+    {
+      "capture": "pilot-list-x11",
+      "topology": "list",
+      "protocol": "x11",
+      "removedOrigin": true,
+      "executableSha256": "826221579754210e2e4ec920ac5f002d6efefcb5930eeed8f2d1444fa2886fa7",
+      "roles": {
+        "container": "list-box",
+        "row": "list-item",
+        "cell": null,
+        "checkbox": "Select Item 1"
+      },
+      "restoredProvider": {
+        "name": "Items",
+        "role": "list-box"
+      },
+      "projectedSocket": "/mnt/wslg/.X11-unix/X0",
+      "heldCallbackDelta": 1,
+      "staleAction": "The application no longer exists",
+      "staleCallbackDelta": 0,
+      "timedExitMs": 150.11,
+      "readerLocus": {
+        "copy": "original Copy",
+        "first-clipped": "original Copy",
+        "reversed": "Item 1",
+        "clipped": "Item 1",
+        "held-after": "Item 1",
+        "restored": "Items"
+      },
+      "containerInterfaces": [
+        "Accessible",
+        "Component",
+        "Selection"
+      ],
+      "selectedMembersWhenOpened": 1,
+      "selectedMembersAfterReversal": 1,
+      "selectionSignals": {
+        "parent": 4,
+        "row": 4,
+        "checkbox": 4
+      },
+      "selectionSpeechAfterReversal": [
+        "Items",
+        "List with 6 items",
+        "Item 1.",
+        "Select Item 1",
+        "check box checked."
+      ],
+      "linkedFallbackSpeech": [
+        {
+          "subject": "collection",
+          "type": "object:state-changed:focused",
+          "text": "Items."
+        },
+        {
+          "subject": "collection",
+          "type": "object:state-changed:focused",
+          "text": "List with 6 items"
+        }
+      ],
+      "receipts": {
+        "edge.json": "7d2ba631fb8b4a839a88b55257805441776415413b5aeba1a575950d6a12304d",
+        "display.json": "9c49f1d4fcf491a6fe7cd59d13ef6e914deed1d1a1c1e5a5238c2baf9cb90b84",
+        "provider.jsonl": "16fcd036b38f990db55ed911fb08c24fd73f00bd002a7a0f003a27bea596c4c8",
+        "orca-focus.jsonl": "4da4dc79ce74450b66802e34539c675698efdf92576e0a731c0cf45a50c3474a",
+        "speech.jsonl": "0fa0b23b08957dc43c00f8c82c13a4b66d7d05731f668ca56d349be78b583db3"
+      }
+    }
+  ],
+  "rejectedAttempts": [
+    {
+      "capture": "grid-x11-live-01",
+      "topology": "grid",
+      "protocol": "x11",
+      "removedOrigin": false,
+      "reason": "Copy completed once during active exit. Automatic removal reached the origin before the fresh post-callback provider inspection completed.",
+      "callbackObservationAnimationMs": 184.86,
+      "receipts": {
+        "actionbar-reply-254": "c651031f5f06c4d688b405f42de21347e8c0d6467b3b37aed609f815033090bf",
+        "actionbar-reply-255": "da6d7dc7ba185e1c81a09fdcba632a1d13db84542afcd1348df6d76d1fa6b566",
+        "display.json": "a63445d0bae75aa7190a0abff67904e030c6b118a46694b91dd17b1ec1cdf97f",
+        "provider.jsonl": "31c2f775bfec3e353b8c0cf17db6fce9dde10861684f043de85381c20ae9f656",
+        "orca-focus.jsonl": "96360d41f22ed1a4169907cefe17550272cfb53c05f1840059db29a80ec09136",
+        "speech.jsonl": "77efd2763c02143610bdb709be924e05401527e799f9d46f3ffb9e4da64ad12a"
+      }
+    }
+  ]
+}

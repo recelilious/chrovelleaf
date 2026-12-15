@@ -23,13 +23,14 @@ export component DragPreview inherits Rectangle {
 
     private property <float> scale: coarse-input ? T.scale-coarse : T.scale-fine;
     private property <length> card-width: T.preview-width * scale;
-    private property <length> card-height: max(T.preview-height * scale,
+    private property <length> card-height: max((coarse-input ? T.preview-height-large : T.preview-height) * scale,
         content-height + (T.preview-padding + T.preview-border-width) * 2);
     private property <color> card-color: dark ? T.card-dark : T.card-light;
     private property <color> edge-color: dark ? T.preview-border-dark : T.preview-border-light;
     private property <color> text-color: dark ? T.preview-label-dark : T.preview-label-light;
     private property <bool> multiple: items.length > 1;
     private property <length> line-height: coarse-input ? T.line-coarse : T.line-fine;
+    private property <length> graphic-size: T.line-fine;
     private property <length> small-line: coarse-input ? T.small-line-coarse : T.small-line-fine;
     private property <float> line-factor: line-height / max(1px, label-line.preferred-height);
     private property <float> small-line-factor: small-line / max(1px, description-line.preferred-height);
@@ -40,7 +41,7 @@ export component DragPreview inherits Rectangle {
     private property <length> content-height: max(label-height + details-height,
         multiple ? small-line + 4px : 0px);
     private property <length> content-start: T.preview-border-width + 12px * scale
-        + (has-graphic ? line-height + 6px * scale : 0px);
+        + (has-graphic ? graphic-size + 6px * scale : 0px);
     private property <length> content-end: T.preview-border-width + 10px * scale
         + (multiple ? badge-text.preferred-width + 16px : 0px);
 
@@ -89,7 +90,7 @@ export component DragPreview inherits Rectangle {
             x: root.right-to-left ? front.width - self.width - T.preview-border-width - 12px * root.scale
                 : T.preview-border-width + 12px * root.scale;
             y: (front.height - self.height) / 2;
-            width: root.line-height;
+            width: root.graphic-size;
             height: self.width;
             @children
         }
@@ -110,7 +111,7 @@ export component DragPreview inherits Rectangle {
         }
         details := Text {
             x: primary.x;
-            y: primary.y + primary.height;
+            y: front.height - T.preview-padding - T.preview-border-width - self.height;
             width: primary.width;
             height: root.details-height;
             text: root.description;

@@ -14,7 +14,8 @@ slint::include_modules!();
 fn main() -> Result<(), Box<dyn Error>> {
     let mut args = std::env::args_os().skip(1);
     let directory = PathBuf::from(args.next().ok_or("supply an existing receipt directory")?);
-    let frameless = args.next().is_some_and(|arg| arg == "--frameless");
+    let flags: Vec<_> = args.collect();
+    let frameless = flags.iter().any(|arg| arg == "--frameless");
     slint::BackendSelector::new()
         .backend_name("winit".into())
         .renderer_name("software".into())
@@ -22,6 +23,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let host = MainWindow::new()?;
     let sibling = SiblingWindow::new()?;
     host.set_frameless(frameless);
+    host.set_instant_dialog(flags.iter().any(|arg| arg == "--instant-dialog"));
     sibling.set_frameless(frameless);
     let rows: Vec<_> = (0..16)
         .map(|i| ListViewRow {
@@ -45,6 +47,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let command = directory.join("quit");
     let fixture_request = directory.join("fixture-request");
     let mut exit_started: Option<Instant> = None;
+    let started = Instant::now();
     let timer = Timer::default();
     Timer::single_shot(Duration::from_secs(180), || {
         slint::quit_event_loop().expect("timed fixture shutdown");
@@ -93,9 +96,17 @@ fn main() -> Result<(), Box<dyn Error>> {
             0
         };
         let payload = format!(
-            "{{\"shown\":{},\"presented\":{},\"modalOpen\":{},\"modalFocus\":{},\"originFocus\":{},\"copies\":{},\"exitingCopies\":{},\"modalActions\":{},\"siblingActions\":{},\"exitMs\":{}}}",
+            concat!("{{\"shown\":{},\"presented\":{},\"modalOpen\":{},\"modalFocus\":{},\"originFocus\":{},",
+                "\"copies\":{},\"exitingCopies\":{},\"modalActions\":{},\"siblingActions\":{},\"exitMs\":{},",
+                "\"modalPresented\":{},\"modalOpacity\":{},\"modalY\":{},\"modalCloses\":{},",
+                "\"toolbarExitingAtClose\":{},\"restoreRequests\":{},",
+                "\"openerEligible\":{},\"restoreAccepted\":{},\"openerActivations\":{},\"elapsedMs\":{}}}"),
             shown, presented, main.get_modal_open(), main.get_modal_focus(), main.get_origin_focus(),
             main.get_copies(), main.get_exiting_copies(), main.get_modal_actions(), side.get_actions(), exit_ms,
+            main.get_modal_presented(), main.get_modal_opacity(), main.get_modal_y(), main.get_modal_closes(),
+            main.get_toolbar_exiting_at_close(),
+            main.get_restore_requests(), main.get_opener_eligible(), main.get_restore_accepted(),
+            main.get_opener_activations(), started.elapsed().as_millis(),
         );
         fs::write(&receipt, payload).expect("write fixture state");
     });
