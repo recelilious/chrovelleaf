@@ -686,8 +686,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Verify automatic opener focus during ordinary and slowed Dialog closes in the prepared collection workspace. Separate callback, modal presentation, foreground and provider focus.",
-      "resume": "Compare the retained preview and current archives, both toolbar close orders, and pinned Chromium. Keep the ListView grid and ActionBar reader selection work independent.",
-      "pr": null
+      "resume": "Draft PR 562 reproduced the old timeout while the live Dialog still owned focus. The corrected isolation probe and eight archive, speed and close-order cases passed Windows. Review the projected receipts and pinned Chromium comparison.",
+      "pr": 562
     },
     {
       "id": "collections",
