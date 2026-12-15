@@ -50,6 +50,11 @@ def validate(result):
             "sibling window never exercised its own action")
     require(result["afterKeyboard"]["openerActivations"] == before["openerActivations"] + 1
             and result["afterKeyboard"]["modalOpen"], "keyboard did not reach the restored opener")
+    deadline = result["old30SecondDeadline"]
+    if deadline is not None:
+        prior = deadline["app"]
+        require(not prior["modalOpen"] and prior["modalPresented"] and prior["modalFocus"]
+                and prior["restoreRequests"] == before["restoreRequests"], "invalid in-flight deadline witness")
 
 
 def replay(path):
@@ -71,6 +76,7 @@ def replay(path):
     reject("afterClose", "restoreRequests", result["beforeClose"]["restoreRequests"], "one restore request")
     reject("afterClose", "restoreAccepted", False, "did not accept")
     reject("afterClose", "modalFocus", True, "stale application focus")
+    reject("afterClose", "modalPresented", True, "completed modal presentation")
     reject("desktopFocus", "element", {**result["desktopFocus"]["element"], "name": MODAL_ACTION},
            "stale UIA focus")
     reject("desktopFocus", "foregroundHwnd", result["siblingWindow"]["windowHwnd"], "wrong desktop foreground")
@@ -89,15 +95,13 @@ def run(args):
     with (args.output / "client.log").open("wb") as log:
         client = subprocess.Popen(cmd, env=env, stdout=log, stderr=log,
                                   creationflags=subprocess.CREATE_NO_WINDOW)
-        provider = provider_type(client, args.output)
+        provider = None
         try:
+            provider = provider_type(client, args.output)
             result = exercise(args, client, provider)
-            receipt = args.output / "focus-receipt.json"
-            receipt.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
-            print(f"PASS {args.slowdown}x {args.toolbar}: restored in {result['restoreMs']} ms and "
-                  f"rejected {len(replay(receipt))} altered receipts")
         finally:
-            provider.close()
+            if provider is not None:
+                provider.close()
             quit_path.touch()
             try:
                 client.wait(4)
@@ -105,6 +109,10 @@ def run(args):
                 client.kill()
                 client.wait()
         require(client.returncode == 0, "client exited unsuccessfully")
+    receipt = args.output / "focus-receipt.json"
+    receipt.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    print(f"PASS {args.slowdown}x {args.toolbar}: restored in {result['restoreMs']} ms and "
+          f"rejected {len(replay(receipt))} altered receipts")
 
 
 def exercise(args, client, provider):
