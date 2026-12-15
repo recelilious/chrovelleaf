@@ -105,6 +105,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             options.iter().any(|arg| arg == "--window-input"),
             options.iter().any(|arg| arg == "--tab-blur"),
             frameless,
+            options.iter().any(|arg| arg == "--opaque-blank-surface"),
         );
     }
     #[cfg(feature = "fixture")]

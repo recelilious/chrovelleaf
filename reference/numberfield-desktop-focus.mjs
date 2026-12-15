@@ -23,11 +23,12 @@ export async function desktopFocus({makePage, browser, output, PNG, theme, tabBl
   await page.evaluate(() => {
     document.title = 'Chrovelleaf pinned NumberField desktop';
     window.desktopFocusEvents = [];
-    for (const type of ['focus', 'blur', 'pointerdown', 'pointermove', 'keydown', 'keyup']) {
+    for (const type of ['focus', 'blur', 'pointerdown', 'pointermove', 'pointerup', 'keydown', 'keyup']) {
       window.addEventListener(type, event => {
         const target = event.target === window ? 'window' : event.target.id || event.target.localName || 'document';
         window.desktopFocusEvents.push({type, target, key: event.key ?? null, trusted: event.isTrusted,
-          ...(event instanceof PointerEvent ? {x: event.clientX, y: event.clientY} : {})});
+          ...(event instanceof PointerEvent ? {x: event.clientX, y: event.clientY,
+            button: event.button, buttons: event.buttons, pointerType: event.pointerType} : {})});
       }, true);
     }
   });
@@ -38,6 +39,16 @@ export async function desktopFocus({makePage, browser, output, PNG, theme, tabBl
   for (const [name, locator] of Object.entries(targets)) {
     const {x, y, width, height} = await locator.boundingBox();
     centers[name] = [x + width / 2, y + height / 2];
+  }
+  if (tabBlur) {
+    centers.blank = await page.evaluate(() => {
+      const point = [Math.min(500, innerWidth - 20), 246];
+      const hit = document.elementFromPoint(...point);
+      if (!hit || hit.closest('.number,button,input,label,[role=button]')) {
+        throw new Error('Missing unhandled desktop focus surface');
+      }
+      return point;
+    });
   }
   await page.bringToFront();
   await atomic(output, 'ready.json', {pid, ...centers});

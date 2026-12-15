@@ -5,6 +5,7 @@ export const numberFieldFocusExtensions = {
     ['builtin_elements.rs', '    item! { Rectangle: Empty {',
       `    item! { FocusOutsideObserver: Empty {
         out property <int> generation;
+        in-out property <bool> retained-outline;
         callback observe();
         callback remember-tab-origin();
     } }
@@ -27,6 +28,33 @@ export const numberFieldFocusExtensions = {
             numberfield_tab_origin: Default::default(),`],
     ['window.rs', '        self.focus_item.replace(Default::default());\n        self.mouse_input_state.replace',
       '        self.focus_item.replace(Default::default());\n        self.numberfield_tab_origin.take();\n        self.mouse_input_state.replace'],
+    ['window.rs', '        let pressed_event = matches!(event, MouseEvent::Pressed { .. });',
+      `        if matches!(event, MouseEvent::Pressed { touch_finger_id: 0, .. }) {
+            self.update_retained_numberfield_outlines(false);
+        }
+        let pressed_event = matches!(event, MouseEvent::Pressed { .. });`],
+    ['window.rs', `        if let Some(updated_modifier) = self.context().modifiers().get().state_update(
+            internal_key_event.event_type == KeyEventType::KeyPressed,
+            &internal_key_event.key_event.text,
+        ) {`,
+      `        let modifier_update = self.context().modifiers().get().state_update(
+            internal_key_event.event_type == KeyEventType::KeyPressed,
+            &internal_key_event.key_event.text,
+        );
+        if let Some(updated_modifier) = modifier_update {`],
+    ['window.rs', '        let mut item = self.focus_item.borrow().clone().upgrade();\n\n        // A hidden item',
+      `        let modifiers = &internal_key_event.key_event.modifiers;
+        if modifier_update.is_none()
+            && matches!(internal_key_event.event_type, KeyEventType::KeyPressed | KeyEventType::KeyReleased)
+            && !internal_key_event.key_event.text.is_empty()
+            && !modifiers.control && !modifiers.meta && (cfg!(target_os = "macos") || !modifiers.alt)
+        {
+            self.update_retained_numberfield_outlines(true);
+        }
+
+        let mut item = self.focus_item.borrow().clone().upgrade();
+
+        // A hidden item`],
     ['window.rs', '                    self.track_focus_item(item);',
       `                    // FocusScope reports acceptance before calling its focus handlers.
                     if item.downcast::<crate::items::FocusScope>().is_none()
@@ -112,6 +140,23 @@ export const numberFieldFocusExtensions = {
         });
     }
 
+    fn update_retained_numberfield_outlines(&self, visible: bool) {
+        let mut observers = self.outside_focus_observers.borrow_mut();
+        if observers.is_empty() || self.focus_item.borrow().upgrade().is_some()
+            || !self.active_popups.borrow().is_empty()
+        {
+            return;
+        }
+        // A blank host receives input with no focus owner. Only the outline changes.
+        observers.retain(|weak| {
+            let Some(item) = weak.upgrade() else { return false };
+            if let Some(observer) = item.downcast::<crate::items::FocusOutsideObserver>() {
+                observer.as_pin_ref().retained_outline.set(visible);
+            }
+            true
+        });
+    }
+
     pub(crate) fn remember_numberfield_tab_origin(&self, origin: ItemRc) {
         let focused = self.focus_item.borrow().upgrade();
         if focused.is_some_and(|item| Self::inside_numberfield(item, &origin)) {
@@ -145,9 +190,10 @@ export const numberFieldFocusExtensions = {
 
     fn track_focus_item(&self, item: &ItemRc) {`],
     ['items.rs', '/// The implementation of the `Rectangle` element\npub struct Rectangle {',
-      `/// Observes accepted window focus outside the parent item.
+      `/// Observes accepted window focus and retained outline input for its parent.
 pub struct FocusOutsideObserver {
     pub generation: Property<i32>,
+    pub retained_outline: Property<bool>,
     pub observe: Callback<VoidArg>,
     pub remember_tab_origin: Callback<VoidArg>,
     registered: core::cell::Cell<bool>,
@@ -258,6 +304,11 @@ export const numberFieldFocusWidgets = [
   [field, '    private property <int> focus-paint-generation;',
     `    private property <int> focus-paint-generation;
     private property <int> outside-focus-paint-generation;`],
+  [field, '    private property <bool> retained-keyboard-outline;\n', ''],
+  [field, '            root.retained-keyboard-outline = root.keyboard-outline;',
+    '            outside-focus-observer.retained-outline = root.keyboard-outline;'],
+  [field, 'root.has-retained-focus-paint && root.retained-keyboard-outline',
+    'root.has-retained-focus-paint && outside-focus-observer.retained-outline'],
   [field, '        && root.focus-paint-generation == NumberFieldFocusPaint.generation;',
     `        && root.focus-paint-generation == NumberFieldFocusPaint.generation
         && root.outside-focus-paint-generation == outside-focus-observer.generation;`],

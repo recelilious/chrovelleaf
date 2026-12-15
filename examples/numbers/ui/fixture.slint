@@ -8,6 +8,7 @@ export component NumericBehavior inherits Window {
     title: "Chrovelleaf numeric behavior fixture";
     in property <bool> frameless;
     no-frame: root.frameless;
+    in property <brush> desktop-background <=> root.background;
     in-out property <NumericValue> number: { has-value: true, value: 3 };
     in-out property <NumericRange> interval: { start: 25, end: 75 };
     in-out property <string> range-locale: "en-US";

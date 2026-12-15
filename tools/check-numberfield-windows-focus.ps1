@@ -8,6 +8,7 @@ param(
     [string]$NvdaExe,
     [switch]$RestoreOnly,
     [switch]$TabBlurOnly,
+    [switch]$BlankPointerOnly,
     [switch]$WindowInput
 )
 $ErrorActionPreference = 'Stop'
@@ -39,12 +40,21 @@ public static class NumericDesktopInput {
         return new[] { point.X, point.Y };
     }
 
-    public static void Click(IntPtr window) {
+    private static void SendButtons(IntPtr window, Input[] inputs) {
         if (IntPtr.Size != 8 || window == IntPtr.Zero || GetForegroundWindow() != window)
             throw new InvalidOperationException("The owned x64 fixture is no longer foreground.");
-        Input[] inputs = { new Input { Flags = 2 }, new Input { Flags = 4 } };
-        if (SendInput(2, inputs, Marshal.SizeOf(typeof(Input))) != 2)
+        if (SendInput((uint)inputs.Length, inputs, Marshal.SizeOf(typeof(Input))) != inputs.Length)
             throw new Win32Exception(Marshal.GetLastWin32Error(), "Send mouse buttons");
+    }
+
+    public static void Click(IntPtr window) {
+        SendButtons(window, new[] { new Input { Flags = 2 }, new Input { Flags = 4 } });
+    }
+
+    public static void MouseEdge(IntPtr window, bool down) {
+        if (down) SendButtons(window, new[] { new Input { Flags = 2 } });
+        else if (SendInput(1, new[] { new Input { Flags = 4 } }, Marshal.SizeOf(typeof(Input))) != 1)
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Release mouse button");
     }
 }
 '@
@@ -106,9 +116,11 @@ function Point-For([string]$Target) {
     }
     $name = [Windows.Automation.PropertyCondition]::new($uia::NameProperty, 'Amount')
     $edit = [Windows.Automation.PropertyCondition]::new($uia::ControlTypeProperty, [Windows.Automation.ControlType]::Edit)
-    $item = $window.FindFirst([Windows.Automation.TreeScope]::Descendants,
-        [Windows.Automation.AndCondition]::new($name, $edit))
-    if (!$item -or $item.Current.BoundingRectangle.Width -lt 10) { throw 'Could not locate the public Amount editor.' }
+    $filter = [Windows.Automation.AndCondition]::new($name, $edit)
+    $item = Wait-For 'public Amount editor bounds' {
+        $candidate = $window.FindFirst([Windows.Automation.TreeScope]::Descendants, $filter)
+        if ($candidate -and $candidate.Current.BoundingRectangle.Width -ge 10) { $candidate }
+    }
     $bounds = $item.Current.BoundingRectangle
     $delta = $ready.$Target
     [int[]]@(
@@ -117,7 +129,7 @@ function Point-For([string]$Target) {
     )
 }
 
-function Click-Target([string]$Target) {
+function Move-To-Target([string]$Target) {
     $x, $y = Point-For $Target
     if ($fw::GetForegroundWindow() -ne $hwnd -or !$fw::SetCursorPos($x, $y)) {
         throw "Cannot move pointer to the foreground $Target."
@@ -129,12 +141,58 @@ function Click-Target([string]$Target) {
     $boundsName = if ($hit) { $hit.Current.Name } else { $null }
     [ordered]@{ target=$Target; x=$x; y=$y; uiAutomationHit=$boundsName } |
         ConvertTo-Json -Compress | Add-Content -Encoding utf8 (Join-Path $session "pointer-hits.jsonl")
+}
+
+function Click-Target([string]$Target) {
+    Move-To-Target $Target
     [NumericDesktopInput]::Click($hwnd)
 }
 
 function Tab([bool]$Reverse) {
     if ($Reverse) { [PacketInput]::ShiftKey($hwnd, [uint32]$ready.pid, 9) }
     else { [PacketInput]::Key($hwnd, [uint32]$ready.pid, 9) }
+}
+
+function Check-BlankPointer {
+    foreach ($route in 'retained','direct') {
+        $null = Command 'reset'
+        Move-To-Target 'before'
+        Tab $false
+        Sample "$route/entry" 'SendInput Tab'
+        if ($route -eq 'retained') {
+            $null = Command 'setup-stepper'
+            $null = Command 'setup-editor'
+        }
+        $null = Command 'disable'
+        $null = Command 'enable'
+        Sample "$route/blur"
+        Move-To-Target 'blank'
+        Sample "$route/hover" 'Win32 motion'
+        [NumericDesktopInput]::MouseEdge($hwnd, $true)
+        try {
+            Sample "$route/press" 'SendInput mouse down'
+            Sample "$route/hold"
+        } finally {
+            [NumericDesktopInput]::MouseEdge($hwnd, $false)
+        }
+        Sample "$route/release" 'SendInput mouse up'
+        [PacketInput]::KeyEdge($hwnd, [uint32]$ready.pid, 17, $true)
+        try { [PacketInput]::Key($hwnd, [uint32]$ready.pid, 37) }
+        finally { [PacketInput]::KeyEdge($hwnd, [uint32]$ready.pid, 17, $false) }
+        Sample "$route/modified" 'SendInput Ctrl+Left'
+        [PacketInput]::Key($hwnd, [uint32]$ready.pid, 37)
+        Sample "$route/keyboard" 'SendInput Left'
+        Click-Target 'blank'
+        Sample "$route/second-click" 'SendInput mouse'
+        [PacketInput]::Key($hwnd, [uint32]$ready.pid, 27)
+        Sample "$route/escape" 'SendInput Escape'
+        $null = Command 'host-before'
+        Sample "$route/before"
+        Tab $false
+        Sample "$route/reentry" 'SendInput Tab'
+        Click-Target 'editor'
+        Sample "$route/editor-click" 'SendInput mouse'
+    }
 }
 
 function Check-TabBlur {
@@ -337,7 +395,7 @@ function Test-Window([string]$Endpoint, [string]$Theme) {
         else { @('--windows-system-focus', $session) }
     if ($Endpoint -eq 'native' -and $WindowInput) { $arguments += '--window-input' }
     if ($Theme -eq 'dark') { $arguments += '--dark' }
-    if ($TabBlurOnly) { $arguments += '--tab-blur' }
+    if ($TabBlurOnly -or $BlankPointerOnly) { $arguments += '--tab-blur' }
     if ($Endpoint -eq 'chromium') { $env:NUMBERS_REFERENCE_OUTPUT = $session }
     $launch = @{
         FilePath = $program
@@ -377,8 +435,9 @@ function Test-Window([string]$Endpoint, [string]$Theme) {
             [ordered]@{ phase = "$Endpoint-$Theme"; window = $hwnd.ToInt64(); process = $ready.pid } |
                 ConvertTo-Json | Set-Content -Encoding utf8NoBOM $target
         }
-        if ($RestoreOnly -or $TabBlurOnly) {
-            if ($TabBlurOnly) { Check-TabBlur } else { Check-Restore }
+        if ($RestoreOnly -or $TabBlurOnly -or $BlankPointerOnly) {
+            if ($BlankPointerOnly) { Check-BlankPointer }
+            elseif ($TabBlurOnly) { Check-TabBlur } else { Check-Restore }
             $null = Command 'quit'
             if (!$client.WaitForExit(7000) -or $client.ExitCode -ne 0) { throw 'Fixture failed to exit cleanly.' }
             return
@@ -459,7 +518,7 @@ try {
     Stop-Reader $reader
     [void]$fw::SetCursorPos($cursor.X, $cursor.Y)
     if ($original -ne [IntPtr]::Zero) { [void]$fw::SetForegroundWindow($original) }
-    [ordered]@{ completed = $completed; profile = $Profile; restoreOnly = $RestoreOnly.IsPresent; tabBlurOnly = $TabBlurOnly.IsPresent; windowInput = $WindowInput.IsPresent
+    [ordered]@{ completed = $completed; profile = $Profile; restoreOnly = $RestoreOnly.IsPresent; tabBlurOnly = $TabBlurOnly.IsPresent; blankPointerOnly = $BlankPointerOnly.IsPresent; windowInput = $WindowInput.IsPresent
         nativeSha256 = (Get-FileHash $Executable).Hash.ToLowerInvariant()
         foregroundRestored = $fw::GetForegroundWindow() -eq $original } |
         ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $Output 'receipt.json')
