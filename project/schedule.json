@@ -920,7 +920,7 @@
       "title": "Match DragPreview geometry for coarse input and both text directions",
       "owner": "transfer",
       "branch": "codex/dragpreview-coarse-geometry",
-      "pr": null,
+      "pr": 566,
       "needs": ["transfer"],
       "status": "in-progress",
       "acceptance": "Compare pinned browser geometry with prepared archives in both directions, themes and input densities. Verify front and rear paint, graphic and badge placement, wrap and truncate, and record fractional raster scale separately.",
