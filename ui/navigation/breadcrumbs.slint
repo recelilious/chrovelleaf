@@ -15,15 +15,6 @@ component BreadcrumbChevron inherits Path {
     accessible-role: none;
 }
 
-component BreadcrumbCaptionMeasurement inherits Text {
-    in property <length> caption-size;
-    out property <length> advance: self.preferred-width / 32;
-    // Scale the font so Slint's integer preferred-width rounding preserves the caption advance.
-    font-size: root.caption-size * 32;
-    visible: false;
-    accessible-role: none;
-}
-
 export component Breadcrumb inherits NavigationStyle {
     in property <BreadcrumbData> item;
     in property <bool> enabled: true;
@@ -38,7 +29,7 @@ export component Breadcrumb inherits NavigationStyle {
     private property <length> glyph-size: NavigationTokens.breadcrumb-chevron-m * root.density;
     private property <length> glyph-gap: root.settings.coarse-input
         ? NavigationTokens.breadcrumb-chevron-gap-coarse : NavigationTokens.breadcrumb-chevron-gap;
-    private property <length> text-width: menu-item ? label.preferred-width : caption-measure.advance;
+    private property <length> text-width: label.preferred-width;
     private property <length> menu-inset: menu-item ? 10px : 0px;
     private property <length> marker-space: current || menu-item ? 0px : glyph-size + glyph-gap;
     private property <length> caption-width: min(text-width, max(0px, self.width - marker-space - 2 * menu-inset));
@@ -84,12 +75,6 @@ export component Breadcrumb inherits NavigationStyle {
         horizontal-alignment: root.rtl ? right : left;
         overflow: elide;
     }
-    caption-measure := BreadcrumbCaptionMeasurement {
-        text: root.item.label;
-        caption-size: root.metrics.font;
-        font-family: root.settings.font-family;
-        font-weight: root.current ? 700 : 400;
-    }
     if !root.menu-item && (action.hovered || action.focus-visible): Rectangle {
         x: label.x; width: label.width;
         y: (root.height + root.metrics.line-height) / 2 - 1px;
@@ -114,17 +99,20 @@ export component Breadcrumb inherits NavigationStyle {
 component BreadcrumbMeasurement inherits NavigationStyle {
     in property <string> label;
     in property <bool> current;
-    out property <length> row-width: (round((caption.advance + separator) / 1px) + 1) * 1px;
+    out property <length> natural-width: caption.preferred-width / scale + separator;
+    out property <length> row-width: (round(natural-width / 1px) + 1) * 1px;
 
+    // Preserve subpixel advances without adding a scaled text item to the painted or menu rows.
+    private property <float> scale: 32;
     private property <length> separator: current ? 0px : root.density * NavigationTokens.breadcrumb-chevron-m
         + (root.settings.coarse-input ? NavigationTokens.breadcrumb-chevron-gap-coarse : NavigationTokens.breadcrumb-chevron-gap);
     visible: false;
     accessible-role: none;
 
-    caption := BreadcrumbCaptionMeasurement {
+    caption := Text {
         text: root.label;
         font-family: root.settings.font-family;
-        caption-size: root.metrics.font;
+        font-size: root.metrics.font * root.scale;
         font-weight: root.current ? 700 : 400;
     }
 }
@@ -264,7 +252,7 @@ export component Breadcrumbs inherits NavigationStyle {
 
     first := Breadcrumb {
         visible: root.items.length > 0;
-        width: self.preferred-width; height: root.row-height;
+        width: first-measure.natural-width; height: root.row-height;
         y: 0px;
         x: root.logical-x(root.gap, self.width);
         item: root.items[0]; settings: root.settings; size: root.size;
@@ -301,7 +289,7 @@ export component Breadcrumbs inherits NavigationStyle {
         visible: !root.collapsed && root.count == 4;
         x: root.logical-x(root.inline-start, self.width);
         y: 0px;
-        width: self.preferred-width; height: root.row-height;
+        width: middle-measure.natural-width; height: root.row-height;
         item: root.items[1]; settings: root.settings; size: root.size;
         enabled: root.enabled && self.visible;
         activated => { root.activated(self.item.key, self.item.target); }
@@ -312,7 +300,7 @@ export component Breadcrumbs inherits NavigationStyle {
         visible: root.count > 2 && (!root.collapsed || root.trailing == 2);
         x: root.logical-x(logical-start, self.width);
         y: 0px;
-        width: self.preferred-width; height: root.row-height;
+        width: previous-measure.natural-width; height: root.row-height;
         item: root.items[max(0, root.count - 2)]; settings: root.settings; size: root.size;
         enabled: root.enabled && self.visible;
         activated => { root.activated(self.item.key, self.item.target); }
@@ -322,7 +310,7 @@ export component Breadcrumbs inherits NavigationStyle {
             : root.collapsed ? root.suffix-start : root.inline-start;
         visible: root.count > 1 && (!root.collapsed || root.trailing > 0);
         y: 0px;
-        width: min(self.preferred-width, max(0px, root.width - logical-start)); height: root.row-height;
+        width: min(last-measure.natural-width, max(0px, root.width - logical-start)); height: root.row-height;
         x: root.logical-x(logical-start, self.width);
         item: root.items[max(0, root.count - 1)]; current: true;
         settings: root.settings; size: root.size;
