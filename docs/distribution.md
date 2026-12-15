@@ -89,7 +89,7 @@ The binary distributor chooses the Slint license for the linked application. Sli
 
 The Preview 7 source downloads and the audited Windows and Fedora executables were checked for the pinned Inter fallback. The native executable scan found no intact font or complete table matches. Check the actual assets in each application and installer, including any transformed fonts. [Inter fallback audit and scan limits](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-licenses.md#slint-inter-fallback-font)
 
-Preparing the extended source tree extracts `i-slint-common`, which carries the Inter font and its copyright notice. When redistributing that prepared source or an application that embeds the font, include the Inter copyright notice and the full SIL Open Font License 1.1 text. [Inter redistribution terms and attribution](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-licenses.md#redistribution)
+Preparing the extended source tree extracts `i-slint-common`, which carries the Inter font and its copyright notice. Newly assembled kits also stage the full SIL Open Font License 1.1 text in that vendor package. Include both records when redistributing the prepared source or an application that embeds the font. Obtain the full text separately for the published Preview 7 kit. [Inter notices and Preview 7 instructions](https://github.com/recelilious/chrovelleaf/blob/main/docs/extended-workspace.md#inter-font-notices-in-prepared-sources)
 
 ### Runtime dependencies by feature
 
