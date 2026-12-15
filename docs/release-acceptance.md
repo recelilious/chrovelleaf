@@ -319,9 +319,9 @@ Date segments accept committed digit and shortcut events. Native marked-text rec
 
 ### Date picker time layout and scale
 
-**Recorded evidence** Single and range popup time editors passed Tab and pointer commitment. The archived DatePicker and DateRangePicker passed 39 paired date-time bound states on Windows and both WSLg paths, including hidden precision and cross-day range edits.
+**Recorded evidence** Single and range popup time editors passed Tab and pointer commitment. The archived DatePicker and DateRangePicker passed 39 paired date-time bound states and six constrained clock viewport profiles on Windows and both WSLg paths.
 
-Popup error layout differs. Native read-only guards block the Alt+Down edit allowed by the pinned reference. Glyph, locale-label and multi-scale details remain open.
+The paired popup error layouts cover English and French at scale factor 1. Other glyph and label details, dark and forced-color error states and multiple scale factors still need comparison. Native read-only guards block the Alt+Down edit allowed by the pinned reference.
 
 **Reproduce** Capture both pickers with time granularity and both themes, coarse touch, multiple scale factors and a forced-color profile. Record trigger/pager geometry and focus separately from calendar accent fills.
 
@@ -331,7 +331,7 @@ Popup error layout differs. Native read-only guards block the Alt+Down edit allo
 
 ### Date picker error presentation and accessible feedback
 
-**Recorded evidence** Windows UI Automation and both WSLg AT-SPI routes each matched 96 stock and 96 extended provider phases. Both modes matched 32 typography and repair phases on each target. The stock clients matched 120 timing states, 39 bounds states, six windowed viewport profiles and 36 locale and zone holdouts per target.
+**Recorded evidence** Windows UI Automation and both WSLg AT-SPI routes each matched 144 same-mode feedback phases, 144 typography phases and 24 coarse range reopen phases per provider configuration. Stock clients matched 120 timing states, 39 bounds states, six windowed viewport profiles and 36 locale and zone holdouts per target.
 
 Stock Slint exposes the bound error as text and a segment description. Typed invalidity and the description relation are available through the optional provider. The browser also describes the selected time. Native segment names depend on the Slint translation catalog. Reader speech and multi-scale error layout remain untested.
 
@@ -339,7 +339,7 @@ Stock Slint exposes the bound error as text and a segment description. Typed inv
 
 **Entries** `DatePicker`, `DateRangePicker`.
 
-**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](picker-clock-validation-feedback-verification.md#observed-scope-and-differences) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
+**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](picker-clock-validation-feedback-verification.md#verification-of-the-coarse-reopen-fix) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ## Disclosure, accordion and tabs
 

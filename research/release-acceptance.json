@@ -777,7 +777,7 @@
         "areas": [
           "visual"
         ],
-        "remaining": "Popup error layout differs. Native read-only guards block the Alt+Down edit allowed by the pinned reference. Glyph, locale-label and multi-scale details remain open.",
+        "remaining": "The paired popup error layouts cover English and French at scale factor 1. Other glyph and label details, dark and forced-color error states and multiple scale factors still need comparison. Native read-only guards block the Alt+Down edit allowed by the pinned reference.",
         "check": "Capture both pickers with time granularity and both themes, coarse touch, multiple scale factors and a forced-color profile. Record trigger/pager geometry and focus separately from calendar accent fills.",
         "entries": [
           "Calendar",
@@ -788,7 +788,7 @@
         "issues": [
           10
         ],
-        "observed": "Single and range popup time editors passed Tab and pointer commitment. The archived DatePicker and DateRangePicker passed 39 paired date-time bound states on Windows and both WSLg paths, including hidden precision and cross-day range edits.",
+        "observed": "Single and range popup time editors passed Tab and pointer commitment. The archived DatePicker and DateRangePicker passed 39 paired date-time bound states and six constrained clock viewport profiles on Windows and both WSLg paths.",
         "source": "docs/picker-date-time-bounds-verification.md#differences-and-scope"
       },
       {
@@ -807,8 +807,8 @@
         "issues": [
           10
         ],
-        "observed": "Windows UI Automation and both WSLg AT-SPI routes each matched 96 stock and 96 extended provider phases. Both modes matched 32 typography and repair phases on each target. The stock clients matched 120 timing states, 39 bounds states, six windowed viewport profiles and 36 locale and zone holdouts per target.",
-        "source": "docs/picker-clock-validation-feedback-verification.md#observed-scope-and-differences"
+        "observed": "Windows UI Automation and both WSLg AT-SPI routes each matched 144 same-mode feedback phases, 144 typography phases and 24 coarse range reopen phases per provider configuration. Stock clients matched 120 timing states, 39 bounds states, six windowed viewport profiles and 36 locale and zone holdouts per target.",
+        "source": "docs/picker-clock-validation-feedback-verification.md#verification-of-the-coarse-reopen-fix"
       }
     ],
     "cards": [

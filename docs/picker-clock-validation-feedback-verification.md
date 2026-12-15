@@ -44,11 +44,21 @@ The coarse French range reproduction retained the out-of-bounds value after Esca
 
 ## Verification of the coarse reopen fix
 
-The runtime archive from `0c053b60ceb1f0f019f44c50f149539cb7098c6e` contains 185 members, measures 977,538 bytes and has SHA-256 `6cbdffd13c3e025b2ee099e334cd651bcd9c547cf3d9ac25b7dc7b28f672c485`. Windows stock and extended UI Automation each passed 144 feedback, 144 typography and 24 coarse reopen phases. The fine comparison measured 56 painted error samples per provider configuration. The coarse comparison measured eight clock boxes at first open and reopen and checked the provider focus after Escape and Return. The stock Windows archive also passed 120 timing states, 39 bounds states, six viewport configurations, 36 locale and zone holdouts and all four coarse size holdouts. The standard packaged fixture build succeeded.
+All six external clients used the same 185-member runtime archive from `0c053b60ceb1f0f019f44c50f149539cb7098c6e` (977,538 bytes, SHA-256 `6cbdffd13c3e025b2ee099e334cd651bcd9c547cf3d9ac25b7dc7b28f672c485`).
 
-The preceding wheel-input archive from `5fa61544b7ecac8192a25eb0dc2e7f1ad2ab03bd`, SHA-256 `0260626fc01905d0908b09534c6b6016277bed8e3b80ec2e36ecae026d90b4fa`, passed 144 fine feedback and 144 typography phases in each of the two projected Wayland provider configurations. The stock Wayland reports paired the 120 timing and 39 bounds states and passed the viewport and 36 formatter comparisons. Some processes reported a compositor broken pipe after writing their complete reports. These measurements predate the coarse reopen fix. Verification of the revised archive on both WSLg transports is pending available build space. The Fedora preflight stopped with 5.4 GiB free, below the 8 GiB build floor.
+| External client | Fine feedback stock / extended | Fine typography stock / extended | Coarse reopen stock / extended | Stock timing / bounds / viewport / locale |
+| --- | ---: | ---: | ---: | ---: |
+| Windows winit / UI Automation | 144 / 144 | 144 / 144 | 24 / 24 | 120 / 39 / 6 / 36 |
+| Fedora WSLg Wayland / AT-SPI | 144 / 144 | 144 / 144 | 24 / 24 | 120 / 39 / 6 / 36 |
+| Fedora WSLg XWayland / AT-SPI | 144 / 144 | 144 / 144 | 24 / 24 | 120 / 39 / 6 / 36 |
 
-The mounted fine and coarse captures, Windows provider reports, archive audit and standard fixture build log are in the ignored `.project-local/picker-clock-validation-feedback/aria-release` directory. The preceding coarse failure and Wayland reports are in the adjacent `aria-final` directory.
+Each provider configuration reported 60 focused fine phases, 56 painted error samples and eight coarse clock boxes measured at initial open and reopen. The coarse traces confirmed across all providers that Escape restored focus to the trigger and Return opened the popup with focus on the calendar. Windows stock passed four additional coarse size holdouts. The Windows standard packaged fixture build succeeded.
+
+The initial Fedora preflight stopped with 5.4 GiB free. The rerun applied the 8 GiB check to the actual Cargo target and temporary directories on the mounted host volume, which had about 570 GiB available. Cargo built four x86-64 Linux ELF clients offline. The extended clients used the previously resolved patched consumer lock after the package and consumer manifests were checked for equality. Wayland connected to the projected `wayland-0` socket and emitted 720 × 650 shared-memory frames. XWayland connected to `/tmp/.X11-unix/X0` and the server advertised the XWAYLAND extension. The Wayland timing trace passed on retry.
+
+The mounted fine and coarse captures, Windows provider reports, archive audit and standard fixture build log are in the ignored `.project-local/picker-clock-validation-feedback/aria-release` directory. Its `fedora-c-receipt-location.md` locates the four ELF receipts, hashes and both AT-SPI result sets on the host build volume. The adjacent `aria-final` directory preserves the coarse reopen failure and earlier Wayland comparison from archive `0260626fc01905d0908b09534c6b6016277bed8e3b80ec2e36ecae026d90b4fa` (source `5fa61544b7ecac8192a25eb0dc2e7f1ad2ab03bd`). [Independent WSLg replay](https://github.com/recelilious/chrovelleaf/pull/513#issuecomment-7724283529)
+
+The review branch integrates `main` at `baa4fcafef357c8c2e64933133a0378730fb7710`. Its review archive is audited separately from the runtime archive above. The shipped date control, locale and Cargo files retain the measured bytes. The merge also brings in newer menu code from `main`, outside the paired date measurements.
 
 ## Earlier archived runs
 
