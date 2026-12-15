@@ -674,7 +674,7 @@ export component NumberField inherits Rectangle {
             }
             accepted => { root.commit(); }
             cursor-position-changed(_) => {
-                if self.has-focus && !root.setting-selection && !caret-key.running
+                if self.has-focus && !root.setting-selection && !root.tracking-key-edit && !caret-key.running
                     && self.text == root.last-valid && self.preedit-text.is-empty {
                     root.note-pointer();
                 }

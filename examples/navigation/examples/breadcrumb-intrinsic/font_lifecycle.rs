@@ -58,7 +58,7 @@ impl FontLoad {
     }
 }
 
-fn register(data: Vec<u8>) -> Result<usize, String> {
+pub(super) fn register(data: Vec<u8>) -> Result<usize, String> {
     let families = shared_collection().register_fonts(Blob::new(Arc::new(data)), None);
     if families.is_empty() {
         return Err("the host font file registered no families".into());

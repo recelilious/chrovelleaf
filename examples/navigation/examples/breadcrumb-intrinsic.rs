@@ -18,6 +18,9 @@ use std::{
 include!(concat!(env!("OUT_DIR"), "/breadcrumb-intrinsic.rs"));
 
 #[cfg(feature = "mount-font-probe")]
+#[path = "breadcrumb-intrinsic/caption_edges.rs"]
+mod caption_edges;
+#[cfg(feature = "mount-font-probe")]
 #[path = "breadcrumb-intrinsic/font_lifecycle.rs"]
 mod font_lifecycle;
 
@@ -741,6 +744,12 @@ fn main() -> Result<(), Box<dyn Error>> {
     let backend =
         backend.with_winit_window_attributes_hook(|attributes| attributes.with_active(false));
     backend.select()?;
+    if options.iter().any(|arg| arg == "--current-caption") {
+        #[cfg(feature = "mount-font-probe")]
+        return caption_edges::run(output, &options, frameless);
+        #[cfg(not(feature = "mount-font-probe"))]
+        return Err("build with --features mount-font-probe to use --current-caption".into());
+    }
     if options.iter().any(|arg| arg == "--font-lifecycle") {
         #[cfg(feature = "mount-font-probe")]
         return font_lifecycle::run(output, &options, frameless);

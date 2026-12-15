@@ -37,7 +37,7 @@ pub fn run(output: PathBuf, frameless: bool) -> Result<(), Box<dyn std::error::E
     app.set_window_stepper_repeat(state.repeat.clone());
     let weak = app.as_weak();
     let event_log = log.clone();
-    app.window().on_winit_window_event(move |_, event| {
+    app.window().on_winit_window_event(move |window, event| {
         if let Some(app) = weak.upgrade() {
             let sibling = app.get_after_focused();
             match event {
@@ -59,7 +59,7 @@ pub fn run(output: PathBuf, frameless: bool) -> Result<(), Box<dyn std::error::E
                 _ => {}
             }
             let previous = state.modality;
-            if state.observe(event) {
+            if state.observe(window, event) {
                 app.set_window_modality(state.modality);
                 app.set_window_stepper_repeat(state.repeat.clone());
                 if previous != state.modality {

@@ -23,10 +23,11 @@ export async function desktopFocus({makePage, browser, output, PNG, theme}) {
   await page.evaluate(() => {
     document.title = 'Chrovelleaf pinned NumberField desktop';
     window.desktopFocusEvents = [];
-    for (const type of ['focus', 'blur', 'pointerdown', 'keydown', 'keyup']) {
+    for (const type of ['focus', 'blur', 'pointerdown', 'pointermove', 'keydown', 'keyup']) {
       window.addEventListener(type, event => {
         const target = event.target === window ? 'window' : event.target.id || event.target.localName || 'document';
-        window.desktopFocusEvents.push({type, target, key: event.key ?? null, trusted: event.isTrusted});
+        window.desktopFocusEvents.push({type, target, key: event.key ?? null, trusted: event.isTrusted,
+          ...(event instanceof PointerEvent ? {x: event.clientX, y: event.clientY} : {})});
       }, true);
     }
   });

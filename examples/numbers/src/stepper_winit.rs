@@ -28,7 +28,7 @@ pub fn run(log: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
         let Some(app) = weak.upgrade() else {
             return EventResult::Propagate;
         };
-        if state.observe(event) {
+        if state.observe(window, event) {
             app.set_window_modality(state.modality);
             app.set_window_stepper_repeat(state.repeat.clone());
         }

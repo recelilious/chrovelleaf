@@ -325,9 +325,9 @@
       ],
       "status": "implemented-with-gaps",
       "branch": "codex/divider-projected-coverage",
-      "pr": 433,
+      "pr": 539,
       "acceptance": "Match every upstream divider size, orientation, static color and theme, round ends and native accessibility. Ship documented Slint example, deterministic visual comparison and per-platform records.",
-      "resume": "Frameless projected WSLg Wayland archive verification completed for stock and opt-in under #9 at five forced Slint scales. See docs/divider.md for protocol, placement and coverage results. Live mixed-DPI and physical presentation remain open.",
+      "resume": "The prepared Windows archive verified intrinsic Divider geometry and preserved Rectangle bindings, paint, and clipping. Stock retains its existing Rectangle defaults. See docs/divider.md and draft #539 for scope and evidence. Live mixed-DPI and physical presentation remain open.",
       "controls": [
         "Divider"
       ]
@@ -1814,14 +1814,14 @@
       "issue": 221,
       "title": "Match NumberField focus indication across editor and stepper input",
       "owner": "numbers",
-      "branch": "codex/numberfield-provider-focus",
-      "pr": 538,
+      "branch": "codex/numberfield-window-restore",
+      "pr": 541,
       "needs": [
         "numbers"
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "PR 538 records 36 paired Win32 foreground checkpoints each for stock, extended and stock with NVDA. Six stock outside-focus frames retain paint after UI Automation focus has left and clear with a host signal. Both profiles retain an extra outline on two window restore frames. NVDA synthesis submissions were captured with eSpeak muted. Keep the stock host background guard and resume with the window restore difference."
+      "resume": "PR 541 matches 74 paired Win32 restoration checkpoints in both archived profiles with the existing opt-in window input. The default no-hook route retains keyboard paint on the inside-cursor restore and first caret move. Stock still needs an explicit host paint reset after accepted unrelated focus. Keep the stock background guard and the previous NVDA and provider evidence."
     },
     {
       "id": "extended-locked-resolution",
@@ -2259,8 +2259,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare actual inline and folder keys across stable layouts and resizes with the pinned reference and packaged native consumers. Verify activation, current item, open-folder focus, sizes, item counts and direction.",
-      "resume": "PR 531 merged the host font readiness binding. Draft PR 535 aligns inline boxes and folder hit bounds. Windows and both WSLg protocols each compared 2,542 boxes and passed 376 directed hits, 40 keyboard cases and 88 same-font RTL widths. The narrow-caption clipping difference, separate Adobe Clean Arabic holdout and unobservable font loads remain recorded.",
-      "pr": 535
+      "resume": "PRs 531 and 535 merged font readiness and inline geometry. Draft PR 540 matches the four narrow current items and the 28 host clip, spill, focus and stacking profiles on Windows and both WSLg protocols. The separate Adobe Clean Arabic holdout and unobservable font loads remain recorded.",
+      "pr": 540
     },
     {
       "id": "editable-menu-model-work",

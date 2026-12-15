@@ -250,6 +250,16 @@ export component Breadcrumbs inherits NavigationStyle {
     changed enabled => { if (!enabled && overflow-open) { close-menu(); } }
     changed overflow-open => { restore-menu-focus(); }
 
+    // The list's inline-start margin leaves a passive strip beyond the host's logical end.
+    if count > 0: TouchArea {
+        x: root.logical-x(root.width, self.width); y: 0px;
+        width: root.gap; height: root.height;
+    }
+    // Inline current text has a hit box without a focus target or an action.
+    if count == 1 || last.visible: TouchArea {
+        x: root.count == 1 ? first.x : last.x; y: 0px;
+        width: root.count == 1 ? first.width : last.width; height: root.row-height;
+    }
     first := Breadcrumb {
         visible: root.items.length > 0;
         width: first-measure.natural-width; height: root.row-height;
@@ -310,7 +320,7 @@ export component Breadcrumbs inherits NavigationStyle {
             : root.collapsed ? root.suffix-start : root.inline-start;
         visible: root.count > 1 && (!root.collapsed || root.trailing > 0);
         y: 0px;
-        width: min(last-measure.natural-width, max(0px, root.width - logical-start)); height: root.row-height;
+        width: last-measure.natural-width; height: root.row-height;
         x: root.logical-x(logical-start, self.width);
         item: root.items[max(0, root.count - 1)]; current: true;
         settings: root.settings; size: root.size;

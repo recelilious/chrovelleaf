@@ -31,21 +31,44 @@ window.breadcrumbProbe.loadAgain = () => { window.breadcrumbProbe.secondFont = l
 const record = (kind, value) => events.push({kind, value});
 const width = Number(query.get('width') ?? 600);
 const host = document.getElementById('app');
-host.style.width = width + 'px';
+const captionEdge = query.get('caption-edge');
+host.style.width = (captionEdge ? 580 : width) + 'px';
+
+function EdgeHost({children}) {
+  const outer = captionEdge === 'embedded' ? 420 : width;
+  const clip = query.get('clip');
+  return <div id="edge-stage" style={{position: 'relative', height: 100, marginInlineStart: 24}}>
+    <button id="before" style={{position: 'absolute', top: 54}}>Before breadcrumbs</button>
+    <div id="edge-outer" style={{position: 'relative', zIndex: 1, inlineSize: outer, blockSize: 44, pointerEvents: 'none',
+      overflow: clip === 'outer' ? 'clip' : 'visible'}}>
+      <div id="edge-host" style={{inlineSize: width, blockSize: 44, overflow: clip === 'host' ? 'clip' : 'visible'}}>
+        {children}
+      </div>
+    </div>
+    <button id="neighbor" aria-label="Adjacent control" onClick={() => record('neighbor', 'adjacent')}
+      style={{position: 'absolute', zIndex: query.has('front') ? 2 : 0, insetInlineStart: width, top: 0,
+        width: 24, height: 32, border: 'none', padding: 0, background: 'transparent'}}/>
+    <button id="after" style={{position: 'absolute', top: 80}}>After breadcrumbs</button>
+  </div>;
+}
+
 function trail(items) {
+  const breadcrumbs = <Breadcrumbs aria-label="Location" size={query.get('size') ?? 'M'}
+    UNSAFE_style={{width: '100%', ...(captionEdge ? {pointerEvents: 'auto'} : {})}} isDisabled={query.has('disabled')}
+    onAction={value => record('action', value)}>
+    {items.map(({key, label}) => <Breadcrumb key={key} id={key} href={'#' + key}
+      {...(disabledKeys.has(key) ? {isDisabled: true} : {})}>
+      <span data-probe-key={key}>{label}</span>
+    </Breadcrumb>)}
+  </Breadcrumbs>;
   return <Provider locale={query.get('locale') ?? (rtl ? 'ar' : 'en-US')} background="base"
     UNSAFE_style={{'--s2-font-family-sans': 'Arial', ...(query.has('locale') ? {direction: rtl ? 'rtl' : 'ltr'} : {})}}
     router={{navigate(value) {record('route', value);}}}>
-    {query.has('folder-keys') && <button id="before" style={{position: 'absolute', top: 300}}>Before breadcrumbs</button>}
-    <Breadcrumbs aria-label="Location" size={query.get('size') ?? 'M'}
-      UNSAFE_style={{width: '100%'}} isDisabled={query.has('disabled')}
-      onAction={value => record('action', value)}>
-      {items.map(({key, label}) => <Breadcrumb key={key} id={key} href={'#' + key}
-        {...(disabledKeys.has(key) ? {isDisabled: true} : {})}>
-        <span data-probe-key={key}>{label}</span>
-      </Breadcrumb>)}
-    </Breadcrumbs>
-    <button id="after">After breadcrumbs</button>
+    {captionEdge ? <EdgeHost>{breadcrumbs}</EdgeHost> : <>
+      {query.has('folder-keys') && <button id="before" style={{position: 'absolute', top: 300}}>Before breadcrumbs</button>}
+      {breadcrumbs}
+      <button id="after">After breadcrumbs</button>
+    </>}
   </Provider>;
 }
 
