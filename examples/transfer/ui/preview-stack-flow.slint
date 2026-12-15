@@ -77,7 +77,11 @@ component StackFlowCell inherits Rectangle {
     }
 }
 
-export component DragPreviewStackFlowMatrix inherits Rectangle {
+export component DragPreviewStackFlow inherits Window {
+    title: "Chrovelleaf DragPreview Stack Flow";
+    no-frame: true;
+    width: 1200px; height: 630px;
+    background: #253545;
     in property <bool> dark;
     in property <bool> coarse;
     in property <bool> rtl;
