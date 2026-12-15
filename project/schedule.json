@@ -1811,6 +1811,20 @@
       "resume": "PR #488 verified initial Cargo resolution, strict graph verification and offline repeats for external applications on Windows and Fedora. Root reproduced the independent same-name path dependency case."
     },
     {
+      "id": "inter-fallback-audit",
+      "issue": 518,
+      "title": "Verify the Slint Inter fallback font in source distributions and native previews",
+      "owner": "consumer",
+      "branch": "codex/inter-fallback-audit",
+      "needs": [
+        "distribution",
+        "consumer-font-parser-locks"
+      ],
+      "status": "in-progress",
+      "acceptance": "Trace the pinned embedding sites and font notice, verify the exact public archives and retained native binaries, and document the results with a reproducible positive control.",
+      "resume": "Root independently checked all eight signed inventory digests and found no exact raw fallback font or complete glyf, gvar or name table in those binaries. Verify source distribution and prepared dependency behavior and record the scoped evidence."
+    },
+    {
       "id": "consumer-font-parser-locks",
       "issue": 507,
       "title": "Refresh the yanked font parser in the independent consumer locks",
