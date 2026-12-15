@@ -344,6 +344,33 @@ async fn measure_columns(mut case: Value) -> Value {
     case
 }
 
+async fn measure_empty_status(density: &str) -> Value {
+    let mut case = json!({"width":390,"density":density,"control":"menu-trigger"});
+    let (ui, events) = case_window(&case, Rc::new(VecModel::default()));
+    wait(80).await;
+    case["environment"] = environment(&ui).await;
+    let window = ui.window();
+    let gesture = Gesture::new(window, false, false);
+    gesture
+        .tap(center(node(window, AccessibleRole::Button, "Actions")))
+        .await;
+    let initial = settled(&ui, &events).await;
+    ui.set_status_label("No commands available in this workspace".into());
+    let updated = settled(&ui, &events).await;
+    ui.set_loading(true);
+    let loading = settled(&ui, &events).await;
+    ui.set_status_label("No results".into());
+    ui.set_loading(false);
+    let reset = settled(&ui, &events).await;
+    key(window, Key::Escape, None);
+    case["phases"] = json!([initial, updated, loading, reset]);
+    case["settled"] = settled(&ui, &events).await;
+    case["events"] = json!(&*events.borrow());
+    assert_eq!(case["events"], json!([["open", true], ["open", false]]));
+    ui.hide().unwrap();
+    case
+}
+
 pub(crate) fn run(directory: PathBuf, system_touch: bool) -> Result<(), PlatformError> {
     assert!(!system_touch || cfg!(all(windows, feature = "windows-touch-observer")));
     slint::spawn_local(async move {
@@ -378,7 +405,7 @@ pub(crate) fn run(directory: PathBuf, system_touch: bool) -> Result<(), Platform
         }
         let mut report = json!({"platform":std::env::consts::OS,"backend":"winit/software",
             "coarseInput": if system_touch {"windows-touch"} else {"directed-touch"},
-            "fineInput":"directed-mouse","intrinsicMenuWidths":[],"sharedMenuColumns":[]});
+            "fineInput":"directed-mouse","intrinsicMenuWidths":[],"sharedMenuColumns":[],"statusMenuWidths":[]});
         fs::create_dir_all(&directory).unwrap();
         for case in cases {
             println!("intrinsic {case}");
@@ -394,6 +421,11 @@ pub(crate) fn run(directory: PathBuf, system_touch: bool) -> Result<(), Platform
                     fs::write(directory.join("observed.json"), serde_json::to_vec_pretty(&report).unwrap()).unwrap();
                 }
             }
+        }
+        for density in ["fine","coarse"] {
+            let result = measure_empty_status(density).await;
+            report["statusMenuWidths"].as_array_mut().unwrap().push(result);
+            fs::write(directory.join("observed.json"), serde_json::to_vec_pretty(&report).unwrap()).unwrap();
         }
         slint::quit_event_loop().unwrap();
     }).expect("schedule intrinsic command menu comparison");

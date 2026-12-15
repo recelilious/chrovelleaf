@@ -159,6 +159,39 @@ export async function sharedMenuColumns(browser, origin, matchedFont = false) {
   return cases;
 }
 
+export async function emptyMenuWidths(browser,origin) {
+  const cases = [];
+  for (const density of plan.densities) {
+    const coarse = density === 'coarse';
+    const context = await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,
+      hasTouch:coarse,isMobile:coarse,reducedMotion:'reduce'});
+    try {
+      const page = await context.newPage();
+      await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+      await page.goto(origin+'/?intrinsic-menu&control=empty-menu');
+      assert.equal(await page.evaluate(()=>matchMedia('(pointer: coarse)').matches),coarse);
+      await page.getByRole('button',{name:'Actions',exact:true}).press('Enter');
+      const status = page.getByText('No results',{exact:true});
+      await status.waitFor();
+      const opened = await snapshot(page);
+      const text = await status.evaluate(node=>{
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const {x,y,width,height} = range.getBoundingClientRect();
+        return {x,y,width,height};
+      });
+      await page.keyboard.press('Escape');
+      await status.waitFor({state:'hidden'});
+      const events = await page.evaluate(()=>window.menuTrace);
+      assert.deepEqual(events,[['open',true],['open',false]]);
+      cases.push({width:390,density,opened,text,events});
+    } finally {
+      await context.close();
+    }
+  }
+  return cases;
+}
+
 export async function intrinsicMenuWidths(browser, origin) {
   const cases = [];
   for (const width of plan.widths) {

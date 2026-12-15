@@ -34,9 +34,12 @@ export component Menu inherits MenuStyle {
     in property <bool> virtual-focus;
     in property <bool> padded;
     in property <bool> measure-content;
-    out property <length> natural-width: max(root.row-height, 2 * (root.inset + MenuMetrics.command-edge(root.size))
-        + (root.columns.label + root.columns.indicator + root.columns.icon
-            + root.columns.shortcut + root.columns.branch) * 1px);
+    out property <length> natural-width: max(root.row-height,
+        root.displayed.length == 0 && status-text.visible
+            ? 2 * status-text.x + status-text.preferred-width
+            : 2 * (root.inset + MenuMetrics.command-edge(root.size))
+                + (root.columns.label + root.columns.indicator + root.columns.icon
+                    + root.columns.shortcut + root.columns.branch) * 1px);
     in property <bool> loading;
     in property <bool> progress-placeholder;
     in property <bool> loading-more;
@@ -596,8 +599,9 @@ export component Menu inherits MenuStyle {
             }
         }
 
-        if root.displayed.length == 0 && !(root.progress-placeholder && root.loading): Text {
-            x: root.inset + 8px;
+        status-text := Text {
+            visible: root.displayed.length == 0 && !(root.progress-placeholder && root.loading);
+            x: root.inset + (root.measure-content ? MenuMetrics.command-edge(root.size) : 8px);
             y: root.inset;
             width: max(0px, list.width - 2 * self.x);
             height: root.control-height;

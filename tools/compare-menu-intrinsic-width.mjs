@@ -214,6 +214,29 @@ function compareColumns(browser,native,profile,matchedFont) {
   near(widths[3],rootCap(native),0.25,'viewport and density cap with columns');
 }
 
+function compareStatus(browser,native,profile) {
+  nativeEnvironment(native,profile);
+  assert.equal(native.phases.length,4);
+  const labels = ['No results','No commands available in this workspace','Fetching available commands','No results'];
+  const widths = native.phases.map((phase,index)=>{
+    const [panel] = nativeSnapshot(phase,1);
+    const text = painted(phase,labels[index]);
+    assert.deepEqual(phase.rows,[],'status stays outside command navigation');
+    assert.deepEqual(phase.events,[['open',true]]);
+    near(panel.height,16+rowHeight(native.density),0.25,'status occupies one control row');
+    near(text.x-panel.x,20,0.25,'status starts at the command text inset');
+    near(panel.x+panel.width-text.x-text.width,20,0.25,'status ends at the command text inset');
+    return panel.width;
+  });
+  assert.deepEqual(native.events,[['open',true],['open',false]]);
+  assert.deepEqual(browser.events,native.events);
+  assert.equal(native.settled.focus,'trigger');
+  nativeSnapshot(native.settled,0);
+  near(widths[0],rect(browser.opened.panels[0].bounds).width,10,'default no-results panel fits the status text');
+  assert(widths[0]<widths[1] && widths[0]<widths[2],'empty and loading labels remeasure the open panel');
+  assert.deepEqual(native.phases[0].panels,native.phases[3].panels,'restoring the empty label restores the original bounds');
+}
+
 export function compareReports(browser,native,profile) {
   assert.equal(browser.upstream?.commit,s2.commit);
   assert.equal(browser.browser,'141.0.7390.37');
@@ -238,7 +261,15 @@ export function compareReports(browser,native,profile) {
     }
     catch (error) { throw new Error(profile+' columns '+key+' '+error.message,{cause:error}); }
   }
-  return {profile, commands:46, picker:2, sharedColumns:8, matchedFontPhases:56};
+  const statusKey = ({width,density}) => JSON.stringify([width,density]);
+  const statuses=plan.densities.map(density=>({width:390,density}));
+  const webStatus=indexed(browser.statusMenuWidths,statuses,statusKey,'browser status');
+  const nativeStatus=indexed(native.statusMenuWidths,statuses,statusKey,profile+' status');
+  for (const [key,value] of nativeStatus) {
+    try { compareStatus(webStatus.get(key),value,profile); }
+    catch (error) { throw new Error(profile+' status '+key+' '+error.message,{cause:error}); }
+  }
+  return {profile, commands:46, picker:2, sharedColumns:8, matchedFontPhases:56, emptyStatusCases:2};
 }
 
 export function rejectCorruptions(browser,native,profile) {
@@ -257,6 +288,8 @@ export function rejectCorruptions(browser,native,profile) {
       const phases=copy.sharedMenuColumns[0].phases;
       phases[5].panels[0].width=phases[4].panels[0].width;
     }, /shared label and shortcut columns|restoring shortcut/],
+    ['clipped no-results text', copy=>{ copy.statusMenuWidths[0].phases[0].panels[0].width=40; },
+      /status ends at the command text inset/],
     ['short multiline description', copy=>{
       const phase=copy.sharedMenuColumns.find(entry=>entry.density==='coarse').phases[3];
       phase.rows.find(row=>row.name==='Save').bounds.height-=2;

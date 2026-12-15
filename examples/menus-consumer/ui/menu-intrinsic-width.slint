@@ -18,6 +18,9 @@ export component IntrinsicMenuWindow inherits Window {
     in property <bool> far-edge;
     in property <bool> field;
     in property <bool> rtl;
+    in property <bool> loading;
+    in property <string> status-label: "No results";
+    in property <string> pending-label: "Fetching available commands";
     in property <ControlSize> density-size: ControlSize.m;
     in property <string> trigger-label: "Actions";
     in property <string> fixture-font: "Arial";
@@ -42,6 +45,9 @@ export component IntrinsicMenuWindow inherits Window {
 
     ordinary := WidthTrigger {
         width: 100%;
+        loading: root.loading;
+        empty-label: root.status-label;
+        loading-label: root.pending-label;
         visible: !root.field && !root.action-menu && !root.fixed;
         rows: root.rows;
         coarse-input: root.coarse;

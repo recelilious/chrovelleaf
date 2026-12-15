@@ -23,6 +23,12 @@ function SharedColumnsMenu({trace, rtl}) {
 
 export function IntrinsicMenuFixture({control, label, size, fixed, edge, rtl, trace}) {
   if (control === 'shared-columns') return <SharedColumnsMenu rtl={rtl} trace={trace}/>;
+  if (control === 'empty-menu') return <div style={{position:'absolute',left:24,top:24}}>
+    <MenuTrigger onOpenChange={value => trace.push(['open',value])}>
+      <ActionButton>Actions</ActionButton>
+      <Menu aria-label="Actions">{[]}</Menu>
+    </MenuTrigger>
+  </div>;
   return <CascadeMenu control={control} label={label} size={size} fixed={fixed} edge={edge} trace={trace}/>;
 }
 
