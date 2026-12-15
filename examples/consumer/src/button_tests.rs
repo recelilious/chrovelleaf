@@ -4,6 +4,15 @@ use i_slint_backend_testing::{
 
 use super::*;
 
+fn expect_button_liveness(button: &ElementHandle, expected: AccessibleLiveness) {
+    let provider_liveness = if cfg!(target_os = "linux") {
+        AccessibleLiveness::Off
+    } else {
+        expected
+    };
+    assert_eq!(button.accessible_live_region(), Some(provider_liveness));
+}
+
 #[test]
 fn pending_arcs_keep_the_small_stroke_and_wait_a_full_interval_on_restart() {
     use crate::{ActionSize, ControlSize, PendingArcSample, PendingArcWindow};
@@ -186,16 +195,10 @@ fn button_motion_and_pending_semantics() {
         ElementHandle::find_by_accessible_label(window, "pending")
             .find(|element| element.accessible_role() == Some(AccessibleRole::ProgressIndicator))
     };
-    assert_eq!(
-        button.accessible_live_region(),
-        Some(AccessibleLiveness::Off)
-    );
+    expect_button_liveness(&button, AccessibleLiveness::Off);
     window.set_pending(true);
     tick(0);
-    assert_eq!(
-        button.accessible_live_region(),
-        Some(AccessibleLiveness::Assertive)
-    );
+    expect_button_liveness(&button, AccessibleLiveness::Assertive);
     assert_eq!(button.accessible_enabled(), Some(false));
     button.invoke_accessible_default_action();
     frame.key(Key::Space);
@@ -204,18 +207,12 @@ fn button_motion_and_pending_semantics() {
     assert!(progress().is_none());
     window.set_pending(false);
     tick(0);
-    assert_eq!(
-        button.accessible_live_region(),
-        Some(AccessibleLiveness::Polite)
-    );
+    expect_button_liveness(&button, AccessibleLiveness::Polite);
     tick(600);
     assert!(progress().is_none());
     window.set_pending(true);
     tick(0);
-    assert_eq!(
-        button.accessible_live_region(),
-        Some(AccessibleLiveness::Assertive)
-    );
+    expect_button_liveness(&button, AccessibleLiveness::Assertive);
     tick(999);
     assert!(progress().is_none());
     tick(1);
@@ -231,24 +228,15 @@ fn button_motion_and_pending_semantics() {
     tick(0);
     assert!(progress().is_none());
     assert_eq!(button.accessible_enabled(), Some(true));
-    assert_eq!(
-        button.accessible_live_region(),
-        Some(AccessibleLiveness::Polite)
-    );
+    expect_button_liveness(&button, AccessibleLiveness::Polite);
     frame.key(Key::Tab);
     tick(0);
-    assert_eq!(
-        button.accessible_live_region(),
-        Some(AccessibleLiveness::Off)
-    );
+    expect_button_liveness(&button, AccessibleLiveness::Off);
     window.set_pending(true);
     tick(0);
     window.set_pending(false);
     tick(0);
-    assert_eq!(
-        button.accessible_live_region(),
-        Some(AccessibleLiveness::Off)
-    );
+    expect_button_liveness(&button, AccessibleLiveness::Off);
 }
 
 #[test]
@@ -268,7 +256,7 @@ fn button_announces_pending_edges_without_announcing_label_edits_as_live_updates
     let button = ElementHandle::find_by_accessible_label(window, "Reference button")
         .next()
         .unwrap();
-    let expect_live = |mode| assert_eq!(button.accessible_live_region(), Some(mode));
+    let expect_live = |mode| expect_button_liveness(&button, mode);
 
     window.set_pending(true);
     tick(0);
@@ -324,4 +312,135 @@ fn button_announces_pending_edges_without_announcing_label_edits_as_live_updates
     drop(button);
     drop(frame);
     tick(120);
+}
+
+#[test]
+fn button_pending_accessibility_keeps_content_and_explicit_names_distinct() {
+    use crate::PendingReaderWindow;
+    use i_slint_backend_testing::ElementQuery;
+
+    init_no_event_loop();
+    for explicit in [false, true] {
+        let window = PendingReaderWindow::new().unwrap();
+        window.set_explicit_name(explicit);
+        window.set_progress_label("working".into());
+        window.show().unwrap();
+        let button = ElementQuery::from_root(&window)
+            .match_accessible_role(AccessibleRole::Button)
+            .match_accessible_label("Archive samples")
+            .find_first()
+            .expect("one Button with the original accessible name");
+        let progress = || {
+            button
+                .query_descendants()
+                .match_accessible_role(AccessibleRole::ProgressIndicator)
+                .find_first()
+        };
+        let check = |expected: &str| {
+            assert_eq!(button.accessible_label().as_deref(), Some(expected));
+        };
+        window.set_busy(true);
+        mock_elapsed_time(Duration::ZERO);
+        assert_eq!(button.accessible_enabled(), Some(false));
+        check(if cfg!(target_os = "linux") && explicit {
+            "Archive samples working"
+        } else {
+            "Archive samples"
+        });
+        mock_elapsed_time(Duration::from_millis(400));
+        assert!(progress().is_none());
+        window.set_busy(false);
+        mock_elapsed_time(Duration::ZERO);
+        assert_eq!(button.accessible_enabled(), Some(true));
+        check("Archive samples");
+
+        window.set_busy(true);
+        mock_elapsed_time(Duration::ZERO);
+        mock_elapsed_time(Duration::from_millis(999));
+        assert!(progress().is_none());
+        mock_elapsed_time(Duration::from_millis(1));
+        let indicator = progress().expect("independent named progress indicator");
+        assert_eq!(indicator.accessible_label().as_deref(), Some("working"));
+        if cfg!(target_os = "linux") {
+            check(if explicit {
+                "Archive samples working"
+            } else {
+                "working"
+            });
+        }
+        window.set_button_label("Review samples".into());
+        mock_elapsed_time(Duration::ZERO);
+        check(if cfg!(target_os = "linux") {
+            if explicit {
+                "Review samples working"
+            } else {
+                "working"
+            }
+        } else {
+            "Review samples"
+        });
+        window.set_busy(false);
+        mock_elapsed_time(Duration::ZERO);
+        check("Review samples");
+        assert!(progress().is_none());
+        assert_eq!(button.accessible_enabled(), Some(true));
+    }
+}
+
+#[test]
+fn button_and_derivatives_preserve_host_accessibility_bindings() {
+    use crate::ButtonAccessibilityProbe;
+    use i_slint_backend_testing::ElementQuery;
+
+    init_no_event_loop();
+    let window = ButtonAccessibilityProbe::new().unwrap();
+    window.show().unwrap();
+    assert_eq!(window.get_button_label().as_str(), "Show details");
+    let buttons = || ElementQuery::from_root(&window).match_accessible_role(AccessibleRole::Button);
+    assert_eq!(buttons().find_all().len(), 4);
+
+    for (label, description) in [
+        ("Show details", "Details for this export"),
+        ("Show dialog", "Details for this dialog"),
+        ("Read link details", "Details for this link"),
+    ] {
+        let node = buttons()
+            .match_accessible_label(label)
+            .find_first()
+            .unwrap();
+        assert_eq!(node.accessible_description().as_deref(), Some(description));
+        assert_eq!(node.accessible_expandable(), Some(true));
+        for expanded in [false, true] {
+            assert_eq!(window.get_expanded(), expanded);
+            assert_eq!(node.accessible_expanded(), Some(expanded));
+            node.invoke_accessible_expand_action();
+            assert_eq!(window.get_expanded(), !expanded);
+        }
+    }
+
+    let overridden = buttons()
+        .match_accessible_label("Exact host label")
+        .find_first()
+        .unwrap();
+    assert_eq!(overridden.accessible_expandable(), None);
+    assert_eq!(overridden.accessible_expanded(), None);
+    overridden.invoke_accessible_expand_action();
+    assert!(!window.get_expanded());
+    window.set_pending(true);
+    mock_elapsed_time(Duration::ZERO);
+    assert_eq!(window.get_button_label().as_str(), "Show details");
+    mock_elapsed_time(Duration::from_millis(1_000));
+    let shown_label = if cfg!(target_os = "linux") {
+        "pending"
+    } else {
+        "Show details"
+    };
+    assert_eq!(window.get_button_label().as_str(), shown_label);
+    assert_eq!(
+        overridden.accessible_label().as_deref(),
+        Some("Exact host label")
+    );
+    window.set_pending(false);
+    mock_elapsed_time(Duration::ZERO);
+    assert_eq!(window.get_button_label().as_str(), "Show details");
 }

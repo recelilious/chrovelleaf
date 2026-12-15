@@ -2123,7 +2123,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare the mounted S2 Button and an archived external native consumer in an isolated Orca session on both projected protocols. Verify focus, AT-SPI events and speech submission for pending entry, cancellation, completion, repeated transitions and focused name edits.",
-      "resume": "PR #521 restored the public Button's host accessibility bindings. Review stock and extended behavior against the archived corrected build, including the focused Orca name and speech sequence on both WSLg protocols.",
+      "resume": "Review draft PR #521 using the corrected archive. The external host-binding probe and all four strict WSLg Orca pairs passed. Windows delivered eight named UIA events and NVDA submitted seven names, with zero live events on the two focused edits.",
       "pr": 521
     },
     {

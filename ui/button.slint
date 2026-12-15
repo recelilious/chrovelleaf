@@ -30,9 +30,13 @@ export component Button inherits Pressable {
     in property <StaticColor> static-color: StaticColor.none;
     in property <color> container-color: dark ? SpectrumTokens.background-base-color-dark : SpectrumTokens.background-base-color-light;
     accessible-role: button;
-    accessible-label: text;
-    accessible-live-region: root.enabled && root.has-focus && self.accessible-label == root.announcement-name
-        ? root.announcement-mode : AccessibleLiveness.off;
+    // Keep the role and reserved accessibility bindings on the public Button.
+    // accessible-name supplies a base name for the default accessible-label binding.
+    accessible-label: self.pending && root.use-linux-name
+        ? (self.accessible-name != "" ? self.accessible-name + (pending-label == "" ? "" : " " + pending-label)
+            : show-progress ? pending-label : text)
+        : (self.accessible-name == "" ? text : self.accessible-name);
+    accessible-live-region: root.active-announcement;
     in property <string> pending-label: @tr("pending");
     in property <bool> right-to-left;
     in property <bool> dark: ChrovelleafTheme.dark;
@@ -68,7 +72,10 @@ export component Button inherits Pressable {
         && system-appearance.background.alpha > 0
         && (stroke == 0px || system-appearance.stroke.alpha > 0);
     private property <duration> pending-start;
+    private property <bool> use-linux-name: Platform.os == OperatingSystemType.linux;
     private property <AccessibleLiveness> announcement-mode;
+    private property <AccessibleLiveness> active-announcement: !use-linux-name && self.enabled && self.has-focus
+        && self.accessible-label == announcement-name ? announcement-mode : AccessibleLiveness.off;
     private property <string> announcement-name;
     private property <bool> visually-disabled: !self.enabled || show-progress;
     private property <bool> outline: fill-style == ButtonFillStyle.outline;
@@ -119,8 +126,8 @@ export component Button inherits Pressable {
     changed pending => {
         if (self.pending) { pending-start = animation-tick(); }
         else { show-progress = false; }
-        if (self.enabled && self.has-focus) {
-            // AccessKit sends a live update when the named Button's liveness changes.
+        if (!use-linux-name && self.enabled && self.has-focus) {
+            // Snapshot the name at each edge before publishing it to the platform adapter.
             announcement-name = self.accessible-label;
             announcement-mode = self.pending ? AccessibleLiveness.assertive : AccessibleLiveness.polite;
             announcement-expiry.restart();

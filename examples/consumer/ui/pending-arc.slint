@@ -41,7 +41,7 @@ export component PendingArcWindow inherits Window {
 
         if !entry.action: Button {
             text: "A";
-            accessible-label: entry.name;
+            accessible-name: entry.name;
             pending-label: entry.name + "-pending";
             pending: root.pending;
             size: entry.button-size;

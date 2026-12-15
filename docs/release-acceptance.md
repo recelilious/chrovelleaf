@@ -159,13 +159,13 @@ Font shaping, pill antialiasing and spinner arc rasterization differ in the reco
 
 ### Button pending announcement
 
-**Recorded evidence** The corrected Windows archive published eight named UIA updates and zero live updates for two focused name edits after completion. NVDA 2026.3.2 submitted the pending name on seven edges in 13–38 ms. Chromium's speech varied across the paired runs.
+**Recorded evidence** On Windows the archive delivered eight UIA events and NVDA submitted seven names to eSpeak. All four strict Orca pairs passed on WSLg Wayland and XWayland. The archived consumer and Chromium kept focus, stayed silent during a short content-named cancellation, and exposed the pending and unavailable state during sustained pending. Host base names supplied through accessible-name gained a pending suffix at entry and followed focused name edits. The native Linux provider delivered ordinary name changes with no live announcements.
 
-NVDA suppressed the same-name completion after 403 ms. Other reader versions, audible output and AT-SPI screen-reader delivery remain unmeasured.
+Earlier captures recorded a Wayland reveal latency outlier and Chromium completion variability when a focused name edit followed closely. Audible output, Braille and other reader environments remain unmeasured.
 
-**Reproduce** Run the paired isolated-reader fixture across the 1,000 ms visual threshold and edit the focused name after pending. Record Button focus, UIA event delivery and NVDA speech submission separately.
+**Reproduce** Replay the paired isolated-reader fixtures across the progress boundary and focused name edits. Compare provider focus, enabled and sensitive states, progress role, causal reader events and accepted speech separately. In a packaged consumer, verify the default label readback and host-provided expansion state and action on the single focused provider.
 
-**Areas** accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](button-pending-reader.md#focused-name-edits-after-pending) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#516](https://github.com/recelilious/chrovelleaf/issues/516)
+**Areas** accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](button-orca-pending.md#public-button-host-bindings) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#516](https://github.com/recelilious/chrovelleaf/issues/516)
 
 ## Cards and select boxes
 

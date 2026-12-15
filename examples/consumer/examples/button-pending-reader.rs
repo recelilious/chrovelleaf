@@ -19,10 +19,26 @@ fn mark(event: &str, interval: &str, focused: bool) {
     );
 }
 
+fn rename_after(
+    window: &Weak<PendingReaderWindow>,
+    delay: u64,
+    interval: &'static str,
+    label: String,
+) {
+    let window = window.clone();
+    slint::Timer::single_shot(Duration::from_millis(delay), move || {
+        if let Some(app) = window.upgrade() {
+            app.set_button_label(label.into());
+            mark("rename", interval, app.get_button_focused());
+        }
+    });
+}
+
 fn run_interval(
     window: Weak<PendingReaderWindow>,
     mut intervals: VecDeque<(String, Duration)>,
     gap: Duration,
+    naming: Option<&'static str>,
 ) {
     let Some(app) = window.upgrade() else {
         return;
@@ -34,25 +50,22 @@ fn run_interval(
     };
     app.set_busy(true);
     mark("pending-on", &name, app.get_button_focused());
+    if name == "sustain" {
+        if let Some(noun) = naming {
+            rename_after(&window, 1250, "during-progress", format!("Updated {noun}"));
+            rename_after(&window, 1800, "restore-progress", format!("Archive {noun}"));
+        }
+    }
     slint::Timer::single_shot(hold, move || {
         if let Some(app) = window.upgrade() {
             app.set_busy(false);
             mark("pending-off", &name, app.get_button_focused());
             if intervals.is_empty() {
-                for (delay, interval, label) in [
-                    (80, "near-completion", "Review samples"),
-                    (650, "idle", "Save samples"),
-                ] {
-                    let window = window.clone();
-                    slint::Timer::single_shot(Duration::from_millis(delay), move || {
-                        if let Some(app) = window.upgrade() {
-                            app.set_button_label(label.into());
-                            mark("rename", interval, app.get_button_focused());
-                        }
-                    });
-                }
+                let noun = naming.unwrap_or("samples");
+                rename_after(&window, 80, "near-completion", format!("Review {noun}"));
+                rename_after(&window, 650, "idle", format!("Save {noun}"));
             }
-            slint::Timer::single_shot(gap, move || run_interval(window, intervals, gap));
+            slint::Timer::single_shot(gap, move || run_interval(window, intervals, gap, naming));
         }
     });
 }
@@ -94,10 +107,20 @@ fn main() -> Result<(), slint::PlatformError> {
             .expect("gap in milliseconds"),
     );
     let app = PendingReaderWindow::new()?;
+    let naming = match std::env::var("CHROVELLEAF_READER_NAMING").as_deref() {
+        Ok("contents") => Some("samples"),
+        Ok("explicit") => Some("command"),
+        Err(_) => None,
+        _ => panic!("use contents or explicit reader naming"),
+    };
+    if naming == Some("command") {
+        app.set_explicit_name(true);
+        app.set_button_label("Archive command".into());
+    }
     let window = app.as_weak();
     app.on_start(move || {
         if let Some(intervals) = intervals.take() {
-            run_interval(window.clone(), intervals, gap);
+            run_interval(window.clone(), intervals, gap, naming);
         }
     });
     slint::Timer::single_shot(Duration::from_secs(35), || {
