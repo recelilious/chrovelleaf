@@ -42,6 +42,8 @@ for target in aarch64-apple-darwin x86_64-apple-darwin; do
 done
 ```
 
+The extended workspace at `d9f7cb75` also passed locked Apple target graph verification and `cargo check` for both triples from Windows. These checks covered the prepared Slint compiler and runtime, including the registry macOS Accessibility adapter on the selected dependency path. Native macOS acceptance still requires a Mac. [Extended Apple workspace evidence](extended-workspace-verification.md#apple-desktop-graph-and-cross-target-checks)
+
 ### Target checks from the public API archive
 
 On December 2 the complete public consumer and optional preferences consumer passed Rust 1.96.0 target checks for both `aarch64-apple-darwin` and `x86_64-apple-darwin` in Fedora 44 WSL2. The source artifact was the 150-file archive at `2e668893f10d90a67a88286c564cce9bc050896c`, SHA-256 `0902266bedcf6674c428805056f6723b396c6da0b3542b21143019e38fcc81b7`. Cargo resolved both the build and optional runtime dependencies to its extracted directory. The generated public UI contains 136 components and binds Collection as data. Both checks finished before linking. No macOS application was launched.

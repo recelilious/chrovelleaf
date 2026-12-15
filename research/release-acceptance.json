@@ -1,5 +1,5 @@
 {
-  "reviewedOn": "2026-12-12",
+  "reviewedOn": "2026-12-15",
   "openIssues": {
     "9": "Divider release acceptance",
     "10": "Control parity and performance",
@@ -12,7 +12,8 @@
     "221": "NumberField focus and input modality",
     "299": "Match Breadcrumbs inline and overflow items across resize",
     "340": "Windows Switch redraw latency",
-    "523": "Intrinsic command menu and trigger widths"
+    "523": "Intrinsic command menu and trigger widths",
+    "533": "Extended workspace dependency graph for both Apple desktop targets"
   },
   "availableTargets": [
     "windows-winit",
@@ -66,15 +67,17 @@
         "motion",
         "performance"
       ],
-      "remaining": "Both Apple architecture target checks stopped before linking. There is no native macOS window, VoiceOver, system IME or presentation evidence for the public library.",
+      "observed": "The combined extended kit at d9f7cb75 passed locked graph verification and repeated Windows-hosted Cargo checks for Apple Silicon and Intel. Both selected the prepared Slint and AccessKit paths with the reviewed registry accesskit_macos adapter. The checks stopped before linking.",
+      "remaining": "Native linking, launching, VoiceOver, system IME and presentation evidence require a Mac. macOS remains unsupported.",
       "check": "Build a downstream app from the retained candidate archive on actual macOS. Capture the winit/renderer and Retina settings. Run the all-import smoke, then reproduce toolkit focus, Command shortcuts, marked text, VoiceOver actions and reduce-motion cases with the relevant family fixtures.",
       "targets": [
         "macos-winit"
       ],
       "issues": [
-        11
+        11,
+        533
       ],
-      "source": "docs/platform-gaps.md#target-checks-from-the-public-api-archive"
+      "source": "docs/extended-workspace-verification.md#apple-desktop-graph-and-cross-target-checks"
     },
     {
       "id": "linux-runtime",

@@ -165,3 +165,16 @@ Windows 11 and Fedora 44 on WSL2 independently assembled the same bundles with C
 | `875d447` | 25 | 823,998 | `646317311471d59d015acfb53ba73f169a178a04134a6f97bab6a7ba151b6206` |
 
 The 25-member kit includes the ActionBar adapter. Both new containers retain every prepared source byte from their respective provider-tested kits. In each case the new assembly instructions changed the bundled README and its digest in the manifest. The release helper sets the archive metadata independently of the filesystem. Its fixture checks member modes, owner and group, timestamps, order, gzip metadata and refusal to overwrite an existing output. [Frozen revisions, payload and prepared-source digests](../research/extended-bundle-reproduction.json)
+
+## Apple desktop graph and cross-target checks
+
+The combined kit from `d9f7cb75` used the Divider placement and Windows Unicode packet options and was unpacked outside the development checkout. Windows x64 with Rust and Cargo 1.96.0 prepared the kit from checksum-verified cached inputs. For each Apple desktop triple, the selected member of a two-member Cargo workspace passed `resolve --offline` and locked `verify`. The normal tree connected the prepared Slint backend to crates.io `accesskit_winit` 0.34.2 and `accesskit_macos` 0.27.2. The adapter reached the prepared AccessKit consumer and core, and the host `slint-build` edge reached the prepared compiler.
+
+An isolated workspace selected a local copy of the same `accesskit_macos` 0.27.2 package. Locked Cargo metadata reported the path source, and the verifier rejected it for both Apple triples. The existing Windows, Linux Wayland and Linux X11 target graphs also passed. These were target graph checks on Windows. [Graph and archive receipt](../research/extended-workspace-macos-d9f7cb75.json)
+
+| Apple target | Locked and offline Cargo check on Windows | Result |
+| --- | --- | --- |
+| `aarch64-apple-darwin` | `cargo +1.96.0 check --locked --offline --config PREPARED/cargo-overlay.toml --package independent-overlay-client --target aarch64-apple-darwin` | Passed twice |
+| `x86_64-apple-darwin` | `cargo +1.96.0 check --locked --offline --config PREPARED/cargo-overlay.toml --package independent-overlay-client --target x86_64-apple-darwin` | Passed twice |
+
+The checks produced application Rust metadata without linking a Mac executable. No Apple SDK override was configured. Native linking, launching, VoiceOver, IME, display presentation and physical input acceptance remain open, and the macOS release status remains unsupported. [Target commands](extended-workspace.md#check-the-extended-apple-desktop-targets) · [Rust cross-compilation requirements](https://doc.rust-lang.org/rustc/platform-support/apple-darwin.html#cross-compilation-toolchains-and-c-code)

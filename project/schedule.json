@@ -1882,6 +1882,18 @@
       "resume": "PR 511 verified the compatible parser pair in 21 locks, the packaged Windows and Fedora consumers, and the Wayland runtime notices. Both nested Weston clients matched in client and native title pixels. The frameless projected WSLg Wayland client received a compositor callback and matched both nested client frames. The decorated direct attempt ended when the compositor crashed."
     },
     {
+      "id": "macos-workspace-graph",
+      "issue": 533,
+      "title": "Verify the extended workspace dependency graph for both macOS targets",
+      "owner": "consumer",
+      "branch": "codex/macos-workspace-graph",
+      "pr": 534,
+      "needs": ["extended-workspace-distribution"],
+      "status": "in-progress",
+      "acceptance": "Resolve and verify the selected external Cargo member for both Apple desktop targets from an independently extracted kit. Require the reviewed registry adapter and the actual prepared AccessKit runtime and Slint compiler edges. Reject graph drift, preserve Windows and Linux, and separate cross-target checks from native acceptance.",
+      "resume": "Draft PR 534 verified both Apple target graphs from the independently unpacked kit, rejected a same-version local adapter, and passed two locked offline Cargo checks per target from Windows. The Windows and both Linux graphs also verified. Native macOS remains unsupported."
+    },
+    {
       "id": "extended-workspace-distribution",
       "issue": 223,
       "title": "Distribute extended native runtime preparation for independent Slint workspaces",

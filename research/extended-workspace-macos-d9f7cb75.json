@@ -1,0 +1,215 @@
+{
+  "artifact": {
+    "sourceRevision": "d9f7cb7554377d78c6e138a95b8b7ab1ff0248f9",
+    "toolingRevision": "d9f7cb7554377d78c6e138a95b8b7ab1ff0248f9",
+    "archive": "12ded16c1d57d40867fd93b1d02089b03af73fedd8ab643597bb53aefcadb083",
+    "bundle": "e5903879bfd90cae3d0dc8c1390696089851297f5ce406634e52ee3b2b8c56bd",
+    "prepared": "ab79598988d3aa42c543af7875f7d94e71e6a3652570602cc9690ab084625793",
+    "options": [
+      "divider-placement",
+      "windows-unicode-packets"
+    ]
+  },
+  "host": {
+    "target": "x86_64-pc-windows-msvc",
+    "rustc": "1.96.0",
+    "cargo": "1.96.0"
+  },
+  "workspace": {
+    "fixture": "tools/native-semantics/stage-external-app.mjs workspace",
+    "package": "independent-overlay-client",
+    "features": [
+      "winit",
+      "accessibility",
+      "renderer-software",
+      "software-renderer-systemfonts"
+    ],
+    "lockSha256": "354776d4610d073e0e283355207dfb6c17a7bdd8e6f23b4ad93ce1d82fcb1b3b"
+  },
+  "apple": [
+    {
+      "target": "aarch64-apple-darwin",
+      "resolvedOffline": true,
+      "verifiedLocked": true,
+      "preparedSources": [
+        "i-slint-common",
+        "i-slint-compiler",
+        "i-slint-core",
+        "i-slint-backend-winit",
+        "accesskit",
+        "accesskit_consumer",
+        "i-slint-renderer-software",
+        "winit",
+        "chrovelleaf"
+      ],
+      "applicationEdges": [
+        {
+          "package": "independent-overlay-client",
+          "dependency": "chrovelleaf",
+          "kind": "runtime"
+        },
+        {
+          "package": "independent-overlay-client",
+          "dependency": "chrovelleaf",
+          "kind": "build"
+        },
+        {
+          "package": "independent-overlay-client",
+          "dependency": "slint",
+          "kind": "runtime"
+        },
+        {
+          "package": "independent-overlay-client",
+          "dependency": "slint-build",
+          "kind": "build"
+        }
+      ],
+      "accessKitEdges": [
+        {
+          "from": "i-slint-backend-winit",
+          "to": "accesskit_winit",
+          "version": "0.34.2",
+          "source": "registry+https://github.com/rust-lang/crates.io-index"
+        },
+        {
+          "from": "accesskit_winit",
+          "to": "accesskit_macos",
+          "version": "0.27.2",
+          "source": "registry+https://github.com/rust-lang/crates.io-index"
+        },
+        {
+          "from": "accesskit_macos",
+          "to": "accesskit_consumer",
+          "version": "0.39.2",
+          "source": "prepared"
+        },
+        {
+          "from": "accesskit_macos",
+          "to": "accesskit",
+          "version": "0.25.2",
+          "source": "prepared"
+        },
+        {
+          "from": "accesskit_consumer",
+          "to": "accesskit",
+          "version": "0.25.2",
+          "source": "prepared"
+        }
+      ],
+      "deniedSameVersionLocalAdapter": true,
+      "cargoCheck": {
+        "exitCode": 0,
+        "repeatExitCode": 0,
+        "applicationMetadata": true,
+        "targetExecutableBuilt": false
+      }
+    },
+    {
+      "target": "x86_64-apple-darwin",
+      "resolvedOffline": true,
+      "verifiedLocked": true,
+      "preparedSources": [
+        "i-slint-common",
+        "i-slint-compiler",
+        "i-slint-core",
+        "i-slint-backend-winit",
+        "accesskit",
+        "accesskit_consumer",
+        "i-slint-renderer-software",
+        "winit",
+        "chrovelleaf"
+      ],
+      "applicationEdges": [
+        {
+          "package": "independent-overlay-client",
+          "dependency": "chrovelleaf",
+          "kind": "runtime"
+        },
+        {
+          "package": "independent-overlay-client",
+          "dependency": "chrovelleaf",
+          "kind": "build"
+        },
+        {
+          "package": "independent-overlay-client",
+          "dependency": "slint",
+          "kind": "runtime"
+        },
+        {
+          "package": "independent-overlay-client",
+          "dependency": "slint-build",
+          "kind": "build"
+        }
+      ],
+      "accessKitEdges": [
+        {
+          "from": "i-slint-backend-winit",
+          "to": "accesskit_winit",
+          "version": "0.34.2",
+          "source": "registry+https://github.com/rust-lang/crates.io-index"
+        },
+        {
+          "from": "accesskit_winit",
+          "to": "accesskit_macos",
+          "version": "0.27.2",
+          "source": "registry+https://github.com/rust-lang/crates.io-index"
+        },
+        {
+          "from": "accesskit_macos",
+          "to": "accesskit_consumer",
+          "version": "0.39.2",
+          "source": "prepared"
+        },
+        {
+          "from": "accesskit_macos",
+          "to": "accesskit",
+          "version": "0.25.2",
+          "source": "prepared"
+        },
+        {
+          "from": "accesskit_consumer",
+          "to": "accesskit",
+          "version": "0.25.2",
+          "source": "prepared"
+        }
+      ],
+      "deniedSameVersionLocalAdapter": true,
+      "cargoCheck": {
+        "exitCode": 0,
+        "repeatExitCode": 0,
+        "applicationMetadata": true,
+        "targetExecutableBuilt": false
+      }
+    }
+  ],
+  "existingTargetGraphChecks": [
+    {
+      "target": "x86_64-pc-windows-msvc",
+      "selected": "independent-overlay-client",
+      "features": [
+        "winit"
+      ],
+      "verifiedLocked": true
+    },
+    {
+      "target": "x86_64-unknown-linux-gnu",
+      "selected": "independent-overlay-client",
+      "features": [
+        "wayland"
+      ],
+      "verifiedLocked": true
+    },
+    {
+      "target": "x86_64-unknown-linux-gnu",
+      "selected": "independent-overlay-client",
+      "features": [
+        "x11"
+      ],
+      "verifiedLocked": true
+    }
+  ],
+  "limits": [
+    "Host was Windows. No Apple SDK override or macOS target link was used.",
+    "Native macOS launch, VoiceOver, IME, presentation, and physical input remain outside this receipt."
+  ]
+}

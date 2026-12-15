@@ -37,6 +37,7 @@ export const bundleFiles = windowsUnicodePackets => windowsUnicodePackets
 export const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
 const configFile = 'cargo-overlay.toml';
+const appleDesktopTargets = new Set(['aarch64-apple-darwin', 'x86_64-apple-darwin']);
 
 function fileDigests(directory, ignored = []) {
   assert(lstatSync(directory).isDirectory(), 'Expected a plain source directory');
@@ -214,7 +215,8 @@ function workspaceContext(workspace, flags, config) {
   const cargoOptions = {...options, cwd: workspaceRoot};
   const rust = execFileSync('rustc', ['-vV'], cargoOptions);
   const target = flags.target ?? rust.match(/^host: (.+)$/m)?.[1].trim();
-  assert(target?.includes('-windows-') || target?.includes('-linux-'), 'Verify a Windows or Linux Rust target');
+  assert(target?.includes('-windows-') || target?.includes('-linux-') || appleDesktopTargets.has(target),
+    'Verify a Windows, Linux, or Apple desktop Rust target');
   const lockArgs = ['--locked', '--offline', '--config', config];
   const metadataArgs = ['metadata', '--format-version', '1', ...lockArgs];
   const membership = JSON.parse(execFileSync('cargo', [...metadataArgs, '--no-deps', '--manifest-path', workspace], cargoOptions));
@@ -299,6 +301,50 @@ function verifyRegistryAdapter(packages, nodes, parent, name, selectedName) {
   return child;
 }
 
+function normalTreeEdges(args, options) {
+  const lines = treeLines([...args, '--edges', 'no-build,no-dev,no-proc-macro', '--prefix', 'indent', '--charset', 'ascii'], options);
+  const parents = [];
+  const edges = new Map();
+  for (const line of lines) {
+    const indent = /^(?:\|   |    )*(?:\|-- |`-- )/.exec(line)?.[0].length ?? 0;
+    const depth = indent / 4;
+    const child = treePackageKey(line.slice(indent));
+    if (depth > 0) {
+      const parent = parents[depth - 1];
+      if (!edges.has(parent)) edges.set(parent, new Set());
+      edges.get(parent).add(child);
+    }
+    parents[depth] = child;
+  }
+  return edges;
+}
+
+function verifyMacosAccessKit(packages, nodes, selected, backend, winit, treeArgs, cargoOptions) {
+  const selectedName = selected.name;
+  const normal = normalTreeEdges(treeArgs, cargoOptions);
+  const normalEdge = (parent, child) => normal.get(metadataKey(parent))?.has(metadataKey(child));
+  const slint = runtimeDependency(packages, nodes, selected, 'slint');
+  const selector = slint && runtimeDependency(packages, nodes, slint, 'i-slint-backend-selector');
+  const slintBackend = selector && runtimeDependency(packages, nodes, selector, 'i-slint-backend-winit');
+  assert(slintBackend?.id === backend.id && normalEdge(selected, slint) && normalEdge(slint, selector) && normalEdge(selector, backend),
+    `Missing the prepared winit backend on the selected Slint runtime path for package ${selectedName}`);
+
+  const adapter = verifyRegistryAdapter(packages, nodes, winit, 'accesskit_macos', selectedName);
+  const consumer = runtimeDependency(packages, nodes, adapter, 'accesskit_consumer');
+  const core = consumer && runtimeDependency(packages, nodes, consumer, 'accesskit');
+  const directCore = runtimeDependency(packages, nodes, adapter, 'accesskit');
+  assert(core?.source === null && consumer.source === null && directCore?.id === core.id,
+    `Expected the macOS adapter and its prepared accesskit_consumer to use the same prepared accesskit core for package ${selectedName}`);
+
+  // Check every edge in the selected tree as well as its source-qualified Cargo metadata.
+  const reviewed = [[backend, winit], [winit, adapter], [adapter, consumer], [adapter, core], [consumer, core]];
+  return reviewed.map(([parent, child]) => {
+    assert(normalEdge(parent, child),
+      `Missing ${parent.name} -> ${child.name} in the selected normal graph for package ${selectedName}`);
+    return {from: parent.name, to: child.name, version: child.version, source: child.source ?? 'prepared'};
+  });
+}
+
 function verifyWorkspace(destination, workspace, manifest, flags) {
   const config = verifyPrepared(destination, manifest);
   const {cargoOptions, workspaceRoot, target, lockArgs, metadataArgs, selected, selection} =
@@ -353,12 +399,15 @@ function verifyWorkspace(destination, workspace, manifest, flags) {
     if (pkg.name === 'i-slint-backend-winit' && runtime.has(key)) backend = pkg;
   }
 
-  const adapter = target.includes('-windows-') ? 'accesskit_windows' : 'accesskit_atspi_common';
+  const macos = appleDesktopTargets.has(target);
+  const adapter = macos ? 'accesskit_macos'
+    : target.includes('-windows-') ? 'accesskit_windows' : 'accesskit_atspi_common';
   for (const name of ['slint', 'i-slint-common', 'i-slint-core', 'i-slint-backend-winit', 'accesskit', 'accesskit_consumer', adapter]) {
     assert(runtimeNames.has(name), `Missing ${name} in the runtime graph for package ${selected.name}. Check its winit accessibility features.`);
   }
   const winit = verifyRegistryAdapter(packages, nodes, backend, 'accesskit_winit', selected.name);
   if (target.includes('-linux-')) verifyRegistryAdapter(packages, nodes, winit, 'accesskit_unix', selected.name);
+  const accessKitEdges = macos && verifyMacosAccessKit(packages, nodes, selected, backend, winit, treeArgs, cargoOptions);
   if (manifest.windowsUnicodePackets) {
     const input = runtimeDependency(packages, nodes, backend, 'winit');
     assert(input && runtime.has(metadataKey(input)) && input.source === null && input.version === prepared.get('winit').version
@@ -373,7 +422,8 @@ function verifyWorkspace(destination, workspace, manifest, flags) {
   assert(compilerGraph && compilerOnBuildPath(compilerGraph, metadataKey(selected), helpers),
     `Missing the prepared i-slint-compiler on the slint-build dependency path for package ${selected.name}`);
   console.log(JSON.stringify({package: selected.name, target,
-    sources: [...prepared.keys()].filter(name => names.has(name)), edges}, null, 2));
+    sources: [...prepared.keys()].filter(name => names.has(name)), edges,
+    ...(accessKitEdges ? {accessKitEdges} : {})}, null, 2));
 }
 
 async function main() {
