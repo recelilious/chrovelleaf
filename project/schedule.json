@@ -987,7 +987,7 @@
       "needs": ["dragpreview-rtl-allocation"],
       "status": "in-progress",
       "acceptance": "Match the natural flow height and following sibling position, preserve absolute rear paint and system drag-image crops, and compare short and wrapped descriptions in intrinsic and constrained heights on Windows and both projected WSLg paths.",
-      "resume": "Draft PR 579 separates the flow height from the rear paint, with paired archive comparisons and a native drag-image regression. Root reviews the verified platform receipts."
+      "resume": "PR 579 is ready for root merge. Independent review replayed 256 archive pairs each on Windows, projected WSLg Wayland and XWayland; each had 224 exact sibling positions and 32 known coarse wrapped cases three pixels shorter. Both projected binary digests match the live receipts."
     },
     {
       "id": "tables",

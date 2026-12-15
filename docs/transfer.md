@@ -105,7 +105,9 @@ The fixture runs 256 paired cases per backend. It covers short and wrapped descr
 | Wrapped stack | Fine | 100 | 106 | 100 |
 | Wrapped stack | Coarse | 112 | 115 | 109 |
 
-The offsets are logical pixels from the host top. The Windows Arial case retains a three-logical-pixel difference for natural coarse wrapped descriptions in both directions, with either one or two items. The test preserves the prior content and paint heights in that case while removing the stack's six-pixel layout reservation. Single-item sibling offsets and the sibling positions at directly constrained heights stay the same. Browser pointer media and native render scale are set by the fixture. Physical touch and operating system DPI changes were outside this run.
+The offsets are logical pixels from the host top. Windows and Fedora 44 clients on both projected WSLg paths each passed 256 archive pairs. Each backend matched 224 browser sibling positions exactly. The remaining 32 cases used natural-height coarse wrapped Arial descriptions, with the native sibling three logical pixels above Chromium in both directions and with either one or two items. The stock renderer had the same text-height difference. The front and rear raster crops are identical between native archives in all cases.
+
+The projected X11 witness connected to the WSLg XWayland server on `DISPLAY=:0` through `/tmp/.X11-unix/X0`. The same executable used in the matrix presented a viewable window, reported a software-rendered frame and exited zero. The projected Wayland witness committed a shared-memory buffer, received a compositor frame callback and exited zero. Independent review replayed all three raw matrices and matched each projected executable's digest to its protocol receipt. Browser pointer media and native render scale were set by the fixture. Physical touch and operating system DPI changes were outside this run.
 
 ### Paste into a focused DropZone
 
