@@ -2551,9 +2551,9 @@
       "branch": "codex/switch-desktop-tail-followup",
       "needs": ["windows-desktop-performance"],
       "status": "in-progress",
-      "pr": 347,
+      "pr": 561,
       "acceptance": "Attribute long callback gaps with scheduler and rendering-stage evidence. Measure normal mixed interaction and 576 controls at 8 ms intervals. Compare CPU, distinct desktop updates and tail gaps while preserving motion, pointer behavior and UI Automation.",
-      "resume": "PR 347 replayed the 156.959 ms desktop gap. The follow-up measures tagged Win32 wakes, UI thread state and cycles, and Skia submission separately from DXGI desktop observations. The historical delay remains unattributed."
+      "resume": "PR 347 replayed the 156.959 ms desktop gap. Draft PR 561 adds tagged Win32 wakes, UI thread state and cycles, and separate Skia and DXGI endpoints. The 16 concurrent trials passed, and the longest tagged callback wait was 15.980 ms. The low-load repeat and historical attribution remain open."
     },
     {
       "id": "release-serde-refresh",
