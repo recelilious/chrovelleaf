@@ -40,6 +40,11 @@ public static class PacketInput
         Send(window, owner, new [] { new Input { Type = 1, Key = key }, new Input { Type = 1, Key = key, Flags = 2 } });
     }
 
+    public static void KeyEdge(IntPtr window, uint owner, ushort key, bool down)
+    {
+        Send(window, owner, new [] { new Input { Type = 1, Key = key, Flags = down ? 0u : 2u } });
+    }
+
     public static void ShiftKey(IntPtr window, uint owner, ushort key)
     {
         Send(window, owner, new [] {

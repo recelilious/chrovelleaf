@@ -18,6 +18,7 @@ export component NumericBehavior inherits Window {
     in property <bool> dark;
     in property <bool> focus-fixture;
     in property <bool> desktop-focus-fixture;
+    in property <bool> tab-blur-fixture;
     in property <bool> retained-sibling-fixture;
     in property <NumericFocusModality> window-modality;
     in property <NumericStepperRepeatState> window-stepper-repeat;
@@ -90,6 +91,12 @@ export component NumericBehavior inherits Window {
     public function edit-negative() { negative.focus-editor(); negative.select-all(); }
     public function configure() { ChrovelleafTheme.font-family = "Arial"; }
 
+    if root.tab-blur-fixture: FocusScope {
+        x: 16px; y: 6px; width: 10px; height: 10px;
+        accessible-role: button;
+        accessible-label: "First";
+    }
+
     before := FocusScope {
         x: 16px; y: 8px; width: 20px; height: 20px;
         accessible-role: button;
@@ -145,6 +152,12 @@ export component NumericBehavior inherits Window {
         }
     }
 
+    if root.tab-blur-fixture: FocusScope {
+        x: 520px; y: 240px; width: 10px; height: 10px;
+        accessible-role: button;
+        accessible-label: "Last";
+    }
+
     NumberField {
         x: 500px; y: 25px; width: 200px;
         visible: root.repeat-fixture;
@@ -168,6 +181,7 @@ export component NumericBehavior inherits Window {
     }
 
     price := NumberField {
+        visible: !root.tab-blur-fixture;
         x: 16px; y: 110px; width: 240px;
         label: "Price";
         dark: root.dark;
@@ -181,6 +195,7 @@ export component NumericBehavior inherits Window {
     }
 
     ratio := NumberField {
+        visible: !root.tab-blur-fixture;
         x: 16px; y: 180px; width: 240px;
         label: "Ratio";
         value: { has-value: true, value: 0.35 };
@@ -190,6 +205,7 @@ export component NumericBehavior inherits Window {
     }
 
     level := Slider {
+        visible: !root.tab-blur-fixture;
         x: 16px; y: 250px; width: 240px;
         label: "Level";
         enabled: !root.disabled;
@@ -199,6 +215,7 @@ export component NumericBehavior inherits Window {
     }
 
     interval := RangeSlider {
+        visible: !root.tab-blur-fixture;
         x: 16px; y: 312px; width: 240px;
         label: "Window";
         enabled: !root.disabled;
@@ -211,6 +228,7 @@ export component NumericBehavior inherits Window {
     }
 
     rtl := Slider {
+        visible: !root.tab-blur-fixture;
         x: 16px; y: 374px; width: 240px;
         label: "RTL level";
         value: 40;
@@ -221,6 +239,7 @@ export component NumericBehavior inherits Window {
     }
 
     vertical := Slider {
+        visible: !root.tab-blur-fixture;
         x: 300px; y: 40px; width: 100px; height: 180px;
         label: "Vertical";
         value: 0.3;
@@ -231,6 +250,7 @@ export component NumericBehavior inherits Window {
     }
 
     arabic := NumberField {
+        visible: !root.tab-blur-fixture;
         x: 285px; y: 250px; width: 174px;
         label: "Arabic digits";
         locale: "ar-EG";
@@ -239,6 +259,7 @@ export component NumericBehavior inherits Window {
     }
 
     validation := NumberField {
+        visible: !root.tab-blur-fixture;
         x: 285px; y: 320px; width: 174px;
         label: "Validation";
         minimum: 1; maximum: 5; step: 2;
@@ -248,6 +269,7 @@ export component NumericBehavior inherits Window {
     }
 
     fractional-number := NumberField {
+        visible: !root.tab-blur-fixture;
         x: 508px; y: 40px; width: 216px;
         label: "Fractional field";
         minimum: 0.15; maximum: 1.15; step: 0.1;
@@ -255,6 +277,7 @@ export component NumericBehavior inherits Window {
     }
 
     fractional-slider := Slider {
+        visible: !root.tab-blur-fixture;
         x: 508px; y: 110px; width: 216px;
         label: "Fractional RTL slider";
         minimum: 0.15; maximum: 1.15; step: 0.1;
@@ -262,12 +285,14 @@ export component NumericBehavior inherits Window {
     }
 
     fractional-range := RangeSlider {
+        visible: !root.tab-blur-fixture;
         x: 508px; y: 172px; width: 216px;
         label: "Fractional range";
         minimum: 0.15; maximum: 1.15; step: 0.1;
     }
 
     ungrouped := NumberField {
+        visible: !root.tab-blur-fixture;
         x: 508px; y: 242px; width: 216px;
         label: "Ungrouped field";
         locale: root.ungrouped-locale;
@@ -276,6 +301,7 @@ export component NumericBehavior inherits Window {
     }
 
     negative := NumberField {
+        visible: !root.tab-blur-fixture;
         x: 508px; y: 312px; width: 216px;
         label: "Negative tie field";
         step: 1;

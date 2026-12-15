@@ -1850,14 +1850,14 @@
       "issue": 221,
       "title": "Match NumberField focus indication across editor and stepper input",
       "owner": "numbers",
-      "branch": "codex/numberfield-retained-sibling-focus",
-      "pr": 554,
+      "branch": "codex/numberfield-tab-after-blur",
+      "pr": 558,
       "needs": [
         "numbers"
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "PR 554 removed six stock Slider and RangeSlider paint differences per theme on both WSLg protocols. Each stock route retains eight differences and extended retains four. Keep the stock reset for ordinary siblings. Resume with the Tab origin after implicit blur, blank-pointer outline, and live WSLg window restore and repeat cancellation."
+      "resume": "Draft PR #558 restores forward and reverse Tab after implicit editor blur in prepared Slint. Both themes passed on Win32, WSLg Wayland and WSLg XWayland. Keep the stock fallback and track blank-pointer paint and WSLg reactivation and repeat evidence."
     },
     {
       "id": "numeric-window-input-consumer",
