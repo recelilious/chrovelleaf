@@ -159,13 +159,13 @@ Font shaping, pill antialiasing and spinner arc rasterization differ in the reco
 
 ### Button pending announcement
 
-**Recorded evidence** On Windows the archive delivered eight UIA events and NVDA submitted seven names to eSpeak. On WSLg Wayland and XWayland the archived consumer and Chromium kept focus, stayed silent during a short content-named cancellation, and exposed the pending and unavailable state during sustained pending. Host base names supplied through accessible-name gained a pending suffix at entry and followed focused name edits. The native Linux provider delivered ordinary name changes with no live announcements.
+**Recorded evidence** On Windows the archive delivered eight UIA events and NVDA submitted seven names to eSpeak. All four strict Orca pairs passed on WSLg Wayland and XWayland. The archived consumer and Chromium kept focus, stayed silent during a short content-named cancellation, and exposed the pending and unavailable state during sustained pending. Host base names supplied through accessible-name gained a pending suffix at entry and followed focused name edits. The native Linux provider delivered ordinary name changes with no live announcements.
 
-Captured runs retain a Wayland reveal latency outlier and Chromium completion variability when a focused name edit follows closely. Audible output, Braille and other reader environments remain unmeasured.
+Earlier captures recorded a Wayland reveal latency outlier and Chromium completion variability when a focused name edit followed closely. Audible output, Braille and other reader environments remain unmeasured.
 
 **Reproduce** Replay the paired isolated-reader fixtures across the progress boundary and focused name edits. Compare provider focus, enabled and sensitive states, progress role, causal reader events and accepted speech separately. In a packaged consumer, verify the default label readback and host-provided expansion state and action on the single focused provider.
 
-**Areas** accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](button-orca-pending.md#measured-result) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#516](https://github.com/recelilious/chrovelleaf/issues/516)
+**Areas** accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](button-orca-pending.md#public-button-host-bindings) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#516](https://github.com/recelilious/chrovelleaf/issues/516)
 
 ## Cards and select boxes
 
@@ -319,9 +319,9 @@ Date segments accept committed digit and shortcut events. Native marked-text rec
 
 ### Date picker time layout and scale
 
-**Recorded evidence** Single and range popup time editors passed Tab and pointer commitment. The archived DatePicker and DateRangePicker passed 39 paired date-time bound states on Windows and both WSLg paths, including hidden precision and cross-day range edits.
+**Recorded evidence** Single and range popup time editors passed Tab and pointer commitment. The archived DatePicker and DateRangePicker passed 39 paired date-time bound states and six constrained clock viewport profiles on Windows and both WSLg paths.
 
-Popup error layout differs. Native read-only guards block the Alt+Down edit allowed by the pinned reference. Glyph, locale-label and multi-scale details remain open.
+The paired popup error layouts cover English and French at scale factor 1. Other glyph and label details, dark and forced-color error states and multiple scale factors still need comparison. Native read-only guards block the Alt+Down edit allowed by the pinned reference.
 
 **Reproduce** Capture both pickers with time granularity and both themes, coarse touch, multiple scale factors and a forced-color profile. Record trigger/pager geometry and focus separately from calendar accent fills.
 
@@ -331,15 +331,15 @@ Popup error layout differs. Native read-only guards block the Alt+Down edit allo
 
 ### Date picker error presentation and accessible feedback
 
-**Recorded evidence** Windows and both WSLg clients each matched 120 validation states and 39 bounds states. Six matched-anchor profiles verified keyboard reveal, error reflow, reopening, scrolling and pointer edits. The constrained views measured 68, 163 and 190 pixels in both clients.
+**Recorded evidence** Windows UI Automation and both WSLg AT-SPI routes each matched 144 same-mode feedback phases, 144 typography phases and 24 coarse range reopen phases per provider configuration. Stock clients matched 120 timing states, 39 bounds states, six windowed viewport profiles and 36 locale and zone holdouts per target.
 
-With room for the complete range popup, the native error layout was one pixel shorter than Chromium. The clocks can settle at different scroll positions. Native clocks expose a generic translated error through an accessible description. The browser presents a localized message and a segment-level invalid state.
+Stock Slint exposes the bound error as text and a segment description. Typed invalidity and the description relation are available through the optional provider. The browser also describes the selected time. Native segment names depend on the Slint translation catalog. Reader speech and multi-scale error layout remain untested.
 
-**Reproduce** Check the clock error text and segment announcements with UI Automation and AT-SPI, including correction and reopening. Repeat the matched-anchor profiles across scale factors and locales.
+**Reproduce** Repeat the paired keyboard and pointer traces with a native screen reader in each provider mode and repeat the constrained viewport profiles at multiple scale factors.
 
 **Entries** `DatePicker`, `DateRangePicker`.
 
-**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](picker-clock-viewport-verification.md#comparable-scenarios) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
+**Areas** input, accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](picker-clock-validation-feedback-verification.md#verification-of-the-coarse-reopen-fix) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ## Disclosure, accordion and tabs
 

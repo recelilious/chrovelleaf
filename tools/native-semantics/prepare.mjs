@@ -8,23 +8,23 @@ import {parseArgs} from 'node:util';
 import {relocateManifest} from '../distribution/manifest.mjs';
 import {cachedRegistryArchives, prepareSources} from './sources.mjs';
 
-const {values: {menus, tables, overlays, actions, selection, numbers, performance, 'disclosure-focus': disclosureFocus,
+const {values: {menus, tables, overlays, actions, selection, numbers, dates, performance, 'disclosure-focus': disclosureFocus,
   'divider-placement': dividerPlacement, 'windows-unicode-packets': windowsUnicodePackets},
   positionals: [mode, input, output, checkout, ...extra]} = parseArgs({
   allowPositionals: true,
   options: {menus: {type: 'boolean'}, tables: {type: 'boolean'}, overlays: {type: 'boolean'}, actions: {type: 'boolean'},
-    selection: {type: 'boolean'}, numbers: {type: 'boolean'}, performance: {type: 'boolean'}, 'disclosure-focus': {type: 'boolean'},
+    selection: {type: 'boolean'}, numbers: {type: 'boolean'}, dates: {type: 'boolean'}, performance: {type: 'boolean'}, 'disclosure-focus': {type: 'boolean'},
     'divider-placement': {type: 'boolean'}, 'windows-unicode-packets': {type: 'boolean'}},
 });
 assert(['stock', 'extended'].includes(mode) && input && output && extra.length === 0
-  && [menus, tables, overlays, actions, selection, numbers, performance, disclosureFocus].filter(Boolean).length <= 1
+  && [menus, tables, overlays, actions, selection, numbers, dates, performance, disclosureFocus].filter(Boolean).length <= 1
   && (!(dividerPlacement || windowsUnicodePackets) || mode === 'extended'),
-  'Usage: node tools/native-semantics/prepare.mjs <stock|extended> <chrovelleaf-0.1.0.crate> <new directory> [candidate checkout] [--menus | --tables | --overlays | --actions | --selection | --numbers | --performance | --disclosure-focus] [--divider-placement] [--windows-unicode-packets]');
+  'Usage: node tools/native-semantics/prepare.mjs <stock|extended> <chrovelleaf-0.1.0.crate> <new directory> [candidate checkout] [--menus | --tables | --overlays | --actions | --selection | --numbers | --dates | --performance | --disclosure-focus] [--divider-placement] [--windows-unicode-packets]');
 const source = resolve(input);
 const destination = resolve(output);
 const project = resolve(checkout ?? fileURLToPath(new URL('../../', import.meta.url)));
 const example = menus ? 'menus-consumer' : tables ? 'tables' : overlays ? 'consumer'
-  : actions ? 'actions' : selection ? 'selection' : numbers ? 'numbers' : disclosureFocus ? 'disclosure' : null;
+  : actions ? 'actions' : selection ? 'selection' : numbers ? 'numbers' : dates ? 'dates-consumer' : disclosureFocus ? 'disclosure' : null;
 const fixture = performance ? join(project, 'tools', 'performance') : example ? join(project, 'examples', example)
   : join(project, 'tools', 'native-semantics', 'consumer');
 const lockfile = join(project, 'examples', 'consumer', 'Cargo.lock');

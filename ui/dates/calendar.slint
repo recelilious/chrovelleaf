@@ -58,6 +58,7 @@ component CalendarSurface inherits Rectangle {
     in property <bool> use-multiple;
     in property <bool> range-mode;
     in property <bool> defer-tab-commit;
+    in property <bool> popup-metrics;
     in property <int> range-start;
     in property <int> range-end;
     in property <bool> anchored;
@@ -82,16 +83,19 @@ component CalendarSurface inherits Rectangle {
     private property <int> weekday-start: root.first-weekday >= 0 && root.first-weekday < 7
         ? root.first-weekday : max(0, min(6, root.locale.first-weekday));
     private property <float> scale: ChrovelleafTheme.coarse-input ? DateTokens.coarse-scale : 1;
-    private property <length> month-gap: DateTokens.calendar-gap * root.scale;
-    private property <length> inline-gap: DateTokens.cell-inline-padding * root.scale;
-    private property <length> block-gap: DateTokens.cell-block-padding * root.scale;
+    // The popup's Spectrum calendar enlarges cells without scaling its CSS gaps.
+    private property <float> spacing-scale: root.popup-metrics ? 1 : root.scale;
+    private property <length> month-gap: DateTokens.calendar-gap * root.spacing-scale;
+    private property <length> inline-gap: DateTokens.cell-inline-padding * root.spacing-scale;
+    private property <length> block-gap: DateTokens.cell-block-padding * root.spacing-scale;
     private property <length> intrinsic-month-width: 7 * DateTokens.cell-size * root.scale + 12 * root.inline-gap;
     private property <length> month-width: root.month-count == 1 ? min(root.width, root.intrinsic-month-width) : root.intrinsic-month-width;
     private property <length> cell-size: max(1px, (root.month-width - 12 * root.inline-gap) / 7);
     private property <length> cell-step: root.cell-size + 2 * root.inline-gap;
     private property <length> row-step: root.cell-size + 2 * root.block-gap;
     private property <length> header-height: DateTokens.cell-size * root.scale;
-    private property <length> weekdays-height: (18px + DateTokens.weekday-gap) * root.scale;
+    private property <length> weekday-line: root.popup-metrics && ChrovelleafTheme.coarse-input ? 22px : 18px * root.scale;
+    private property <length> weekdays-height: root.weekday-line + DateTokens.weekday-gap * root.spacing-scale;
     private property <length> grid-top: root.header-height + root.month-gap;
     private property <length> grid-height: root.weekdays-height + root.row-step
         * (root.month-count == 1 ? root.weeks(root.month-at(0)) : 6) - 2 * root.block-gap;
@@ -289,7 +293,7 @@ component CalendarSurface inherits Rectangle {
 
             for weekday in 7: Text {
                 x: (root.locale.rtl ? 6 - weekday : weekday) * root.cell-step;
-                y: 0px; width: root.cell-size; height: 18px * root.scale;
+                y: 0px; width: root.cell-size; height: root.weekday-line;
                 text: DateMath.weekday-name(root.weekday-start + weekday, root.locale);
                 horizontal-alignment: center;
                 vertical-alignment: center;
@@ -415,12 +419,27 @@ component CalendarSurface inherits Rectangle {
         }
     }
 
+    Rectangle {
+        visible: false;
+        min-width: 0px; min-height: 0px; preferred-width: 0px; preferred-height: 0px;
+        error-metrics := Text {
+            text: "M";
+            font-family: ChrovelleafTheme.font-family;
+            font-size: error.font-size;
+            line-height-factor: 64;
+            accessible-role: none;
+        }
+    }
+
     error := Text {
         x: 0px; y: root.grid-top + root.grid-height + root.month-gap; width: root.width;
         visible: root.invalid;
         text: root.error-message != "" ? root.error-message : @tr("Invalid selection");
         font-family: ChrovelleafTheme.font-family;
-        font-size: 14px * root.scale;
+        font-size: root.popup-metrics && ChrovelleafTheme.coarse-input
+            ? DateTokens.weekday-font-coarse : DateTokens.weekday-font-fine * root.scale;
+        line-height-factor: root.popup-metrics && ChrovelleafTheme.coarse-input
+            ? root.weekday-line / max(1px, error-metrics.preferred-height / error-metrics.line-height-factor) : 1;
         color: root.error-color;
         wrap: word-wrap;
     }
