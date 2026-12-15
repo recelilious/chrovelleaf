@@ -10,6 +10,7 @@ param(
     [switch]$MenuRetainedUia,
     [switch]$FormValidation,
     [switch]$FormEvents,
+    [switch]$TabPanel,
     [ValidateSet('stock','extended')][string]$FormMode = 'stock',
     [string]$UiaProbe,
     [string]$ReferenceDependencies
@@ -128,6 +129,12 @@ if ($DeepMenu) {
         $dependencies = (Resolve-Path -LiteralPath $ReferenceDependencies).Path
         $command += ' -ReferenceDependencies "{0}"' -f $dependencies
     }
+}
+if ($TabPanel) {
+    if ($Mode -eq 'both' -or $ObserveUia -or $FormValidation -or $DeepMenu) {
+        throw 'Select one TabPanel fixture per reader session.'
+    }
+    $command += ' -TabPanel'
 }
 $code = [CleanReaderDesktop]::Run($executable, $command, $checkout)
 Write-Output 'Restored the original desktop and any original foreground window that is still open.'

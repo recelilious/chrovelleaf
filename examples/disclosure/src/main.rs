@@ -82,6 +82,13 @@ fn main() -> Result<(), slint::PlatformError> {
         app.set_selected_key("a".into());
         return app.run();
     }
+    if mode == "--tab-panel-reader" {
+        return tabs_overflow::run_reader(
+            args.next()
+                .map(PathBuf::from)
+                .expect("supply a session directory"),
+        );
+    }
     if mode == "--tabs-overflow" {
         let profile = args
             .next()

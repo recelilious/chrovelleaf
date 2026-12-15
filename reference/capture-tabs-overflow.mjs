@@ -7,9 +7,11 @@ import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import {PNG} from 'pngjs';
 import {listenLoopback} from './listen-loopback.mjs';
+import {tabsReader} from './tabs-panel-reader.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const output = resolve(process.argv[2] ?? join(root, 'artifacts/tabs-overflow'));
+const reader = process.argv[3] === '--reader';
 const json = async name => JSON.parse(await readFile(join(root, name), 'utf8'));
 const {s2} = await json('../research/upstreams.json');
 const {packages} = await json('package-lock.json');
@@ -19,7 +21,7 @@ assert.equal((await json('node_modules/' + s2.name + '/package.json')).gitHead, 
 const {outputFiles} = await build({absWorkingDir: root, entryPoints: ['tabs-overflow-fixture.jsx'],
   outdir: output, bundle: true, write: false, format: 'esm', define: {'process.env.NODE_ENV': '"production"'}});
 const assets = new Map(outputFiles.map(file => ['/' + basename(file.path), file.contents]));
-const html = `<!doctype html><html lang="en-US"><meta charset="utf-8"><link rel="stylesheet" href="/tabs-overflow-fixture.css">
+const html = `<!doctype html><html lang="en-US"><meta charset="utf-8"><title>Responsive TabPanel Reader Fixture</title><link rel="stylesheet" href="/tabs-overflow-fixture.css">
 <style>:root{--s2-font-family-sans:Arial;font-family:Arial,sans-serif}body{margin:24px;background:white}</style><div id="root"></div>
 <script type="module" src="/tabs-overflow-fixture.js"></script></html>`;
 const server = createServer((request, response) => {
@@ -274,10 +276,7 @@ async function narrowParity(page) {
   return steps;
 }
 
-let browser;
-try {
-  await mkdir(output, {recursive: true});
-  browser = await chromium.launch({args: ['--force-color-profile=srgb']});
+async function capture(browser) {
   async function init(profile) {
     const page = await browser.newPage({viewport: {width: 640, height: 400}, deviceScaleFactor: 1, reducedMotion: 'reduce'});
     await page.goto(origin + profile);
@@ -311,6 +310,22 @@ try {
   const parity = await init('');
   result.profiles.parity = await narrowParity(parity);
   await writeFile(join(output, 'trace.json'), JSON.stringify(result, null, 2) + '\n');
+}
+
+let browser;
+try {
+  await mkdir(output, {recursive: true});
+  browser = await chromium.launch({headless: !reader,
+    args: ['--force-color-profile=srgb', ...(reader ? ['--force-renderer-accessibility=complete'] : [])]});
+  if (reader) {
+    const aria = await json('node_modules/react-aria/package.json');
+    assert.equal(aria.version, packages['node_modules/react-aria'].version);
+    await tabsReader(browser, origin, output, {
+      s2: s2.version, commit: s2.commit, reactAria: aria.version, reactAriaCommit: aria.gitHead
+    });
+  } else {
+    await capture(browser);
+  }
 } finally {
   await browser?.close();
   server.close();

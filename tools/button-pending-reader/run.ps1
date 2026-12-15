@@ -10,6 +10,7 @@ param(
     [switch]$MenuRetainedUia,
     [switch]$FormValidation,
     [switch]$FormEvents,
+    [switch]$TabPanel,
     [ValidateSet('stock','extended')][string]$FormMode = 'stock',
     [string]$UiaProbe,
     [string]$ReferenceDependencies
@@ -31,6 +32,14 @@ if ($FormValidation) { . (Join-Path $checkout 'tools/form-validation-reader/sequ
 if ($DeepMenu) {
     if ($Mode -eq 'both' -or $ObserveUia -or $FormValidation) { throw 'Select one deep Menu fixture per reader session.' }
     . (Join-Path $checkout 'tools/menu-depth-reader/sequence.ps1')
+}
+
+if ($TabPanel) {
+    if ($Mode -eq 'both' -or $ObserveUia -or $FormValidation -or $DeepMenu) {
+        throw 'Select one TabPanel fixture per reader session.'
+    }
+    . (Join-Path $checkout 'tools/tab-panel-reader/sequence.ps1')
+    $env:CHROVELLEAF_READER_FOCUS_EVENTS = '1'
 }
 
 Add-Type @'
@@ -120,7 +129,15 @@ function Stop-Observer {
 function Start-Fixture([string]$name) {
     $stdout = Join-Path $SessionDir "$name.jsonl"
     $stderr = Join-Path $SessionDir "$name.stderr.log"
-    if ($name -eq 'browser' -and $DeepMenu) {
+    if ($name -eq 'browser' -and $TabPanel) {
+        $entry = Join-Path $checkout 'reference/capture-tabs-overflow.mjs'
+        $arguments = @(('"' + $entry + '"'), ('"' + $SessionDir + '"'), '--reader')
+        $process = Start-Process -FilePath node -ArgumentList $arguments -WorkingDirectory $checkout -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+        $titles = @('Responsive TabPanel Reader Fixture', 'Responsive TabPanel Reader Fixture - Chromium')
+    } elseif ($name -eq 'native' -and $TabPanel) {
+        $process = Start-Process -FilePath $NativeExe -ArgumentList @('--tab-panel-reader', ('"' + $SessionDir + '"')) -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+        $titles = @('Chrovelleaf · Responsive tabs')
+    } elseif ($name -eq 'browser' -and $DeepMenu) {
         $entry = Join-Path $checkout 'reference/menus.mjs'
         $arguments = @(('"' + $entry + '"'), ('"' + $ReferenceDependencies + '"'), ('"' + $SessionDir + '"'),
             '--menu-depth-reader', '--headed')
@@ -166,6 +183,20 @@ function Start-Fixture([string]$name) {
     $target = @{ phase = $name; window = $window.ToInt64(); process = $owner } | ConvertTo-Json -Compress
     [IO.File]::WriteAllText($targetFile, $target)
     [void][ReaderWindow]::ShowWindow($window, 5)
+    if ($TabPanel) {
+        [void](Wait-For "$name foreground" { Switch-Foreground $window } 3000)
+        $ready = Wait-For "the TabPanel $name fixture" {
+            Fixture-Records $stdout | Where-Object event -eq "$name-ready" | Select-Object -First 1
+        }
+        if ($ready.processId -ne $owner) { throw 'A different process owns the TabPanel fixture title.' }
+        Start-Reader
+        Invoke-TabPanelReaderSequence $name $window $owner $stdout
+        Send-TabsRequest 'stop'
+        if (!$process.WaitForExit(5000) -or $process.ExitCode -ne 0) { throw "The $name TabPanel fixture did not close cleanly." }
+        $script:fixtureProcess = $null
+        $script:fixtureWindow = [IntPtr]::Zero
+        return
+    }
     if ($DeepMenu) {
         [void](Wait-For "$name foreground" { Switch-Foreground $window } 3000)
         $ready = Wait-For "the deep Menu $name fixture" {

@@ -28,6 +28,7 @@ function Fixture() {
       ...entries.find(entry => entry.id === id), disabled: id === disabledKey
     })))),
     long: value => flushSync(() => setItems(value ? [{id: 'a', label: 'Overview of the current historical records'}, ...entries.slice(1)] : entries)),
+    rename: value => flushSync(() => setItems([{id: 'a', label: value ? 'Summary' : 'Overview'}, ...entries.slice(1)])),
     count: value => flushSync(() => setItems(entries.slice(0, value)))
   };
   return <Provider colorScheme="light" locale={params.has('rtl') ? 'ar-AE' : 'en-US'}>
@@ -42,7 +43,9 @@ function Fixture() {
           onSelectionChange={key => { events.push(key); setSelected(key); }}>
           <TabList>{items.map(({id, label, disabled}) => <Tab key={id} id={id} isDisabled={disabled}>{label}</Tab>)}</TabList>
           {items.map(({id}) => <TabPanel key={id} id={id}>
-            <span data-body={id}>{id.toUpperCase()}</span>
+            {params.has('reader') && id === 'a' ?
+              <input aria-label="Draft field" data-body={id} autoComplete="off" style={{width: '70px'}} /> :
+              <span data-body={id}>{id.toUpperCase()}</span>}
           </TabPanel>)}
         </Tabs>
       </section>
