@@ -9,6 +9,7 @@ import {Autocomplete, useFilter} from '@react-spectrum/s2/Autocomplete';
 import {AsyncMenuFixture} from './menu-async-fixture.jsx';
 import {PickerAsyncFixture} from './picker-async-fixture.jsx';
 import {CoarseMenuFixture} from './menu-coarse-fixture.jsx';
+import {IntrinsicMenuFixture} from './menu-intrinsic-fixture.jsx';
 import '@react-spectrum/s2/page.css';
 
 const trace = window.menuTrace = [];
@@ -352,7 +353,10 @@ function LayoutExamples() {
 }
 
 createRoot(document.getElementById('app')).render(
-  params.has('coarse-menu') ? <Provider locale="en-US" colorScheme="light">
+  params.has('intrinsic-menu') ? <Provider locale="en-US" colorScheme="light">
+    <IntrinsicMenuFixture control={params.get('control')} label={params.get('label')} size={params.get('size')}
+      fixed={params.has('fixed')} trace={trace} />
+  </Provider> : params.has('coarse-menu') ? <Provider locale="en-US" colorScheme="light">
     <CoarseMenuFixture edge={params.get('edge')} control={params.get('control')} trace={trace} />
   </Provider> :
   <Provider locale={params.get('option-locale') ?? (params.has('rtl') ? 'ar' : 'en-US')} background="base"

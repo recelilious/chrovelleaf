@@ -23,6 +23,7 @@ import {virtualRows, virtualProviderFocus} from './menu-virtual-rows.mjs';
 import {listenLoopback} from './listen-loopback.mjs';
 import {menuDepthReader} from './menu-depth-reader.mjs';
 import {menuCoarsePopover} from './menu-coarse-popover.mjs';
+import {intrinsicMenuWidths} from './menu-intrinsic-width.mjs';
 
 const fixture = fileURLToPath(new URL('.', import.meta.url));
 const dependencies = resolve(process.argv[2] ?? fixture);
@@ -55,7 +56,7 @@ const html = '<!doctype html><html lang="en-US"><meta charset="utf-8"><link rel=
 const server = createServer((request, response) => {
   const {pathname: path, searchParams} = new URL(request.url, 'http://localhost');
   if (path === '/') response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}).end(
-    searchParams.has('coarse-menu')
+    (searchParams.has('coarse-menu') || searchParams.has('intrinsic-menu'))
       ? html.replace('<link', '<meta name="viewport" content="width=device-width,initial-scale=1"><link')
       : html);
   else if (files.has(path)) response.writeHead(200, {'Content-Type': path.endsWith('.css') ? 'text/css' : 'text/javascript'}).end(files.get(path));
@@ -185,6 +186,9 @@ try {
   } else if (process.argv[4] === '--coarse-popover') {
     assert.equal(report.browser, '141.0.7390.37');
     report.menuCoarsePopover = await menuCoarsePopover(browser, origin);
+  } else if (process.argv[4] === '--intrinsic-width') {
+    assert.equal(report.browser, '141.0.7390.37');
+    report.intrinsicMenuWidths = await intrinsicMenuWidths(browser, origin);
   } else if (process.argv[4] === '--trigger-modes') {
     report.triggerModes = await triggerModes(browser, origin, output, waitForPaint);
   } else if (process.argv[4] === '--nested') {
