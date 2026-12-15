@@ -53,7 +53,7 @@ function Send([string]$Operation) {
     $receipt = Join-Path $directory 'receipt'
     Wait-For $Operation {
         try {
-            # The fixture can overwrite or replace its receipt while UIA is polling.
+            # The fixture overwrites its receipt while UIA is polling.
             $stream = [IO.File]::Open($receipt, 'Open', 'Read', [IO.FileShare]'ReadWrite, Delete')
             try {
                 $reader = [IO.StreamReader]::new($stream)
