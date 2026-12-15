@@ -1511,7 +1511,7 @@
       "status": "done",
       "acceptance": "Compare the mounted S2 MenuTrigger and ActionMenu with an archived native consumer on narrow viewports. Check touch input, panel bounds, flipping, submenu selection, outside dismissal and focus. Identify each platform and input source.",
       "pr": 522,
-      "resume": "Merged PR 522. All 12 fitted-width profiles passed Chromium, Windows system touch and directed touch in both WSLg clients. Omitted-width behavior is tracked separately in issue 523."
+      "resume": "Merged PR 522. All 12 fitted-width profiles passed Chromium, Windows system touch and directed touch in both WSLg clients. PR #526 completed the separate omitted-width comparison."
     },
     {
       "id": "menu-intrinsic-width",
@@ -1520,10 +1520,10 @@
       "owner": "menus",
       "branch": "codex/menu-intrinsic-width",
       "needs": ["menu-coarse-popover"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare omitted trigger and panel widths, independent submenu sizing, constrained wrapping and live updates with locked S2. Preserve explicit widths and Picker sizing. Exercise the archived native defaults on Windows and both WSLg protocols.",
       "pr": 526,
-      "resume": "PR #526 passed the audited Windows and both projected WSLg profiles, including intrinsic sizing, 56 matched Arial phases, empty and loading widths, stationary mouse retargeting, disabled and sibling rows, and keyboard takeover. Ready for independent root review."
+      "resume": "Merged PR #526 at 8e5c09fb. The audited Windows and both WSLg profiles passed intrinsic sizing, 56 matched Arial phases, status sizing and stationary pointer reflow. Independent review matched 18 additional Win32 mouse pairs. Remaining menu acceptance stays under #33."
     },
     {
       "id": "menu-depth-reader",

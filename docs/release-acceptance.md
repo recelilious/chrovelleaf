@@ -494,7 +494,7 @@ Run the example with `cargo run --locked --manifest-path examples/menus-consumer
 
 | Import | Windows | WSLg Wayland | WSLg XWayland | Remaining family checks |
 | --- | --- | --- | --- | --- |
-| `ActionMenu` | Compared [60][evidence-60] [61][evidence-61] | Compared [62][evidence-62] [61][evidence-61] | Compared [62][evidence-62] [61][evidence-61] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Anchored narrow-view touch menus](#anchored-narrow-view-touch-menus) |
+| `ActionMenu` | Compared [60][evidence-60] [61][evidence-61] | Compared [62][evidence-62] [61][evidence-61] | Compared [62][evidence-62] [61][evidence-61] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Narrow-view touch menus and intrinsic sizing](#narrow-view-touch-menus-and-intrinsic-sizing) |
 | `Autocomplete` | Compared [60][evidence-60] [63][evidence-63] [64][evidence-64] [61][evidence-61] | Compared [62][evidence-62] [63][evidence-63] [64][evidence-64] [61][evidence-61] | Compared [62][evidence-62] [63][evidence-63] [64][evidence-64] [61][evidence-61] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Picker and editable menu loading](#picker-and-editable-menu-loading), [Accessible depth and composition](#accessible-depth-and-composition) |
 | `ComboBox` | Compared [60][evidence-60] [65][evidence-65] [63][evidence-63] [66][evidence-66] [64][evidence-64] | Compared [62][evidence-62] [67][evidence-67] [63][evidence-63] [66][evidence-66] [64][evidence-64] | Compared [62][evidence-62] [68][evidence-68] [63][evidence-63] [66][evidence-66] [64][evidence-64] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Picker and editable menu loading](#picker-and-editable-menu-loading), [Accessible depth and composition](#accessible-depth-and-composition) |
 | `ComboBoxItem` | Compared [60][evidence-60] [61][evidence-61] | Compared [62][evidence-62] [61][evidence-61] | Compared [62][evidence-62] [61][evidence-61] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Picker and editable menu loading](#picker-and-editable-menu-loading) |
@@ -502,11 +502,11 @@ Run the example with `cargo run --locked --manifest-path examples/menus-consumer
 | `Menu` | Compared [60][evidence-60] [69][evidence-69] | Compared [62][evidence-62] [69][evidence-69] | Compared [62][evidence-62] [69][evidence-69] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Picker and editable menu loading](#picker-and-editable-menu-loading), [Accessible depth and composition](#accessible-depth-and-composition), [Five-submenu Windows NVDA traversal](#five-submenu-windows-nvda-traversal) |
 | `MenuItem` | Compared [60][evidence-60] [61][evidence-61] | Compared [62][evidence-62] [61][evidence-61] | Compared [62][evidence-62] [61][evidence-61] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Accessible depth and composition](#accessible-depth-and-composition), [Five-submenu Windows NVDA traversal](#five-submenu-windows-nvda-traversal) |
 | `MenuSection` | Compared [60][evidence-60] [61][evidence-61] | Compared [62][evidence-62] [61][evidence-61] | Compared [62][evidence-62] [61][evidence-61] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch) |
-| `MenuTrigger` | Compared [60][evidence-60] [69][evidence-69] [61][evidence-61] | Compared [62][evidence-62] [69][evidence-69] [61][evidence-61] | Compared [62][evidence-62] [69][evidence-69] [61][evidence-61] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Anchored narrow-view touch menus](#anchored-narrow-view-touch-menus), [Five-submenu Windows NVDA traversal](#five-submenu-windows-nvda-traversal) |
+| `MenuTrigger` | Compared [60][evidence-60] [69][evidence-69] [61][evidence-61] | Compared [62][evidence-62] [69][evidence-69] [61][evidence-61] | Compared [62][evidence-62] [69][evidence-69] [61][evidence-61] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Narrow-view touch menus and intrinsic sizing](#narrow-view-touch-menus-and-intrinsic-sizing), [Five-submenu Windows NVDA traversal](#five-submenu-windows-nvda-traversal) |
 | `Picker` | Compared [60][evidence-60] [66][evidence-66] | Compared [62][evidence-62] [66][evidence-66] | Compared [62][evidence-62] [66][evidence-66] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Picker and editable menu loading](#picker-and-editable-menu-loading) |
 | `PickerItem` | Compared [60][evidence-60] [61][evidence-61] | Compared [62][evidence-62] [61][evidence-61] | Compared [62][evidence-62] [61][evidence-61] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Picker and editable menu loading](#picker-and-editable-menu-loading) |
 | `PickerSection` | Compared [60][evidence-60] [61][evidence-61] | Compared [62][evidence-62] [61][evidence-61] | Compared [62][evidence-62] [61][evidence-61] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Picker and editable menu loading](#picker-and-editable-menu-loading) |
-| `SubmenuTrigger` | Compared [60][evidence-60] [69][evidence-69] [61][evidence-61] | Compared [62][evidence-62] [69][evidence-69] [61][evidence-61] | Compared [62][evidence-62] [69][evidence-69] [61][evidence-61] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Anchored narrow-view touch menus](#anchored-narrow-view-touch-menus), [Accessible depth and composition](#accessible-depth-and-composition), [Five-submenu Windows NVDA traversal](#five-submenu-windows-nvda-traversal) |
+| `SubmenuTrigger` | Compared [60][evidence-60] [69][evidence-69] [61][evidence-61] | Compared [62][evidence-62] [69][evidence-69] [61][evidence-61] | Compared [62][evidence-62] [69][evidence-69] [61][evidence-61] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch), [Narrow-view touch menus and intrinsic sizing](#narrow-view-touch-menus-and-intrinsic-sizing), [Accessible depth and composition](#accessible-depth-and-composition), [Five-submenu Windows NVDA traversal](#five-submenu-windows-nvda-traversal) |
 | `UnavailableMenuItemTrigger` | Compared [60][evidence-60] [61][evidence-61] | Compared [62][evidence-62] [61][evidence-61] | Compared [62][evidence-62] [61][evidence-61] | [Menu layout, motion and physical touch](#menu-layout-motion-and-physical-touch) |
 
 ### Menu layout, motion and physical touch
@@ -519,17 +519,17 @@ Chromium can briefly focus the document body or the parent row while the native 
 
 **Areas** visual, input, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#focus-after-an-interrupted-child-action) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
 
-### Anchored narrow-view touch menus
+### Narrow-view touch menus and intrinsic sizing
 
-**Recorded evidence** Pinned Chromium and the archived Windows, WSLg Wayland and WSLg XWayland consumers each passed 12 narrow-view profiles with explicit widths. Windows delivered injected touch to winit without mouse promotion. Both WSLg windows rendered software frames and passed directed touch. Holding a branch no longer opens its child early or transfers focus during contact.
+**Recorded evidence** Pinned Chromium and the archived Windows, WSLg Wayland and WSLg XWayland consumers each passed 12 explicit-width touch profiles and 46 intrinsic command menu configurations. The intrinsic comparison covered independent submenu widths, wrapping, live updates and preserved Picker field sizing. Stationary mouse comparisons covered disabled rows, sibling branches and keyboard takeover.
 
-The WSLg displays expose no projected touch device. Physical touch, pen, default content sizing and held press-scale geometry remain open.
+The WSLg displays expose no projected touch device. Physical touch, pen and held press-scale geometry remain open.
 
-**Reproduce** Replay the pinned touch matrix, the injected Windows input, and the directed touch path on both mapped WSLg protocols. Check panel bounds, action order, focus restoration and disabled commands.
+**Reproduce** Replay the intrinsic comparison and the explicit-width touch matrix. Exercise physical touch and pen for held branch activation, panel geometry and focus restoration.
 
 **Entries** `MenuTrigger`, `ActionMenu`, `SubmenuTrigger`.
 
-**Areas** visual, input. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#narrow-touch-viewports) · [#33](https://github.com/recelilious/chrovelleaf/issues/33) · [#523](https://github.com/recelilious/chrovelleaf/issues/523)
+**Areas** visual, input. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#intrinsic-command-menu-widths-issue-523) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
 
 ### Picker and editable menu loading
 
@@ -953,7 +953,6 @@ Some projected trials missed the initial press or timed out before transfer. Oth
 - NumberField focus and input modality [#221](https://github.com/recelilious/chrovelleaf/issues/221)
 - Match Breadcrumbs inline and overflow items across resize [#299](https://github.com/recelilious/chrovelleaf/issues/299)
 - Windows Switch redraw latency [#340](https://github.com/recelilious/chrovelleaf/issues/340)
-- Intrinsic command menu and trigger widths [#523](https://github.com/recelilious/chrovelleaf/issues/523)
 
 Issue links reflect the 2026-12-15 acceptance review. Run `node tools/release-acceptance.mjs --check --github` with an authenticated GitHub CLI to check for changes to scheduled issues.
 
