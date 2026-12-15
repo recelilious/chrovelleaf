@@ -1,0 +1,113 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Compare ActionBar dismissal and the next two projected keyboard inputs."""
+
+import argparse
+from contextlib import ExitStack
+import importlib.util
+import json
+from pathlib import Path
+import re
+import shutil
+import tempfile
+import time
+
+
+path = Path(__file__).with_name("capture-orca-edge.py")
+spec = importlib.util.spec_from_file_location("restoration_edge", path)
+edge = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(edge)
+capture, common = edge.capture, edge.common
+Rail = capture.sibling("restoration_rail", "linux/check-numberfield-wslg-input.py").Rail
+
+
+class RestorationReplay(edge.EdgeReplay):
+    def sample(self, phase):
+        self.mark(phase)
+        snapshot = self.inspect(self.command("snapshot"))
+        assert snapshot["active"], f"The fixture lost foreground in {phase}"
+        snapshot["focused"] = [capture.describe(node) for node in capture.atspi.descendants(self.host)
+                               if common.focused(node)]
+        assert snapshot["orca"] is not None, f"Missing reader sample in {phase}"
+        return snapshot
+
+    def press(self, window, key):
+        assert self.foreground(), "No verified fixture frame before keyboard input"
+        shift = key == "Shift+Tab"
+        operation = "arrow-down" if key == "ArrowDown" else "tab"
+        if shift:
+            self.args.rail.send("shift", source=window, down=True)
+        try:
+            self.args.rail.send(operation, source=window, down=True)
+            self.args.rail.send(operation, source=window, down=False)
+        finally:
+            if shift:
+                self.args.rail.send("shift", source=window, down=False)
+        time.sleep(0.25)
+
+    def run(self):
+        _, held, _, _ = self.open_copy()
+        before = self.sample("before")
+        title = self.host.get_name()
+        def projected():
+            matches = [handle for handle, label in self.args.rail.windows().items()
+                       if handle not in self.args.preexisting and label.removeprefix("[WARN:COPY MODE] ").startswith(title)]
+            return matches[0] if len(matches) == 1 else None
+
+        window = common.wait_for(projected, "a unique new projected fixture window")
+        if self.args.lifetime == "early":
+            self.command("remove-origin")
+        first_clip = self.clip_at_late("first-exit", "first-clipped")
+        self.command("reverse")
+        common.wait_for(lambda: capture.Atspi.StateType.SHOWING in held.get_state_set().get_states(), "Copy after reversal")
+        reversal = self.sample("reversed")
+        final_clip = self.clip_at_late("last-exit", "last-clipped")
+        if self.args.lifetime == "late":
+            assert self.command("remove-origin")["presented"], "Origin removal missed the active exit"
+        assert all(sample["copy"]["path"] == held.path and "focused" in sample["copy"]["states"]
+                   for sample in (before, first_clip, reversal, final_clip)), "Copy identity or focus changed before removal"
+        self.finish()
+        closed = self.sample("closed")
+        self.press(window, self.args.key)
+        first = self.sample("first-key")
+        self.press(window, self.args.key)
+        second = self.sample("second-key")
+        socket, projected_socket = self.args.socket, self.args.projected_socket
+        trace = (self.output / "client.connect").read_text()
+        connection = next((line for line in trace.splitlines() if line.startswith(f"{self.pid} ")
+                           and "connect(" in line and line.endswith(" = 0") and
+                           re.search(r'sun_path="(?:' + "|".join(re.escape(str(value)) for value in (socket, projected_socket)) + r')"', line)), None)
+        assert connection, "The fixture PID did not connect to the expected WSLg socket"
+        result = {"protocol": self.args.protocol, "lifetime": self.args.lifetime, "key": self.args.key,
+                  "pid": self.pid, "providerFrame": self.window_path, "projectedWindow": window,
+                  "socket": str(projected_socket), "connection": connection,
+                  "before": before, "firstClip": first_clip, "reversal": reversal, "finalClip": final_clip,
+                  "closed": closed, "first": first, "second": second}
+        (self.output / "restoration.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        self.command("quit")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("protocol", choices=("wayland", "x11"))
+    parser.add_argument("executable", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("lifetime", choices=("live", "early", "late"))
+    parser.add_argument("key", choices=("Tab", "Shift+Tab", "ArrowDown"))
+    parser.set_defaults(profile="extended-reader", directed_focus=False, fixture_flag="--collection-restoration-keys")
+    args = parser.parse_args()
+    _, args.socket, args.projected_socket = common.session(args.protocol)
+    with tempfile.TemporaryDirectory(prefix="bar-restoration-", dir="/tmp") as temp:
+        runtime = Path(temp)
+        try:
+            with ExitStack() as stack:
+                args.rail = Rail(stack, runtime)
+                args.preexisting = set(args.rail.windows())
+                capture.run(args, runtime, RestorationReplay)
+        finally:
+            if args.output.is_dir():
+                for file in ("rail-input.log", "rail-actions.jsonl"):
+                    shutil.copyfile(runtime / file, args.output / file)
+
+
+if __name__ == "__main__":
+    main()

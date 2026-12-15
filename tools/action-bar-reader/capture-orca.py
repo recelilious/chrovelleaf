@@ -259,7 +259,7 @@ def run(args, runtime, replay=Replay, extra_events=()):
         env["SLINT_SLOW_ANIMATIONS"] = str(SLOWDOWN)
         executable = str(args.executable.resolve())
         fixture = ([executable, str(output), "--frameless"] if args.profile == "extended"
-                   else [executable, "--collection-reader", str(output)])
+                   else [executable, getattr(args, "fixture_flag", "--collection-reader"), str(output)])
     traced = ["strace", "-D", "-f", "-qq", "-s", "256", "-e", "trace=connect", "-o", str(trace), "--", *fixture]
     with (atspi.accessibility_session(runtime, env), common.speech_session(runtime, output, env),
           ExitStack() as clients):

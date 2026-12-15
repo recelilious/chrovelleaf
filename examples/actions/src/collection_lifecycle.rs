@@ -382,9 +382,10 @@ pub fn run_accessibility() -> Result<(), Box<dyn Error>> {
     Ok(window.run()?)
 }
 
-pub fn run_reader(directory: PathBuf) -> Result<(), Box<dyn Error>> {
+pub fn run_reader(directory: PathBuf, keyboard_probe: bool) -> Result<(), Box<dyn Error>> {
     let window = collection_window()?;
     window.set_accessibility_probe(true);
+    window.set_keyboard_probe(keyboard_probe);
     let events = Events::default();
     let history = events.clone();
     window.on_record(move |event| history.borrow_mut().push(event.to_string()));
@@ -415,9 +416,10 @@ pub fn run_reader(directory: PathBuf) -> Result<(), Box<dyn Error>> {
         let count = |name: &str| events.iter().filter(|value| *value == name).count();
         let exit_ms = exit_started.map_or(0, |start| start.elapsed().as_millis());
         let reply = format!(
-            "{{\"presented\":{},\"shown\":{},\"copies\":{},\"origin\":{},\"collection\":{},\"restoreOrigin\":{},\"restoreCollection\":{},\"exitMs\":{}}}",
+            "{{\"presented\":{},\"shown\":{},\"copies\":{},\"origin\":{},\"collection\":{},\"restoreOrigin\":{},\"restoreCollection\":{},\"exitMs\":{},\"after\":{},\"focusedRow\":{}}}",
             ui.get_presented(), ui.get_shown(), count("copy"), ui.get_origin_focused(),
             ui.get_collection_focused(), count("restore:origin"), count("restore:collection"), exit_ms,
+            ui.get_after_focused(), ui.get_focused_row(),
         );
         let temporary = directory.join("actionbar-reply.tmp");
         std::fs::write(&temporary, reply).expect("write the reader state");
