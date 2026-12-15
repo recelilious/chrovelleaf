@@ -381,6 +381,18 @@
       "resume": "Verified against both Chromium capture receipts and the WSLg local evidence heading."
     },
     {
+      "id": "collections-package-guide",
+      "issue": 11,
+      "title": "Keep the archived collection guide's ActionBar replay link usable",
+      "owner": "root",
+      "branch": "codex/collections-package-guide",
+      "pr": 581,
+      "needs": ["distribution"],
+      "acceptance": "Audit the retained Cargo package and resolve the guide's external replay procedure at its pinned revision.",
+      "status": "done",
+      "resume": "PR #581 replaces the broken relative link found in the integrated #569 archive. The packaged-guide preflight and distribution regression tests pass."
+    },
+    {
       "id": "release",
       "issue": 11,
       "title": "Audit licenses, platform coverage and clean downstream distribution",
