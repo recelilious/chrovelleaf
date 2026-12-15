@@ -1,0 +1,190 @@
+import { DragPreview } from "@chrovelleaf";
+
+component PlacementPreview inherits DragPreview {
+    in property <bool> stack;
+    items: stack
+        ? [{ key: "first", label: "Transfer sample.txt" }, { key: "second", label: "Photo.png" }]
+        : [{ key: "first", label: "Transfer sample.txt" }];
+    description: stack ? "2 selected documents" : "";
+}
+
+component PlacementCell inherits Rectangle {
+    in property <int> mode;
+    in property <length> target-width;
+    in property <bool> stack;
+    in property <bool> dark;
+    in property <bool> coarse;
+    in property <bool> rtl;
+
+    out property <length> measured-x: mode == 3 ? track.x + laid-out.x
+        : mode == 2 ? fixed.x : mode == 1 ? direct.x : natural.x;
+    out property <length> measured-y: mode == 3 ? track.y + laid-out.y
+        : mode == 2 ? fixed.y : mode == 1 ? direct.y : natural.y;
+    out property <length> measured-width: mode == 3 ? laid-out.width
+        : mode == 2 ? fixed.width : mode == 1 ? direct.width : natural.width;
+
+    natural := PlacementPreview {
+        visible: root.mode == 0;
+        x: 0px; y: 0px;
+        width: self.preferred-width;
+        height: self.preferred-height;
+        stack: root.stack; dark: root.dark; coarse-input: root.coarse; right-to-left: root.rtl;
+    }
+    direct := PlacementPreview {
+        visible: root.mode == 1;
+        x: 0px; y: 0px;
+        stack: root.stack; dark: root.dark; coarse-input: root.coarse; right-to-left: root.rtl;
+    }
+    fixed := PlacementPreview {
+        visible: root.mode == 2;
+        x: 0px; y: 0px; width: root.target-width;
+        stack: root.stack; dark: root.dark; coarse-input: root.coarse; right-to-left: root.rtl;
+    }
+    track := HorizontalLayout {
+        x: 0px; y: 0px; width: root.target-width; height: 76px;
+        padding: 0px; spacing: 0px;
+        laid-out := PlacementPreview {
+            visible: root.mode == 3;
+            stack: root.stack; dark: root.dark; coarse-input: root.coarse; right-to-left: root.rtl;
+        }
+    }
+}
+
+export component DragPreviewAllocationMatrix inherits Rectangle {
+    in property <bool> dark;
+    in property <bool> coarse;
+    in property <bool> rtl;
+    private property <length> card: coarse ? 250px : 200px;
+
+    public function allocations() -> [float] {
+        return [
+            natural-single.measured-x / 1px, natural-single.measured-y / 1px, natural-single.measured-width / 1px,
+            natural-stack.measured-x / 1px, natural-stack.measured-y / 1px, natural-stack.measured-width / 1px,
+            direct-single.measured-x / 1px, direct-single.measured-y / 1px, direct-single.measured-width / 1px,
+            direct-stack.measured-x / 1px, direct-stack.measured-y / 1px, direct-stack.measured-width / 1px,
+            fixed-narrow-single.measured-x / 1px, fixed-narrow-single.measured-y / 1px, fixed-narrow-single.measured-width / 1px,
+            fixed-narrow-stack.measured-x / 1px, fixed-narrow-stack.measured-y / 1px, fixed-narrow-stack.measured-width / 1px,
+            fixed-equal-single.measured-x / 1px, fixed-equal-single.measured-y / 1px, fixed-equal-single.measured-width / 1px,
+            fixed-equal-stack.measured-x / 1px, fixed-equal-stack.measured-y / 1px, fixed-equal-stack.measured-width / 1px,
+            fixed-six-single.measured-x / 1px, fixed-six-single.measured-y / 1px, fixed-six-single.measured-width / 1px,
+            fixed-six-stack.measured-x / 1px, fixed-six-stack.measured-y / 1px, fixed-six-stack.measured-width / 1px,
+            fixed-wide-single.measured-x / 1px, fixed-wide-single.measured-y / 1px, fixed-wide-single.measured-width / 1px,
+            fixed-wide-stack.measured-x / 1px, fixed-wide-stack.measured-y / 1px, fixed-wide-stack.measured-width / 1px,
+            layout-narrow-single.measured-x / 1px, layout-narrow-single.measured-y / 1px, layout-narrow-single.measured-width / 1px,
+            layout-narrow-stack.measured-x / 1px, layout-narrow-stack.measured-y / 1px, layout-narrow-stack.measured-width / 1px,
+            layout-equal-single.measured-x / 1px, layout-equal-single.measured-y / 1px, layout-equal-single.measured-width / 1px,
+            layout-equal-stack.measured-x / 1px, layout-equal-stack.measured-y / 1px, layout-equal-stack.measured-width / 1px,
+            layout-wide-single.measured-x / 1px, layout-wide-single.measured-y / 1px, layout-wide-single.measured-width / 1px,
+            layout-wide-stack.measured-x / 1px, layout-wide-stack.measured-y / 1px, layout-wide-stack.measured-width / 1px
+        ];
+    }
+
+    natural-single := PlacementCell {
+        x: 64px; y: 16px;
+        width: 312px; height: 76px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; stack: false;
+        mode: 0;
+    }
+    natural-stack := PlacementCell {
+        x: 424px; y: 16px;
+        width: 312px; height: 76px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; stack: true;
+        mode: 0;
+    }
+    direct-single := PlacementCell {
+        x: 784px; y: 16px;
+        width: 312px; height: 76px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; stack: false;
+        mode: 1;
+    }
+    direct-stack := PlacementCell {
+        x: 64px; y: 98px;
+        width: 312px; height: 76px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; stack: true;
+        mode: 1;
+    }
+    fixed-narrow-single := PlacementCell {
+        x: 424px; y: 98px;
+        width: 312px; height: 76px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; stack: false;
+        mode: 2; target-width: root.card - 32px;
+    }
+    fixed-narrow-stack := PlacementCell {
+        x: 784px; y: 98px;
+        width: 312px; height: 76px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; stack: true;
+        mode: 2; target-width: root.card - 32px;
+    }
+    fixed-equal-single := PlacementCell {
+        x: 64px; y: 180px;
+        width: 312px; height: 76px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; stack: false;
+        mode: 2; target-width: root.card;
+    }
+    fixed-equal-stack := PlacementCell {
+        x: 424px; y: 180px;
+        width: 312px; height: 76px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; stack: true;
+        mode: 2; target-width: root.card;
+    }
+    fixed-six-single := PlacementCell {
+        x: 784px; y: 180px;
+        width: 312px; height: 76px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; stack: false;
+        mode: 2; target-width: root.card + 6px;
+    }
+    fixed-six-stack := PlacementCell {
+        x: 64px; y: 262px;
+        width: 312px; height: 76px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; stack: true;
+        mode: 2; target-width: root.card + 6px;
+    }
+    fixed-wide-single := PlacementCell {
+        x: 424px; y: 262px;
+        width: 312px; height: 76px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; stack: false;
+        mode: 2; target-width: 288px;
+    }
+    fixed-wide-stack := PlacementCell {
+        x: 784px; y: 262px;
+        width: 312px; height: 76px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; stack: true;
+        mode: 2; target-width: 288px;
+    }
+    layout-narrow-single := PlacementCell {
+        x: 64px; y: 344px;
+        width: 312px; height: 76px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; stack: false;
+        mode: 3; target-width: root.card - 32px;
+    }
+    layout-narrow-stack := PlacementCell {
+        x: 424px; y: 344px;
+        width: 312px; height: 76px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; stack: true;
+        mode: 3; target-width: root.card - 32px;
+    }
+    layout-equal-single := PlacementCell {
+        x: 784px; y: 344px;
+        width: 312px; height: 76px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; stack: false;
+        mode: 3; target-width: root.card;
+    }
+    layout-equal-stack := PlacementCell {
+        x: 64px; y: 426px;
+        width: 312px; height: 76px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; stack: true;
+        mode: 3; target-width: root.card;
+    }
+    layout-wide-single := PlacementCell {
+        x: 424px; y: 426px;
+        width: 312px; height: 76px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; stack: false;
+        mode: 3; target-width: 288px;
+    }
+    layout-wide-stack := PlacementCell {
+        x: 784px; y: 426px;
+        width: 312px; height: 76px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; stack: true;
+        mode: 3; target-width: 288px;
+    }
+}
