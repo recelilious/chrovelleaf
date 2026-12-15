@@ -98,13 +98,14 @@ fn assign(probe: &Probe, labels: &[&str], replace: bool, append: bool) {
     probe.ui.set_crumbs(ModelRc::new(VecModel::from(rows)));
 }
 
+fn rect(node: &ElementHandle) -> [f32; 4] {
+    let at = node.absolute_position();
+    let size = node.size();
+    [at.x, at.y, size.width, size.height]
+}
+
 fn frame(probe: &Probe) -> Value {
     let ui = &probe.ui;
-    let rect = |node: &ElementHandle| {
-        let at = node.absolute_position();
-        let size = node.size();
-        [at.x, at.y, size.width, size.height]
-    };
     let trail = ElementHandle::find_by_element_id(ui, "BreadcrumbWindow::trail")
         .next()
         .expect("the public trail is present");
@@ -122,7 +123,23 @@ fn frame(probe: &Probe) -> Value {
                     .find_map(ElementHandle::accessible_label)
                     .expect("the visible crumb has a stable accessible key")
             };
-            Some(json!({"key": key.as_str(), "rect": rect(&node)}))
+            let by_id = |id| {
+                node.query_descendants()
+                    .match_id(id)
+                    .find_first()
+                    .as_ref()
+                    .map(rect)
+            };
+            let by_type = |name| {
+                node.query_descendants()
+                    .match_inherits(name)
+                    .find_first()
+                    .as_ref()
+                    .map(rect)
+            };
+            Some(json!({"key": key.as_str(), "rect": rect(&node),
+                "caption": by_id("Breadcrumb::label"), "link": by_id("Breadcrumb::action"),
+                "icon": by_type("NavigationGlyph"), "separator": by_type("BreadcrumbChevron")}))
         })
         .collect();
     assert_eq!(
@@ -130,7 +147,22 @@ fn frame(probe: &Probe) -> Value {
         (ui.get_visible_count() + i32::from(ui.get_overflow_count() > 0)) as usize,
         "inspect only visible rows"
     );
-    json!({"inline": inline, "trail": rect(&trail), "overflow": ui.get_overflow_count(),
+    let separators: Vec<_> = trail
+        .query_descendants()
+        .match_inherits("BreadcrumbChevron")
+        .find_all()
+        .iter()
+        .map(rect)
+        .collect();
+    ui.set_width_sample_scale(32.);
+    let advances: Vec<_> = (0..ui.get_visible_count() + ui.get_overflow_count())
+        .map(|index| {
+            ui.set_width_sample_index(index);
+            ui.get_scaled_caption_width()
+        })
+        .collect();
+    json!({"inline": inline, "trail": rect(&trail), "separators": separators,
+        "advances": advances, "overflow": ui.get_overflow_count(),
         "font": ui.get_trail_font().as_str(), "ready": ui.get_host_fonts_ready(),
         "events": &*probe.events.borrow()})
 }
@@ -163,6 +195,83 @@ fn folder(probe: &Probe) -> Value {
     assert!(probe.take_events().is_empty());
     json!({"keys": keys, "first": first, "last": last, "action": [last],
         "escaped": "folder", "restored": "folder"})
+}
+
+fn pointer_hits(probe: &Probe) -> Value {
+    let ui = &probe.ui;
+    ui.window()
+        .dispatch_event(WindowEvent::WindowActiveChanged(true));
+    let trail = ElementHandle::find_by_element_id(ui, "BreadcrumbWindow::trail")
+        .next()
+        .unwrap();
+    let top = rect(&trail)[1];
+    let nominal_height = if ui.get_large() { 40. } else { 32. };
+    let mut targets = serde_json::Map::new();
+    for (id, key) in [("first", "k0"), ("toggle", "folder")] {
+        let Some(node) =
+            ElementHandle::find_by_element_id(ui, &format!("Breadcrumbs::{id}")).next()
+        else {
+            continue;
+        };
+        let target = if id == "first" {
+            node.query_descendants()
+                .match_id("Breadcrumb::action")
+                .find_first()
+                .unwrap()
+        } else {
+            node.clone()
+        };
+        let [x, y, width, height] = rect(&target);
+        let center = x + width / 2.;
+        let mut points = vec![
+            ("top", center, top + 0.5),
+            ("center", center, y + height / 2.),
+            ("bottom", center, top + nominal_height - 0.5),
+        ];
+        if id == "first" {
+            if let Some(separator) = node
+                .query_descendants()
+                .match_inherits("BreadcrumbChevron")
+                .find_first()
+            {
+                let [x, y, width, height] = rect(&separator);
+                points.push(("separator", x + width / 2., y + height / 2.));
+            }
+        } else {
+            let start = if ui.get_rtl() { x } else { x + width };
+            let [x, y, width, height] = trail
+                .query_descendants()
+                .match_inherits("BreadcrumbChevron")
+                .find_all()
+                .iter()
+                .map(rect)
+                .find(|[x, _, width, _]| {
+                    ((if ui.get_rtl() { x + width } else { *x }) - start).abs() < 0.05
+                })
+                .expect("the folder separator abuts the trigger");
+            points.push(("separator", x + width / 2., y + height / 2.));
+        }
+        let outcomes = points
+            .into_iter()
+            .map(|(name, x, y)| {
+                probe.click(x, y);
+                let events = probe.take_events();
+                let hit = if ui.get_open() {
+                    assert!(events.is_empty());
+                    probe.key(Key::Escape);
+                    json!("button")
+                } else if events.is_empty() {
+                    Value::Null
+                } else {
+                    assert_eq!(events, ["k0"]);
+                    json!("link")
+                };
+                (name.to_owned(), hit)
+            })
+            .collect();
+        targets.insert(key.to_owned(), Value::Object(outcomes));
+    }
+    Value::Object(targets)
 }
 
 async fn later_batch(probe: &Probe, face: &Path, phases: &mut Value) -> usize {
@@ -287,6 +396,7 @@ async fn capture(
         later_registered = later_batch(&probe, &faces[2], &mut phases).await;
     }
     let final_folder = folder(&probe);
+    let hits = pointer_hits(&probe);
     if keep_frame {
         wait(1250).await;
         probe.resize(width - 1).await;
@@ -297,7 +407,8 @@ async fn capture(
     let name = format!("{size}/{direction}/{width}/{phase}/{count}");
     let result = json!({"phases": phases, "firstFolder": first, "finalFolder": final_folder,
         "initialRegistrations": initial_registrations, "laterRegistration": later_registered,
-        "measuredBefore": before, "measuredAfter": after, "replacementWidth": replacement_width});
+        "measuredBefore": before, "measuredAfter": after, "replacementWidth": replacement_width,
+        "pointerHits": hits});
     (name, result)
 }
 

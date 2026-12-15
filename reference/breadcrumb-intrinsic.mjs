@@ -13,6 +13,7 @@ const [dependencies, output] = [resolve(dependencyDir), resolve(outputDir)];
 const traceRenderer = mode === '--trace-renderer' || options.includes('--trace-renderer');
 const probeMount = mode === '--mount';
 const probeFontLifecycle = mode === '--font-lifecycle';
+const probeActivationFocus = mode === '--activation-focus';
 const probeFolder = mode === '--folder-keys';
 const probeBoundaries = mode === '--folder-boundaries';
 const probeRtlFonts = mode === '--rtl-fonts';
@@ -97,9 +98,17 @@ async function snapshot(page) {
       const {x, y, width, height} = node.getBoundingClientRect();
       return {x, y, width, height, offset: node.offsetWidth};
     };
+    const textBox = node => {
+      if (!node) return null;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const {x, y, width, height} = range.getBoundingClientRect();
+      return {x, y, width, height};
+    };
     const key = node => node?.querySelector('[data-probe-key]')?.dataset.probeKey ?? null;
     return {
-      trail: rect(trail), gap: Number.parseInt(getComputedStyle(trail).gap, 10),
+      trail: rect(trail), host: rect(document.getElementById('app')),
+      gap: Number.parseInt(getComputedStyle(trail).gap, 10),
       direction: getComputedStyle(trail).direction,
       fontStatus: document.fonts.status,
       ...(window.breadcrumbRender ? {renderer: window.breadcrumbRender, measurement: window.breadcrumbWidth,
@@ -108,6 +117,7 @@ async function snapshot(page) {
         const link = node.querySelector('a, [role=link]');
         const folder = node.querySelector('button');
         const glyph = node.querySelector(':scope > svg');
+        const caption = node.querySelector('[data-probe-key]');
         const box = rect(node);
         const ancestor = trail.getBoundingClientRect();
         const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
@@ -118,6 +128,16 @@ async function snapshot(page) {
           labelWidth: link ? rect(link).width : null,
           labelFont: getComputedStyle(link ?? node.firstElementChild ?? node).font,
           ...(folder ? {trigger: rect(folder)} : {}),
+          ...(link ? {link: rect(link)} : {}), textBox: textBox(caption),
+          glyphBox: glyph ? rect(glyph) : null,
+          iconBox: folder?.querySelector('svg') ? rect(folder.querySelector('svg')) : null,
+          hitPoints: Object.fromEntries(['top', 'center', 'bottom', 'separator'].map((name, index) => {
+            const point = index === 3 && glyph ? rect(glyph) : rect(folder ?? link ?? node);
+            const edge = index === 0 ? box.y + 0.5 : index === 2 ? box.y + box.height - 0.5
+              : point.y + point.height / 2;
+            const target = document.elementFromPoint(point.x + point.width / 2, edge)?.closest('a, button');
+            return [name, target && node.contains(target) ? (target === folder ? 'button' : 'link') : null];
+          })),
           glyph: glyph ? {width: rect(glyph).width, gap: getComputedStyle(glyph).marginInlineStart} : null,
           insideHost: box.x < ancestor.right && box.x + box.width > ancestor.left,
           hit: node.contains(hit), ...box};
@@ -405,10 +425,78 @@ async function fontFolder(page) {
   const previous = last.events.length;
   await page.keyboard.press('Enter');
   await menu.waitFor({state: 'hidden'});
-  await settle(page);
+  await page.waitForFunction(() => document.activeElement ===
+    document.querySelector('ol[aria-label="Location"] > li button'), undefined, {timeout: 1500});
   const activated = await snapshot(page);
   return {keys: opened.menu.map(row => row.key), first: opened.focus, last: last.focus,
     escaped: escaped.focus, action: activated.events.slice(previous), restored: activated.focus};
+}
+
+async function captureActivationFocus(context, chromiumVersion) {
+  const cases = {};
+  for (const direction of ['ltr', 'rtl']) {
+    for (const close of ['Enter', 'Escape', 'pointer']) {
+      for (let repeat = 1; repeat <= 5; repeat++) {
+        const page = await context.newPage();
+        const params = new URLSearchParams({size: 'M', width: '600', locale: 'en-US', 'folder-keys': ''});
+        if (direction === 'rtl') params.set('rtl', '');
+        try {
+          await page.goto(origin + '/?' + params);
+          await settle(page);
+          await page.evaluate(() => {
+            window.breadcrumbProbe.replaceLabel();
+            window.breadcrumbProbe.append();
+          });
+          await settle(page);
+          const trigger = page.locator('ol[aria-label="Location"] > li button');
+          await page.locator('#before').focus();
+          await page.keyboard.press('Tab');
+          await page.keyboard.press('Tab');
+          assert.equal((await snapshot(page)).focus, 'folder');
+          await page.keyboard.press('ArrowUp');
+          const menu = page.getByRole('menu');
+          await menu.waitFor();
+          await settle(page);
+          await page.evaluate(() => {
+            const folder = document.querySelector('ol[aria-label="Location"] > li button');
+            const key = node => node === document.body ? 'body' : node === folder ? 'folder' :
+              node?.closest('[role=menuitem]')?.dataset.key ?? node?.id ?? null;
+            const focus = () => ({focus: key(document.activeElement), folderConnected: folder.isConnected,
+              menu: Boolean(document.querySelector('[role=menu]')),
+              route: window.breadcrumbProbe.events.map(event => [event.kind, event.value])});
+            window.focusSamples = {initial: focus(), events: [], frames: []};
+            for (const type of ['keydown', 'keyup', 'pointerdown', 'pointerup', 'focusin', 'focusout']) {
+              document.addEventListener(type, event => {
+                window.focusSamples.events.push({type, target: key(event.target), related: key(event.relatedTarget), ...focus()});
+              }, true);
+            }
+            window.afterActivation = () => new Promise(resolve => {
+              const frame = () => {
+                window.focusSamples.frames.push(focus());
+                if (window.focusSamples.frames.length < 30) requestAnimationFrame(frame);
+                else resolve(window.focusSamples);
+              };
+              requestAnimationFrame(frame);
+            });
+          });
+          if (close === 'pointer') await menu.getByRole('menuitem').last().click();
+          else await page.keyboard.press(close);
+          const result = await page.evaluate(() => window.afterActivation());
+          assert.equal(result.initial.focus, 'k4');
+          assert(result.frames.every(frame => frame.folderConnected));
+          const final = result.frames.at(-1);
+          const action = close === 'Escape' ? [] : [['action', 'k4'], ['route', '#k4']];
+          assert.deepEqual(final.route, action);
+          assert.equal(final.focus, 'folder');
+          assert.equal(final.menu, false);
+          cases[[direction, close, repeat].join('/')] = result;
+        } finally {
+          await page.close();
+        }
+      }
+    }
+  }
+  return {upstream: s2, chromium: chromiumVersion, cases};
 }
 
 async function captureFontLifecycle(context, chromiumVersion) {
@@ -728,7 +816,11 @@ try {
   const context = await browser.newContext({viewport: {width: 680, height: 440}, deviceScaleFactor: 1,
     locale: 'en-US', colorScheme: 'light', reducedMotion: 'reduce'});
   await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-  if (probeFontLifecycle) {
+  if (probeActivationFocus) {
+    const focus = await captureActivationFocus(context, browser.version());
+    await writeFile(join(output, 'activation-focus.json'), JSON.stringify(focus, null, 2) + '\n');
+    console.log(`Captured ${Object.keys(focus.cases).length} Breadcrumbs activation and focus traces.`);
+  } else if (probeFontLifecycle) {
     const lifecycle = await captureFontLifecycle(context, browser.version());
     await writeFile(join(output, 'font-lifecycle.json'), JSON.stringify(lifecycle, null, 2) + '\n');
     console.log(`Captured ${Object.keys(lifecycle.cases).length} Breadcrumbs font lifecycle profiles.`);
