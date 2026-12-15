@@ -20,8 +20,9 @@ function Fixture() {
       top: 16 + Math.floor(index / 3) * 82, width: 312, height: 76};
     const host = {display: mode === 'layout' ? 'grid' : 'block',
       gridTemplateColumns: mode === 'layout' ? width + 'px' : undefined,
-      position: mode === 'direct' ? 'absolute' : 'relative', left: 0, top: 0,
-      isolation: 'isolate', width};
+      position: 'absolute', left: 0, top: 0,
+      right: mode === 'direct' ? 0 : undefined,
+      isolation: 'isolate', width: mode === 'direct' ? 'auto' : width};
     const items = [{'text/plain': label}];
     if (stack) items.push({'text/plain': 'Photo.png'});
     return <div key={name} style={tile}>
