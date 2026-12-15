@@ -601,7 +601,8 @@ export component Menu inherits MenuStyle {
 
         status-text := Text {
             visible: root.displayed.length == 0 && !(root.progress-placeholder && root.loading);
-            x: root.inset + (root.measure-content ? MenuMetrics.command-edge(root.size) : 8px);
+            x: root.inset + (root.measure-content
+                ? MenuMetrics.command-edge(root.size) + root.control-height * 3 / 8 : 8px);
             y: root.inset;
             width: max(0px, list.width - 2 * self.x);
             height: root.control-height;

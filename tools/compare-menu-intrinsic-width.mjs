@@ -217,22 +217,26 @@ function compareColumns(browser,native,profile,matchedFont) {
 function compareStatus(browser,native,profile) {
   nativeEnvironment(native,profile);
   assert.equal(native.phases.length,4);
-  const labels = ['No results','No commands available in this workspace','Fetching available commands','No results'];
+  const labels = ['No results','No workspace commands available','Fetching available commands','No results'];
+  const inset = native.density === 'coarse' ? 35 : 32;
   const widths = native.phases.map((phase,index)=>{
     const [panel] = nativeSnapshot(phase,1);
     const text = painted(phase,labels[index]);
     assert.deepEqual(phase.rows,[],'status stays outside command navigation');
     assert.deepEqual(phase.events,[['open',true]]);
     near(panel.height,16+rowHeight(native.density),0.25,'status occupies one control row');
-    near(text.x-panel.x,20,0.25,'status starts at the command text inset');
-    near(panel.x+panel.width-text.x-text.width,20,0.25,'status ends at the command text inset');
+    near(text.x-panel.x,inset,0.25,'status starts at the command text inset');
+    near(panel.x+panel.width-text.x-text.width,inset,0.25,'status ends at the command text inset');
     return panel.width;
   });
   assert.deepEqual(native.events,[['open',true],['open',false]]);
   assert.deepEqual(browser.events,native.events);
   assert.equal(native.settled.focus,'trigger');
   nativeSnapshot(native.settled,0);
-  near(widths[0],rect(browser.opened.panels[0].bounds).width,10,'default no-results panel fits the status text');
+  const webPanel=rect(browser.opened.panels[0].bounds);
+  const webText=rect(browser.text);
+  near(webText.x-webPanel.x,inset,0.25,'browser status text starts at its fitted edge');
+  near(widths[0],webPanel.width,13,'default no-results panel fits the status text across font stacks');
   assert(widths[0]<widths[1] && widths[0]<widths[2],'empty and loading labels remeasure the open panel');
   assert.deepEqual(native.phases[0].panels,native.phases[3].panels,'restoring the empty label restores the original bounds');
 }

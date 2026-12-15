@@ -355,7 +355,7 @@ async fn measure_empty_status(density: &str) -> Value {
         .tap(center(node(window, AccessibleRole::Button, "Actions")))
         .await;
     let initial = settled(&ui, &events).await;
-    ui.set_status_label("No commands available in this workspace".into());
+    ui.set_status_label("No workspace commands available".into());
     let updated = settled(&ui, &events).await;
     ui.set_loading(true);
     let loading = settled(&ui, &events).await;
