@@ -159,13 +159,13 @@ Font shaping, pill antialiasing and spinner arc rasterization differ in the reco
 
 ### Button pending announcement
 
-**Recorded evidence** On Windows the archive delivered eight UIA events and NVDA submitted seven names to eSpeak. All four strict Orca pairs passed on WSLg Wayland and XWayland. The archived consumer and Chromium kept focus, stayed silent during a short content-named cancellation, and exposed the pending and unavailable state during sustained pending. Host base names supplied through accessible-name gained a pending suffix at entry and followed focused name edits. The native Linux provider delivered ordinary name changes with no live announcements.
+**Recorded evidence** On Windows the archive delivered eight UIA events and NVDA submitted seven names to eSpeak at the pre_synthSpeak hook. All four strict Orca pairs passed on WSLg Wayland and XWayland at the Speech Dispatcher submission endpoint. The archived consumer and Chromium kept focus, produced zero speech submissions during a short content-named cancellation, and exposed pending and unavailable state during sustained pending. Host base names supplied through accessible-name gained a pending suffix at entry and followed focused name edits. The native Linux provider delivered ordinary name changes with no live announcements.
 
-Earlier captures recorded a Wayland reveal latency outlier and Chromium completion variability when a focused name edit followed closely. Audible output, Braille and other reader environments remain unmeasured.
+Earlier captures recorded a Wayland reveal latency outlier and Chromium completion variability when a focused name edit followed closely. Physical audio output and latency, Braille and other reader environments remain unmeasured.
 
 **Reproduce** Replay the paired isolated-reader fixtures across the progress boundary and focused name edits. Compare provider focus, enabled and sensitive states, progress role, causal reader events and accepted speech separately. In a packaged consumer, verify the default label readback and host-provided expansion state and action on the single focused provider.
 
-**Areas** accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](button-orca-pending.md#public-button-host-bindings) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#516](https://github.com/recelilious/chrovelleaf/issues/516)
+**Areas** accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](button-orca-pending.md#public-button-host-bindings) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ## Cards and select boxes
 
@@ -951,7 +951,6 @@ Some projected trials missed the initial press or timed out before transfer. Oth
 - NumberField focus and input modality [#221](https://github.com/recelilious/chrovelleaf/issues/221)
 - Match Breadcrumbs inline and overflow items across resize [#299](https://github.com/recelilious/chrovelleaf/issues/299)
 - Windows Switch redraw latency [#340](https://github.com/recelilious/chrovelleaf/issues/340)
-- Pending Button announcements with Orca [#516](https://github.com/recelilious/chrovelleaf/issues/516)
 - Intrinsic command menu and trigger widths [#523](https://github.com/recelilious/chrovelleaf/issues/523)
 
 Issue links reflect the 2026-12-12 acceptance review. Run `node tools/release-acceptance.mjs --check --github` with an authenticated GitHub CLI to check for changes to scheduled issues.
