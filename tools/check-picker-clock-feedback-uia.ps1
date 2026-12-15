@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Client, [Parameter(Mandatory)][string]$Probe,
       [Parameter(Mandatory)][string]$OutputDirectory,
-      [string]$Profiles = 'en-GB.range.native')
+      [string]$Profiles = 'en-GB.range.native',
+      [switch]$Coarse)
 $ErrorActionPreference = 'Stop'
 foreach ($profile in $Profiles.Split(',')) {
     $directory = Join-Path $OutputDirectory $profile
@@ -12,6 +13,11 @@ foreach ($profile in $Profiles.Split(',')) {
     $info.EnvironmentVariables['SLINT_BACKEND'] = 'winit-software'
     $info.EnvironmentVariables['SLINT_SCALE_FACTOR'] = '1'
     $info.EnvironmentVariables['SLINT_WINIT_ACCESSIBILITY'] = '1'
+    if ($Coarse) {
+        $info.EnvironmentVariables['CHROVELLEAF_CLOCK_FEEDBACK_COARSE'] = '1'
+    } else {
+        [void]$info.EnvironmentVariables.Remove('CHROVELLEAF_CLOCK_FEEDBACK_COARSE')
+    }
     foreach ($argument in @('--picker-clock-feedback', $directory, $profile)) { $info.ArgumentList.Add($argument) }
     $fixture = [System.Diagnostics.Process]::Start($info)
     try {
