@@ -12,7 +12,8 @@
     "221": "NumberField focus and input modality",
     "299": "Match Breadcrumbs inline and overflow items across resize",
     "340": "Windows Switch redraw latency",
-    "517": "Anchored menu popovers on narrow touch viewports"
+    "517": "Anchored menu popovers on narrow touch viewports",
+    "518": "Slint Inter fallback font in distributable artifacts"
   },
   "availableTargets": [
     "windows-winit",
@@ -20,6 +21,25 @@
     "linux-wslg-xwayland"
   ],
   "shared": [
+    {
+      "id": "native-inter-fallback",
+      "title": "Slint fallback font in downstream native binaries",
+      "areas": [
+        "runtime"
+      ],
+      "observed": "The pinned Slint dependency includes an Inter font and an attribution file. The recorded native license inventories identify the compiled dependency.",
+      "remaining": "Verify which retained source distributions and native executables contain the pinned font and document the redistribution scope.",
+      "check": "Check the exact archive members and executable hashes against their inventories. Trace the target-specific Slint embedding sites and compare the font and its tables with the bytes in the distributable artifacts.",
+      "targets": [
+        "windows-winit",
+        "linux-wslg-wayland"
+      ],
+      "issues": [
+        11,
+        518
+      ],
+      "source": "docs/release-licenses.md#integrated-candidate-evidence"
+    },
     {
       "id": "display-endpoints",
       "title": "Physical Windows presentation and input",

@@ -29,7 +29,8 @@
       "--test",
       "tools/release-licenses/build.test.mjs",
       "tools/release-licenses/graph.test.mjs",
-      "tools/release-licenses/inventory.test.mjs"
+      "tools/release-licenses/inventory.test.mjs",
+      "tools/release-licenses/inter-fallback.test.mjs"
     ]
   },
   {
