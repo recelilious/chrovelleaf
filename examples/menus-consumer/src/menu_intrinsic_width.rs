@@ -73,6 +73,10 @@ fn sample(ui: &IntrinsicMenuWindow, events: &Trace) -> Value {
         .filter(|panel| panel.width > 0.)
         .map(bounds)
         .collect();
+    let progress: Vec<_> = items(window, AccessibleRole::ProgressIndicator)
+        .into_iter()
+        .map(|item| json!({"name":name(&item), "bounds":bounds(&rect(&item))}))
+        .collect();
     let mut text = Vec::new();
     visit_items(
         &WindowInner::from_pub(window).component(),
@@ -91,7 +95,7 @@ fn sample(ui: &IntrinsicMenuWindow, events: &Trace) -> Value {
         },
         (),
     );
-    json!({"trigger":bounds(&node(window, AccessibleRole::Button, &trigger_name(ui))), "paintedText":text,
+    json!({"trigger":bounds(&node(window, AccessibleRole::Button, &trigger_name(ui))), "paintedText":text,"progress":progress,
         "panels":panels, "rows":rows, "open":ui.get_open(),
         "focus":focus(WindowInner::from_pub(window), &trigger_name(ui)), "activeKey":ui.get_active_key().as_str(), "focusRow":focused_row(window),
         "events":&*events.borrow()})

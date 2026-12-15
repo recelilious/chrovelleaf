@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ActionButton, ChrovelleafTheme, ControlSize, Menu, MenuLoadingState, MenuRow,
+    MenuTrigger, MenuViewport } from "@chrovelleaf";
+
+export component CommandMenuLoadingWindow inherits Window {
+    in property <bool> standalone;
+    in property <bool> frameless;
+    in property <bool> coarse;
+    in property <bool> reduced-motion;
+    in property <bool> paging;
+    in property <bool> presented: true;
+    in property <bool> enabled: true;
+    in property <length> viewport-height: 362px;
+    in property <int> generation;
+    in property <ControlSize> menu-size: ControlSize.m;
+    in property <MenuLoadingState> phase;
+    in property <[MenuRow]> rows;
+    in property <string> loading-label: self.coarse ? "Chargement..." : "Loading…";
+    in property <string> more-label: self.coarse ? "Chargement supplémentaire..." : "Loading more…";
+    in property <string> empty-label: self.coarse ? "Aucun résultat" : "No results";
+    out property <bool> popup-open: trigger.open;
+    out property <string> active-key: self.standalone ? menu.focused-key : trigger.focused-key;
+    callback load-more();
+    callback action(string);
+    callback opened(bool);
+
+    width: 640px;
+    height: 470px;
+    title: "Chrovelleaf command menu loading";
+    background: white;
+    no-frame: self.frameless;
+    init => { ChrovelleafTheme.font-family = "Arial"; }
+    MenuViewport {}
+
+    before := ActionButton { x: 24px; y: 24px; text: "Before"; }
+
+    public function open-hidden() { trigger.open = true; }
+
+    public function focus-start() {
+        if (self.standalone) { before.focus(); }
+        else { trigger.focus-trigger(); }
+    }
+
+    menu := Menu {
+        x: 24px;
+        y: 66px;
+        width: 220px;
+        height: min(root.viewport-height, self.rows-height);
+        visible: root.standalone && root.presented;
+        interactive: self.visible && root.enabled;
+        accessible-name: "Commands";
+        size: root.menu-size;
+        coarse-input: root.coarse;
+        reduced-motion: root.reduced-motion;
+        rows: root.rows;
+        loading: root.phase == MenuLoadingState.loading;
+        loading-more: root.phase == MenuLoadingState.loading-more;
+        loading-label: root.loading-label;
+        loading-more-label: root.more-label;
+        empty-label: root.empty-label;
+        has-more: root.paging;
+        load-generation: root.generation;
+        load-more => { root.load-more(); }
+        action(key) => { root.action(key); }
+    }
+
+    trigger := MenuTrigger {
+        width: 100%;
+        height: 100%;
+        trigger-x: 24px;
+        trigger-y: 50px;
+        trigger-text: "Actions";
+        accessible-name: "Actions";
+        visible: !root.standalone && root.presented;
+        presented: root.presented && self.visible;
+        enabled: root.enabled;
+        menu-width: 220px;
+        max-menu-height: root.viewport-height;
+        size: root.menu-size;
+        coarse-input: root.coarse;
+        reduced-motion: root.reduced-motion;
+        rows: root.rows;
+        loading-state: root.phase;
+        loading-label: root.loading-label;
+        loading-more-label: root.more-label;
+        empty-label: root.empty-label;
+        has-more: root.paging;
+        load-generation: root.generation;
+        load-more => { root.load-more(); }
+        action(key) => { root.action(key); }
+        open-changed(open) => { root.opened(open); }
+    }
+
+    ActionButton { x: 24px; y: 415px; text: "After"; }
+}

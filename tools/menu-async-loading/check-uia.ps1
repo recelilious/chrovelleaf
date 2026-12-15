@@ -2,7 +2,8 @@
 param(
     [Parameter(Mandatory)][string]$Client,
     [Parameter(Mandatory)][string]$Output,
-    [switch]$Picker
+    [switch]$Picker,
+    [switch]$CommandMenu
 )
 
 $ErrorActionPreference = 'Stop'
@@ -17,7 +18,7 @@ $native = $uia.Assembly.GetType('MS.Internal.Automation.UiaCoreApi')
 $getProperty = $native.GetMethod('UiaGetPropertyValue', [Reflection.BindingFlags]'Static, Public, NonPublic')
 $loading = "Loading$([char]0x2026)"
 $loadingMore = "Loading more$([char]0x2026)"
-$fixtureStates = if ($Picker) { 'picker-ax-states.json' } else { 'ax-states.json' }
+$fixtureStates = if ($CommandMenu) { 'command-menu-ax-states.json' } elseif ($Picker) { 'picker-ax-states.json' } else { 'ax-states.json' }
 $expectations = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot $fixtureStates) | ConvertFrom-Json -AsHashtable
 
 function Read-Stage($Path) {
@@ -35,6 +36,19 @@ function Find-Nodes($Root, $Property, $Value) {
 }
 
 function Get-Stage($Root) {
+    if ($CommandMenu) {
+        $menu = @(Find-Nodes $Root $uia::ControlTypeProperty $types::List |
+            Where-Object { $_.Current.Name -in @('Actions', 'Commands') })
+        if ($menu.Count -ne 1) { return $null }
+        return @{
+            role = $menu[0].Current.ControlType.ProgrammaticName
+            name = $menu[0].Current.Name
+            progress = @(Find-Nodes $menu[0] $uia::ControlTypeProperty $types::ProgressBar |
+                ForEach-Object { @{ Name = $_.Current.Name; Focusable = $_.Current.IsKeyboardFocusable } })
+            focused = @(Find-Nodes $Root $uia::HasKeyboardFocusProperty $true |
+                ForEach-Object { $_.Current.Name } | Where-Object { $_ -ne '' })
+        }
+    }
     if ($Picker) {
         $buttons = @(Find-Nodes $Root $uia::NameProperty 'Destination' |
             Where-Object { $_.Current.ControlType -eq $types::Button })
@@ -80,7 +94,7 @@ if ((Test-Path -LiteralPath $stagePath) -or (Get-ChildItem -LiteralPath $directo
 }
 $start = [Diagnostics.ProcessStartInfo]::new($Client)
 $start.UseShellExecute = $false
-$fixtureArguments = if ($Picker) { '--picker-async-pagination', '--picker-pagination-provider' } else { '--async-loading', '--async-ax' }
+$fixtureArguments = if ($CommandMenu) { '--command-menu-loading', '--command-menu-loading-provider' } elseif ($Picker) { '--picker-async-pagination', '--picker-pagination-provider' } else { '--async-loading', '--async-ax' }
 foreach ($argument in @($directory) + $fixtureArguments) { $start.ArgumentList.Add($argument) }
 $previousWindow = [Chrovelleaf.FixtureWindow]::GetForegroundWindow()
 $testWindow = [IntPtr]::Zero
@@ -98,15 +112,15 @@ try {
             if ($fixture.HasExited) { throw "Fixture exited before $stage with code $($fixture.ExitCode)." }
             if ($fixture.MainWindowHandle -and (Read-Stage $stagePath) -eq $stage) {
                 $testWindow = $fixture.MainWindowHandle
-                if (($stage -eq 'combo-closed' -or ($Picker -and $stage -eq 'initial')) -and [Chrovelleaf.FixtureWindow]::GetForegroundWindow() -ne $testWindow) {
+                if (($stage -eq 'combo-closed' -or ($Picker -and $stage -eq 'initial') -or ($CommandMenu -and $stage.EndsWith('-initial'))) -and [Chrovelleaf.FixtureWindow]::GetForegroundWindow() -ne $testWindow) {
                     [void][Chrovelleaf.FixtureWindow]::SetForegroundWindow($testWindow)
                 }
                 $observed = Get-Stage ($uia::FromHandle($testWindow))
-                $focusMatches = if ($Picker) { $expected['focus'] -in $observed.focused } else { $observed.editorFocused }
-                if ($observed -and $focusMatches -and $observed.description -eq [string]$expected['description'] -and
+                $focusMatches = if ($CommandMenu -or $Picker) { $expected['focus'] -in $observed.focused } else { $observed.editorFocused }
+                if ($observed -and $focusMatches -and ($CommandMenu -or $observed.description -eq [string]$expected['description']) -and
                     $observed.progress.Count -eq [int]($null -ne $expectedProgress) -and
                     (!$expectedProgress -or ($observed.progress[0].Name -eq $expectedProgress -and !$observed.progress[0].Focusable)) -and
-                    ($Picker -or ($observed.text.Count -eq [int]($null -ne $expectedText) -and
+                    ($CommandMenu -or $Picker -or ($observed.text.Count -eq [int]($null -ne $expectedText) -and
                         (!$expectedText -or $observed.text[0] -eq $expectedText)))) { break }
             }
             Start-Sleep -Milliseconds 55

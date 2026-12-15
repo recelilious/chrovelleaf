@@ -18,6 +18,7 @@ import {menuCrossProcess, menuDeepDrag} from './menu-deep-drag.mjs';
 import {menuLayouts} from './menu-layouts.mjs';
 import {localizedOptions} from './menu-locale-filter.mjs';
 import {asyncLoading} from './menu-async-loading.mjs';
+import {commandMenuLoading} from './command-menu-loading.mjs';
 import {pickerAsyncPagination} from './picker-async-pagination.mjs';
 import {virtualRows, virtualProviderFocus} from './menu-virtual-rows.mjs';
 import {listenLoopback} from './listen-loopback.mjs';
@@ -225,6 +226,9 @@ try {
     report.cases = await menuLayouts(browser, origin, output, waitForPaint);
   } else if (process.argv[4] === '--locale-filter') {
     report.localizedOptions = await localizedOptions(browser, origin);
+  } else if (process.argv[4] === '--command-menu-loading') {
+    assert.equal(report.browser, '141.0.7390.37');
+    report.commandMenuLoading = await commandMenuLoading(browser, origin);
   } else if (process.argv[4] === '--picker-async-pagination') {
     report.pickerAsyncPagination = await pickerAsyncPagination(browser, origin);
   } else if (process.argv[4] === '--async-loading') {

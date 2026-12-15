@@ -7,6 +7,7 @@ import {
 } from '@react-spectrum/s2';
 import {Autocomplete, useFilter} from '@react-spectrum/s2/Autocomplete';
 import {AsyncMenuFixture} from './menu-async-fixture.jsx';
+import {CommandMenuLoadingFixture} from './command-menu-loading-fixture.jsx';
 import {PickerAsyncFixture} from './picker-async-fixture.jsx';
 import {CoarseMenuFixture} from './menu-coarse-fixture.jsx';
 import {IntrinsicMenuFixture} from './menu-intrinsic-fixture.jsx';
@@ -367,6 +368,7 @@ createRoot(document.getElementById('app')).render(
       params.has('trajectory') ? <Anchor x={Number(params.get('trajectory'))} y={44}><TrajectoryMenu /></Anchor> :
       params.has('submenu-endpoint') ? <Anchor x={14} y={40}><SubmenuEndpoint /></Anchor> :
       params.has('virtual-rows') ? <Anchor x={24} y={24}><LargeOptions /></Anchor> :
+      params.has('command-loading') ? <Anchor x={24} y={24}><CommandMenuLoadingFixture standalone={params.get('command-loading') === 'standalone'} scroll={params.has('scroll')} size={params.get('command-size') ?? 'M'} raw={params.has('command-raw')} /></Anchor> :
       params.has('picker-paging') ? <Anchor x={24} y={24}><PickerAsyncFixture raw={params.get('picker-paging') === 'raw'} /></Anchor> :
       params.has('async-kind') ? <Anchor x={24} y={24}>
       <div id="async-parent"><div id="async-control">

@@ -1526,6 +1526,18 @@
       "resume": "Merged PR #526 at 8e5c09fb. The audited Windows and both WSLg profiles passed intrinsic sizing, 56 matched Arial phases, status sizing and stationary pointer reflow. Independent review matched 18 additional Win32 mouse pairs. Remaining menu acceptance stays under #33."
     },
     {
+      "id": "command-menu-loading",
+      "title": "Match command menu initial loading and pagination",
+      "issue": 542,
+      "owner": "menus",
+      "branch": "codex/command-menu-loading",
+      "needs": ["menu-intrinsic-width"],
+      "status": "done",
+      "acceptance": "Measure initial loading, append, refresh, retry, viewport thresholds, activation and accessibility in locked S2. Preserve the public API and data ownership. Compare the same external archive on Windows, WSLg Wayland and WSLg XWayland.",
+      "pr": 548,
+      "resume": "Draft PR #548. Pinned Chromium and the e20dd7c9 archive passed the Windows and both WSLg behavior comparisons and 16 native provider stages per platform. Final receipts and remaining limits are recorded in menus-verification.md."
+    },
+    {
       "id": "menu-depth-reader",
       "issue": 514,
       "title": "Verify deep native menu traversal with NVDA on Windows",

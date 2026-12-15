@@ -1,0 +1,58 @@
+{
+  "standalone-fine-initial": {
+    "focus": "Commands",
+    "progress": "Loading…"
+  },
+  "standalone-fine-pending": {
+    "focus": "Alpha",
+    "progress": "Loading more…"
+  },
+  "standalone-fine-error": {
+    "focus": "Alpha"
+  },
+  "standalone-fine-empty": {
+    "focus": "Commands"
+  },
+  "standalone-coarse-initial": {
+    "focus": "Commands",
+    "progress": "Chargement..."
+  },
+  "standalone-coarse-pending": {
+    "focus": "Alpha",
+    "progress": "Chargement supplémentaire..."
+  },
+  "standalone-coarse-error": {
+    "focus": "Alpha"
+  },
+  "standalone-coarse-empty": {
+    "focus": "Commands"
+  },
+  "trigger-fine-initial": {
+    "focus": "Actions",
+    "progress": "Loading…"
+  },
+  "trigger-fine-pending": {
+    "focus": "Alpha",
+    "progress": "Loading more…"
+  },
+  "trigger-fine-error": {
+    "focus": "Alpha"
+  },
+  "trigger-fine-empty": {
+    "focus": "Actions"
+  },
+  "trigger-coarse-initial": {
+    "focus": "Actions",
+    "progress": "Chargement..."
+  },
+  "trigger-coarse-pending": {
+    "focus": "Alpha",
+    "progress": "Chargement supplémentaire..."
+  },
+  "trigger-coarse-error": {
+    "focus": "Alpha"
+  },
+  "trigger-coarse-empty": {
+    "focus": "Actions"
+  }
+}
