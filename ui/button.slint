@@ -21,7 +21,7 @@ export struct ButtonForcedColors {
     background: color,
 }
 
-component ButtonSurface inherits Pressable {
+export component Button inherits Pressable {
     in property <string> text;
     in property <image> icon;
     in property <ControlSize> size: ControlSize.m;
@@ -30,12 +30,12 @@ component ButtonSurface inherits Pressable {
     in property <StaticColor> static-color: StaticColor.none;
     in property <color> container-color: dark ? SpectrumTokens.background-base-color-dark : SpectrumTokens.background-base-color-light;
     accessible-role: button;
-    // This value comes from the public wrapper, where callers can override accessible-label.
-    in property <string> label-override;
-    accessible-label: !root.use-linux-name || !self.pending
-        ? (label-override == "" ? text : label-override)
-        : label-override != "" ? label-override + (pending-label == "" ? "" : " " + pending-label)
-        : show-progress ? pending-label : text;
+    // Keep the role and reserved accessibility bindings on the public Button.
+    // accessible-name supplies a base name for the default accessible-label binding.
+    accessible-label: self.pending && root.use-linux-name
+        ? (self.accessible-name != "" ? self.accessible-name + (pending-label == "" ? "" : " " + pending-label)
+            : show-progress ? pending-label : text)
+        : (self.accessible-name == "" ? text : self.accessible-name);
     accessible-live-region: root.active-announcement;
     in property <string> pending-label: @tr("pending");
     in property <bool> right-to-left;
@@ -294,85 +294,5 @@ component ButtonSurface inherits Pressable {
                 : root.static-white ? SpectrumButtonStyles.progress-indicator-white : SpectrumButtonStyles.progress-indicator-black;
             reduced-motion: root.reduced-motion;
         }
-    }
-}
-
-export component Button {
-    // Keep the public name override separate from the focused provider's computed name.
-    accessible-role: none;
-    accessible-label: "";
-    accessible-enabled: surface.accepts-press;
-    accessible-action-default => { surface.activate-accessibly(); }
-    in property <string> text <=> surface.text;
-    in property <image> icon <=> surface.icon;
-    in property <ControlSize> size <=> surface.size;
-    in property <ButtonVariant> variant <=> surface.variant;
-    in property <ButtonFillStyle> fill-style <=> surface.fill-style;
-    in property <StaticColor> static-color <=> surface.static-color;
-    in property <color> container-color <=> surface.container-color;
-    in property <string> pending-label <=> surface.pending-label;
-    in property <bool> right-to-left <=> surface.right-to-left;
-    in property <bool> dark <=> surface.dark;
-    in property <bool> coarse-input <=> surface.coarse-input;
-    in property <bool> reduced-motion <=> surface.reduced-motion;
-    in property <string> font-family <=> surface.font-family;
-    in property <bool> forced-colors <=> surface.forced-colors;
-    in property <ButtonForcedColors> forced-color-palette <=> surface.forced-color-palette;
-    in property <bool> enabled <=> surface.enabled;
-    in property <bool> pointer-enabled <=> surface.pointer-enabled;
-    in property <bool> pending <=> surface.pending;
-    in property <bool> accepts-space <=> surface.accepts-space;
-    in property <bool> handles-activation-keys <=> surface.handles-activation-keys;
-    in property <bool> tab-stop <=> surface.tab-stop;
-    in property <bool> focus-on-press <=> surface.focus-on-press;
-    in property <bool> keyboard-start-activated <=> surface.keyboard-start-activated;
-    in property <bool> mouse-start-activated <=> surface.mouse-start-activated;
-    in property <bool> track-mouse-grab <=> surface.track-mouse-grab;
-    in property <string> accessible-name <=> surface.accessible-name;
-    out property <bool> pressed: surface.pressed;
-    out property <bool> hovered: surface.hovered;
-    out property <bool> focus-visible: surface.focus-visible;
-    out property <bool> has-focus: surface.has-focus;
-    out property <bool> focused: surface.focused;
-    out property <bool> accepts-press: surface.accepts-press;
-
-    callback activated();
-    callback committing(KeyboardModifiers);
-    callback focus-updated(bool);
-    callback unhandled-key(KeyEvent) -> EventResult;
-    callback mouse-grab-started();
-    callback mouse-grab-moved(length, length);
-    callback mouse-grab-ended(length, length, bool);
-    unhandled-key(_) => { return reject; }
-
-    min-width: surface.min-width;
-    min-height: surface.min-height;
-    preferred-width: surface.preferred-width;
-    preferred-height: surface.preferred-height;
-    max-width: surface.max-width;
-    max-height: surface.max-height;
-    horizontal-stretch: 0;
-    vertical-stretch: 0;
-
-    forward-focus: surface;
-    public function take-focus() { surface.take-focus(); }
-    public function activate-accessibly() { surface.activate-accessibly(); }
-
-    surface := ButtonSurface {
-        width: 100%;
-        height: 100%;
-        label-override: root.accessible-label;
-        accessible-description: root.accessible-description;
-        accessible-id: root.accessible-id;
-        accessible-enabled: root.accessible-enabled;
-        accessible-action-default => { root.accessible-action-default(); }
-        committing(value) => { root.committing(value); }
-        activated => { root.activated(); }
-        focus-updated(value) => { root.focus-updated(value); }
-        unhandled-key(value) => { return root.unhandled-key(value); }
-        mouse-grab-started => { root.mouse-grab-started(); }
-        mouse-grab-moved(x, y) => { root.mouse-grab-moved(x, y); }
-        mouse-grab-ended(x, y, cancelled) => { root.mouse-grab-ended(x, y, cancelled); }
-        @children
     }
 }

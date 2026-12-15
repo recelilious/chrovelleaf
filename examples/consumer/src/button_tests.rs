@@ -144,7 +144,7 @@ fn button_motion_and_pending_semantics() {
     window.set_control_size(ControlSize::M);
     window.set_coarse_input(false);
 
-    let face = ElementHandle::find_by_element_id(window, "ButtonSurface::face")
+    let face = ElementHandle::find_by_element_id(window, "Button::face")
         .find(|element| (element.absolute_position().x - window.get_subject_x()).abs() < 0.1)
         .expect("find the subject's face to measure visual motion");
     let full_width = face.size().width;
@@ -385,4 +385,62 @@ fn button_pending_accessibility_keeps_content_and_explicit_names_distinct() {
         assert!(progress().is_none());
         assert_eq!(button.accessible_enabled(), Some(true));
     }
+}
+
+#[test]
+fn button_and_derivatives_preserve_host_accessibility_bindings() {
+    use crate::ButtonAccessibilityProbe;
+    use i_slint_backend_testing::ElementQuery;
+
+    init_no_event_loop();
+    let window = ButtonAccessibilityProbe::new().unwrap();
+    window.show().unwrap();
+    assert_eq!(window.get_button_label().as_str(), "Show details");
+    let buttons = || ElementQuery::from_root(&window).match_accessible_role(AccessibleRole::Button);
+    assert_eq!(buttons().find_all().len(), 4);
+
+    for (label, description) in [
+        ("Show details", "Details for this export"),
+        ("Show dialog", "Details for this dialog"),
+        ("Read link details", "Details for this link"),
+    ] {
+        let node = buttons()
+            .match_accessible_label(label)
+            .find_first()
+            .unwrap();
+        assert_eq!(node.accessible_description().as_deref(), Some(description));
+        assert_eq!(node.accessible_expandable(), Some(true));
+        for expanded in [false, true] {
+            assert_eq!(window.get_expanded(), expanded);
+            assert_eq!(node.accessible_expanded(), Some(expanded));
+            node.invoke_accessible_expand_action();
+            assert_eq!(window.get_expanded(), !expanded);
+        }
+    }
+
+    let overridden = buttons()
+        .match_accessible_label("Exact host label")
+        .find_first()
+        .unwrap();
+    assert_eq!(overridden.accessible_expandable(), None);
+    assert_eq!(overridden.accessible_expanded(), None);
+    overridden.invoke_accessible_expand_action();
+    assert!(!window.get_expanded());
+    window.set_pending(true);
+    mock_elapsed_time(Duration::ZERO);
+    assert_eq!(window.get_button_label().as_str(), "Show details");
+    mock_elapsed_time(Duration::from_millis(1_000));
+    let shown_label = if cfg!(target_os = "linux") {
+        "pending"
+    } else {
+        "Show details"
+    };
+    assert_eq!(window.get_button_label().as_str(), shown_label);
+    assert_eq!(
+        overridden.accessible_label().as_deref(),
+        Some("Exact host label")
+    );
+    window.set_pending(false);
+    mock_elapsed_time(Duration::ZERO);
+    assert_eq!(window.get_button_label().as_str(), "Show details");
 }
