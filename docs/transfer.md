@@ -69,7 +69,7 @@ node reference/capture-dragpreview-native.mjs <candidate-executable> <new-candid
 node reference/compare-dragpreview-allocation.mjs <browser-dir> <stock-dir> <candidate-dir> <report.json>
 ```
 
-Each host runs 288 cases across both densities and directions, light and dark, and scales 1 and 1.25. The cases exercise intrinsic width, direct placement, explicit widths and widths assigned by the host layout. The output stores the tile's absolute raster origin, the browser wrapper and both card boxes, the native wrapper and the painted bands and union. The detector uses the foremost painted rows of the front and the rearmost rows of the back, which remain visible when most of the stack overlaps. It also compares the front interior pixel-for-pixel for whole-physical-pixel translations.
+Windows and Fedora 44 on projected WSLg Wayland and XWayland each passed 288 cases across both densities and directions, light and dark, and scales 1 and 1.25. Each backend kept 268 whole-physical-pixel front interior comparisons pixel-identical. The cases exercise intrinsic width, direct placement, explicit widths and widths assigned by the host layout. The output stores the tile's absolute raster origin, the browser wrapper and both card boxes, the native wrapper and the painted bands and union. The detector uses the foremost painted rows of the front and the rearmost rows of the back, which remain visible when most of the stack overlaps. It also compares the front interior pixel-for-pixel for whole-physical-pixel translations.
 
 | RTL allocation | Fine front x | Coarse front x | Rear x |
 | --- | ---: | ---: | ---: |
