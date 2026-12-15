@@ -1522,7 +1522,8 @@
       "needs": ["menu-coarse-popover"],
       "status": "in-progress",
       "acceptance": "Compare omitted trigger and panel widths, independent submenu sizing, constrained wrapping and live updates with locked S2. Preserve explicit widths and Picker sizing. Exercise the archived native defaults on Windows and both WSLg protocols.",
-      "resume": "Root compared 16 default-layout cases on both the mounted S2 app and an external Windows Slint consumer. All native roots and submenus remained 192 px wide as the row label changed. Implement content-based defaults, wrapping and independent per-depth widths."
+      "pr": 526,
+      "resume": "PR #526 measures default-width triggers, panels and wrapped rows. The Windows development fixture matched all 56 shared-column row heights with Arial. Verify the exact archived clients and the independent submenu width and input cases across Windows and both WSLg protocols."
     },
     {
       "id": "menu-depth-reader",
@@ -2110,6 +2111,20 @@
       "acceptance": "Verify the overlap between a retained ActionBar and an active modal using a real externally prepared workspace. Compare held actions, counters, visibility, sibling windows and focus across the pinned browser, Windows UIA and both WSLg AT-SPI paths.",
       "resume": "PR 282 verified both close orders in the combined workspace using Windows UIA and both WSLg AT-SPI paths. The stock Windows workspace exposed the covered actions.",
       "pr": 282
+    },
+    {
+      "id": "button-orca-pending",
+      "title": "Verify pending Button announcements with Orca on WSLg Wayland and XWayland",
+      "issue": 516,
+      "owner": "button",
+      "branch": "codex/button-orca-pending",
+      "needs": [
+        "button-pending-reader"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare the mounted S2 Button and an archived external native consumer in an isolated Orca session on both projected protocols. Verify focus, AT-SPI events and speech submission for pending entry, cancellation, completion, repeated transitions and focused name edits.",
+      "resume": "PR #521 restored the public Button's host accessibility bindings. Review stock and extended behavior against the archived corrected build, including the focused Orca name and speech sequence on both WSLg protocols.",
+      "pr": 521
     },
     {
       "id": "button-pending-reader",
