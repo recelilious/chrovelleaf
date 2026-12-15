@@ -4,6 +4,29 @@ use i_slint_backend_testing::{
 
 use super::*;
 
+fn expect_button_liveness(button: &ElementHandle, expected: AccessibleLiveness) {
+    if cfg!(target_os = "linux") {
+        assert_eq!(
+            button.accessible_live_region(),
+            Some(AccessibleLiveness::Off)
+        );
+        let announced = button.query_descendants().find_all().into_iter()
+            .filter(|node| matches!(node.accessible_live_region(), Some(mode) if mode != AccessibleLiveness::Off))
+            .collect::<Vec<_>>();
+        if expected == AccessibleLiveness::Off {
+            assert!(announced.is_empty());
+        } else {
+            let [node] = announced.as_slice() else {
+                panic!("one AT-SPI announcement source is required");
+            };
+            assert_eq!(node.accessible_live_region(), Some(expected));
+            assert_eq!(node.accessible_label(), button.accessible_label());
+        }
+    } else {
+        assert_eq!(button.accessible_live_region(), Some(expected));
+    }
+}
+
 #[test]
 fn pending_arcs_keep_the_small_stroke_and_wait_a_full_interval_on_restart() {
     use crate::{ActionSize, ControlSize, PendingArcSample, PendingArcWindow};
@@ -186,16 +209,10 @@ fn button_motion_and_pending_semantics() {
         ElementHandle::find_by_accessible_label(window, "pending")
             .find(|element| element.accessible_role() == Some(AccessibleRole::ProgressIndicator))
     };
-    assert_eq!(
-        button.accessible_live_region(),
-        Some(AccessibleLiveness::Off)
-    );
+    expect_button_liveness(&button, AccessibleLiveness::Off);
     window.set_pending(true);
     tick(0);
-    assert_eq!(
-        button.accessible_live_region(),
-        Some(AccessibleLiveness::Assertive)
-    );
+    expect_button_liveness(&button, AccessibleLiveness::Assertive);
     assert_eq!(button.accessible_enabled(), Some(false));
     button.invoke_accessible_default_action();
     frame.key(Key::Space);
@@ -204,18 +221,12 @@ fn button_motion_and_pending_semantics() {
     assert!(progress().is_none());
     window.set_pending(false);
     tick(0);
-    assert_eq!(
-        button.accessible_live_region(),
-        Some(AccessibleLiveness::Polite)
-    );
+    expect_button_liveness(&button, AccessibleLiveness::Polite);
     tick(600);
     assert!(progress().is_none());
     window.set_pending(true);
     tick(0);
-    assert_eq!(
-        button.accessible_live_region(),
-        Some(AccessibleLiveness::Assertive)
-    );
+    expect_button_liveness(&button, AccessibleLiveness::Assertive);
     tick(999);
     assert!(progress().is_none());
     tick(1);
@@ -231,24 +242,15 @@ fn button_motion_and_pending_semantics() {
     tick(0);
     assert!(progress().is_none());
     assert_eq!(button.accessible_enabled(), Some(true));
-    assert_eq!(
-        button.accessible_live_region(),
-        Some(AccessibleLiveness::Polite)
-    );
+    expect_button_liveness(&button, AccessibleLiveness::Polite);
     frame.key(Key::Tab);
     tick(0);
-    assert_eq!(
-        button.accessible_live_region(),
-        Some(AccessibleLiveness::Off)
-    );
+    expect_button_liveness(&button, AccessibleLiveness::Off);
     window.set_pending(true);
     tick(0);
     window.set_pending(false);
     tick(0);
-    assert_eq!(
-        button.accessible_live_region(),
-        Some(AccessibleLiveness::Off)
-    );
+    expect_button_liveness(&button, AccessibleLiveness::Off);
 }
 
 #[test]
@@ -268,7 +270,7 @@ fn button_announces_pending_edges_without_announcing_label_edits_as_live_updates
     let button = ElementHandle::find_by_accessible_label(window, "Reference button")
         .next()
         .unwrap();
-    let expect_live = |mode| assert_eq!(button.accessible_live_region(), Some(mode));
+    let expect_live = |mode| expect_button_liveness(&button, mode);
 
     window.set_pending(true);
     tick(0);
