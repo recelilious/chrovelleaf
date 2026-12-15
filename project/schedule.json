@@ -369,6 +369,18 @@
       "resume": "PR #434 verified trigger restoration after early child removal and eight native focus transfers per client on Windows and both WSLg protocols. Continue #33 with deep drag releases, cross-window cancellation and physical touch. See the interrupted child action results in docs/menus-verification.md."
     },
     {
+      "id": "menu-evidence-navigation",
+      "issue": 574,
+      "pr": 575,
+      "title": "Repair the WSLg menu comparison evidence link and browser version",
+      "owner": "root",
+      "branch": "codex/menu-evidence-navigation",
+      "needs": ["research"],
+      "acceptance": "Resolve the WSLg link to the documented host and compositor, and match the browser build to the retained comparison captures.",
+      "status": "done",
+      "resume": "Verified against both Chromium capture receipts and the WSLg local evidence heading."
+    },
+    {
       "id": "release",
       "issue": 11,
       "title": "Audit licenses, platform coverage and clean downstream distribution",
