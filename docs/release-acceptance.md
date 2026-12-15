@@ -24,13 +24,13 @@ The Windows and Fedora WSLg columns refer to distinct runtime paths. The family 
 
 ### Slint fallback font in downstream native binaries
 
-**Recorded evidence** The pinned Slint dependency includes an Inter font and an attribution file. The recorded native license inventories identify the compiled dependency.
+**Recorded evidence** The pinned Inter font and sidecar are present in prepared Slint vendor sources. The public Preview 7 crate and extended kit carry no standalone font. All 15 audited Windows and Fedora executables lacked the complete pinned font and each of its unmodified glyf, gvar and name tables. New extended kits stage the full pinned OFL text beside the dependency sources.
 
-Verify which retained source distributions and native executables contain the pinned font and document the redistribution scope.
+Inspect each downstream installer and any separately shipped, converted, compressed or subsetted font. The current binary scan covers specific files and exact unmodified byte sequences.
 
-**Reproduce** Check the exact archive members and executable hashes against their inventories. Trace the target-specific Slint embedding sites and compare the font and its tables with the bytes in the distributable artifacts.
+**Reproduce** Verify stock and extended archive members, the hashes of the font, notice and full OFL, and all native positive controls. Replay the independently unpacked kit offline, including its missing and altered license cases.
 
-**Areas** runtime. **Targets** Windows, WSLg Wayland. [Source and limits](release-licenses.md#integrated-candidate-evidence) · [#11](https://github.com/recelilious/chrovelleaf/issues/11) · [#518](https://github.com/recelilious/chrovelleaf/issues/518)
+**Areas** runtime. **Targets** Windows, WSLg Wayland. [Source and limits](release-licenses.md#slint-inter-fallback-font) · [#11](https://github.com/recelilious/chrovelleaf/issues/11)
 
 ### Physical Windows presentation and input
 
@@ -527,7 +527,7 @@ The WSLg displays expose no projected touch device. Physical touch, pen, default
 
 **Entries** `MenuTrigger`, `ActionMenu`, `SubmenuTrigger`.
 
-**Areas** visual, input. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#narrow-touch-viewports) · [#33](https://github.com/recelilious/chrovelleaf/issues/33) · [#517](https://github.com/recelilious/chrovelleaf/issues/517)
+**Areas** visual, input. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#narrow-touch-viewports) · [#33](https://github.com/recelilious/chrovelleaf/issues/33) · [#523](https://github.com/recelilious/chrovelleaf/issues/523)
 
 ### Picker and editable menu loading
 
@@ -951,8 +951,7 @@ Some projected trials missed the initial press or timed out before transfer. Oth
 - NumberField focus and input modality [#221](https://github.com/recelilious/chrovelleaf/issues/221)
 - Match Breadcrumbs inline and overflow items across resize [#299](https://github.com/recelilious/chrovelleaf/issues/299)
 - Windows Switch redraw latency [#340](https://github.com/recelilious/chrovelleaf/issues/340)
-- Anchored menu popovers on narrow touch viewports [#517](https://github.com/recelilious/chrovelleaf/issues/517)
-- Slint Inter fallback font in distributable artifacts [#518](https://github.com/recelilious/chrovelleaf/issues/518)
+- Intrinsic command menu and trigger widths [#523](https://github.com/recelilious/chrovelleaf/issues/523)
 
 Issue links reflect the 2026-12-12 acceptance review. Run `node tools/release-acceptance.mjs --check --github` with an authenticated GitHub CLI to check for changes to scheduled issues.
 
