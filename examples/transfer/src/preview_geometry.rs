@@ -2,6 +2,7 @@ use crate::{ChrovelleafTheme, DragPreviewGeometry};
 use slint::{ComponentHandle, Model, Timer};
 use std::cell::RefCell;
 use std::error::Error;
+use std::ffi::OsStr;
 use std::io::{self, Write};
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -9,14 +10,15 @@ use std::time::Duration;
 
 type Result = std::result::Result<(), Box<dyn Error>>;
 
-pub fn run(configuration: &str, font: &str, output: PathBuf, allocation: bool) -> Result {
+pub fn run(configuration: &str, font: &str, output: PathBuf, mode: &OsStr) -> Result {
     let [theme @ ("light" | "dark"), density @ ("fine" | "coarse"), direction @ ("ltr" | "rtl")] =
         configuration.split('-').collect::<Vec<_>>()[..]
     else {
         return Err("use light|dark-fine|coarse-ltr|rtl".into());
     };
     let window = DragPreviewGeometry::new()?;
-    window.set_allocation_mode(allocation);
+    window.set_allocation_mode(mode == "--preview-allocation");
+    window.set_stack_flow_mode(mode == "--preview-stack-flow");
     window.set_dark(theme == "dark");
     window.set_coarse(density == "coarse");
     window.set_rtl(direction == "rtl");

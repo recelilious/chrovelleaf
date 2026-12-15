@@ -8,8 +8,9 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 const deps = resolve(process.env.TRANSFER_REFERENCE_DIR ?? here);
 const font = process.env.TRANSFER_FONT ?? 'Arial';
 const allocation = process.argv[3] === '--allocation';
-assert((process.argv.length === 3 || (process.argv.length === 4 && allocation)) && /^[\w -]+$/.test(font),
-  'Usage: node reference/dragpreview-geometry.mjs new-output-directory [--allocation]');
+const stackFlow = process.argv[3] === '--stack-flow';
+assert((process.argv.length === 3 || (process.argv.length === 4 && (allocation || stackFlow))) && /^[\w -]+$/.test(font),
+  'Usage: node reference/dragpreview-geometry.mjs new-output-directory [--allocation|--stack-flow]');
 const output = resolve(process.argv[2]);
 const require = createRequire(join(deps, 'package.json'));
 const json = async path => JSON.parse(await readFile(path, 'utf8'));
@@ -19,7 +20,7 @@ const installed = await json(join(deps, 'node_modules/@react-spectrum/s2/package
 assert.deepEqual([lock.version, lock.resolved, lock.integrity, installed.version, installed.gitHead],
   [s2.version, s2.tarball, s2.integrity, s2.version, s2.commit]);
 const {outputFiles} = await require('esbuild').build({
-  stdin: {contents: await readFile(join(here, allocation ? 'dragpreview-allocation.jsx' : 'dragpreview-geometry.jsx'), 'utf8'),
+  stdin: {contents: await readFile(join(here, stackFlow ? 'dragpreview-stack-flow.jsx' : allocation ? 'dragpreview-allocation.jsx' : 'dragpreview-geometry.jsx'), 'utf8'),
     loader: 'jsx', resolveDir: deps},
   outfile: 'preview.js', bundle: true, write: false,
   define: {'process.env.NODE_ENV': '"production"'},
@@ -34,7 +35,7 @@ try {
   for (const dpr of [1, 1.25]) for (const theme of ['light', 'dark']) {
     for (const coarse of [false, true]) for (const dir of ['ltr', 'rtl']) {
       const name = [theme, coarse ? 'coarse' : 'fine', dir].join('-');
-      const context = await browser.newContext({viewport: allocation ? {width: 1120, height: 520} : {width: 960, height: 400},
+      const context = await browser.newContext({viewport: stackFlow ? {width: 1200, height: 630} : allocation ? {width: 1120, height: 520} : {width: 960, height: 400},
         deviceScaleFactor: dpr, colorScheme: theme, hasTouch: coarse, locale: 'en-US'});
       try {
         const page = await context.newPage();
@@ -50,7 +51,7 @@ try {
           await document.fonts.ready;
           await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         });
-        const geometry = await page.evaluate(() => {
+        const geometry = await page.evaluate(stackFlow => {
           const rect = node => {
             if (!node) return null;
             const {x, y, width, height} = node.getBoundingClientRect();
@@ -68,7 +69,11 @@ try {
             };
             return {name: host.dataset.preview, host: rect(host), wrapper: rect(wrapper),
               front: rect(front), rear: rect(front.previousElementSibling),
-              badge: front.querySelector('[slot=description]') ? rect(front.lastElementChild) : null,
+              badge: front.previousElementSibling ? rect(front.lastElementChild) : null,
+              ...(stackFlow && {sibling: rect(host.nextElementSibling),
+                marker: rect(host.nextElementSibling.querySelector('[data-marker]')),
+                descriptionLines: front.querySelector('[slot=description]')
+                  ? measureText(front.querySelector('[slot=description]')) : 0}),
               graphic: rect(front.querySelector('svg')), label: rect(label),
               lines: measureText(label), overflow: getComputedStyle(label).whiteSpace,
               description: rect(front.querySelector('[slot=description]')),
@@ -77,7 +82,7 @@ try {
           });
           return {coarse: matchMedia('(pointer: coarse)').matches,
             fineHover: matchMedia('(hover: hover) and (pointer: fine)').matches, cases};
-        });
+        }, stackFlow);
         assert.equal(geometry.coarse, coarse);
         assert.equal(geometry.fineHover, !coarse);
         assert(geometry.cases.every(c => c.direction === dir));
@@ -85,7 +90,13 @@ try {
           assert.equal(c.front.width, coarse ? 250 : 200, c.name);
           assert.equal(c.minHeight, coarse ? 62.5 : 40, c.name);
         }
-        if (allocation) {
+        if (stackFlow) {
+          assert.equal(geometry.cases.length, 16);
+          for (const c of geometry.cases) {
+            assert.equal(c.sibling.y, c.host.y + c.host.height, c.name);
+            if (c.name.includes("wrapped")) assert(c.descriptionLines > 1, c.name);
+          }
+        } else if (allocation) {
           assert.equal(geometry.cases.length, 18);
         } else {
           assert(geometry.cases[2].graphic.width > 0);

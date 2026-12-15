@@ -1,0 +1,186 @@
+import { DragPreview, DragPreviewOverflow } from "@chrovelleaf";
+
+enum StackFlowMode { natural, preferred, shorter, taller }
+
+component StackFlowPreview inherits DragPreview {
+    in property <bool> stack;
+    in property <bool> wrapped;
+    items: stack
+        ? [{ key: "first", label: "Transfer sample.txt" }, { key: "second", label: "Photo.png" }]
+        : [{ key: "first", label: "Transfer sample.txt" }];
+    description: wrapped
+        ? "A selection of transfer documents with enough short words to wrap across several lines."
+        : stack ? "2 selected documents" : "";
+    overflow: wrapped ? DragPreviewOverflow.wrap : DragPreviewOverflow.truncate;
+}
+
+component FollowingSibling inherits Rectangle {
+    in property <length> card-width;
+    height: 1px;
+    Rectangle {
+        x: root.card-width + 10px; y: 0px;
+        width: 16px; height: 1px;
+        background: #ec5795;
+    }
+}
+
+component StackFlowCell inherits Rectangle {
+    in property <StackFlowMode> mode;
+    in property <bool> dark;
+    in property <bool> coarse;
+    in property <bool> rtl;
+    in property <bool> stack;
+    in property <bool> wrapped;
+    private property <length> card: coarse ? 250px : 200px;
+    private property <bool> constrained: mode == StackFlowMode.shorter || mode == StackFlowMode.taller;
+
+    out property <length> preferred: constrained ? fixed.preferred-height
+        : mode == StackFlowMode.preferred ? bound.preferred-height : normal.preferred-height;
+    out property <length> measured-height: constrained ? fixed.height
+        : mode == StackFlowMode.preferred ? bound.height : normal.height;
+    out property <length> following-y: constrained ? fixed-sibling.y
+        : mode == StackFlowMode.preferred ? preferred-sibling.y : natural-sibling.y;
+
+    natural := VerticalLayout {
+        x: 0px; y: 0px; width: root.card; height: 144px;
+        padding: 0px; spacing: 0px; alignment: start;
+        normal := StackFlowPreview {
+            visible: root.mode == StackFlowMode.natural;
+            dark: root.dark; coarse-input: root.coarse; right-to-left: root.rtl;
+            stack: root.stack; wrapped: root.wrapped;
+        }
+        natural-sibling := FollowingSibling {
+            visible: root.mode == StackFlowMode.natural; card-width: root.card;
+        }
+    }
+    preferred-layout := VerticalLayout {
+        x: 0px; y: 0px; width: root.card; height: 144px;
+        padding: 0px; spacing: 0px; alignment: start;
+        bound := StackFlowPreview {
+            visible: root.mode == StackFlowMode.preferred; height: self.preferred-height;
+            dark: root.dark; coarse-input: root.coarse; right-to-left: root.rtl;
+            stack: root.stack; wrapped: root.wrapped;
+        }
+        preferred-sibling := FollowingSibling {
+            visible: root.mode == StackFlowMode.preferred; card-width: root.card;
+        }
+    }
+    fixed := StackFlowPreview {
+        visible: root.constrained; x: 0px; y: 0px; width: root.card;
+        height: root.mode == StackFlowMode.shorter ? 32px : 136px;
+        dark: root.dark; coarse-input: root.coarse; right-to-left: root.rtl;
+        stack: root.stack; wrapped: root.wrapped;
+    }
+    fixed-sibling := FollowingSibling {
+        visible: root.constrained; x: 0px; y: fixed.y + fixed.height;
+        width: root.card; card-width: root.card;
+    }
+}
+
+export component DragPreviewStackFlowMatrix inherits Rectangle {
+    in property <bool> dark;
+    in property <bool> coarse;
+    in property <bool> rtl;
+
+    public function allocations() -> [float] {
+        return [
+            natural-short-single.preferred / 1px, natural-short-single.measured-height / 1px, natural-short-single.following-y / 1px,
+            natural-short-stack.preferred / 1px, natural-short-stack.measured-height / 1px, natural-short-stack.following-y / 1px,
+            natural-wrapped-single.preferred / 1px, natural-wrapped-single.measured-height / 1px, natural-wrapped-single.following-y / 1px,
+            natural-wrapped-stack.preferred / 1px, natural-wrapped-stack.measured-height / 1px, natural-wrapped-stack.following-y / 1px,
+            preferred-short-single.preferred / 1px, preferred-short-single.measured-height / 1px, preferred-short-single.following-y / 1px,
+            preferred-short-stack.preferred / 1px, preferred-short-stack.measured-height / 1px, preferred-short-stack.following-y / 1px,
+            preferred-wrapped-single.preferred / 1px, preferred-wrapped-single.measured-height / 1px, preferred-wrapped-single.following-y / 1px,
+            preferred-wrapped-stack.preferred / 1px, preferred-wrapped-stack.measured-height / 1px, preferred-wrapped-stack.following-y / 1px,
+            shorter-short-single.preferred / 1px, shorter-short-single.measured-height / 1px, shorter-short-single.following-y / 1px,
+            shorter-short-stack.preferred / 1px, shorter-short-stack.measured-height / 1px, shorter-short-stack.following-y / 1px,
+            shorter-wrapped-single.preferred / 1px, shorter-wrapped-single.measured-height / 1px, shorter-wrapped-single.following-y / 1px,
+            shorter-wrapped-stack.preferred / 1px, shorter-wrapped-stack.measured-height / 1px, shorter-wrapped-stack.following-y / 1px,
+            taller-short-single.preferred / 1px, taller-short-single.measured-height / 1px, taller-short-single.following-y / 1px,
+            taller-short-stack.preferred / 1px, taller-short-stack.measured-height / 1px, taller-short-stack.following-y / 1px,
+            taller-wrapped-single.preferred / 1px, taller-wrapped-single.measured-height / 1px, taller-wrapped-single.following-y / 1px,
+            taller-wrapped-stack.preferred / 1px, taller-wrapped-stack.measured-height / 1px, taller-wrapped-stack.following-y / 1px
+        ];
+    }
+
+    natural-short-single := StackFlowCell {
+        x: 16px; y: 16px; width: 284px; height: 144px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; mode: StackFlowMode.natural;
+        stack: false; wrapped: false;
+    }
+    natural-short-stack := StackFlowCell {
+        x: 312px; y: 16px; width: 284px; height: 144px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; mode: StackFlowMode.natural;
+        stack: true; wrapped: false;
+    }
+    natural-wrapped-single := StackFlowCell {
+        x: 608px; y: 16px; width: 284px; height: 144px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; mode: StackFlowMode.natural;
+        stack: false; wrapped: true;
+    }
+    natural-wrapped-stack := StackFlowCell {
+        x: 904px; y: 16px; width: 284px; height: 144px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; mode: StackFlowMode.natural;
+        stack: true; wrapped: true;
+    }
+    preferred-short-single := StackFlowCell {
+        x: 16px; y: 168px; width: 284px; height: 144px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; mode: StackFlowMode.preferred;
+        stack: false; wrapped: false;
+    }
+    preferred-short-stack := StackFlowCell {
+        x: 312px; y: 168px; width: 284px; height: 144px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; mode: StackFlowMode.preferred;
+        stack: true; wrapped: false;
+    }
+    preferred-wrapped-single := StackFlowCell {
+        x: 608px; y: 168px; width: 284px; height: 144px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; mode: StackFlowMode.preferred;
+        stack: false; wrapped: true;
+    }
+    preferred-wrapped-stack := StackFlowCell {
+        x: 904px; y: 168px; width: 284px; height: 144px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; mode: StackFlowMode.preferred;
+        stack: true; wrapped: true;
+    }
+    shorter-short-single := StackFlowCell {
+        x: 16px; y: 320px; width: 284px; height: 144px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; mode: StackFlowMode.shorter;
+        stack: false; wrapped: false;
+    }
+    shorter-short-stack := StackFlowCell {
+        x: 312px; y: 320px; width: 284px; height: 144px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; mode: StackFlowMode.shorter;
+        stack: true; wrapped: false;
+    }
+    shorter-wrapped-single := StackFlowCell {
+        x: 608px; y: 320px; width: 284px; height: 144px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; mode: StackFlowMode.shorter;
+        stack: false; wrapped: true;
+    }
+    shorter-wrapped-stack := StackFlowCell {
+        x: 904px; y: 320px; width: 284px; height: 144px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; mode: StackFlowMode.shorter;
+        stack: true; wrapped: true;
+    }
+    taller-short-single := StackFlowCell {
+        x: 16px; y: 472px; width: 284px; height: 144px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; mode: StackFlowMode.taller;
+        stack: false; wrapped: false;
+    }
+    taller-short-stack := StackFlowCell {
+        x: 312px; y: 472px; width: 284px; height: 144px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; mode: StackFlowMode.taller;
+        stack: true; wrapped: false;
+    }
+    taller-wrapped-single := StackFlowCell {
+        x: 608px; y: 472px; width: 284px; height: 144px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; mode: StackFlowMode.taller;
+        stack: false; wrapped: true;
+    }
+    taller-wrapped-stack := StackFlowCell {
+        x: 904px; y: 472px; width: 284px; height: 144px;
+        dark: root.dark; coarse: root.coarse; rtl: root.rtl; mode: StackFlowMode.taller;
+        stack: true; wrapped: true;
+    }
+}

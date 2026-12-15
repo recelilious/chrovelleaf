@@ -1,3 +1,4 @@
+import { DragPreviewStackFlowMatrix } from "preview-stack-flow.slint";
 import { DragPreviewAllocationMatrix } from "preview-allocation.slint";
 import { DragPreview, DragPreviewOverflow } from "@chrovelleaf";
 
@@ -38,14 +39,16 @@ export component DragPreviewGeometry inherits Window {
     title: "Chrovelleaf DragPreview Geometry";
     no-frame: true;
     in property <bool> allocation-mode;
-    width: allocation-mode ? 1120px : 960px;
-    height: allocation-mode ? 520px : 400px;
+    in property <bool> stack-flow-mode;
+    width: stack-flow-mode ? 1200px : allocation-mode ? 1120px : 960px;
+    height: stack-flow-mode ? 630px : allocation-mode ? 520px : 400px;
     background: #253545;
     in property <bool> dark;
     in property <bool> coarse;
     in property <bool> rtl;
 
     public function allocations() -> [float] {
+        if stack-flow-mode { return stack-flow.allocations(); }
         if allocation-mode { return matrix.allocations(); }
         return [single.allocation-width / 1px, single.allocation-height / 1px,
             multi.allocation-width / 1px, multi.allocation-height / 1px,
@@ -56,37 +59,43 @@ export component DragPreviewGeometry inherits Window {
     }
 
     single := PreviewGeometryCell {
-        visible: !root.allocation-mode;
+        visible: !root.allocation-mode && !root.stack-flow-mode;
         x: 16px; y: 16px;
         dark: root.dark; coarse: root.coarse; rtl: root.rtl;
     }
     multi := PreviewGeometryCell {
-        visible: !root.allocation-mode;
+        visible: !root.allocation-mode && !root.stack-flow-mode;
         x: 328px; y: 16px;
         dark: root.dark; coarse: root.coarse; rtl: root.rtl; multi: true;
     }
     graphic := PreviewGeometryCell {
-        visible: !root.allocation-mode;
+        visible: !root.allocation-mode && !root.stack-flow-mode;
         x: 640px; y: 16px;
         dark: root.dark; coarse: root.coarse; rtl: root.rtl; graphic: true;
     }
     stack := PreviewGeometryCell {
-        visible: !root.allocation-mode;
+        visible: !root.allocation-mode && !root.stack-flow-mode;
         x: 16px; y: 208px;
         dark: root.dark; coarse: root.coarse; rtl: root.rtl; multi: true; graphic: true; forced: true;
     }
     wrap := PreviewGeometryCell {
-        visible: !root.allocation-mode;
+        visible: !root.allocation-mode && !root.stack-flow-mode;
         x: 328px; y: 208px;
         dark: root.dark; coarse: root.coarse; rtl: root.rtl; long: true; wrap: true;
     }
     truncate := PreviewGeometryCell {
-        visible: !root.allocation-mode;
+        visible: !root.allocation-mode && !root.stack-flow-mode;
         x: 640px; y: 208px;
         dark: root.dark; coarse: root.coarse; rtl: root.rtl; long: true;
     }
     matrix := DragPreviewAllocationMatrix {
         visible: root.allocation-mode;
+        dark: root.dark;
+        coarse: root.coarse;
+        rtl: root.rtl;
+    }
+    stack-flow := DragPreviewStackFlowMatrix {
+        visible: root.stack-flow-mode;
         dark: root.dark;
         coarse: root.coarse;
         rtl: root.rtl;
