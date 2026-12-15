@@ -39,6 +39,12 @@ export component CollectionActionBarWindow inherits Window {
         };
     }
 
+    public function reader-open() {
+        if (!root.presented) { root.probe-entering = true; }
+        root.selected-count = 1;
+    }
+    public function reader-clear() { bar.clear-selection(); }
+
     public function focus-origin() { origin.focus(); }
     public function focus-after() { after.focus(); }
     public function scroll-first() { list.scroll-to(0); }

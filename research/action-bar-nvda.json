@@ -1,0 +1,154 @@
+{
+  "issue": 220,
+  "host": "Windows 11 25H2 build 26200.8655",
+  "browser": "Chromium 141.0.7390.37",
+  "spectrum": "064154814f6de5cd96968947b982431f8e6ff605",
+  "reactAria": "740c6c5c4a717ca8c82fc4d15d199f6166cd42dc",
+  "reader": {
+    "version": "2026.2",
+    "synth": "espeak",
+    "volume": 0,
+    "scope": "fixture HWND"
+  },
+  "native": "Slint 1.19.1 winit/software",
+  "baseline": {
+    "archive": {
+      "revision": "26e2f732afbe034ba136637e3f27fcc4c5a3108a",
+      "sha256": "337ce1ab189d3da9b52fdfc104d825573e83a5e83e00ff236aa841919d3d2a63",
+      "members": 185
+    },
+    "bundleSha256": "35f23685baa7ade55a50c87d73baafdba28304ea473d8b9fb62fa10d92deabcb",
+    "preparedSha256": "bb48ab321c771ef27a50336545b450803a73c4233a767fac1f1a3fa6ed1d67c5"
+  },
+  "candidate": {
+    "archive": {
+      "revision": "da89d4f43ee01d99bde0bbb6d657ad3ed50af5f0",
+      "sha256": "d78d071dbd3e21ad3f3caab109be601922ed27646e35555fe1199a748bda0f22",
+      "members": 185
+    },
+    "bundleSha256": "0e9ee678e52065fe752e28fb21e7bf5f5a4d5fc123604a0611db13e77af4844a",
+    "preparedSha256": "fe2a9144bb8865442f25d41d3aa7aabb13b862bce12e4a6a314d80b58f4687bf"
+  },
+  "profiles": {
+    "browser": {
+      "stages": 9,
+      "clippedFreshCopy": true,
+      "clippedOffscreen": true,
+      "lateInvokeAnimationMs": 150,
+      "retainedReaderIdentityAtReversal": true,
+      "restoredOrigin": "Select one",
+      "missingOriginFallback": "ActionBar document",
+      "focusAfterClippedInvoke": "Copy",
+      "nvdaAfterClippedInvoke": {
+        "name": "ActionBar document",
+        "role": "DOCUMENT",
+        "adapter": "NVDAObjects.IAccessible.chromium"
+      },
+      "submissionsDuringClippedInvoke": [
+        [
+          "ActionBar document",
+          "document"
+        ]
+      ],
+      "focusAfterInvokedBarRemoval": "ActionBar document",
+      "submissionsAfterInvokedBarRemoval": [
+        [
+          "ActionBar document",
+          "document"
+        ]
+      ],
+      "callbackCount": 1,
+      "staleInvoke": "ElementNotAvailableException"
+    },
+    "stock": {
+      "executableSha256": "33fa211b3f79933a70a29b119b94099f42b3912ba0bb24e3af2d727ee7f218d0",
+      "stages": 9,
+      "clippedFreshCopy": false,
+      "clippedOffscreen": null,
+      "lateInvokeAnimationMs": 151.53,
+      "retainedReaderIdentityAtReversal": true,
+      "restoredOrigin": "Select one",
+      "missingOriginFallback": "Items",
+      "focusAfterClippedInvoke": "After",
+      "nvdaAfterClippedInvoke": {
+        "name": "After",
+        "role": "BUTTON",
+        "adapter": "NVDAObjects.UIA"
+      },
+      "submissionsDuringClippedInvoke": [
+        [
+          "After",
+          "button"
+        ]
+      ],
+      "focusAfterInvokedBarRemoval": "After",
+      "submissionsAfterInvokedBarRemoval": [],
+      "callbackCount": 1,
+      "staleInvoke": "ElementNotEnabledException"
+    },
+    "extendedBaseline": {
+      "executableSha256": "e48487d61fc12948c18cf42c818b4239d8794e7597d1c45c7578d36e9bd2d39f",
+      "stages": 9,
+      "clippedFreshCopy": true,
+      "clippedOffscreen": true,
+      "lateInvokeAnimationMs": 151.31,
+      "retainedReaderIdentityAtReversal": true,
+      "restoredOrigin": "Select one",
+      "missingOriginFallback": "Items",
+      "focusAfterClippedInvoke": "After",
+      "nvdaAfterClippedInvoke": {
+        "name": "After",
+        "role": "BUTTON",
+        "adapter": "NVDAObjects.UIA"
+      },
+      "submissionsDuringClippedInvoke": [
+        [
+          "After",
+          "button"
+        ]
+      ],
+      "focusAfterInvokedBarRemoval": "After",
+      "submissionsAfterInvokedBarRemoval": [],
+      "callbackCount": 1,
+      "staleInvoke": "ElementNotEnabledException"
+    },
+    "extendedCandidate": {
+      "executableSha256": "35d27c3950d6ba4e54fa390c767f40c6c704500c9a84a32dd48233350f2a5b39",
+      "stages": 9,
+      "clippedFreshCopy": true,
+      "clippedOffscreen": true,
+      "lateInvokeAnimationMs": 151.67,
+      "retainedReaderIdentityAtReversal": true,
+      "restoredOrigin": "Select one",
+      "missingOriginFallback": "Items",
+      "focusAfterClippedInvoke": "Copy",
+      "nvdaAfterClippedInvoke": {
+        "name": "Copy",
+        "role": "BUTTON",
+        "adapter": "NVDAObjects.UIA"
+      },
+      "submissionsDuringClippedInvoke": [],
+      "focusAfterInvokedBarRemoval": "Items",
+      "submissionsAfterInvokedBarRemoval": [
+        [
+          "Items",
+          "list"
+        ]
+      ],
+      "callbackCount": 1,
+      "staleInvoke": "ElementNotEnabledException"
+    }
+  },
+  "providerOnly": {
+    "extendedBaseline": {
+      "focusAfterClippedInvoke": "After",
+      "focusAfterRemoval": "After",
+      "callbackCount": 1
+    },
+    "extendedCandidate": {
+      "focusAfterClippedInvoke": "Copy",
+      "focusAfterRemoval": "Items",
+      "callbackCount": 1
+    }
+  }
+}

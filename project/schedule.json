@@ -325,9 +325,9 @@
       ],
       "status": "implemented-with-gaps",
       "branch": "codex/divider-projected-coverage",
-      "pr": 539,
+      "pr": 544,
       "acceptance": "Match every upstream divider size, orientation, static color and theme, round ends and native accessibility. Ship documented Slint example, deterministic visual comparison and per-platform records.",
-      "resume": "The prepared Windows archive verified intrinsic Divider geometry and preserved Rectangle bindings, paint, and clipping. Stock retains its existing Rectangle defaults. See docs/divider.md and draft #539 for scope and evidence. Live mixed-DPI and physical presentation remain open.",
+      "resume": "The prepared compiler supplies intrinsic Divider defaults. The documented stock direct-placement bindings match prepared bounds and 15 named raster crops while preserving Rectangle properties and layout behavior. Stock automatic defaults, live mixed-DPI and physical presentation remain open.",
       "controls": [
         "Divider"
       ]
@@ -1673,8 +1673,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare standalone and collection embedding, last visible count, reselect during exit, focus, input and motion in a packaged consumer.",
-      "resume": "PR 397 verified offscreen nodes, retained focus and actions, reversal and both modal close orders on extended Windows UIA and both WSLg AT-SPI clients. The standard runtime still omits fully clipped buttons. Preserve earlier XWayland focus timeouts and the stale UIA exception difference.",
-      "pr": 397
+      "resume": "PR 397 recorded extended offscreen and modal behavior on Win32 and both WSLg clients. PR 545 adds the real NVDA and UIA retained Invoke correction on Windows. Stock discovery remains open. Preserve the previous XWayland diagnostics and stale provider exception evidence.",
+      "pr": 545
     },
     {
       "id": "dropzone-clipboard-paste",
@@ -1826,14 +1826,14 @@
       "issue": 221,
       "title": "Match NumberField focus indication across editor and stepper input",
       "owner": "numbers",
-      "branch": "codex/numberfield-provider-focus",
-      "pr": 538,
+      "branch": "codex/numberfield-window-restore",
+      "pr": 541,
       "needs": [
         "numbers"
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "PR 538 records 36 paired Win32 foreground checkpoints each for stock, extended and stock with NVDA. Six stock outside-focus frames retain paint after UI Automation focus has left and clear with a host signal. Both profiles retain an extra outline on two window restore frames. NVDA synthesis submissions were captured with eSpeak muted. Keep the stock host background guard and resume with the window restore difference."
+      "resume": "PR 541 matches 74 paired Win32 restoration checkpoints in both archived profiles with the existing opt-in window input. The default no-hook route retains keyboard paint on the inside-cursor restore and first caret move. Stock still needs an explicit host paint reset after accepted unrelated focus. Keep the stock background guard and the previous NVDA and provider evidence."
     },
     {
       "id": "extended-locked-resolution",

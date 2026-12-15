@@ -439,6 +439,11 @@ fn main() -> Result<(), Box<dyn Error>> {
     if args == ["--collection-accessibility"] {
         return collection_lifecycle::run_accessibility();
     }
+    if let [flag, directory] = args.as_slice() {
+        if flag == "--collection-reader" {
+            return collection_lifecycle::run_reader(directory.into());
+        }
+    }
     let self_test = args == ["--self-test"];
     let collection_offscreen = args
         .first()

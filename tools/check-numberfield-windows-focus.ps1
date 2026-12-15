@@ -5,7 +5,9 @@ param(
     [Parameter(Mandatory)][string]$ReferenceDependencies,
     [Parameter(Mandatory)][string]$Output,
     [ValidateSet('stock','extended')][string]$Profile = 'stock',
-    [string]$NvdaExe
+    [string]$NvdaExe,
+    [switch]$RestoreOnly,
+    [switch]$WindowInput
 )
 $ErrorActionPreference = 'Stop'
 $checkout = Split-Path -Parent $PSScriptRoot
@@ -93,6 +95,7 @@ function Sample([string]$Phase, [string]$Route = 'host', [bool]$Inactive = $fals
         throw "Chromium DOM and Win32 disagree on foreground at $Phase."
     }
     $rows.Add([ordered]@{phase=$Phase; input=$Route; foreground=$foreground; state=$state; provider=Focused-Provider
+        cursorOverFixture=$fw::RootWindowAtCursor() -eq $hwnd
         sampledAtMs=[DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()})
 }
 
@@ -131,6 +134,77 @@ function Click-Target([string]$Target) {
 function Tab([bool]$Reverse) {
     if ($Reverse) { [PacketInput]::ShiftKey($hwnd, [uint32]$ready.pid, 9) }
     else { [PacketInput]::Key($hwnd, [uint32]$ready.pid, 9) }
+}
+
+function Restore-Window([string]$Phase) {
+    [void][NumericDesktopInput]::ShowWindowAsync($hwnd, 6)
+    $null = Wait-For 'window deactivation' {
+        [NumericDesktopInput]::IsIconic($hwnd) -and $fw::GetForegroundWindow() -ne $hwnd
+    }
+    Sample "$Phase-blur" 'Win32 minimize' $true
+    [void][NumericDesktopInput]::ShowWindowAsync($hwnd, 9)
+    $null = Wait-For 'window restoration' {
+        if ($fw::GetForegroundWindow() -ne $hwnd) {
+            [void]$shell.AppActivate([int]$ready.pid)
+            [void]$fw::SetForegroundWindow($hwnd)
+        }
+        $fw::GetForegroundWindow() -eq $hwnd -and ![NumericDesktopInput]::IsIconic($hwnd)
+    }
+    Sample "$Phase-restore" 'Win32 restore'
+}
+
+function Position-Outside {
+    Add-Type -AssemblyName System.Windows.Forms
+    $area = [Windows.Forms.Screen]::FromHandle($hwnd).WorkingArea
+    foreach ($x in @($area.Right - 6; $area.Left + 6)) {
+        foreach ($y in @($area.Bottom - 6; $area.Top + 6)) {
+            if ($fw::SetCursorPos($x, $y) -and $fw::RootWindowAtCursor() -ne $hwnd) {
+                Start-Sleep -Milliseconds 100
+                return
+            }
+        }
+    }
+    throw 'No usable desktop point outside the owned fixture window.'
+}
+
+function Check-Restore {
+    foreach ($route in @('keyboard-inside', 'keyboard-outside', 'pointer', 'pointer-then-keyboard-outside')) {
+        $null = Command 'reset'
+        if ($route.StartsWith('pointer')) {
+            Click-Target 'editor'
+            Sample "$route-entry" 'SendInput mouse'
+            if ($route -eq 'pointer-then-keyboard-outside') {
+                Position-Outside
+                [PacketInput]::Key($hwnd, [uint32]$ready.pid, 37)
+                Sample "$route-keyboard" 'SendInput Left'
+            }
+        } else {
+            if ($route -eq 'keyboard-outside') { Position-Outside }
+            else { Click-Target 'before'; $null = Command 'reset' }
+            Tab $false
+            Sample "$route-entry" 'SendInput Tab'
+        }
+        Restore-Window $route
+        [PacketInput]::Key($hwnd, [uint32]$ready.pid, 37)
+        Sample "$route-left" 'SendInput Left'
+        if ($route -eq 'keyboard-outside') {
+            Tab $true
+            Sample "$route-tab-out" 'SendInput Shift+Tab'
+            Tab $false
+            Sample "$route-tab-back" 'SendInput Tab'
+        } else {
+            Tab $false
+            Sample "$route-tab-out" 'SendInput Tab'
+            Tab $true
+            Sample "$route-tab-back" 'SendInput Shift+Tab'
+        }
+        Click-Target 'editor'
+        Sample "$route-click" 'SendInput mouse'
+        [PacketInput]::Key($hwnd, [uint32]$ready.pid, 27)
+        Sample "$route-escape" 'SendInput Escape'
+        [PacketInput]::Key($hwnd, [uint32]$ready.pid, 38)
+        Sample "$route-step" 'SendInput Up'
+    }
 }
 
 function Start-Reader {
@@ -207,6 +281,7 @@ function Test-Window([string]$Endpoint, [string]$Theme) {
     $program = if ($Endpoint -eq 'chromium') { (Get-Command node.exe).Source } else { $Executable }
     $arguments = if ($Endpoint -eq 'chromium') { @((Join-Path $checkout 'reference/numbers.mjs'), '--windows-system-focus') }
         else { @('--windows-system-focus', $session) }
+    if ($Endpoint -eq 'native' -and $WindowInput) { $arguments += '--window-input' }
     if ($Theme -eq 'dark') { $arguments += '--dark' }
     if ($Endpoint -eq 'chromium') { $env:NUMBERS_REFERENCE_OUTPUT = $session }
     $launch = @{
@@ -247,6 +322,13 @@ function Test-Window([string]$Endpoint, [string]$Theme) {
             [ordered]@{ phase = "$Endpoint-$Theme"; window = $hwnd.ToInt64(); process = $ready.pid } |
                 ConvertTo-Json | Set-Content -Encoding utf8NoBOM $target
         }
+        if ($RestoreOnly) {
+            Check-Restore
+            $null = Command 'quit'
+            if (!$client.WaitForExit(7000) -or $client.ExitCode -ne 0) { throw 'Fixture failed to exit cleanly.' }
+            return
+        }
+
         $null = Command 'reset'
         Click-Target 'editor'
         Sample 'editor-click' 'SendInput mouse'
@@ -265,20 +347,7 @@ function Test-Window([string]$Endpoint, [string]$Theme) {
         Tab $false
         Sample 'tab-in' 'SendInput Tab'
 
-        [void][NumericDesktopInput]::ShowWindowAsync($hwnd, 6)
-        $null = Wait-For 'window deactivation' {
-            [NumericDesktopInput]::IsIconic($hwnd) -and $fw::GetForegroundWindow() -ne $hwnd
-        }
-        Sample 'window-blur' 'Win32 minimize' $true
-        [void][NumericDesktopInput]::ShowWindowAsync($hwnd, 9)
-        $null = Wait-For 'window restoration' {
-            if ($fw::GetForegroundWindow() -ne $hwnd) {
-                [void]$shell.AppActivate([int]$ready.pid)
-                [void]$fw::SetForegroundWindow($hwnd)
-            }
-            $fw::GetForegroundWindow() -eq $hwnd -and ![NumericDesktopInput]::IsIconic($hwnd)
-        }
-        Sample 'window-restore' 'Win32 restore'
+        Restore-Window 'window'
 
         foreach ($route in @('outside', 'outside-clear', 'outside-click')) {
             $null = Command 'reset'
@@ -335,7 +404,8 @@ try {
     Stop-Reader $reader
     [void]$fw::SetCursorPos($cursor.X, $cursor.Y)
     if ($original -ne [IntPtr]::Zero) { [void]$fw::SetForegroundWindow($original) }
-    [ordered]@{ completed = $completed; profile = $Profile; nativeSha256 = (Get-FileHash $Executable).Hash.ToLowerInvariant()
+    [ordered]@{ completed = $completed; profile = $Profile; restoreOnly = $RestoreOnly.IsPresent; windowInput = $WindowInput.IsPresent
+        nativeSha256 = (Get-FileHash $Executable).Hash.ToLowerInvariant()
         foregroundRestored = $fw::GetForegroundWindow() -eq $original } |
         ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $Output 'receipt.json')
 }

@@ -35,6 +35,21 @@ export const actionBarExtensions = {
                 node.set_hidden();
             }
         }`],
+    ['accesskit.rs',
+      '            DeferredAccessKitAction::SetFocus(item) => {',
+      `            DeferredAccessKitAction::SetFocus(item) => {
+                // Windows Invoke may first focus the already focused control.
+                // A pointer focus walk would skip its clipped focus scope.
+                if cfg!(target_os = "windows") && !item.is_visible()
+                    && item.retain_accessibility_when_clipped()
+                {
+                    let focused = WindowInner::from_pub(window).focus_item.borrow().upgrade();
+                    if core::iter::successors(focused, |candidate| {
+                        candidate.parent_item(ParentItemTraversalMode::StopAtPopups)
+                    }).any(|candidate| &candidate == item) {
+                        return;
+                    }
+                }`],
   ],
   accesskit: [
     ['src/lib.rs', '    IsSuggestion,\n}', '    IsSuggestion,\n    Offscreen,\n}'],
