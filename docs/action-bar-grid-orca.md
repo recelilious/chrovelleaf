@@ -37,3 +37,27 @@ attribution. Mixed reader results remain separate observations and
 support no protocol-wide timing claim. Speech is a record of the muted
 Speech Dispatcher queue. The driver performs no corrective focus requests
 once initial Copy focus has been established.
+
+## Reproduce
+
+Prepare the validated bundle and pin its archive and patched-source digests.
+Stage the `actions` fixture against that prepared source. Build a separate
+`chrovelleaf-actions` executable for each protocol with
+`--no-default-features --features wayland` or `x11`. Run the capture through
+the Fedora desktop guard with the same local Chromium dependencies, WSLg
+sockets and private muted Orca setup used for the earlier ActionBar check.
+[Archived consumer preparation](extended-workspace.md) · [Reader and display setup](action-bar-orca.md#reference-and-procedure)
+
+```sh
+python3 -B tools/action-bar-reader/capture-orca-grid.py <wayland|x11> browser <new-output>
+python3 -B tools/action-bar-reader/capture-orca-grid.py <wayland|x11> list <new-output> --executable <previous-client>
+python3 -B tools/action-bar-reader/capture-orca-grid.py <wayland|x11> grid <new-output> --executable <grid-client>
+node tools/action-bar-reader/compare-orca-grid.mjs <session-directories>
+```
+
+Add `--remove-origin` for the fallback cases. Run at least two fallback
+captures and one live-origin control for every profile and protocol. The
+comparator prints the repeated and single observations separately. It
+returns a failure if a repeated reader locus disagrees and preserves the
+individual results. It assigns speech to the phase of the source AT-SPI
+event and preserves the separate time of acceptance by Speech Dispatcher.
