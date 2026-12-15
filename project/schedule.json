@@ -2971,7 +2971,8 @@
       "owner": "root",
       "branch": "codex/listview-windows-selection-membership",
       "needs": ["listview-grid-semantics"],
-      "status": "in-progress",
+      "status": "done",
+      "pr": 570,
       "acceptance": "Verify row and container selection queries against pinned Chromium UI Automation through four host selections and the stock and prepared Windows archives.",
       "resume": "Reproduce the headed reference and native provider checks in docs/collections.md."
     },
