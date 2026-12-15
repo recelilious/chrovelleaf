@@ -19,6 +19,8 @@ export component MenuSurface inherits Popover {
     in property <string> loading-label;
     in property <bool> loading;
     in property <bool> loading-more;
+    in property <bool> loading-reduced-motion;
+    in property <bool> loading-presented: true;
     in property <string> loading-more-label;
     in property <bool> has-more;
     in property <int> load-generation;
@@ -239,6 +241,8 @@ export component MenuSurface inherits Popover {
             loading: root.loading;
             loading-label: root.loading-label;
             loading-more: root.loading-more;
+            loading-reduced-motion: root.loading-reduced-motion;
+            loading-presented: root.loading-presented && (root.open || root.surface-opacity > 0);
             loading-more-label: root.loading-more-label;
             has-more: root.has-more;
             load-generation: root.load-generation;
