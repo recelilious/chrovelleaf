@@ -1824,6 +1824,19 @@
       "resume": "PR 541 matches 74 paired Win32 restoration checkpoints in both archived profiles with the existing opt-in window input. The default no-hook route retains keyboard paint on the inside-cursor restore and first caret move. Stock still needs an explicit host paint reset after accepted unrelated focus. Keep the stock background guard and the previous NVDA and provider evidence."
     },
     {
+      "id": "numeric-window-input-consumer",
+      "issue": 543,
+      "title": "Expose the NumberField window input observer to external Slint applications",
+      "owner": "numbers",
+      "branch": "codex/numeric-window-input-consumer",
+      "needs": [
+        "numbers"
+      ],
+      "status": "in-progress",
+      "acceptance": "Validate a consumer-owned winit callback and independent windows using the optional observer from an audited stock archive and the extended workspace. Replay Win32 restoration and repeat cancellation, and verify the two WSLg client paths where available.",
+      "resume": "The public observer contract follows the verified NumberField restoration in PR 541. The runtime and downstream verification are in progress."
+    },
+    {
       "id": "extended-locked-resolution",
       "issue": 485,
       "title": "Resolve reviewed extended runtime dependencies for external Cargo locks",
