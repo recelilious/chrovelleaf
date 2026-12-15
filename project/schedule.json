@@ -930,6 +930,18 @@
       "resume": "PR 149 routed incoming Windows OLE drops to adjacent zones using signed client coordinates. High and mixed OS DPI, Explorer effect feedback and other outgoing transports remain outstanding."
     },
     {
+      "id": "dragpreview-coarse-geometry",
+      "issue": 563,
+      "title": "Match DragPreview geometry for coarse input and both text directions",
+      "owner": "transfer",
+      "branch": "codex/dragpreview-coarse-geometry",
+      "pr": 566,
+      "needs": ["transfer"],
+      "status": "in-progress",
+      "acceptance": "Compare pinned browser geometry with prepared archives in both directions, themes and input densities. Verify front and rear paint, graphic and badge placement, wrap and truncate, and record fractional raster scale separately.",
+      "resume": "Draft PR 566 restores the 62.5 px coarse minimum. Windows and both projected WSLg client paths passed 96 paired archive captures each. Root reviews the candidate and recorded allocation and raster differences."
+    },
+    {
       "id": "tables",
       "title": "Table and tree views",
       "controls": [
