@@ -223,7 +223,12 @@ impl Capture {
         let controls = ElementQuery::from_root(&self.app)
             .match_accessible_role(AccessibleRole::Button)
             .find_all();
-        for key in ["regular-button-s", "regular-action-xs"] {
+        let button_name = if cfg!(target_os = "linux") && self.app.get_pending() {
+            "regular-button-s regular-button-s-pending"
+        } else {
+            "regular-button-s"
+        };
+        for key in [button_name, "regular-action-xs"] {
             let node = controls
                 .iter()
                 .find(|node| node.accessible_label().is_some_and(|label| label == key))

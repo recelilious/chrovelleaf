@@ -159,9 +159,9 @@ Font shaping, pill antialiasing and spinner arc rasterization differ in the reco
 
 ### Button pending announcement
 
-**Recorded evidence** On Windows, the corrected archive delivered eight UIA events and NVDA submitted seven names to eSpeak. On WSLg Wayland and XWayland the native archive delivered eight AT-SPI announcements and Orca submitted eight names per protocol. Both paths preserved focus and emitted no live events for the focused name edits.
+**Recorded evidence** On Windows the archive delivered eight UIA events and NVDA submitted seven names to eSpeak. On WSLg Wayland and XWayland the archived consumer and Chromium kept focus, stayed silent during a short content-named cancellation, and exposed the pending and unavailable state during sustained pending. Explicit labels gained a pending suffix at entry and followed focused name edits. The native provider delivered ordinary name changes with no live announcements.
 
-Chromium stayed silent on the short cancellation and Orca read progress and unavailable state after the longer reveals. The native Button retained its focused name and announced all eight edges. Strict reader equivalence remains open. Audible output, Braille and other reader environments remain unmeasured.
+Captured runs retain a Wayland reveal latency outlier and Chromium completion variability when a focused name edit follows closely. Audible output, Braille and other reader environments remain unmeasured.
 
 **Reproduce** Replay the paired isolated-reader fixtures across the progress boundary and focused name edits. Compare provider focus, enabled and sensitive states, progress role, causal reader events and accepted speech separately.
 

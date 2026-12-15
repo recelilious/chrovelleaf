@@ -2082,7 +2082,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare the mounted S2 Button and an archived external native consumer in an isolated Orca session on both projected protocols. Verify focus, AT-SPI events and speech submission for pending entry, cancellation, completion, repeated transitions and focused name edits.",
-      "resume": "Review paired projected Wayland and XWayland receipts and the archived native AT-SPI correction. The strict Chromium/Orca progress speech and focused-name divergence remains open.",
+      "resume": "Review the archived focused-name correction and isolated Orca pairs for content and explicit names on projected Wayland and XWayland. Keep the measured reveal delay and Chromium completion race in the strict report, and review the packaged Windows NVDA regression.",
       "pr": 521
     },
     {

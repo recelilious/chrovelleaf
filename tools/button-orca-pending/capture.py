@@ -23,8 +23,6 @@ from atspi import Atspi, GLib
 from smoke import executable_identity, mapped_x11_window, session, slint_diagnostics, wayland_toplevel_frame
 
 ROOT = LINUX.parents[1]
-LABEL = "Archive samples"
-LABELS = (LABEL, "Review samples", "Save samples")
 INTERVALS = "cancel:400,sustain:2400,repeat-a:1700,repeat-b:1700"
 
 
@@ -107,9 +105,9 @@ def speech_session(runtime, output, env):
         yield
 
 
-def subjects():
+def subjects(label):
     for app in atspi.descendants(Atspi.get_desktop(0)):
-        if app.get_role() == Atspi.Role.BUTTON and app.get_name() == LABEL:
+        if app.get_role() == Atspi.Role.BUTTON and app.get_name() == label:
             return app
     return None
 
@@ -141,6 +139,8 @@ def observe(button, locator, stdout, output):
         ("early-cleared", ("pending-off", "cancel"), 150),
         ("sustained-hidden", ("pending-on", "sustain"), 830),
         ("sustained-visible", ("pending-on", "sustain"), 1160),
+        ("progress-edit", ("rename", "during-progress"), 115),
+        ("progress-restored", ("rename", "restore-progress"), 115),
         ("sustained-cleared", ("pending-off", "sustain"), 230),
         ("completion-edit", ("rename", "near-completion"), 200),
         ("idle-edit", ("rename", "idle"), 160),
@@ -229,7 +229,10 @@ def run(args, runtime):
     for key in ("GTK_MODULES", "GNOME_ACCESSIBILITY", "SPEECHD_CMD", "DBUS_STARTER_BUS_TYPE"):
         env.pop(key, None)
     env["NO_AT_BRIDGE"] = "0"
+    env["CHROVELLEAF_READER_NAMING"] = args.naming
+    label = "Archive samples" if args.naming == "contents" else "Archive command"
     browser = args.phase == "browser"
+    (output / "naming.json").write_text(json.dumps(args.naming), encoding="utf-8")
     if browser:
         env.update(CHROVELLEAF_READER_OZONE=args.protocol, DEBUG="pw:browser")
         (runtime / "browser-focus").touch()
@@ -252,7 +255,7 @@ def run(args, runtime):
                 if (status := client.poll()) is not None:
                     raise RuntimeError(f"The public fixture exited early with status {status}")
                 try:
-                    return subjects()
+                    return subjects(label)
                 except GLib.Error:
                     return None
 
@@ -264,15 +267,15 @@ def run(args, runtime):
                 button.grab_focus()
             wait_for(lambda: focused(button), "focused Button")
             endpoint(output, args.protocol, trace, point, projected, app.get_process_id(), env, stderr)
-            wait_for(lambda: any(LABEL.lower() in re.sub(r"<[^>]+>", "", event["text"]).lower()
+            wait_for(lambda: any(label.lower() in re.sub(r"<[^>]+>", "", event["text"]).lower()
                                  for event in read_trace(output / "speech.jsonl")),
                      "Orca's focused Button speech baseline")
             wait_for(lambda: millis() - read_trace(output / "speech.jsonl")[-1]["acceptedMs"] >= 240,
                      "a quiet interval after the focus baseline")
             snapshot = state(button)
-            if snapshot["name"] != LABEL or reader.poll() is not None:
+            if snapshot["name"] != label or reader.poll() is not None:
                 raise RuntimeError("The reader baseline lost the named Button or exited")
-            append(provider, {"ms": millis(), "type": "ready", "path": locator, "name": LABEL})
+            append(provider, {"ms": millis(), "type": "ready", "path": locator, "name": label})
             observe(button, locator, stdout, output)
             if client.wait(12):
                 raise RuntimeError("The public fixture did not exit successfully")
@@ -287,7 +290,10 @@ def main():
     parser.add_argument("phase", choices=("browser", "native"))
     parser.add_argument("output", type=Path)
     parser.add_argument("--executable", type=Path)
+    parser.add_argument("--naming", default="contents", choices=("contents", "explicit", "external"))
     args = parser.parse_args()
+    if args.phase == "native" and args.naming == "external":
+        parser.error("Slint uses its accessible-label input for explicit names")
     if (args.phase == "native") != (args.executable is not None):
         parser.error("only the native phase takes --executable")
     with tempfile.TemporaryDirectory(prefix="cl-orca-", dir="/tmp") as runtime:

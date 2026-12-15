@@ -22,6 +22,8 @@ for (const [name, version, revision] of [[s2.name, s2.version, s2.commit],
 
 const profile = process.argv[2];
 const ozone = process.env.CHROVELLEAF_READER_OZONE;
+const naming = process.env.CHROVELLEAF_READER_NAMING ?? 'contents';
+assert(['contents', 'explicit', 'external'].includes(naming));
 assert(ozone === undefined || ['wayland', 'x11'].includes(ozone));
 const { CHROVELLEAF_READER_INTERVALS: intervals, CHROVELLEAF_READER_GAP_MS: gap } = process.env;
 assert(profile && /^(?:[a-z-]+:\d+,)*[a-z-]+:\d+$/.test(intervals) && /^\d+$/.test(gap));
@@ -31,7 +33,7 @@ const {outputFiles} = await build({
 });
 if (ozone) console.error("Spectrum bundle built");
 const files = new Map(outputFiles.map(file => ['/' + basename(file.path), file.contents]));
-const html = `<!doctype html><html lang="en-US" data-intervals="${intervals}" data-gap="${gap}" data-rename="${Boolean(ozone)}">
+const html = `<!doctype html><html lang="en-US" data-intervals="${intervals}" data-gap="${gap}" data-rename="${Boolean(ozone)}" data-naming="${naming}">
 <title>Pending Button Browser Fixture</title><link rel="icon" href="data:,">
 <link rel="stylesheet" href="/pending-reader.css"><style>:root{--s2-font-family-sans:Arial}</style>
 <div id="app" style="padding:24px"></div><script type="module" src="/pending-reader.js"></script>`;

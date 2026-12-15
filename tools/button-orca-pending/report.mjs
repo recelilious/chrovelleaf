@@ -5,159 +5,193 @@ import {resolve, join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 const schedule = [['cancel', 400], ['sustain', 2400], ['repeat-a', 1700], ['repeat-b', 1700]];
-const acceptanceAllowanceMs = 70;
-const subject = /(?:^|\W)Archive samples(?=$|\W)/gi;
-const names = new Map([['completion-edit', 'Review samples'], ['idle-edit', 'Save samples']]);
+const allowanceMs = 70;
+const revealMs = 1000;
 const parse = path => JSON.parse(readFileSync(path, 'utf8'));
 const lines = path => readFileSync(path, 'utf8').trim().split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line));
 const spoken = text => text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
-export function classify(edges, submissions) {
-  return edges.slice(0, -1).map((edge, index) => {
-    const next = edges[index + 1].ms;
-    const speech = submissions.filter(row => edge.ms <= row.acceptedMs && row.acceptedMs < next)
-      .map(row => ({
-        text: spoken(row.text),
-        offsetMs: row.acceptedMs - edge.ms,
-        trigger: row.trigger,
-        sourceEdge: Number.isInteger(row.trigger?.receivedMs) && row.trigger.receivedMs >= edges[0].ms
-          ? edges.findLastIndex(boundary => boundary.ms <= row.trigger.receivedMs) : index,
-      }));
-    const nameOffsets = speech.flatMap(row => Array.from(row.text.matchAll(subject), () => row.offsetMs));
-    return {event: edge.event, interval: edge.interval, speech, nameOffsets};
-  });
+const explicit = naming => naming !== 'contents';
+const noun = naming => explicit(naming) ? 'command' : 'samples';
+const label = (verb, naming) => verb + ' ' + noun(naming);
+const pendingName = (verb, naming) => explicit(naming) ? label(verb, naming) + ' pending' : 'pending';
+const isProgressEdge = edge => edge.event === 'pending-on' && edge.interval !== 'cancel';
+const lower = text => text.toLowerCase();
+
+export function classify(fixture, submissions) {
+  return fixture.slice(0, -1).map(({event, interval, ms}, index) => ({
+    event, interval, ms, spanMs: fixture[index + 1].ms - ms,
+    speech: submissions.filter(row => ms <= row.acceptedMs && row.acceptedMs < fixture[index + 1].ms)
+      .map(row => {
+        const receipt = row.trigger?.receivedMs;
+        const sourceIndex = Number.isInteger(receipt) && receipt >= fixture[0].ms
+          ? fixture.findLastIndex(boundary => boundary.ms <= receipt) : index;
+        return {text: spoken(row.text), offsetMs: row.acceptedMs - ms, trigger: row.trigger,
+          sourceIndex, sourceOffsetMs: row.acceptedMs - fixture[sourceIndex].ms};
+      }),
+  }));
 }
 
-export function differences(reference, native) {
-  const referenceMaximum = Math.max(0, ...reference.slice(0, 8).flatMap(edge => edge.nameOffsets));
-  const limitMs = referenceMaximum + acceptanceAllowanceMs;
-  const issues = [];
-  for (const [index, edge] of reference.slice(0, 8).entries()) {
-    const actual = native[index];
-    assert.deepEqual([actual.event, actual.interval], [edge.event, edge.interval]);
-    const details = {event: edge.event, interval: edge.interval};
-    if (actual.nameOffsets.length !== edge.nameOffsets.length) {
-      issues.push({...details, kind: actual.nameOffsets.length < edge.nameOffsets.length ? 'missing' : 'extra',
-        expected: edge.nameOffsets.length, observed: actual.nameOffsets.length});
-    }
-    for (const offsetMs of actual.nameOffsets) {
-      if (offsetMs > limitMs) issues.push({...details, kind: 'delayed', offsetMs, limitMs});
-    }
-  }
-  return {limitMs, issues};
+function phrases(text, naming) {
+  const button = new RegExp('\\b(?:archive|updated|review|save) ' + noun(naming) + '(?: pending)?\\b', 'gi');
+  const matches = Array.from(text.matchAll(button), match => lower(match[0]));
+  const remaining = text.replace(button, '');
+  if (/\bpending\b/i.test(remaining)) matches.push('pending');
+  if (/\b(?:grayed|unavailable)\b/i.test(remaining)) matches.push('unavailable');
+  return matches;
 }
 
-export function compareSpeech(browser, native) {
-  const categories = {
-    name: /\bArchive samples\b/i,
-    progress: /^pending[.!]?$/i,
-    unavailable: /^grayed[.!]?$|^unavailable[.!]?$/i,
+function grouped(edges, naming) {
+  const rows = edges.flatMap((edge, acceptedIndex) => edge.speech.map(row => ({...row, acceptedIndex})));
+  return {
+    phases: edges.map(({event, interval, ms}, index) => ({
+      event, interval, ms,
+      phrases: rows.filter(row => row.sourceIndex === index).flatMap(row => phrases(row.text, naming)
+        .map(text => ({text, offsetMs: row.sourceOffsetMs, trigger: row.trigger}))),
+    })),
+    crossedBoundaries: rows.filter(row => row.sourceIndex !== row.acceptedIndex),
   };
-  function summarize(edges) {
-    const rows = edges.flatMap((edge, submittedEdge) =>
-      edge.speech.map(row => ({...row, submittedEdge})));
-    return {
-      edges: edges.map((edge, index) => ({
-        event: edge.event,
-        interval: edge.interval,
-        utterances: Object.fromEntries(Object.entries(categories).map(([key, pattern]) =>
-          [key, rows.filter(row => row.sourceEdge === index && pattern.test(row.text)).length])),
-      })),
-      crossedBoundaries: rows.filter(row => row.sourceEdge !== row.submittedEdge),
-    };
-  }
-  const reference = summarize(browser);
-  const consumer = summarize(native);
-  const issues = reference.edges.slice(0, 8).flatMap((edge, index) =>
-    Object.entries(edge.utterances)
-      .filter(([kind, expected]) => consumer.edges[index].utterances[kind] !== expected)
-      .map(([kind, expected]) => ({
-        interval: edge.interval, event: edge.event, utterance: kind,
-        expected, observed: consumer.edges[index].utterances[kind],
-      })));
-  return {browser: reference, native: consumer, issues};
 }
 
-export function verifyNative(edges, limitMs) {
-  assert.equal(edges.length, 10);
-  for (const edge of edges.slice(0, 8)) {
-    const label = edge.interval + ' ' + edge.event;
-    assert.equal(edge.announce.length, 1, label + ' AT-SPI Announcement count');
-    assert.equal(edge.announce[0].payload, 'Archive samples', label + ' AT-SPI announcement name');
-    assert.equal(edge.announce[0].detail, edge.event === 'pending-on' ? 2 : 1, label + ' AT-SPI urgency');
-    assert(edge.announce[0].offsetMs <= limitMs, label + ' AT-SPI delivery exceeded the bound');
-    assert.equal(edge.nameOffsets.length, 1, label + ' accepted name submission count');
-    assert(edge.nameOffsets[0] <= limitMs, label + ' SSIP acceptance exceeded the bound');
+export function expectedNames(edge, naming) {
+  if (edge.event === 'pending-on') {
+    return edge.interval === 'cancel' && !explicit(naming) ? [] : [lower(pendingName('Archive', naming))];
   }
-  for (const edge of edges.slice(8)) {
-    assert.equal(edge.announce.length, 0, edge.interval + ' emitted an unrelated live announcement');
-    assert.equal(edge.nameOffsets.length, 0, edge.interval + ' received an earlier pending name');
-    const expected = edge.interval === 'near-completion' ? 'Review samples' : 'Save samples';
-    assert(edge.nameChanges.some(row => row.payload === expected),
-      edge.interval + ' missing the ordinary provider name change');
+  if (edge.event === 'pending-off') {
+    return edge.interval === 'cancel' && !explicit(naming) ? [] : [lower(label('Archive', naming))];
+  }
+  if (edge.interval === 'during-progress') return explicit(naming) ? [lower(pendingName('Updated', naming))] : [];
+  if (edge.interval === 'restore-progress') return explicit(naming) ? [lower(pendingName('Archive', naming))] : [];
+  return [lower(label(edge.interval === 'near-completion' ? 'Review' : 'Save', naming))];
+}
+
+export function compareSpeech(reference, native, naming = 'contents') {
+  const browser = grouped(reference, naming);
+  const consumer = grouped(native, naming);
+  const issues = [];
+  for (const [index, phase] of browser.phases.entries()) {
+    const other = consumer.phases[index];
+    assert.deepEqual([other.event, other.interval], [phase.event, phase.interval]);
+    const expected = phase.phrases.map(row => row.text);
+    const observed = other.phrases.map(row => row.text);
+    for (const text of new Set([...expected, ...observed])) {
+      const expectedCount = expected.filter(phrase => phrase === text).length;
+      const observedCount = observed.filter(phrase => phrase === text).length;
+      if (expectedCount !== observedCount) {
+        issues.push({event: phase.event, interval: phase.interval, text,
+          kind: observedCount < expectedCount ? 'missing' : 'extra', expected: expectedCount, observed: observedCount});
+      }
+      if (!expectedCount) continue;
+      const bound = Math.max(...phase.phrases.filter(row => row.text === text).map(row => row.offsetMs)) + allowanceMs;
+      for (const row of other.phrases.filter(row => row.text === text && row.offsetMs > bound)) {
+        issues.push({event: phase.event, interval: phase.interval, text, kind: 'delayed', offsetMs: row.offsetMs, bound});
+      }
+    }
+  }
+  return {browser, native: consumer, issues};
+}
+
+export function verifyNative(edges, comparison, naming, focusPath) {
+  for (const [index, edge] of edges.entries()) {
+    const location = edge.interval + ' ' + edge.event;
+    assert.equal(edge.announce.length, 0, location + ' fabricated a separate live announcement');
+    const browser = comparison.browser.phases[index].phrases;
+    const native = comparison.native.phases[index].phrases;
+    const expected = expectedNames(edge, naming);
+    const words = native.filter(row => row.text !== 'unavailable');
+    assert.deepEqual(words.map(row => row.text), expected, location + ' accepted name/progress speech');
+    if (expected.length === 0) assert.equal(native.length, 0, location + ' should remain silent');
+    for (const word of words) {
+      const reveal = !explicit(naming) && isProgressEdge(edge);
+      // A final completion can be preempted by the rename in Chromium. Use the
+      // same phase type as a timing witness when the reference has no submission here.
+      const bounds = browser.filter(row => row.text === word.text).map(row => row.offsetMs);
+      const similar = comparison.browser.phases.filter(row => row.event === edge.event && row.interval !== 'cancel')
+        .flatMap(row => row.phrases.filter(phrase => phrase.text === word.text).map(phrase => phrase.offsetMs));
+      const bound = Math.max(reveal ? revealMs : 0, ...(bounds.length ? bounds : similar)) + allowanceMs;
+      assert(word.offsetMs >= (reveal ? revealMs : 0) && word.offsetMs <= bound,
+        location + ' accepted speech outside its timing envelope');
+      assert.equal(word.trigger?.type, 'object:property-change:accessible-name', location + ' speech source');
+      assert.equal(lower(word.trigger.payload), word.text, location + ' name from source event');
+      if (focusPath) assert.equal(word.trigger.sourcePath, focusPath, location + ' focused speech source');
+    }
   }
 }
 
-function captures(folder, protocol, native = false) {
+function captures(folder, protocol) {
   const display = parse(join(folder, 'display.json'));
   const socket = protocol === 'wayland' ? '/mnt/wslg/runtime-dir/wayland-0' : '/mnt/wslg/.X11-unix/X0';
   assert.equal(display.projectedSocket, socket);
-  assert(display.connect.endsWith(' = 0') && display.window, 'Projected display runtime evidence missing');
+  assert(display.connect.endsWith(' = 0') && display.window, 'Projected display evidence missing');
+  assert.match(display.executable.sha256, /^[0-9a-f]{64}$/);
+  const naming = parse(join(folder, 'naming.json'));
+  assert(['contents', 'explicit', 'external'].includes(naming));
   const fixture = lines(join(folder, 'fixture.jsonl'));
-  const provider = lines(join(folder, 'provider.jsonl'));
-  const submissions = lines(join(folder, 'speech.jsonl'));
-  const tree = parse(join(folder, 'tree.json'));
-  const planned = schedule.flatMap(([interval]) => [['pending-on', interval], ['pending-off', interval]]);
+  const planned = schedule.flatMap(([interval]) => [
+    ['pending-on', interval],
+    ...(interval === 'sustain' ? [['rename', 'during-progress'], ['rename', 'restore-progress']] : []),
+    ['pending-off', interval],
+  ]);
   planned.push(['rename', 'near-completion'], ['rename', 'idle'], ['done', '']);
   assert.deepEqual(fixture.map(row => [row.event, row.interval]), planned, folder);
   assert(fixture.every((row, i) => row.focused && Number.isInteger(row.ms) && (!i || row.ms > fixture[i - 1].ms)),
     'Every ordered fixture boundary retains focus');
-  for (const [index, [, requested]] of schedule.entries()) {
-    const hold = fixture[2 * index + 1].ms - fixture[2 * index].ms;
-    assert(Math.abs(hold - requested) <= 200 && (hold < 1000) === (requested < 1000), 'Pending hold crossed wrong boundary');
+  const time = (event, interval) => fixture.find(row => row.event === event && row.interval === interval).ms;
+  for (const [interval, requested] of schedule) {
+    const hold = time('pending-off', interval) - time('pending-on', interval);
+    assert(Math.abs(hold - requested) <= 200 && (hold < revealMs) === (requested < revealMs), 'Pending hold crossed wrong boundary');
   }
-  const readiness = provider.find(entry => entry.type === 'ready');
-  assert(readiness?.ms < fixture[0].ms && readiness.path === tree.initial.path);
+  const provider = lines(join(folder, 'provider.jsonl'));
+  const submissions = lines(join(folder, 'speech.jsonl'));
+  const tree = parse(join(folder, 'tree.json'));
+  const ready = provider.find(row => row.type === 'ready');
+  assert(ready?.ms < fixture[0].ms && ready.path === tree.initial.path);
   assert(submissions.every(row => row.code === 225 && row.acceptedMs >= row.ms && Array.isArray(row.message)),
-    'Speech Driver did not accept a submission');
-  assert(submissions.some(row => row.acceptedMs <= readiness.ms && [...spoken(row.text).matchAll(subject)].length),
-    'The reader did not establish its spoken Button baseline');
-  assert.equal(tree.initial.button.name, 'Archive samples');
-  for (const [label, boundary] of [['sustained-hidden', 2], ['sustained-visible', 2]]) {
-    const elapsed = tree[label].ms - fixture[boundary].ms;
-    assert((elapsed < 1000) === (label === 'sustained-hidden'), label + ' sampled the wrong side of 1000 ms');
-  }
-  for (const [label, reading] of Object.entries(tree)) {
-    assert.equal(reading.path, readiness.path, label + ' accessible object');
-    assert.equal(reading.button.role, tree.initial.button.role, label + ' accessible role');
-    assert(reading.button.states.includes('focused'), label + ' retains AT-SPI focus');
-    if (names.has(label)) assert.equal(reading.button.name, names.get(label), label + ' accessible name');
-    else if (native) assert.equal(reading.button.name, 'Archive samples', label + ' kept the Button name');
-    const pending = ['early-cancel', 'sustained-hidden', 'sustained-visible'].includes(label);
-    for (const property of ['enabled', 'sensitive']) {
-      assert.equal(reading.button.states.includes(property), !pending, label + ' ' + property + ' state');
+    'Speech Dispatcher did not accept a submission');
+  assert(submissions.some(row => row.acceptedMs <= ready.ms &&
+    phrases(spoken(row.text), naming).includes(lower(label('Archive', naming)))),
+    'The reader did not establish a focused Button speech baseline');
+
+  const archive = label('Archive', naming);
+  const early = explicit(naming) ? pendingName('Archive', naming) : archive;
+  const shown = pendingName('Archive', naming);
+  const snapshots = [
+    ['initial', archive, false, false],
+    ['early-cancel', early, true, false],
+    ['early-cleared', archive, false, false],
+    ['sustained-hidden', early, true, false],
+    ['sustained-visible', shown, true, true],
+    ['progress-edit', pendingName('Updated', naming), true, true],
+    ['progress-restored', shown, true, true],
+    ['sustained-cleared', archive, false, false],
+    ['completion-edit', label('Review', naming), false, false],
+    ['idle-edit', label('Save', naming), false, false],
+  ];
+  assert.equal(Object.keys(tree).length, snapshots.length);
+  const start = time('pending-on', 'sustain');
+  assert(tree['sustained-hidden'].ms - start < revealMs && tree['sustained-visible'].ms - start >= revealMs);
+  for (const [key, name, pending, visible] of snapshots) {
+    const row = tree[key];
+    assert.equal(row.path, ready.path, key + ' accessible object');
+    assert.equal(row.button.role, 'button', key + ' role');
+    assert(row.button.states.includes('focused'), key + ' focus');
+    assert.equal(row.button.name, name, key + ' focused name');
+    for (const state of ['enabled', 'sensitive']) {
+      assert.equal(row.button.states.includes(state), !pending, key + ' ' + state);
     }
-    if (label === 'sustained-visible') {
-      assert.equal(reading.progress.length, 1);
-      assert.match(reading.progress[0].name, /^pending$/i);
-    } else {
-      assert.equal(reading.progress.length, 0, label + ' exposes an unexpected progress child');
-    }
+    assert.equal(row.progress.length, Number(visible), key + ' progress visibility');
+    if (visible) assert.equal(lower(row.progress[0].name), 'pending', key + ' progress name');
   }
-  const edges = classify(fixture, submissions).map((edge, index) => {
-    const start = fixture[index].ms;
-    const finish = fixture[index + 1].ms;
-    const events = provider.filter(row => start <= row.ms && row.ms < finish);
-    assert(!events.some(row => row.type === 'object:state-changed:focused'
-      && row.path === readiness.path && row.detail === 0), edge.interval + ' lost provider focus');
-    const announce = events.filter(row => row.type === 'object:announcement')
-      .map(row => ({offsetMs: row.ms - start, payload: row.payload, name: row.name, detail: row.detail}));
-    const nameChanges = events.filter(row => row.type === 'object:property-change:accessible-name' && row.path === readiness.path)
-      .map(row => ({offsetMs: row.ms - start, name: row.name, payload: row.payload}));
-    if (edge.event === 'rename') assert.equal(announce.length, 0, edge.interval + ' caused a live announcement');
-    return {...edge, spanMs: finish - start, announce, nameChanges};
+  const edges = classify(fixture, submissions).map(edge => {
+    const events = provider.filter(row => edge.ms <= row.ms && row.ms < edge.ms + edge.spanMs);
+    assert(!events.some(row => row.type === 'object:state-changed:focused' && row.path === ready.path && row.detail === 0),
+      edge.interval + ' lost provider focus');
+    return {...edge,
+      announce: events.filter(row => row.type === 'object:announcement'),
+      nameChanges: events.filter(row => row.type === 'object:property-change:accessible-name' && row.path === ready.path),
+    };
   });
-  return {display, edges, tree};
+  return {display, naming, focusPath: ready.path, edges, tree};
 }
 
 function main() {
@@ -165,20 +199,12 @@ function main() {
   assert(['wayland', 'x11'].includes(protocol) && reference && native && [undefined, '--strict', '--verify-native'].includes(flag),
     'Pass the protocol, browser capture, native capture, and optional --verify-native or --strict check.');
   const browser = captures(reference, protocol);
-  const consumer = captures(native, protocol, true);
-  const comparison = differences(browser.edges, consumer.edges);
-  const sourceSpeech = compareSpeech(browser.edges, consumer.edges);
-  const progressFocusName = {
-    browser: browser.tree['sustained-visible'].button.name,
-    native: consumer.tree['sustained-visible'].button.name,
-  };
-  console.log(JSON.stringify({protocol, browser, native: consumer, comparison, sourceSpeech, progressFocusName}, null, 2));
-  if (flag === '--strict') {
-    assert.deepEqual(sourceSpeech.issues, [], 'Reader output diverges across the matched pending phases');
-    assert.equal(progressFocusName.native, progressFocusName.browser);
-    assert.deepEqual(comparison.issues, [], 'Accepted submission timing or counts diverge');
-  }
-  if (flag === '--verify-native') verifyNative(consumer.edges, comparison.limitMs);
+  const consumer = captures(native, protocol);
+  assert.equal(explicit(browser.naming), explicit(consumer.naming), 'Compare equivalent accessible-name sources');
+  const comparison = compareSpeech(browser.edges, consumer.edges, consumer.naming);
+  console.log(JSON.stringify({protocol, browser, native: consumer, comparison}, null, 2));
+  if (flag === '--verify-native' || flag === '--strict') verifyNative(consumer.edges, comparison, consumer.naming, consumer.focusPath);
+  if (flag === '--strict') assert.deepEqual(comparison.issues, [], 'Reader output differs across the matched pending phases');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main();

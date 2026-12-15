@@ -1,65 +1,89 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {classify, compareSpeech, differences, verifyNative} from './report.mjs';
+import {classify, compareSpeech, expectedNames, verifyNative} from './report.mjs';
 
 const fixture = [
-  {event: 'pending-on', interval: 'cancel', ms: 1000},
-  {event: 'pending-off', interval: 'cancel', ms: 1400},
-  {event: 'rename', interval: 'near-completion', ms: 1480},
-  {event: 'done', interval: '', ms: 2900},
+  {event: 'pending-off', interval: 'sustain', ms: 1000},
+  {event: 'rename', interval: 'near-completion', ms: 1080},
+  {event: 'done', interval: '', ms: 2500},
 ];
-const message = acceptedMs => ({acceptedMs, text: '<speak>Archive samples</speak>'});
-const capture = (...offsets) => classify(fixture, offsets.map(message));
+const receipt = (acceptedMs, text, receivedMs, type = 'object:property-change:accessible-name') => ({
+  acceptedMs, text: '<speak>' + text + '</speak>',
+  trigger: {type, receivedMs},
+});
+const compare = (browser, native, naming = 'contents') => compareSpeech(
+  classify(fixture, browser), classify(fixture, native), naming,
+);
 
-test('attributes only accepted submissions in each edge, with open upper bounds', () => {
-  assert.deepEqual(capture(999, 1015, 1400, 1480).map(edge => edge.nameOffsets), [[15], [0], [0]]);
+test('assigns a completion submitted after a rename to its original provider edge', () => {
+  const source = receipt(1150, 'Archive samples.', 1015);
+  const edges = classify(fixture, [source]);
+  assert.equal(edges[0].speech.length, 0);
+  assert.equal(edges[1].speech[0].offsetMs, 70);
+  assert.equal(edges[1].speech[0].sourceIndex, 0);
+  assert.equal(edges[1].speech[0].sourceOffsetMs, 150);
+  assert.deepEqual(compare([source], [receipt(1040, 'Archive samples.', 1015)]).issues, []);
 });
 
-test('accepts matching submissions inside the reference timing envelope', () => {
-  assert.deepEqual(differences(capture(1015, 1420), capture(1030, 1440)), {limitMs: 90, issues: []});
+test('a missing completion and a duplicate completion fail the comparison', () => {
+  const expected = receipt(1035, 'Archive samples.', 1015);
+  assert.equal(compare([expected], []).issues[0].kind, 'missing');
+  assert.equal(compare([expected], [expected, receipt(1050, 'Archive samples', 1015)]).issues[0].kind, 'extra');
 });
 
-test('detects dropped and duplicate submissions per edge', () => {
-  assert.deepEqual(differences(capture(1015, 1420), capture(1420, 1435)).issues.map(issue => issue.kind),
-    ['missing', 'extra']);
+test('a delayed completion fails even if its original provider edge is correct', () => {
+  const observed = compare([receipt(1030, 'Archive samples', 1015)], [receipt(2400, 'Archive samples', 1015)]);
+  assert.equal(observed.issues[0].kind, 'delayed');
+  assert.equal(observed.issues[0].offsetMs, 1400);
 });
 
-test('detects a late submission inside the same edge', () => {
-  assert.deepEqual(differences(capture(1015), capture(1300)).issues.map(issue => issue.kind), ['delayed']);
+test('a content name stays silent on both short edges and an explicit name follows its two reference changes', () => {
+  const enter = {event: 'pending-on', interval: 'cancel'};
+  const leave = {event: 'pending-off', interval: 'cancel'};
+  assert.deepEqual(expectedNames(enter, 'contents'), []);
+  assert.deepEqual(expectedNames(leave, 'contents'), []);
+  assert.deepEqual(expectedNames(enter, 'explicit'), ['archive command pending']);
+  assert.deepEqual(expectedNames(leave, 'explicit'), ['archive command']);
+  assert.deepEqual(expectedNames({event: 'pending-on', interval: 'sustain'}, 'contents'), ['pending']);
 });
 
-test('requires a separate native provider and reader witness on each genuine edge', () => {
-  const edges = Array.from({length: 10}, (_, i) => ({
-    event: i < 8 ? i % 2 ? 'pending-off' : 'pending-on' : 'rename',
-    interval: i < 8 ? String(i) : i === 8 ? 'near-completion' : 'idle',
-    nameOffsets: i < 8 ? [29] : [],
-    nameChanges: i < 8 ? [] : [{payload: i === 8 ? 'Review samples' : 'Save samples'}],
-    announce: i < 8 ? [{payload: 'Archive samples', offsetMs: 4, detail: i % 2 ? 1 : 2}] : [],
-  }));
-  verifyNative(edges, 100);
-  for (const [index, change] of [[2, {announce: []}], [5, {nameOffsets: [29, 45]}],
-    [7, {nameOffsets: [1400]}], [8, {announce: [{payload: 'Review samples', offsetMs: 5}]}]]) {
-    const mutated = edges.map((edge, i) => i === index ? {...edge, ...change} : edge);
-    assert.throws(() => verifyNative(mutated, 100));
+test('an explicit pending name follows the edit while a content name keeps the progress name', () => {
+  const edge = {event: 'rename', interval: 'during-progress'};
+  assert.deepEqual(expectedNames(edge, 'contents'), []);
+  assert.deepEqual(expectedNames(edge, 'explicit'), ['updated command pending']);
+  assert.deepEqual(expectedNames(edge, 'external'), ['updated command pending']);
+});
+
+test('state speech stays separate from the progress word and the explicit compound name', () => {
+  const samples = [
+    ['contents', 'pending. grayed.', 'pending.'],
+    ['explicit', 'Archive command pending. unavailable.', 'Archive command pending.'],
+  ];
+  for (const [naming, browser, native] of samples) {
+    const result = compare([receipt(1020, browser, 1015)], [receipt(1020, native, 1015)], naming);
+    assert.deepEqual(result.issues.map(issue => issue.text), ['unavailable']);
   }
 });
 
-test('reports a name accepted during the edit separately from the completion that triggered it', () => {
-  const origin = {type: 'object:property-change:accessible-name', payload: 'Archive samples', receivedMs: 1412};
-  const timely = classify(fixture, [{...message(1425), trigger: origin}]);
-  const crossed = classify(fixture, [{...message(1550), trigger: origin}]);
-  assert.deepEqual(crossed[1].nameOffsets, []);
-  assert.deepEqual(crossed[2].nameOffsets, [70]);
-  const compared = compareSpeech(crossed, timely);
-  assert.deepEqual(compared.issues, []);
-  assert.equal(compared.browser.edges[1].utterances.name, 1);
-  assert.equal(compared.browser.crossedBoundaries[0].sourceEdge, 1);
-});
-
-test('detects missing progress and disabled-state speech with the same control-name count', () => {
-  const reader = classify(fixture, [message(1020), {acceptedMs: 1080, text: 'pending'},
-    {acceptedMs: 1081, text: 'grayed.'}]);
-  const native = classify(fixture, [message(1020)]);
-  assert.deepEqual(compareSpeech(reader, native).issues.map(row => row.utterance), ['progress', 'unavailable']);
+test('native verification rejects extra cancellation speech and an announcement source on completion', () => {
+  const plan = [
+    {event: 'pending-on', interval: 'cancel', announce: []},
+    {event: 'pending-off', interval: 'sustain', announce: []},
+  ];
+  const matching = {browser: {phases: [
+    {...plan[0], phrases: []},
+    {...plan[1], phrases: [{text: 'archive samples', offsetMs: 50}]},
+  ]}, native: {phases: [
+    {...plan[0], phrases: []},
+    {...plan[1], phrases: [{text: 'archive samples', offsetMs: 40, trigger: {type: 'object:property-change:accessible-name', payload: 'Archive samples', sourcePath: 'subject'}}]},
+  ]}};
+  verifyNative(plan, matching, 'contents', 'subject');
+  assert.throws(() => verifyNative(plan, matching, 'contents', 'other'), /focused speech source/);
+  const extra = structuredClone(matching);
+  extra.native.phases[0].phrases.push({text: 'archive samples', offsetMs: 20});
+  assert.throws(() => verifyNative(plan, extra, 'contents'), /cancel/);
+  const invented = structuredClone(matching);
+  invented.native.phases[1].phrases[0].trigger.type = 'object:announcement';
+  assert.throws(() => verifyNative(plan, invented, 'contents'), /speech source/);
 });

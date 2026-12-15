@@ -2,9 +2,11 @@
 
 ## Comparison contract
 
-Mount the public Spectrum 2 Button from the locked 1.8.2 package and the public native Button from an archived Cargo package in a standalone Slint 1.19.1 winit/software consumer. Spectrum's `src/Button.tsx` delegates activation and pending accessibility to React Aria Components 1.22.1 `src/Button.tsx`. React Aria commits an assertive message resolved from the accessible name while the Button stays focused. Spectrum independently withholds the named progress indicator for 1,000 ms. The native Button keeps its own name, focus and activation behavior. [S2 Button](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Button.tsx) · [React Aria Button](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria-components/src/Button.tsx) · [Windows baseline](button-pending-reader.md)
+Mount the public Spectrum 2 Button from the locked 1.8.2 package and the public native Button from an archived Cargo package in a standalone Slint 1.19.1 winit/software consumer. Spectrum's `src/Button.tsx` delegates activation and pending accessibility to React Aria Components 1.22.1 `src/Button.tsx`. React Aria commits an assertive message resolved from the accessible name while the Button stays focused. Spectrum independently withholds the named progress indicator for 1,000 ms. The focused Linux Button follows the reference naming phases while retaining its identity and activation behavior. [S2 Button](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Button.tsx) · [React Aria Button](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria-components/src/Button.tsx) · [Windows baseline](button-pending-reader.md)
 
-Run the browser and native control on both projected WSLg protocols. Give each phase its own private session and AT-SPI bus, browser profile, temporary configuration and muted speech path. Establish Orca's focused Button name submission before triggering the sequence. Activate the focused `Archive samples` Button once. Use pending holds of 400, 2,400, 1,700 and 1,700 ms with 1,500 ms between intervals. Rename the same focused Button to `Review samples` at 80 ms and `Save samples` at 650 ms after the last completion. Preserve the focused object's identity, role and accessible name through the eight pending edges. Record the accessibility state and progress child before the boundary, after the boundary and after completion. Confirm the early cancellation never exposes a progress child.
+Run the browser and native control on both projected WSLg protocols. Give each phase its own private session and AT-SPI bus, browser profile, temporary configuration and muted speech path. Establish Orca's focused Button name submission before triggering the sequence. Activate the focused Button once. Use pending holds of 400, 2,400, 1,700 and 1,700 ms with 1,500 ms between intervals. During the sustained interval, edit the base name at 1,250 ms and restore it at 1,800 ms. Rename the same focused Button at 80 ms and 650 ms after the last completion. Preserve the focused object's identity and role through every edge. Run each protocol with the content name `Archive samples` and the explicit name `Archive command`. Record the accessibility state and progress child before the boundary, after the boundary and after completion. Confirm the early cancellation never exposes a progress child.
+
+When content names the Button, the focused name stays at `Archive samples` through a short cancellation and becomes `pending` at a long reveal. A host override through Slint's `accessible-label` corresponds to the reference's explicit `aria-label` and external `aria-labelledby` cases. A nonempty explicit name appends the progress name as soon as pending begins, even if it equals the visual text. An explicit empty string behaves like content naming. Edits update the compound name while pending. Completion restores the current base name. The separate progress node appears after 1,000 ms in both naming modes. Windows retains the Windows reader contract. [Mounted naming observations](https://github.com/recelilious/chrovelleaf/pull/521#issuecomment-7723449093)
 
 Timestamp the browser commit or the Slint input assignment, receipt of AT-SPI provider signals on the private bus, and text submission by Orca at a muted Speech Dispatcher endpoint. Use one host clock and delimit each observation by the next fixture boundary. Keep raw provider signals and submission records separate. Record only fixture applications and isolate host accessibility settings and audio. Record the projected socket, browser, reader, accessibility stack, speech endpoint, archive digest and fixture executable identity.
 
@@ -48,16 +50,23 @@ local_data=/mnt/e/Dev/chrovelleaf/.project-local/button-orca-pending/replay
 export PLAYWRIGHT_BROWSERS_PATH="$local_data/browsers"
 export WAYLAND_DISPLAY=/mnt/wslg/runtime-dir/wayland-0 DISPLAY=:0
 for protocol in wayland x11; do
-    python3 -B tools/button-orca-pending/capture.py "$protocol" browser "$local_data/browser-$protocol"
-    python3 -B tools/button-orca-pending/capture.py "$protocol" native "$local_data/native-$protocol-run" \
-        --executable "$local_data/native-$protocol"
+    for naming in contents explicit; do
+        python3 -B tools/button-orca-pending/capture.py "$protocol" browser "$local_data/browser-$protocol-$naming" \
+            --naming "$naming"
+        python3 -B tools/button-orca-pending/capture.py "$protocol" native "$local_data/native-$protocol-$naming" \
+            --naming "$naming" --executable "$local_data/native-$protocol"
+    done
 done
 '@
 & "$main/tools/with-linux.ps1" -Worktree $worktree -Desktop -Command $run
 foreach ($protocol in 'wayland','x11') {
-    node tools/button-orca-pending/report.mjs $protocol "$local/browser-$protocol" "$local/native-$protocol-run" --verify-native
+    foreach ($naming in 'contents','explicit') {
+        node tools/button-orca-pending/report.mjs $protocol "$local/browser-$protocol-$naming" "$local/native-$protocol-$naming" --strict
+    }
 }
 ```
+
+Use `--verify-native` to check the native source, name, silence and timing invariants independently. The `--strict` run also fails on any difference in classified speech and prints the machine-readable report even when it fails.
 
 The capture enables accessibility on a private D-Bus session and launches a fresh Orca with temporary XDG paths and in-memory settings. The browser focuses the subject within its own fixture. The native driver asks the Button provider for focus. Both use the Button's AT-SPI default action after Orca submits the initial name. The batch holds the desktop guard. The display receipt ties the projected socket and verified window to the accessible application's executable. The Wayland probe observes a configured toplevel with a committed shared-memory buffer. The XWayland probe records the viewable window with the matching process ID.
 
@@ -65,15 +74,15 @@ The recorder wraps Orca's installed `speechd.SSIPClient.speak` entry point and r
 
 ## Linux adapter
 
-AccessKit AT-SPI 0.21.1 emits announcements when it adds a named live node or changes the name of a live node. The Windows AccessKit adapter publishes its Button event when liveness changes. The Linux Button uses an ephemeral zero-size text node for each edge. Separate nodes for the pending and completion edges let a new transition replace the previous announcement before its timer expires. Name edits, blur and disable clear the current announcement. The focusable Button and the separately named progress indicator retain their identity. [AccessKit AT-SPI new nodes](https://docs.rs/crate/accesskit_atspi_common/0.21.1/source/src/adapter.rs) · [AccessKit AT-SPI name changes](https://docs.rs/crate/accesskit_atspi_common/0.21.1/source/src/node.rs) · [AccessKit Windows](https://docs.rs/crate/accesskit_windows/0.35.2/source/src/adapter.rs)
+AccessKit AT-SPI 0.21.1 emits announcements when it adds a named live node or changes the name of a live node. The Windows AccessKit adapter publishes its Button event when liveness changes. The public Button accepts the caller’s name override and passes it to the internal focusable Button. This lets the focused provider compute its effective name through the pending and reveal transitions. Orca receives ordinary accessible-name changes. The Button and its independently named progress indicator use separate provider nodes. [AccessKit AT-SPI new nodes](https://docs.rs/crate/accesskit_atspi_common/0.21.1/source/src/adapter.rs) · [AccessKit AT-SPI name changes](https://docs.rs/crate/accesskit_atspi_common/0.21.1/source/src/node.rs) · [AccessKit Windows](https://docs.rs/crate/accesskit_windows/0.35.2/source/src/adapter.rs)
 
-## Measured result
+## Initial AT-SPI experiment
 
 Fedora 44 ran kernel `6.6.114.1-microsoft-standard-WSL2` and WSLg 1.0.73. The test used Chromium 141.0.7390.37 (Playwright 1194), Slint 1.19.1, Orca 50.3, AT-SPI 2.60.6, Speech Dispatcher 0.12.1 and eSpeak NG 1.52.0. The WSLg sockets resolved to `/mnt/wslg/runtime-dir/wayland-0` and `/mnt/wslg/.X11-unix/X0`. The executable receipts contain a verified window and the SHA-256 of its loaded image. Each fixture completed the bounded sequence and exited successfully.
 
 The baseline archive SHA-256 was `e594b37148d9d6d441b45ba7b4304c57b23752c5440bdbf5d4cba835af83bba7`. On both protocols, the old archive kept focus and exposed the progress state. Orca submitted the initial Button name and the ordinary focused edits, with zero provider announcements or name submissions at the eight pending edges.
 
-The revised archive came from `5b66a7e477962cb68b6a72b1b36976c5b3650265`. Its SHA-256 was `d355c93eef7661e5fefc27bcd7bf90db42d2caec64b2badb508feefc258e8f7b`. The native Wayland executable SHA-256 was `491dadd12f5d0c846cd7fea8d49226be38b68064f71ab859ec7e517746731d60`. The XWayland executable SHA-256 was `d371abf033161172072725a6ee14d1fff94953d0af1ef059b2862e063705f05a`. Both Chromium phases used executable SHA-256 `85918a9937192b78da8edb51c38a7af4920ac6bd9ba19939ecb0bb724d5a1a95`.
+The initial live-node archive came from `5b66a7e477962cb68b6a72b1b36976c5b3650265`. Its SHA-256 was `d355c93eef7661e5fefc27bcd7bf90db42d2caec64b2badb508feefc258e8f7b`. The native Wayland executable SHA-256 was `491dadd12f5d0c846cd7fea8d49226be38b68064f71ab859ec7e517746731d60`. The XWayland executable SHA-256 was `d371abf033161172072725a6ee14d1fff94953d0af1ef059b2862e063705f05a`. Both Chromium phases used executable SHA-256 `85918a9937192b78da8edb51c38a7af4920ac6bd9ba19939ecb0bb724d5a1a95`.
 
 | Protocol | Native provider receipt | Native accepted name | Browser speech during sustained and repeated pending | Browser name on the four completion edges |
 | --- | ---: | ---: | --- | --- |
@@ -86,8 +95,31 @@ The Orca probe also tags accepted submissions with the AT-SPI event that Orca wa
 
 The browser short cancellation was silent. On the longer runs the browser's `pending` and `grayed.` came from the focused Button name-change event at progress reveal. The native delivery came from explicit AT-SPI announcements on entry and completion, including the short cancellation. Its focused name and progress child remained separate and Orca submitted no equivalent reveal phrase. The Windows regression passed from the same archive with eight named UIA events, seven accepted name submissions and zero live events for the edited names.
 
-### Remaining reader difference
+### Strict result of the initial experiment
 
-Run the report with `--strict` in place of `--verify-native` to reproduce the mismatch. The strict comparator follows the source edge even when the dispatcher accepted the message during a later boundary. It rejects the extra native entry and cancellation names, the missing progress and unavailable phrases, and the different focused name during progress. Native provider and submission checks pass independently.
+The report from commit `3cdc621f970acd78fdd1041b94dd2e963b407423` recorded the mismatch with `--strict`. The strict comparator follows the source edge even when the dispatcher accepted the message during a later boundary. It rejects the extra native entry and cancellation names, the missing progress and unavailable phrases, and the different focused name during progress. Native provider and submission checks pass independently.
 
-The matching enabled and sensitive states already reach Orca on both paths. Matching browser speech would require a separate provider contract for the relationship between the Button's focused name and its progress label, when completion should be announced, and how those choices interact with an explicit accessible label. The recorded difference remains open in #516. Independent measurements are needed for physical presentation, audible speech, Braille, native Linux desktops, macOS and other readers or voices.
+This experiment was rejected because it produced extra announcements for short content-named cancellations. It established the need to follow the focused Button name and retain explicit overrides. Independent measurements are needed for physical presentation, audible speech, Braille, native Linux desktops, macOS and other readers or voices.
+
+## Measured result
+
+The follow-up archived Button source is `24d526ae5c3a4f808a1932477922b51d07e97ecd`. The tested Cargo archive SHA-256 is `444b151821b5186feebf574f84f9f8611522b8e2a311f72d31dae246cceb7f52`.
+
+The old live-node archive produced a name submission on both short content-named edges. The replacement produced zero speech submissions on those edges on both protocols. Explicit naming produced the expected two focused-name changes and spoken names for the same short interval. On sustained pending, both clients exposed a separate progress bar, retained the focused Button identity, disabled the action and restored availability after completion. The focused name and speech changed at reveal for content-named Buttons. With an explicit override the pending suffix was present from entry and followed edits during progress. Both clients spoke the restored base name on long completions in the matching runs.
+
+| Name source | Before the 1,000 ms reveal | At reveal | After a focused edit during progress | At completion |
+| --- | --- | --- | --- | --- |
+| Content | Archive samples | pending | pending | Archive samples after the fixture restores the base name |
+| Explicit override | Archive command pending | Archive command pending | Updated command pending | Archive command after the fixture restores the base name |
+
+The mounted holdout also verified that an explicit name equal to the visible text gets the pending suffix immediately and an explicit empty name follows the content rule. The Fedora and Windows mock tests cover the equal-name and empty-name cases with a caller-supplied progress name.
+
+The paired captures used the same Fedora, Orca, Chromium and private Speech Dispatcher versions as the initial experiment. Native loaded image SHA-256 was `b9ad626df38208c494276a026f702972ca2eca6b4af2fbcfdc8cddd2eb481e4f` on Wayland and `739a800e86933fd085854ebfe071d088e2a00df412387ee7e399e6a7401d7a52` on XWayland. Chromium executable SHA-256 stayed `85918a9937192b78da8edb51c38a7af4920ac6bd9ba19939ecb0bb724d5a1a95`.
+
+The first Wayland explicit and XWayland content pairs passed strict comparison. The first Wayland content pair had the right words and source events. One reveal's `pending` and `grayed.` submissions arrived at 1,289 and 1,327 ms from entry, beyond its reference timing bounds of 1,162 and 1,164 ms. Its source was the reveal's focused-name event, which Orca received at 1,080 ms. Accepted speech crossed the first progress-edit boundary while the provider name stayed `pending`.
+
+In the first XWayland explicit Chromium run, Orca received the last completion's `Archive command` restoration at +17 ms. The fixture committed its name edit at +79 ms. Orca processed the restoration at +85 ms. It submitted `Review command.` at +386 ms while handling that earlier completion event. The matching native run submitted `Archive command.` for completion at +51 ms and submitted the edited name from a later provider event. In the XWayland explicit rerun, Chromium and the native application placed the completion and edit on their own events. The final completion submissions arrived at +165 ms and +58 ms respectively. The rerun passed strict comparison.
+
+In the first Wayland content rerun, reveal delivery was inside the matched timing envelope. Chromium omitted the last completion submission, while the native provider submitted the restored name at +45 ms. Chromium had submitted that same name at +105 ms in the first pair. The second rerun passed strict comparison, with the final completion at +137 ms in Chromium and +38 ms in the native application. At least one measured pair for each protocol and name source passed strict comparison. The strict comparator preserves the Chromium omission and the first pair’s late reveal in their respective reports.
+
+The packaged Windows NVDA regression recorded eight UIA events in 3–8 ms and seven eSpeak name submissions in 19–44 ms. The short completion was deduplicated and the subsequent focused edits produced zero live-region events.
