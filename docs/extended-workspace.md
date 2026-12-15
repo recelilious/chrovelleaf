@@ -43,6 +43,18 @@ cargo build --offline --locked --config /path/to/extended/cargo-overlay.toml --p
 
 Use the application's member `Cargo.toml` to select it directly, or pass the workspace root manifest and `--package` with the application package name. A virtual root requires `--package`. The verifier requires Slint, winit and accessibility in the selected target's normal dependency tree. It also checks that the selected app's `slint-build` build dependency reaches the prepared compiler. Run verification with the native target and the feature flags used by that package. Resolve version conflicts, conflicting Cargo overrides or an out-of-date workspace lock before building the extended application. The standard crate can still be used with stock Slint through the normal Cargo and Slint import configuration. [Cargo package selection](https://doc.rust-lang.org/cargo/commands/cargo-tree.html#package-selection)
 
+## Check the extended Apple desktop targets
+
+Use `--target aarch64-apple-darwin` or `--target x86_64-apple-darwin` with the current extracted kit. Choose the application package and the same winit and accessibility features you will use for compilation. The verifier checks the selected package's normal dependency path from the prepared Slint backend through registry `accesskit_winit` 0.34.2 and registry `accesskit_macos` 0.27.2. The adapter and its prepared `accesskit_consumer` must reach the same prepared AccessKit core. The application's host `slint-build` path must also reach the prepared compiler.
+
+~~~sh
+node /path/to/bundle/tools/native-semantics/workspace.mjs resolve /path/to/extended /path/to/workspace/Cargo.toml --package my-app --target aarch64-apple-darwin
+node /path/to/bundle/tools/native-semantics/workspace.mjs verify /path/to/extended /path/to/workspace/Cargo.toml --package my-app --target aarch64-apple-darwin
+cargo check --locked --offline --config /path/to/extended/cargo-overlay.toml --package my-app --target aarch64-apple-darwin
+~~~
+
+Repeat with `x86_64-apple-darwin`. `resolve --offline` uses already cached dependencies. Cargo graph verification and `cargo check` provide dependency and compile-time evidence. A separate macOS host run is required for application linking, launching and checking native input and accessibility. The macOS release status remains unsupported. [Platform support and Apple target limits](platform-gaps.md#apple-targets) · [Rust target toolchain requirements](https://doc.rust-lang.org/rustc/platform-support/apple-darwin.html#cross-compilation-toolchains-and-c-code)
+
 ## Resolve the reviewed AccessKit versions
 
 Cargo treats a `patch.crates-io` entry as a candidate for its declared version. A fresh lock or an existing lock with newer compatible AccessKit versions can select registry crates instead, even with Slint pinned. `resolve` initializes the application's lock with Cargo and uses registry-qualified precise updates for the reviewed AccessKit versions in the lock. It confirms the selected transport comes from crates.io and the patched adapters come from the prepared directories. It fetches the chosen target with that lock and runs the same checks as `verify`. The command preserves the application manifests and uses Cargo's conservative update rules for other dependencies. [Cargo patch selection](https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html#the-patch-section) · [Precise Cargo updates](https://doc.rust-lang.org/cargo/commands/cargo-update.html)
