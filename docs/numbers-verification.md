@@ -379,6 +379,15 @@ Repeat with `--retained dark` and use `extended` for the prepared profile. The c
 
 An ordinary unrelated focus acquisition, such as a programmatically focused `FocusScope`, can occur without delivering a window input event. Slint 1.19.1 `i-slint-core/window.rs` sends focus events to the old and new items and calls the internal backend's `handle_focus_change`. It exposes no public item-focus observer to the already-unfocused NumberField. Stock hosts can call `clear-retained-focus-paint()` for those transfers. The prepared observer covers them before synchronous sibling callbacks. Slider and RangeSlider can signal their own accepted thumb focus on stock and prepared Slint.
 
+The baseline archive `6709af41cd1967d4564dba7e0ce275e09e3e3679` differed at 14 of 33 checkpoints per theme and protocol. The candidate archive `36bab30f398bad558a4f90611c059b76b82d6e44`, SHA-256 `863f251786a6474d9d4f72d5cdd47b0690c773a53a0e6c6590dec8c49f2cca27`, reduced this to eight on stock Wayland and XWayland. All six Slider and RangeSlider differences cleared in each route. The prepared candidate recorded four remaining differences per route. Each native trace had a successful exit. The four stock explicit-reset observations per route verified that the ordinary sibling, the focus target after Tab, or the absence of focus was preserved while the border and outline cleared. The Win32 stock archive passed the three-thumb isolated regression, matched 70 isolated mixed focus states and 96 paint lifecycle frames with four documented outside-focus witnesses, and passed the 36-checkpoint foreground comparison with the six documented unrelated-sibling paint differences.
+
+The original NumberField focus acceptance still has these limits.
+
+- After disabling and re-enabling the editor with no actual focus, held Tab and Tab release land on the following sibling in Chromium and the preceding control in both native profiles. A subsequent traversal fix needs both directions and must preserve the actual focus owner through key-up.
+- A press on an empty host area leaves focus unset. Chromium clears just the retained outline while both native profiles keep the outline and focused border. Any fix needs to distinguish a press from hover and preserve the border until an accepted outside acquisition.
+- An unrelated accepted focus acquisition still requires the stock host reset. The prepared observer and the stock numeric sibling path have real-window evidence in both WSLg client protocols.
+- The current WSLg run exercises pointer and Tab ordering, and the earlier Win32 run exercises window reactivation and held-stepper cancellation. Comparable WSLg restoration and held-repeat release or deactivation still need live verification.
+
 ## Known differences
 
 - Pressed Slider and RangeSlider thumb edges account for all four interactive pixel differences. Chromium uses a CSS perspective transform with subpixel sampling. The native software renderer uses contracted geometry and produces a solid stroke at the probe point. The rest of each thumb's pressed color follows the captured reference.
