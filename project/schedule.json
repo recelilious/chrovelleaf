@@ -371,6 +371,7 @@
     {
       "id": "menu-evidence-navigation",
       "issue": 574,
+      "pr": 575,
       "title": "Repair the WSLg menu comparison evidence link and browser version",
       "owner": "root",
       "branch": "codex/menu-evidence-navigation",
