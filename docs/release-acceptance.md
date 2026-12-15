@@ -54,7 +54,7 @@ Native linking, launching, VoiceOver, system IME and presentation evidence requi
 
 **Reproduce** Build a downstream app from the retained candidate archive on actual macOS. Capture the winit/renderer and Retina settings. Run the all-import smoke, then reproduce toolkit focus, Command shortcuts, marked text, VoiceOver actions and reduce-motion cases with the relevant family fixtures.
 
-**Areas** visual, runtime, input, accessibility, motion, performance. **Targets** macOS. [Source and limits](extended-workspace-verification.md#apple-desktop-graph-and-cross-target-checks) · [#11](https://github.com/recelilious/chrovelleaf/issues/11) · [#533](https://github.com/recelilious/chrovelleaf/issues/533)
+**Areas** visual, runtime, input, accessibility, motion, performance. **Targets** macOS. [Source and limits](extended-workspace-verification.md#apple-desktop-graph-and-cross-target-checks) · [#11](https://github.com/recelilious/chrovelleaf/issues/11)
 
 ### Physical Linux Wayland and X11 runtime
 
@@ -954,7 +954,6 @@ Some projected trials missed the initial press or timed out before transfer. Oth
 - Match Breadcrumbs inline and overflow items across resize [#299](https://github.com/recelilious/chrovelleaf/issues/299)
 - Windows Switch redraw latency [#340](https://github.com/recelilious/chrovelleaf/issues/340)
 - Intrinsic command menu and trigger widths [#523](https://github.com/recelilious/chrovelleaf/issues/523)
-- Extended workspace dependency graph for both Apple desktop targets [#533](https://github.com/recelilious/chrovelleaf/issues/533)
 
 Issue links reflect the 2026-12-15 acceptance review. Run `node tools/release-acceptance.mjs --check --github` with an authenticated GitHub CLI to check for changes to scheduled issues.
 
