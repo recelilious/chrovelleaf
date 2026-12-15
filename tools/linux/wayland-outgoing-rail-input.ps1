@@ -188,11 +188,18 @@ public static class TransferRailInput {
         Thread.Sleep(80);
         keybd_event(0x1b, 0, 2, UIntPtr.Zero);
     }
+
+    public static void Tab(long source, bool down) {
+        if (down && GetForegroundWindow() != Window(source))
+            throw new InvalidOperationException("Tab requires the verified test window in the foreground");
+        keybd_event(0x09, 0, down ? 0u : 2u, UIntPtr.Zero);
+    }
 }
 '@
 [TransferRailInput]::UsePhysicalPoints()
 [Console]::WriteLine('ready')
 $held = $false
+$tabHeld = $false
 try {
     while ($null -ne ($line = [Console]::ReadLine())) {
         try {
@@ -209,6 +216,10 @@ try {
                     $held = [bool]$message.down
                 }
                 'escape' { [TransferRailInput]::Escape($message.source, $message.peer) }
+                'tab' {
+                    [TransferRailInput]::Tab($message.source, [bool]$message.down)
+                    $tabHeld = [bool]$message.down
+                }
                 default { throw 'Unknown projected input operation' }
             }
             [Console]::WriteLine($reply)
@@ -218,4 +229,5 @@ try {
     }
 } finally {
     if ($held) { [void][TransferRailInput]::Button($false, 0) }
+    if ($tabHeld) { [TransferRailInput]::Tab(0, $false) }
 }

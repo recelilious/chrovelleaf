@@ -871,6 +871,12 @@ try {
     const {desktopFocus} = await import('./numberfield-desktop-focus.mjs');
     await desktopFocus({makePage, browser, output, PNG: require('pngjs').PNG,
       theme: process.argv.includes('--dark') ? 'dark' : 'light'});
+  } else if (process.argv.includes('--retained-siblings-only')) {
+    const {captureRetainedSiblings} = await import('./numberfield-retained-siblings.mjs');
+    const reference = {version: s2.version, commit: s2.commit, chromium: browser.version()};
+    const rows = await captureRetainedSiblings(makePage, require('pngjs').PNG);
+    await writeFile(join(output, 'browser-retained-siblings.json'), JSON.stringify({reference, rows}, null, 2) + '\n');
+    console.log(`Captured ${rows.length} retained NumberField checkpoints`);
   } else if (process.argv.includes('--range-track-only')) {
     const {captureRangeTrack} = await import('./range-track.mjs');
     const rows = await captureRangeTrack(makePage);

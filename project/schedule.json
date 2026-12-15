@@ -1838,14 +1838,14 @@
       "issue": 221,
       "title": "Match NumberField focus indication across editor and stepper input",
       "owner": "numbers",
-      "branch": "codex/numberfield-window-restore",
-      "pr": 541,
+      "branch": "codex/numberfield-retained-sibling-focus",
+      "pr": 554,
       "needs": [
         "numbers"
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "PR 541 matches 74 paired Win32 restoration checkpoints in both archived profiles with the existing opt-in window input. The default no-hook route retains keyboard paint on the inside-cursor restore and first caret move. Stock still needs an explicit host paint reset after accepted unrelated focus. Keep the stock background guard and the previous NVDA and provider evidence."
+      "resume": "PR 554 removed six stock Slider and RangeSlider paint differences per theme on both WSLg protocols. Each stock route retains eight differences and extended retains four. Keep the stock reset for ordinary siblings. Resume with the Tab origin after implicit blur, blank-pointer outline, and live WSLg window restore and repeat cancellation."
     },
     {
       "id": "numeric-window-input-consumer",
@@ -1857,9 +1857,9 @@
       "needs": [
         "numbers"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Validate a consumer-owned winit callback and independent windows using the optional observer from an audited stock archive and the extended workspace. Replay Win32 restoration and repeat cancellation, and verify the two WSLg client paths where available.",
-      "resume": "PR 546 ships the optional observer from a Windows- and WSLg-tested archive. The stock default smoke passed, both Win32 profiles passed the independent two-window and 74-point restore probes, and Wayland and XWayland passed projected input. Keep the explicit stock outside-focus paint reset."
+      "resume": "PR 546 merged as 846de374 and issue 543 is closed. Both Win32 profiles passed the independent two-window and 74-point restore probes. Wayland and XWayland passed projected input, and root independently verified provider actions and editor value readback on both protocols."
     },
     {
       "id": "extended-locked-resolution",

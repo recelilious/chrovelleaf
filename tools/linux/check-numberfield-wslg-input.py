@@ -92,7 +92,7 @@ def archive_identity(path):
     return {"path": str(path), "sha256": digest, "source_revision": revision}
 
 
-def exercise(protocol, executable, output, archive):
+def exercise(protocol, executable, output, archive, retained=None):
     environment, endpoint, projected = session(protocol)
     environment.update(SLINT_SCALE_FACTOR="1")
     wire = output / "native-wire.log"
@@ -103,9 +103,11 @@ def exercise(protocol, executable, output, archive):
         rail = Rail(stack, output)
         occupied = set(rail.windows())
         diagnostic = stack.enter_context(wire.open("wb"))
-        arguments = [executable, "--mixed-focus-winit", output]
-        if protocol == "wayland":
+        arguments = [executable, "--retained-siblings-winit" if retained else "--mixed-focus-winit", output]
+        if protocol == "wayland" or retained:
             arguments.append("--frameless")
+        if retained == "dark":
+            arguments.append("--dark")
         client = subprocess.Popen(
             arguments, env=environment, stdout=diagnostic, stderr=diagnostic, start_new_session=True,
         )
@@ -156,6 +158,22 @@ def exercise(protocol, executable, output, archive):
         receipt = output / "protocol-input.json"
         receipt.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
 
+        if retained:
+            retained_siblings(protocol, retained, output, client, window, rail, lines, expect)
+            if protocol == "wayland":
+                log = wire.read_text(errors="replace")
+                for event, code in [("wl_pointer", 272), ("wl_keyboard", 15)]:
+                    operation = "button" if event == "wl_pointer" else "key"
+                    for state in [0, 1]:
+                        pattern = rf"{event}[#@]\d+\.{operation}\(\d+,\s*\d+,\s*{code},\s*{state}\)"
+                        if not re.search(pattern, log):
+                            raise RuntimeError(f"Missing Wayland {operation} {code} state {state}")
+                evidence["wayland_button_and_tab"] = True
+            evidence.update(completed=True, theme=retained, exit_code=client.returncode)
+            receipt.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
+            print(f"PASS {protocol}/{retained}: retained sibling input through {endpoint}")
+            return
+
         def key():
             start = len(lines())
             rail.send("escape", source=window, peer=window)
@@ -205,12 +223,128 @@ def exercise(protocol, executable, output, archive):
         print(f"PASS {protocol}: {endpoint}, projected cursor motion and Escape, four NumberField outline states")
 
 
+def retained_siblings(protocol, theme, output, client, window, rail, lines, expect):
+    command = output / "command.txt"
+    samples = output / "retained-siblings.tsv"
+    points = {name: (int(x), int(y)) for name, x, y in [
+        row.split("\t") for row in (output / "points.tsv").read_text().splitlines()]}
+    serial = 0
+    rows = []
+
+    def move(x, y):
+        start = len(lines())
+        rail.send("move", hwnd=window, x=x, y=y, width=760, height=580)
+        return start
+
+    def cursor_rows(start):
+        return [tuple(map(float, line.split()[1:3])) for line in lines()[start:]
+                if line.startswith("cursor ")]
+
+    request_point = lambda x, y: (x, y)
+    if protocol == "x11":
+        # The projected Win32 bounds include margins absent from the X11 client.
+        # Calibrate using winit's actual client coordinates before any focus setup.
+        anchors = [(120, 100), (620, 480)]
+        observed = []
+        for x, y in anchors:
+            start = move(x, y)
+            wait_for(lambda: cursor_rows(start), f"XWayland calibration at ({x}, {y})")
+            time.sleep(.1)
+            observed.append(cursor_rows(start)[-1])
+        scale = tuple((b - a) / (end - begin) for a, b, begin, end in zip(*observed, *anchors))
+        if not all(.7 <= factor <= 1.4 for factor in scale):
+            raise RuntimeError(f"Unexpected XWayland projection {observed}")
+
+        def request_point(x, y):
+            return tuple(round(origin + (target - actual) / factor)
+                         for origin, target, actual, factor in zip(anchors[0], (x, y), observed[0], scale))
+
+        (output / "coordinate-calibration.json").write_text(json.dumps({
+            "anchors": anchors, "winit_client": observed, "scale": scale,
+        }, indent=2) + "\n", encoding="utf-8")
+
+    def send(action):
+        nonlocal serial
+        serial += 1
+        pending = command.with_suffix(".next")
+        pending.write_text(f"{serial} {action}\n", encoding="utf-8")
+        pending.replace(command)
+
+    def request(action):
+        send(action)
+        prefix = f"{serial}\t"
+
+        def row():
+            if client.poll() is not None:
+                raise RuntimeError(f"Retained sibling fixture exited with {client.returncode}.")
+            return next((line.rstrip("\n") for line in samples.read_text().splitlines(keepends=True)
+                         if line.startswith(prefix) and line.endswith("\n")), None)
+
+        result = wait_for(row, f"native sample {serial}/{action}")
+        _, owner, ring, border, draft, value, changes, accepted = result.split("\t")
+        return dict(owner=owner, ring=int(ring), border=[int(c) for c in border.split(",")],
+                    draft=draft, value=float(value), changes=int(changes), accepted=int(accepted))
+
+    def sample(case, phase, action="sample"):
+        time.sleep(.195)
+        rows.append(dict(theme=theme, case=case, phase=phase, **request(action)))
+
+    cases = {
+        "plain-focus": "sibling", "plain-click": "sibling", "plain-tab": "tab",
+        "blank-click": "blank", "slider-focus": "slider", "slider-click": "slider",
+        "range-focus": "range", "range-click": "lower", "redirect": "redirect", "clear": "clear",
+    }
+    for case, target in cases.items():
+        # Setup changes no system modality. The input actions below are delivered by RAIL.
+        for action in ["reset", "stepper", "editor", "disable", "enable"]:
+            request(action)
+        sample(case, "retained")
+        if case.endswith("-click"):
+            x, y = points[target]
+            start = move(*request_point(x, y))
+            wait_for(lambda: any(abs(point_x - x) <= 4 and abs(point_y - y) <= 4
+                                 for point_x, point_y in cursor_rows(start)),
+                     f"projected cursor near {target} ({x}, {y})")
+            sample(case, "hover")
+            start = len(lines())
+            rail.send("button", source=window, down=True)
+            try:
+                expect("left Pressed", start)
+                sample(case, "press")
+            finally:
+                rail.send("button", source=window, down=False)
+            expect("left Released", start)
+            sample(case, "release")
+        elif case == "plain-tab":
+            start = len(lines())
+            rail.send("tab", source=window, down=True)
+            try:
+                expect("tab Pressed false", start)
+                sample(case, "press")
+            finally:
+                rail.send("tab", source=window, down=False)
+            expect("tab Released false", start)
+            sample(case, "release")
+        else:
+            request(target)
+            sample(case, "accepted")
+        if case in {"plain-focus", "plain-click", "plain-tab", "clear"}:
+            request("notify")
+            sample(case, "notified")
+
+    (output / "retained-siblings.json").write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
+    send("quit")
+    if client.wait(timeout=5) != 0:
+        raise RuntimeError(f"Retained sibling fixture exited with {client.returncode}.")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("protocol", choices=("wayland", "x11"))
     parser.add_argument("executable", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--archive", type=Path, help="the source archive used by the staged consumer")
+    parser.add_argument("--retained", choices=("light", "dark"), help="probe retained paint on outside focus")
     args = parser.parse_args()
     args.output.mkdir(parents=True)
-    exercise(args.protocol, args.executable.resolve(strict=True), args.output.resolve(), args.archive)
+    exercise(args.protocol, args.executable.resolve(strict=True), args.output.resolve(), args.archive, args.retained)
