@@ -1814,14 +1814,14 @@
       "issue": 221,
       "title": "Match NumberField focus indication across editor and stepper input",
       "owner": "numbers",
-      "branch": "codex/numberfield-provider-focus",
-      "pr": 538,
+      "branch": "codex/numberfield-window-restore",
+      "pr": 541,
       "needs": [
         "numbers"
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "PR 538 records 36 paired Win32 foreground checkpoints each for stock, extended and stock with NVDA. Six stock outside-focus frames retain paint after UI Automation focus has left and clear with a host signal. Both profiles retain an extra outline on two window restore frames. NVDA synthesis submissions were captured with eSpeak muted. Keep the stock host background guard and resume with the window restore difference."
+      "resume": "PR 541 matches 74 paired Win32 restoration checkpoints in both archived profiles with the existing opt-in window input. The default no-hook route retains keyboard paint on the inside-cursor restore and first caret move. Stock still needs an explicit host paint reset after accepted unrelated focus. Keep the stock background guard and the previous NVDA and provider evidence."
     },
     {
       "id": "extended-locked-resolution",

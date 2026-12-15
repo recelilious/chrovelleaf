@@ -20,12 +20,18 @@ fn atomic_write(path: &Path, text: &str) -> std::io::Result<()> {
     fs::rename(temporary, path)
 }
 
-pub fn run(output: PathBuf, dark: bool) -> Result {
+pub fn run(output: PathBuf, dark: bool, window_input: bool) -> Result {
     let app = NumericBehavior::new()?;
     app.invoke_configure();
     app.set_desktop_focus_fixture(true);
     app.set_focus_fixture(true);
     app.set_dark(dark);
+    if window_input {
+        #[cfg(feature = "window-input")]
+        watch_window(&app, &output)?;
+        #[cfg(not(feature = "window-input"))]
+        return Err("Build the desktop fixture with --features fixture,window-input".into());
+    }
     app.show()?;
 
     let amount = focus_fixture_item(app.window(), "Amount");
@@ -67,9 +73,11 @@ pub fn run(output: PathBuf, dark: bool) -> Result {
             "reset" | "reset-keyboard" => {
                 app.set_disabled(false);
                 app.set_number(crate::NumericValue { has_value: true, value: 3. });
-                app.set_window_modality(if action == "reset-keyboard" {
-                    NumericFocusModality::Keyboard
-                } else { NumericFocusModality::Local });
+                if !window_input {
+                    app.set_window_modality(if action == "reset-keyboard" {
+                        NumericFocusModality::Keyboard
+                    } else { NumericFocusModality::Local });
+                }
                 app.invoke_focus_before();
                 app.invoke_clear_number_focus_paint();
                 pending.borrow_mut().clear();
@@ -105,5 +113,37 @@ pub fn run(output: PathBuf, dark: bool) -> Result {
         if action == "quit" { slint::quit_event_loop().unwrap(); }
     });
     slint::run_event_loop()?;
+    Ok(())
+}
+
+#[cfg(feature = "window-input")]
+fn watch_window(app: &NumericBehavior, output: &Path) -> Result {
+    use crate::window_input::WindowInput;
+    use i_slint_backend_winit::{winit::event::WindowEvent, EventResult, WinitWindowAccessor};
+    use std::io::Write;
+
+    let mut trace = fs::File::create(output.join("winit.log"))?;
+    let mut state = WindowInput::default();
+    let weak = app.as_weak();
+    app.window().on_winit_window_event(move |window, event| {
+        let Some(app) = weak.upgrade() else {
+            return EventResult::Propagate;
+        };
+        if state.observe(window, event) {
+            app.set_window_modality(state.modality);
+            app.set_window_stepper_repeat(state.repeat.clone());
+        }
+        if matches!(
+            event,
+            WindowEvent::Focused(_)
+                | WindowEvent::CursorEntered { .. }
+                | WindowEvent::CursorLeft { .. }
+                | WindowEvent::CursorMoved { .. }
+                | WindowEvent::KeyboardInput { .. }
+        ) {
+            writeln!(trace, "{event:?} {:?}", state.modality).expect("write winit input record");
+        }
+        EventResult::Propagate
+    });
     Ok(())
 }
