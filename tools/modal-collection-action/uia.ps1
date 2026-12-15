@@ -106,7 +106,7 @@ try {
     while ($line = [Console]::ReadLine()) {
         try { $reply = @{value = (Invoke-Request ($line | ConvertFrom-Json))} }
         catch { $reply = @{error = $_.Exception.GetBaseException().GetType().Name} }
-        [Console]::WriteLine(($reply | ConvertTo-Json -Compress))
+        [Console]::WriteLine(($reply | ConvertTo-Json -Compress -Depth 6))
     }
 } finally {
     if ($foreground -ne [IntPtr]::Zero -and [Chrovelleaf.FixtureWindow]::GetForegroundWindow() -ne $foreground) {

@@ -408,8 +408,15 @@ def exercise(process, directory, provider, profile, require_offscreen, diagnose_
             absent(COPY)
             if extended:
                 focus(ACTION)
+        before_close = snapshot()
         invoke(CLOSE)
-        restored = app("modal focus restored on close", lambda data: not data["modalOpen"] and data["originFocus"])
+        restored = app("modal focus restored on close", lambda data: not data["modalPresented"]
+                       and not data["modalOpen"] and data["originFocus"])
+        assert restored["modalCloses"] == before_close["modalCloses"] + 1, (phase, restored)
+        assert restored["restoreRequests"] == before_close["restoreRequests"] + 1, (phase, restored)
+        assert restored["openerEligible"] and restored["restoreAccepted"] and not restored["modalFocus"], (
+            phase, restored)
+        assert restored["toolbarExitingAtClose"] != after_removal, (phase, restored)
         assert restored["presented"] != after_removal, (phase, restored)
         focus(OPEN)
         current = toolbar()
@@ -442,7 +449,7 @@ def exercise(process, directory, provider, profile, require_offscreen, diagnose_
             "held": after_held, "freshCoveredInvoke": fresh, "activeCounters": modal_and_sibling,
             "late": late, "restored": restored, "restoredToolbar": current, "stale": stale, "final": final,
         }
-    return {"provider": provider.name, "animationSlowdown": SLOWDOWN, "profile": profile,
+    return {"provider": provider.name, "animationSlowdown": SLOWDOWN, "dialogMotion": "instant", "profile": profile,
             "offscreen": clipping, "scenarios": profiles}
 
 
@@ -464,9 +471,12 @@ def main():
     args.output.mkdir(parents=True)
     executable = str(args.executable.resolve())
     os.environ.update(SLINT_SLOW_ANIMATIONS=str(SLOWDOWN), SLINT_SCALE_FACTOR="1")
+    # The retained-toolbar assertions need that clock to remain slowed across
+    # modal closure. A normally animated Dialog has its own close-focus probe.
+    client_args = [executable, str(args.output), "--instant-dialog"]
     if args.protocol == "windows":
         with (args.output / "client.log").open("w", encoding="utf-8") as log:
-            process = subprocess.Popen([executable, args.output], stdout=log, stderr=subprocess.STDOUT,
+            process = subprocess.Popen(client_args, stdout=log, stderr=subprocess.STDOUT,
                                        creationflags=subprocess.CREATE_NO_WINDOW)
             try:
                 provider = WindowsProvider(process, args.output)
@@ -490,7 +500,7 @@ def main():
             args.expected = runtime / "expected.json"
             args.expected.write_text(json.dumps([{"name": SELECT, "count": 1}]), encoding="utf-8")
             args.activate = None
-            args.client = [executable, str(args.output), "--frameless"]
+            args.client = [*client_args, "--frameless"]
             result = None
 
             def inspect(process, _nodes, _expected):

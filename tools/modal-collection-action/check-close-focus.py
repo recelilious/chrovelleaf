@@ -26,22 +26,27 @@ def require(condition, label):
 
 def validate(result):
     before, after = result["beforeClose"], result["afterClose"]
+    require(before["modalOpen"] and before["modalPresented"] and before["modalFocus"],
+            "close did not start from the active Dialog")
     require(after["modalCloses"] == before["modalCloses"] + 1, "one committed modal close")
     require(after["restoreRequests"] == before["restoreRequests"] + 1, "one restore request")
     expected_toolbar = result["toolbar"] == "before-removal"
     require(after["toolbarExitingAtClose"] is expected_toolbar, "wrong toolbar close order")
     require(not after["modalOpen"] and not after["modalPresented"] and after["modalOpacity"] == 0,
             "completed modal presentation")
+    require(result["afterDialogLookup"] is None, "completed Dialog is still in the provider tree")
     require(after["openerEligible"] and after["restoreAccepted"], "opener did not accept focus in callback")
     require(after["originFocus"] and not after["modalFocus"], "stale application focus")
     target, desktop = result["opener"], result["desktopFocus"]
     require(desktop["foregroundHwnd"] == desktop["windowHwnd"] != result["siblingWindow"]["windowHwnd"],
             "wrong desktop foreground window")
+    require(result["hostReturn"]["foregroundHwnd"] == desktop["windowHwnd"], "host focus return was not observed")
     require(target["focused"] and desktop["element"]["name"] == OPENER
             and desktop["element"]["pid"] == result["clientPid"]
             and desktop["element"]["runtimeId"] == target["runtimeId"], "stale UIA focus identity")
     require(result["siblingWindow"]["foregroundHwnd"] == result["siblingWindow"]["windowHwnd"]
-            and result["afterSibling"]["siblingActions"] == before["siblingActions"],
+            and result["afterSibling"]["siblingActions"] == before["siblingActions"] == 1
+            and before["modalActions"] == 1,
             "sibling window never exercised its own action")
     require(result["afterKeyboard"]["openerActivations"] == before["openerActivations"] + 1
             and result["afterKeyboard"]["modalOpen"], "keyboard did not reach the restored opener")
@@ -135,7 +140,8 @@ def exercise(args, client, provider):
     def foreground(title):
         wait(f"activate {title}", lambda: provider.command("activate", window=title) is True)
         return wait(f"desktop foreground is {title}",
-                    lambda: (row := observe(title)) and row["foregroundHwnd"] == row["windowHwnd"] and row)
+                    lambda: isinstance(row := observe(title), dict)
+                    and row["foregroundHwnd"] == row["windowHwnd"] and row)
 
     def command(value):
         tmp = directory / "pending-request"
@@ -188,8 +194,9 @@ def exercise(args, client, provider):
     opener = wait("restored opener exposed and focused",
                   lambda: (item := provider.lookup(OPENER, details=True)) and item["focused"] and item)
     desktop = wait("desktop UIA focus matches opener",
-                   lambda: (row := observe(HOST)) and row.get("element")
+                   lambda: isinstance(row := observe(HOST), dict) and row.get("element")
                    and row["element"]["runtimeId"] == opener["runtimeId"] and row)
+    dialog = provider.lookup("Collection modal")
 
     # Dispatch to the owning Slint window without selecting a focus target.
     command("activate-focused")
@@ -198,7 +205,7 @@ def exercise(args, client, provider):
     return {"clientPid": client.pid, "slowdown": args.slowdown, "instantDialog": args.instant_dialog,
             "toolbar": args.toolbar, "siblingWindow": sibling, "afterSibling": after_sibling, "hostReturn": host_return,
             "beforeClose": before, "afterClose": after, "old30SecondDeadline": old_deadline, "restoreMs": restore_ms,
-            "opener": opener, "desktopFocus": desktop, "afterKeyboard": after_keyboard}
+            "opener": opener, "desktopFocus": desktop, "afterDialogLookup": dialog, "afterKeyboard": after_keyboard}
 
 
 def main():
