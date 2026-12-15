@@ -354,10 +354,10 @@ function LayoutExamples() {
 
 createRoot(document.getElementById('app')).render(
   params.has('intrinsic-menu') ? <Provider locale="en-US" colorScheme="light">
-    <IntrinsicMenuFixture control={params.get('control')} label={params.get('label')} size={params.get('size')}
+    <IntrinsicMenuFixture control={params.get('control')} label={params.get('label')} size={params.get('size')} edge={params.get('edge')} rtl={params.has('rtl')}
       fixed={params.has('fixed')} trace={trace} />
   </Provider> : params.has('coarse-menu') ? <Provider locale="en-US" colorScheme="light">
-    <CoarseMenuFixture edge={params.get('edge')} control={params.get('control')} trace={trace} />
+    <CoarseMenuFixture edge={params.get('edge')} rtl={params.has('rtl')} control={params.get('control')} trace={trace} />
   </Provider> :
   <Provider locale={params.get('option-locale') ?? (params.has('rtl') ? 'ar' : 'en-US')} background="base"
     UNSAFE_style={{width: 640, height: params.has('layout') ? 390 : 470, fontFamily: 'Arial'}}>

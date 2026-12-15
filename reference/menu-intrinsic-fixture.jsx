@@ -1,13 +1,38 @@
 // SPDX-License-Identifier: Apache-2.0
 import React, {useState} from 'react';
-import {ActionButton, ActionMenu, Menu, MenuItem, MenuTrigger, SubmenuTrigger} from '@react-spectrum/s2';
+import {ActionButton, ActionMenu, Keyboard, Menu, MenuItem, MenuTrigger, SubmenuTrigger, Text} from '@react-spectrum/s2';
 
-export function IntrinsicMenuFixture({control, label, size, fixed, trace}) {
+function SharedColumnsMenu({trace, rtl}) {
+  const [content, setContent] = useState({description:'', shortcut:false, showExport:true});
+  window.updateIntrinsicMenu = update => setContent(current => ({...current, ...update}));
+  return <div dir={rtl ? 'rtl' : 'ltr'} style={{position:'absolute', left:24, top:24}}>
+    <MenuTrigger onOpenChange={value => trace.push(['open', value])}>
+      <ActionButton>Actions</ActionButton>
+      <Menu aria-label="Actions" onAction={key => trace.push(['action', key])}>
+        <MenuItem id="save"><Text slot="label">Save</Text>
+          {content.description && <Text slot="description">{content.description}</Text>}
+        </MenuItem>
+        {content.showExport && <MenuItem id="export"><Text slot="label">Export</Text>
+          {content.shortcut && <Keyboard>Ctrl+Shift+E</Keyboard>}
+        </MenuItem>}
+        <MenuItem id="close">Close</MenuItem>
+      </Menu>
+    </MenuTrigger>
+  </div>;
+}
+
+export function IntrinsicMenuFixture({control, label, size, fixed, edge, rtl, trace}) {
+  if (control === 'shared-columns') return <SharedColumnsMenu rtl={rtl} trace={trace}/>;
+  return <CascadeMenu control={control} label={label} size={size} fixed={fixed} edge={edge} trace={trace}/>;
+}
+
+function CascadeMenu({control, label, size, fixed, edge, trace}) {
   const [content, setContent] = useState({label, child:'PDF', trigger:'Actions'});
   window.updateIntrinsicMenu = update => setContent(current => ({...current, ...update}));
   const action = key => trace.push(['action', key]);
   const open = value => trace.push(['open', value]);
   const menuStyle = fixed ? {width:160} : undefined;
+  const anchor = {position:'absolute', [edge]:24, top:24};
   const items = <>
     <MenuItem id="export">{content.label}</MenuItem>
     <SubmenuTrigger>
@@ -19,13 +44,13 @@ export function IntrinsicMenuFixture({control, label, size, fixed, trace}) {
     </SubmenuTrigger>
   </>;
   if (control === 'action-menu') {
-    return <div style={{position:'absolute', left:24, top:24}}>
+    return <div style={anchor}>
       <ActionMenu aria-label="Actions" size={size} menuSize={size} onAction={action} onOpenChange={open}>
         {items}
       </ActionMenu>
     </div>;
   }
-  return <div style={{position:'absolute', left:24, top:24}}>
+  return <div style={anchor}>
     <MenuTrigger onOpenChange={open}>
       <ActionButton size={size} UNSAFE_style={fixed ? {width:128} : undefined}>{content.trigger}</ActionButton>
       <Menu aria-label="Actions" size={size} onAction={action} UNSAFE_style={menuStyle}>{items}</Menu>

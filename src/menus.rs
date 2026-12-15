@@ -465,6 +465,38 @@ macro_rules! install_menu_logic {
             }
             model_index(&rows, key.as_str()).map_or(-1, |index| index as i32)
         });
+        logic.on_default_menu_measurements(|count| {
+            ModelRc::new(VecModel::from(vec![Default::default(); count.max(0) as usize]))
+        });
+        logic.on_default_menu_layout(|rows, minimum_height| {
+            // Shared column widths, followed by the first row top and each row bottom.
+            let mut layout = vec![0.0_f32; 6];
+            let mut y = 0.0;
+            rows.model_tracker().track_row_count_changes();
+            for row in (0..rows.row_count()).filter_map(|index| rows.row_data_tracked(index)) {
+                layout[0] = layout[0].max(row.label);
+                layout[1] = layout[1].max(row.indicator);
+                layout[2] = layout[2].max(row.icon);
+                layout[3] = layout[3].max(row.shortcut);
+                layout[4] = layout[4].max(row.branch);
+                y += row.height.max(minimum_height);
+                layout.push(y);
+            }
+            ModelRc::new(VecModel::from(layout))
+        });
+        logic.on_default_measured_row_at(|layout, offset| {
+            let mut first = 6;
+            let mut end = layout.row_count();
+            while first < end {
+                let index = first + (end - first) / 2;
+                if layout.row_data(index).unwrap_or_default() <= offset {
+                    first = index + 1;
+                } else {
+                    end = index;
+                }
+            }
+            first.min(layout.row_count().saturating_sub(1)).saturating_sub(6) as i32
+        });
         logic.on_default_section_gaps(|rows| {
             let mut seen_section = false;
             let mut gaps = 0;

@@ -30,23 +30,24 @@ async function snapshot(page) {
           range.selectNodeContents(walker.currentNode);
           for (const rect of range.getClientRects()) lines.add(Math.round(rect.y));
         }
-        return {name:row.textContent.trim(), bounds:rect(row), lines:lines.size, style:style(row)};
+        return {key:row.dataset.key, name:row.textContent.trim(), bounds:rect(row), lines:lines.size, style:style(row)};
       });
       return {bounds:rect(popup), placement:popup.dataset.placement, style:style(menu), rows};
     });
-    return {trigger:rect(trigger), triggerStyle:style(trigger), panels, events:window.menuTrace};
+    return {trigger:rect(trigger), triggerStyle:style(trigger), panels, events:window.menuTrace,
+      focusKey:document.activeElement?.dataset.key ?? null};
   });
 }
 
 async function profile(browser, origin, options) {
-  const {width, density, control, label, size = 'M', fixed = false, live = false} = options;
+  const {width, density, control, label, size = 'M', fixed = false, live = false, edge = 'left'} = options;
   const touch = density === 'coarse';
   const context = await browser.newContext({viewport:{width, height:844}, deviceScaleFactor:1,
     hasTouch:touch, isMobile:touch, reducedMotion:'reduce'});
   try {
     const page = await context.newPage();
     await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-    const query = new URLSearchParams({'intrinsic-menu':'', control, label, size});
+    const query = new URLSearchParams({'intrinsic-menu':'', control, label, size, edge});
     if (fixed) query.set('fixed', '');
     await page.goto(origin + '/?' + query);
     assert.equal(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), touch);
@@ -76,6 +77,63 @@ async function profile(browser, origin, options) {
   }
 }
 
+async function stableColumns(page) {
+  const frames = await page.evaluate(async () => {
+    const frames = [];
+    let count = 0;
+    for (let step = 0; step < 140; step++) {
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      const menu = document.querySelector('[role=menu]');
+      const bounds = [...[menu?.closest('[data-placement]')], ...menu?.querySelectorAll('[role=menuitem]') ?? []]
+        .filter(Boolean).map(element => {
+          const {x,y,width,height} = element.getBoundingClientRect();
+          return [x,y,width,height];
+        });
+      const signature = JSON.stringify(bounds);
+      count = bounds.length && signature === frames.at(-1) ? count + 1 : 1;
+      frames.push(signature);
+      if (count === 12) return frames;
+    }
+    throw new Error('Shared menu geometry did not settle');
+  });
+  return {...await snapshot(page), frames};
+}
+
+export async function sharedMenuColumns(browser, origin) {
+  const cases = [];
+  for (const width of plan.widths) for (const density of plan.densities) for (const rtl of [false,true]) {
+    const coarse = density === 'coarse';
+    const context = await browser.newContext({viewport:{width,height:844}, deviceScaleFactor:1,
+      hasTouch:coarse, isMobile:coarse, reducedMotion:'reduce'});
+    try {
+      const page = await context.newPage();
+      await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+      const query = new URLSearchParams({'intrinsic-menu':'', control:'shared-columns'});
+      if (rtl) query.set('rtl','');
+      await page.goto(origin + '/?' + query);
+      assert.equal(await page.evaluate(() => matchMedia('(pointer: coarse)').matches),coarse);
+      await page.getByRole('button',{name:'Actions',exact:true}).press('Enter');
+      const phases = [await stableColumns(page)];
+      const short = 'Keep a local copy';
+      const long = 'Archive every document in the selected workspace and include all review notes';
+      for (const update of [{description:short}, {shortcut:true}, {description:long},
+        {description:short,showExport:false}, {showExport:true}]) {
+        await page.evaluate(change => window.updateIntrinsicMenu(change), update);
+        phases.push(await stableColumns(page));
+      }
+      assert(phases.every(phase => phase.focusKey === 'save'));
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => !document.querySelector('[role=menu]'));
+      const events = await page.evaluate(() => window.menuTrace);
+      assert.deepEqual(events,[['open',true],['action','save'],['open',false]]);
+      cases.push({width,density,rtl,phases,events});
+    } finally {
+      await context.close();
+    }
+  }
+  return cases;
+}
+
 export async function intrinsicMenuWidths(browser, origin) {
   const cases = [];
   for (const width of plan.widths) {
@@ -86,6 +144,10 @@ export async function intrinsicMenuWidths(browser, origin) {
     }
   }
   for (const density of plan.densities) {
+    for (const control of plan.controls) {
+      const {width, label, edge} = plan.flip;
+      cases.push(await profile(browser, origin, {width, density, control, label, edge}));
+    }
     for (const size of ['S', 'L', 'XL']) {
       cases.push(await profile(browser, origin, {width:820, density, control:'menu-trigger', label:plan.labels.at(-1), size}));
     }

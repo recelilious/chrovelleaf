@@ -78,6 +78,12 @@ fn main() -> Result<(), slint::PlatformError> {
             flags.iter().any(|argument| argument == "--frameless"),
         );
     }
+    if flags.iter().any(|argument| argument == "--intrinsic-width") {
+        return coarse_popover::intrinsic_width::run(
+            directory.expect("artifact directory").into(),
+            flags.iter().any(|argument| argument == "--system-touch"),
+        );
+    }
     if flags.iter().any(|argument| argument == "--coarse-popover") {
         return coarse_popover::run(
             directory.expect("artifact directory").into(),

@@ -20,6 +20,9 @@ use std::{cell::RefCell, fs, path::PathBuf, rc::Rc, time::Instant};
 #[path = "coarse_popover_windows.rs"]
 mod windows_touch;
 
+#[path = "menu_intrinsic_width.rs"]
+pub(crate) mod intrinsic_width;
+
 type Trace = Rc<RefCell<Vec<Value>>>;
 type Point = (f32, f32);
 
@@ -72,10 +75,10 @@ fn focus(inner: &WindowInner) -> String {
     "scope".into()
 }
 
-fn items(ui: &CoarseMenuWindow, role: AccessibleRole) -> Vec<ItemRc> {
+fn items(window: &Window, role: AccessibleRole) -> Vec<ItemRc> {
     let mut found = Vec::new();
     visit_items(
-        &WindowInner::from_pub(ui.window()).component(),
+        &WindowInner::from_pub(window).component(),
         TraversalOrder::BackToFront,
         |tree, _, index, _| {
             let item = ItemRc::new(tree.clone(), index);
@@ -91,7 +94,7 @@ fn items(ui: &CoarseMenuWindow, role: AccessibleRole) -> Vec<ItemRc> {
 
 fn trigger(ui: &CoarseMenuWindow) -> OverlayAnchor {
     rect(
-        &items(ui, AccessibleRole::Button)
+        &items(ui.window(), AccessibleRole::Button)
             .into_iter()
             .find(|item| name(item) == "Actions")
             .expect("visible Actions button"),
@@ -107,7 +110,7 @@ fn sample(ui: &CoarseMenuWindow, events: &Trace, input: &Trace) -> Value {
             panels.push(json!({"name":"More","bounds":bounds(&child)}));
         }
     }
-    let rows: Vec<_> = items(ui, AccessibleRole::ListItem)
+    let rows: Vec<_> = items(ui.window(), AccessibleRole::ListItem)
         .into_iter()
         .map(|item| {
             let enabled = item
@@ -137,7 +140,7 @@ fn point(ui: &CoarseMenuWindow, target: &str) -> Option<Point> {
         "export" => "Export",
         _ => panic!("unknown coarse popover touch target {target}"),
     };
-    items(ui, AccessibleRole::ListItem)
+    items(ui.window(), AccessibleRole::ListItem)
         .into_iter()
         .find(|item| name(item) == label)
         .map(|item| center(rect(&item)))

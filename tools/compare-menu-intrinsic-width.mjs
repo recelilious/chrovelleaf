@@ -1,0 +1,210 @@
+// SPDX-License-Identifier: Apache-2.0
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {join, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {verifyTouchInput} from './compare-menu-coarse-popover.mjs';
+
+const plan = JSON.parse(readFileSync(new URL('../examples/menus-consumer/src/menu-intrinsic-cases.json', import.meta.url)));
+const {s2} = JSON.parse(readFileSync(new URL('../research/upstreams.json', import.meta.url)));
+const commands = [['open',true], ['action','pdf'], ['open',false]];
+const near = (a,b,tolerance,label) => assert(Number.isFinite(a) && Number.isFinite(b) && Math.abs(a-b) <= tolerance,
+  label + ': ' + a + ' vs ' + b);
+const identity = ({width,density,control,label,size='M',fixed=false,live=false,edge='left'}) =>
+  JSON.stringify([width,density,control,label,size,fixed,live,edge]);
+const columnIdentity = ({width,density,rtl}) => JSON.stringify([width,density,rtl]);
+const rootCap = ({width,density}) => Math.min(width-24, density === 'coarse' ? 400 : 320);
+const rowHeight = (density, size='M') => ({S:24,M:32,L:40,XL:48})[size] * (density === 'coarse' ? 1.25 : 1);
+
+function expectedCases(picker) {
+  const cases = plan.widths.flatMap(width => plan.densities.flatMap(density =>
+    plan.controls.flatMap(control => plan.labels.map(label => ({width,density,control,label})))));
+  for (const density of plan.densities) {
+    for (const control of plan.controls) cases.push({...plan.flip,density,control});
+    for (const size of ['S','L','XL']) cases.push({width:820,density,control:'menu-trigger',label:plan.labels.at(-1),size});
+    for (const fixed of [false,true]) cases.push({width:820,density,control:'menu-trigger',label:'A',fixed,live:true});
+    if (picker) cases.push({width:390,density,control:'picker',label:plan.updatedRoot});
+  }
+  return cases;
+}
+
+function indexed(records, expected, key, label) {
+  assert(Array.isArray(records), label + ' records');
+  assert.deepEqual(records.map(key).sort(),expected.map(key).sort(),label + ' complete case matrix');
+  return new Map(records.map(record => [key(record),record]));
+}
+
+function rect(value) {
+  assert(value && ['x','y','height','width'].every(k=>Number.isFinite(value[k])), 'finite rectangle');
+  assert(value.width > 0 && value.height > 0, 'positive rectangle');
+  return value;
+}
+
+function row(sample, name) {
+  const measured = sample.rows.find(row => row.name === name);
+  assert(measured, 'visible row ' + name);
+  return rect(measured.bounds);
+}
+
+function nativeSnapshot(snapshot, depth) {
+  assert.equal(snapshot.open, depth > 0);
+  assert.equal(snapshot.panels.length,depth);
+  return snapshot.panels.map(rect);
+}
+
+function input(caseResult, profile, contacts) {
+  const {input,density} = caseResult;
+  const acquire = density === 'fine' ? 'directed-mouse' : profile === 'win32' ? 'windows-touch' : 'directed-touch';
+  if (acquire === 'windows-touch') {
+    const winit = input.filter(event => event.layer === 'winit' && ['down','up','cancel'].includes(event.type));
+    const sources = input.filter(event => event.layer === 'win32' &&
+      (event.type === 'pointer-down' || event.type === 'pointer-up'));
+    assert.equal(winit.length, contacts * 2);
+    assert.equal(sources.length, contacts * 2);
+    assert(!input.some(event => event.promotedTouch && ['left-down','left-up','mouse-down','mouse-up'].includes(event.type)));
+    for (let index=0; index<contacts; index++) {
+      const down = verifyTouchInput([winit[2*index],sources[2*index]], acquire, 'down');
+      assert.equal(verifyTouchInput([winit[2*index+1],sources[2*index+1]],acquire,'up'),down);
+    }
+  } else {
+    assert.deepEqual(input,Array.from({length:contacts}, () => ['down','up']
+      .map(type=>({layer:'slint',type,source:acquire}))).flat(),'complete directed input sequence');
+  }
+}
+
+function nativeEnvironment(measured, profile) {
+  assert.deepEqual(measured.environment.viewport,[measured.width,844]);
+  assert.equal(measured.environment.dpr,1);
+  assert.equal(measured.environment.requestedFontFamily,'Arial');
+  assert(profile === 'xwayland'
+    ? ['xlib','xcb'].includes(measured.environment.protocol)
+    : measured.environment.protocol === profile, 'actual window handle protocol');
+}
+
+function compareCase(browser,native,profile) {
+  nativeEnvironment(native,profile);
+  const opened = nativeSnapshot(native.opened,1)[0];
+  const trigger = rect(native.opened.trigger);
+  const base = rowHeight(native.density,native.size);
+  near(trigger.height,base,0.1,'density and control height');
+  near(opened.y-trigger.y-trigger.height,native.control === 'picker' ? 6 : 8,0.75,'anchor gap');
+  nativeSnapshot(native.settled,0);
+  assert.deepEqual(native.events,native.control === 'picker'
+    ? [['open',true],['action','export'],['open',false]] : commands);
+  assert.deepEqual(native.settled.events,native.events,'settled event order');
+  assert.equal(native.settled.focus,native.live ? 'scope' : 'trigger');
+  input(native, profile, native.control === 'picker' ? 2 : 3);
+  if (native.control === 'picker') {
+    near(opened.width,210,0.25,'Picker follows field width');
+    near(trigger.width,210,0.25,'Picker field override');
+    return;
+  }
+  const [root,child] = nativeSnapshot(native.expanded,2);
+  const [webRoot,webChild] = browser.expanded.panels;
+  const webTrigger = rect(browser.expanded.trigger);
+  assert.equal(browser.expanded.panels.length,2);
+  assert.deepEqual(browser.events,native.live ? [['open',true]] : commands);
+  if (native.control === 'action-menu') near(trigger.width,base,0.25,'icon-only trigger remains square');
+  else if (native.fixed) near(trigger.width,128,0.25,'text width override');
+  else {
+    assert(trigger.width > base,'text trigger fits its label');
+    near(trigger.width,webTrigger.width,11,'natural text trigger width across font stacks');
+  }
+
+  near(root.width,rect(webRoot.bounds).width,native.fixed || native.label === plan.labels.at(-1) ? 0.25 : 21,'root width');
+  near(child.width,rect(webChild.bounds).width,12,'independent child width');
+  assert(Math.abs(root.width-child.width)>10 || native.fixed,'separate root and child sizing');
+  assert(child.width <= rootCap(native),'child viewport-wide cap');
+  const more = row(native.expanded,'More');
+  const first = row(native.expanded,native.label);
+  near(first.y+first.height,more.y,0.25,'submenu branch follows laid-out predecessor');
+  near(child.y,more.y-8,0.75,'submenu cross offset');
+  const end = native.edge !== 'right';
+  assert.equal(webChild.placement,end ? 'right' : 'left');
+  near(end ? child.x : child.x+child.width,end ? more.x+more.width-2 : more.x+2,0.75,'child resolves relative to branch');
+  if (!native.fixed && end) near(child.width,Math.min(child.width,Math.max(base,native.width-child.x)),0.25,'submenu fits remaining space');
+
+  if (browser.expanded.panels[0].rows[0].lines > 1) assert(first.height > base,'long row wraps');
+  else near(first.height,base,0.75,'single-line height');
+  // Font rasterizers may choose different word breaks but rows and panel offsets must agree.
+  near(root.height,16+first.height+more.height,0.75,'root height includes wrapping and insets');
+  if (native.fixed) near(child.width,160,0.25,'child width override');
+  if (native.live) {
+    const [updatedRoot,updatedChild] = nativeSnapshot(native.updated,2);
+    assert.deepEqual(native.updated.events,[['open',true]]);
+    assert.equal(native.updated.activeKey,'more','same stable branch after held-model rename');
+    row(native.updated,plan.updatedChild);
+    if (native.fixed) {
+      near(updatedRoot.width,160,0.25,'root override after append and rename');
+      near(updatedChild.width,160,0.25,'child override after rename');
+      near(native.updated.trigger.width,128,0.25,'trigger override after rename');
+      assert(row(native.updated,plan.updatedRoot).height > base,'explicit width still wraps');
+    } else {
+      assert(updatedRoot.width > root.width && updatedChild.width > child.width,'live labels remeasure independently');
+      assert(native.updated.trigger.width > trigger.width,'live trigger text remeasures');
+    }
+  }
+}
+
+function compareColumns(browser,native,profile) {
+  nativeEnvironment(native,profile);
+  assert.equal(browser.phases.length,6);
+  assert.equal(native.phases.length,6);
+  assert.deepEqual(browser.events,[['open',true],['action','save'],['open',false]]);
+  assert.deepEqual(native.events,browser.events);
+  assert.equal(native.settled.focus,'trigger');
+  nativeSnapshot(native.settled,0);
+  const widths = [];
+  for (const [index,phase] of native.phases.entries()) {
+    const [panel] = nativeSnapshot(phase,1);
+    widths.push(panel.width);
+    const web = browser.phases[index];
+    assert.equal(web.focusKey,'save','browser focus remains on Save');
+    assert.equal(phase.activeKey,'save','native focus remains on Save');
+    assert.equal(phase.focus,'menu:Actions');
+    assert(web.frames.length >= 12 && new Set(web.frames.slice(-12)).size === 1, '12 stable Chromium frames');
+    const save = row(phase,'Save');
+    const close = row(phase,'Close');
+    const webSave = rect(web.panels[0].rows.find(row=>row.key==='save').bounds);
+    near(panel.width,web.panels[0].bounds.width,index === 3 ? 0.25 : 23,'shared label and shortcut columns');
+    near(save.height,webSave.height,index === 3 ? 18 : 1,'description adds one or more lines');
+    near(close.y,save.y+save.height+(index === 4 ? 0 : rowHeight(native.density)),0.75,'successor follows measured row');
+  }
+  assert(widths[0]<widths[1] && widths[1]<widths[2] && widths[2]<widths[3]);
+  near(widths[1],widths[4],0.25,'removing shortcut frees its shared column');
+  near(widths[2],widths[5],0.25,'restoring shortcut restores width');
+  near(widths[3],rootCap(native),0.25,'viewport and density cap with columns');
+}
+
+export function compareReports(browser,native,profile) {
+  assert.equal(browser.upstream?.commit,s2.commit);
+  assert.equal(browser.browser,'141.0.7390.37');
+  assert.equal(native.backend,'winit/software');
+  assert.equal(native.platform,profile==='win32'?'windows':'linux');
+  assert.equal(native.coarseInput,profile==='win32'?'windows-touch':'directed-touch');
+  assert.equal(native.fineInput,'directed-mouse');
+  const webCases = indexed(browser.intrinsicMenuWidths,expectedCases(false),identity,'browser');
+  const nativeCases = indexed(native.intrinsicMenuWidths,expectedCases(true),identity,profile);
+  const columns = plan.widths.flatMap(width=>plan.densities.flatMap(density=>[false,true].map(rtl=>({width,density,rtl}))));
+  const webColumns = indexed(browser.sharedMenuColumns,columns,columnIdentity,'browser columns');
+  const nativeColumns = indexed(native.sharedMenuColumns,columns,columnIdentity,profile+' columns');
+  for (const [key,value] of nativeCases) {
+    try { compareCase(webCases.get(key),value,profile); }
+    catch (error) { throw new Error(profile+' '+key+' '+error.message,{cause:error}); }
+  }
+  for (const [key,value] of nativeColumns) {
+    try { compareColumns(webColumns.get(key),value,profile); }
+    catch (error) { throw new Error(profile+' columns '+key+' '+error.message,{cause:error}); }
+  }
+  return {profile, commands:46, picker:2, sharedColumns:8};
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const [chromium,windows,wayland,xwayland] = process.argv.slice(2);
+  assert(chromium && windows && wayland && xwayland, 'usage: compare-menu-intrinsic-width.mjs CHROMIUM WINDOWS WAYLAND XWAYLAND');
+  const read = path => JSON.parse(readFileSync(join(path,'observed.json'),'utf8'));
+  const browser = read(chromium);
+  for (const [path,profile] of [[windows,'win32'],[wayland,'wayland'],[xwayland,'xwayland']]) {
+    console.log(compareReports(browser,read(path),profile));
+  }
+}

@@ -4,6 +4,8 @@ import { OverlayAnchor, OverlayPlacement } from "../overlays/layer.slint";
 import { ControlSize } from "../types.slint";
 import { ChrovelleafTheme } from "../theme.slint";
 import { Menu } from "menu.slint";
+import { MenuMetrics } from "metrics.slint";
+import { SpectrumMenuTokens as T } from "../generated/menus-tokens.slint";
 import { MenuMovement, MenuRow, MenuSelectionMode } from "model.slint";
 
 export component MenuSurface inherits Popover {
@@ -22,6 +24,8 @@ export component MenuSurface inherits Popover {
     in property <int> load-generation;
     in property <bool> coarse-input: ChrovelleafTheme.coarse-input;
     in property <bool> submenu;
+    in property <bool> intrinsic-width;
+    out property <length> natural-width: min(view.natural-width, T.maximum-menu-width * (self.coarse-input ? 1.25 : 1));
     in property <bool> virtual-focus;
     in property <bool> command-menu: true;
     in property <bool> contain-tab: self.command-menu;
@@ -62,6 +66,14 @@ export component MenuSurface inherits Popover {
     hide-arrow: true;
     padded: false;
     requested-height: min(self.max-menu-height, self.desired-height);
+    // Preserve the anchor gap on the resolved side, including at the minimum.
+    private property <length> side-width: self.resolved-placement == OverlayPlacement.left
+        ? self.anchor.x - self.absolute-position.x - self.offset
+        : self.absolute-position.x + self.width - self.anchor.x - self.anchor.width - self.offset;
+    private property <length> available-width: max(0px, self.width - 2 * self.container-padding);
+    panel-width: min(self.available-width, max(0px, self.requested-width), self.intrinsic-width && self.submenu
+        ? max(MenuMetrics.control-height(self.menu-size, self.coarse-input), self.side-width)
+        : self.available-width);
     slide-x: self.submenu ? 0px : (self.resolved-placement == OverlayPlacement.left ? 4px
         : self.resolved-placement == OverlayPlacement.right ? -4px : 0px);
     slide-y: self.submenu ? 0px : (self.resolved-placement == OverlayPlacement.top ? 4px
@@ -195,6 +207,7 @@ export component MenuSurface inherits Popover {
             hold-focus: root.hold-focus;
             virtual-focus: root.virtual-focus;
             command-menu: root.command-menu;
+            measure-content: root.command-menu;
             contain-tab: root.contain-tab;
             cascade-pointer: root.command-menu;
             pointer-protected: root.pointer-protected || root.suppress-release-hover;
