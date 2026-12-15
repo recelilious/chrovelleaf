@@ -83,7 +83,7 @@ All coordinates in the table are logical pixels from the wrapper's left edge. Th
 
 ### DragPreview height in vertical flow
 
-The preview reports the front card's height as its preferred height. A zero-spacing vertical layout places the next sibling at the front bottom, even when the rear paints six logical pixels farther down. A directly constrained host reserves its assigned height before that sibling. The cards keep their content heights and paint outside a shorter host unless the host clips them. A native drag-image crop still includes the full rear. The transfer example keeps the bitmap capture in its own surface.
+The preview reports the front card's height as its preferred height. A zero-spacing vertical layout places the next sibling at the front bottom, even when the rear paints six logical pixels farther down. A directly constrained host reserves its assigned height before that sibling. The cards keep their content heights and paint outside a shorter host unless the host clips them. A native drag-image crop still includes the full rear. The transfer example keeps the bitmap capture in its own surface. On Windows, the archived example presented a 206 × 46 px system OLE drag image. The separate target window measured card and badge pixels beyond the pointer glyph. Scripted desktop input verified Copy, Link, target rejection and Escape. The previous 288-case horizontal allocation comparison also passed with the corrected archive.
 
 Use the archive staging procedure above, starting with the final #576 archive as the stock input. Once the external executables are built, use the same font for the browser and native app.
 

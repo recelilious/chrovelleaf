@@ -61,6 +61,7 @@ try {
             const wrapper = host.firstElementChild;
             const front = wrapper.lastElementChild;
             const label = front.querySelector('[slot=label]');
+            const description = front.querySelector('[slot=description]');
             const style = getComputedStyle(front);
             const measureText = element => {
               const range = document.createRange();
@@ -72,11 +73,10 @@ try {
               badge: front.previousElementSibling ? rect(front.lastElementChild) : null,
               ...(stackFlow && {sibling: rect(host.nextElementSibling),
                 marker: rect(host.nextElementSibling.querySelector('[data-marker]')),
-                descriptionLines: front.querySelector('[slot=description]')
-                  ? measureText(front.querySelector('[slot=description]')) : 0}),
+                descriptionLines: description ? measureText(description) : 0}),
               graphic: rect(front.querySelector('svg')), label: rect(label),
               lines: measureText(label), overflow: getComputedStyle(label).whiteSpace,
-              description: rect(front.querySelector('[slot=description]')),
+              description: rect(description),
               minHeight: parseFloat(style.minHeight), tracks: style.gridTemplateColumns,
               direction: style.direction, font: getComputedStyle(label).fontFamily};
           });
