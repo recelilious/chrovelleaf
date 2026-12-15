@@ -14,6 +14,10 @@ Typeahead starts with the focused row and includes Space while a search prefix i
 
 ## Menu controls
 
+Pinned S2 1.8.2 uses an anchored popover for MenuTrigger and ActionMenu on narrow touch viewports. With room below the trigger the root panel opens below it. With the trigger near the bottom it flips above. The mobile overlay replacement in Popover.tsx is commented out. [Pinned Popover source](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Popover.tsx#L215-L236)
+
+For `src/Menu.tsx:966–1056` and `src/ActionMenu.tsx:52–95`, a primary touch opens on release. The root panel takes focus without a selected row and stays focused when the touch opens a submenu. The submenu's end/top anchor is the branch row. A disabled child tap leaves both panels open. Tapping an enabled command in either panel sends its key once before root close. A tap of the underlay sends no command. After either closure and the exit presentation, focus returns to the trigger. The same 12 Chromium 141 profiles mount both controls at three coarse viewports with the trigger near either vertical edge. Touch emulation and focus and bounds after exit are explicit in the receipt. See React Aria 3.53.1 `dist/private/menu/useMenuTrigger.mjs:93–112`, `useSubmenuTrigger.mjs:138–166` and `useMenuItem.mjs`.
+
 | Public import | Public behavior and locked source | Reference condition |
 | --- | --- | --- |
 | `ActionMenu` | Owns an overflow trigger, default accessible label `More actions`, independent M trigger and menu sizes, enabled/quiet state and delegated placement and actions. `src/ActionMenu.tsx:26–95`, `src/ActionButton.tsx`, `dist/private/intl/en-US.mjs`. | Compare default and quiet chrome at fine and coarse input in both themes. Keyboard open, action, and Escape restore the trigger. |

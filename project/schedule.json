@@ -1499,6 +1499,32 @@
       "pr": 198
     },
     {
+      "id": "menu-coarse-popover",
+      "title": "Match anchored menu popovers on narrow touch viewports",
+      "issue": 517,
+      "owner": "menus",
+      "branch": "codex/menu-coarse-popover",
+      "needs": [
+        "menus",
+        "menu-depth-reader"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare the mounted S2 MenuTrigger and ActionMenu with an archived native consumer on narrow viewports. Check touch input, panel bounds, flipping, submenu selection, outside dismissal and focus. Identify each platform and input source.",
+      "pr": 522,
+      "resume": "Draft PR #522 verifies 12 anchored menu profiles per path in Chromium, on Windows with injected touch, and on WSLg Wayland and XWayland with directed touch from the f7c1b1cd archive. Await root review. Default sizing remains scoped to #523."
+    },
+    {
+      "id": "menu-intrinsic-width",
+      "title": "Size command menu triggers and each popover from their content",
+      "issue": 523,
+      "owner": "menus",
+      "branch": "codex/menu-intrinsic-width",
+      "needs": ["menu-coarse-popover"],
+      "status": "queued",
+      "acceptance": "Compare omitted trigger and panel widths, independent submenu sizing, constrained wrapping and live updates with locked S2. Preserve explicit widths and Picker sizing. Exercise the archived native defaults on Windows and both WSLg protocols.",
+      "resume": "Wait for the scoped touch comparison in PR #522. Begin with the 16 mounted Chromium cases and compare default geometry separately from the fixture's explicit dimensions."
+    },
+    {
       "id": "menu-depth-reader",
       "issue": 514,
       "title": "Verify deep native menu traversal with NVDA on Windows",

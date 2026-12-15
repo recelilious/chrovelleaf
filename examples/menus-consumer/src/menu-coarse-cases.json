@@ -1,0 +1,7 @@
+{
+  "sizes": [[320, 480], [390, 844], [820, 600]],
+  "controls": ["menu-trigger", "action-menu"],
+  "edges": ["top", "bottom"],
+  "taps": ["trigger", "more", "disabled", "pdf", "trigger", "export", "trigger", "outside"],
+  "branchHoldMs": 275
+}
