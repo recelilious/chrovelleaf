@@ -118,6 +118,7 @@ def selection_requests(grid, document, mode, send, pump, events):
         return reply, sample(), events[start:]
 
     def run_case(interface, method, index, seed):
+        print(f"{method}({index}) from {seed}", flush=True)
         send(seed)
         before = sample()
         args = () if index is None else (index,)

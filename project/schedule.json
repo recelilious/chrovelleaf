@@ -707,7 +707,7 @@
       "needs": ["listview-atspi-table"],
       "acceptance": "Compare public Selection and Table requests across pinned Chromium and archived consumers on both WSLg protocols. Cover bounds, direct row actions, genuine host selection, focus and separate list controls.",
       "status": "in-progress",
-      "pr": null,
+      "pr": 582,
       "resume": "Use the retained two-protocol public bus probe as the baseline. Coordinate Linux adapter ordering with the ActionBar notification verification."
     },
     {
