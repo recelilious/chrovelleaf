@@ -91,11 +91,14 @@ function Capture([string]$Phase, [string[]]$Names, [int]$StartRow = 0, [int]$Cou
         $owner = $walker.GetParent($cell)
         Require (!$extended -or !(Pattern $owner $tableItemSpec::Pattern)) "TableItem scope excludes row $name"
         $id = $cell.GetRuntimeId() -join '.'
-        if ($identities.ContainsKey($name)) { Require ($identities[$name] -ceq $id) "$name kept its provider identity" }
-        $identities[$name] = $id
-        [ordered]@{name=$name; id=$id; row=$coords.Row; column=$coords.Column; rowHeaders=0; columnHeaders=0}
+        $rowId = $owner.GetRuntimeId() -join '.'
+        $identity = "$rowId/$id"
+        if ($identities.ContainsKey($name)) { Require ($identities[$name] -ceq $identity) "$name kept its row and cell identities" }
+        $identities[$name] = $identity
+        [ordered]@{name=$name; id=$id; rowId=$rowId; row=$coords.Row; column=$coords.Column; rowHeaders=0; columnHeaders=0}
     }
     $samples.Add([ordered]@{phase=$Phase; major='RowMajor'; rows=$Count; columns=1; rowHeaders=0; columnHeaders=0; cells=@($cells)})
+    ConvertTo-Json -InputObject $samples.ToArray() -Depth 7 | Set-Content (Join-Path $directory 'states.json')
     Write-Output "$Mode $Phase has $Count logical rows and empty container and item headers"
 }
 
@@ -128,7 +131,12 @@ try {
     }
     $testHandle = Wait-For 'foreground fixture window' {
         $target.Refresh()
-        if ($target.MainWindowHandle) { $target.MainWindowHandle }
+        if ($target.MainWindowHandle -ne [IntPtr]::Zero -and
+            ($target.MainWindowTitle -eq 'Collection Grid Semantics' -or
+                $target.MainWindowTitle -eq 'Chrovelleaf table and tree views' -or
+                ($browser -and $target.MainWindowTitle.StartsWith('Chrovelleaf ListView Table reference')))) {
+            $target.MainWindowHandle
+        }
     }
     $window = $ae::FromHandle($testHandle)
     [void][Chrovelleaf.FixtureWindow]::SetForegroundWindow($testHandle)
