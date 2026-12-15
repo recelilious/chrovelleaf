@@ -133,10 +133,11 @@ impl TableCellInterface {
         Ok(grid_object_address(&self.node, &self.bus_name, Some(owner)))
     }
 
-    #[zbus(out_args("success", "row", "column", "row_span", "column_span"))]
-    fn get_row_column_span(&self) -> fdo::Result<(bool, i32, i32, i32, i32)> {
+    // Chromium's ATK bridge and libatspi exchange four integers for this call.
+    #[zbus(out_args("row", "column", "row_span", "column_span"))]
+    fn get_row_column_span(&self) -> fdo::Result<(i32, i32, i32, i32)> {
         let (row, _) = self.coordinate()?;
-        Ok((true, row, 0, 1, 1))
+        Ok((row, 0, 1, 1))
     }
 
     fn get_row_header_cells(&self) -> Vec<OwnedObjectAddress> { Vec::new() }

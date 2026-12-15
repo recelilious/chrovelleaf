@@ -169,6 +169,11 @@ def capture(process, runtime, mode):
                      if node.get_name() == "Items" and node.get_role() == grid_role), None)
 
     grid = wait("AT-SPI Items", grid_node)
+    if not browser:
+        last_initial = "Item 4" if mode == "stock" else "Item 5"
+        role = Atspi.Role.LIST_ITEM if mode == "stock" else Atspi.Role.TABLE_ROW
+        wait("the populated viewport", lambda: any(node.get_name() == last_initial
+             and node.get_role() == role for node in atspi.descendants(grid)))
     first = None
     if mode != "stock":
         first = wait("First cell", lambda: next((node for node in atspi.descendants(grid)
