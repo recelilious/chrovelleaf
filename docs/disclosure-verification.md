@@ -401,7 +401,7 @@ Focus the selected Overview tab using UIA. Tab into its draft, type `abc` and us
 
 Capture the UIA focus owner, component role, selected state and runtime ID, and map the focused child to its named panel. The browser also records the Chromium AX panel name and role and the DOM editor's identity, value and caret. The native example records keyed state and the draft's value, caret and child-local edit count. NVDA's `gainFocus` and `nameChange` callbacks, its periodic current-focus observations and its synth submissions are separate records. The verifier binds a claimed focused announcement to the actual gain-focus event, the reader object's identity and the input phase. Physical sound, timing at the speaker, braille, other readers and current screen-reader behavior on other platforms are outside this comparison.
 
-The original archived build reported UIA focus on an unnamed `Custom` child of the selected Overview `TabItem`. NVDA submitted the ancestor's selected-tab announcement and then `unknown` for the actual focus owner. Moving the tab's semantics onto its press target made Overview, History and Summary the actual focused `TabItem` nodes. The corrected stock and prepared consumers submitted the matching selected-tab names without the unnamed focus event. The old archive fails the same focus-owner assertion.
+The original archived build reported UIA focus on an unnamed `Custom` child of the selected Overview `TabItem`. NVDA submitted the ancestor's selected-tab announcement and then `unknown` for the actual focus owner. The first focus fix made Overview, History and Summary the actual focused `TabItem` nodes. The stock and prepared consumers submitted the matching selected-tab names without the unnamed focus event. The old archive fails the same focus-owner assertion. The standalone check below records the compatibility fix that superseded the first focus implementation.
 
 | Observation | Chromium | Native stock | Native with the role adapter |
 | --- | --- | --- | --- |
@@ -418,13 +418,28 @@ To repeat, audit a clean revision with `node tools/check-consumer-package.mjs --
 | Audited input or built client | SHA-256 |
 | --- | --- |
 | Original 185-member archive from `4a5cc4d83c8d025fea4edea8672d75004fb66d1c` | `e7591e17d79eba1afc95ef8ddfbded46e2b80b8aa26c45038f481ba6ab991522` |
-| Corrected 185-member archive from `27549ed3ba352c41cd70eaf0f813b056dd831fcf` | `f95fdd6f8c9e021dab6a09546b9e3c9dbe10f8687a56af70b33905c64f949beb` |
+| First focus-fix archive from `27549ed3ba352c41cd70eaf0f813b056dd831fcf` (185 members) | `f95fdd6f8c9e021dab6a09546b9e3c9dbe10f8687a56af70b33905c64f949beb` |
 | Original stock executable | `4221aefdb795a47071d07d5125413740df8da12815dff17e910c07f3cc4b506a` |
-| Corrected stock executable | `0f424181edd725810a97256de5097d75d89736593d7b1c915e6acd95ce38d26e` |
-| Corrected executable with the pinned source adapter | `d0266b0daf7e97aaeead710dcb83b63e5a126c273355f182b451a11ae616deb7` |
+| First focus-fix stock executable | `0f424181edd725810a97256de5097d75d89736593d7b1c915e6acd95ce38d26e` |
+| First focus-fix executable with the pinned source adapter | `d0266b0daf7e97aaeead710dcb83b63e5a126c273355f182b451a11ae616deb7` |
 | Manifest binding the archives, executables, UIA snapshots, NVDA records and launch receipts | `303b018e9f200543b5f9604dc6b261904c2a39b01b7c61cfe54fe624c696ebc8` |
 
-The corrected stock archive also passed the independent Windows responsive UIA probe, including option ownership, disabled precedence and selected content. The packaged headless disclosure and tab-model checks passed. The earlier stateful WSLg AT-SPI observations above still describe the platform tree evidence.
+The stock archive also passed the independent Windows responsive UIA probe, including option ownership, disabled precedence and selected content. The packaged headless disclosure and tab-model checks passed. The earlier stateful WSLg AT-SPI observations above still describe the platform tree evidence.
+
+### Standalone Tab use-site compatibility
+
+The first focus fix moved accessibility to the inner press handler. An external Slint client that bound `accessible-label: "Override tab"` on the exported `Tab` then failed compilation because that use site lacked an accessible role. The final implementation keeps the named semantics on the public `Tab` and omits the intermediate accessibility item from its private press handler.
+
+The archived disclosure example now compiles a standalone `Tab` whose visible text is `Visible second`, whose `accessible-name` is `Fallback tab name` and whose direct `accessible-label` is `Override tab`. The headless check queries the three named tabs and confirms that the default accessibility action focuses and activates the override tab while the disabled tab ignores it. The Windows UIA probe checks exactly three `TabItem` nodes and focuses both `Named tab` and `Override tab` by their runtime IDs. Run `tools/tabs-accessibility/check-uia.ps1 -FixturePath <staged-client> -Standalone` through `tools/with-desktop.ps1`.
+
+The independent review client used identical Slint source and Cargo lock in two separate downstream builds. It failed on the direct label binding against the first focus-fix archive and compiled successfully against the 186-member compatibility archive from `50c62ae095f96e9adc6b667cbd5b5afd87e9930f`. Both clients built from the compatibility archive passed the headless check and the standalone UIA probe. The stock client also passed the responsive UIA probe. Both repeated all 20 responsive NVDA checkpoints against the same pinned Chromium trace and rejected all nine corrupted comparisons.
+
+| Compatibility evidence | SHA-256 |
+| --- | --- |
+| Compatibility archive | `f5891c607828327e6dcc2e9f55d6520421c7f43612d28c3d646b2e89b098672b` |
+| Stock executable | `912ed0b6eb4b868fa991b542806678c0bbaffe5933b60dc9530b0073e6837c29` |
+| Executable with the pinned source adapter | `b12bf6f9c0d5b520cebd53fd4212f274fc4c304ab61600330fa3d55640ec256e` |
+| Manifest binding the independent builds, UIA, NVDA traces and comparison outputs | `68e69b205e5b2923b401dcfdc9e3abcebfef1a39a6ee965de9ef4571c0d21321` |
 
 ## Known differences
 
