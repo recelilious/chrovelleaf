@@ -1,0 +1,9 @@
+# Collection Dialog close focus
+
+## Contract
+
+The ordinary public `Dialog` presents a live descendant subtree until the panel completes exit. A close request and the end of that presentation are different events. During a delayed or interrupted entry, a transparent panel can still retain its original slide and focused child. After presentation ends, the host's `restore-focus` callback must run once and its eligible opener must become the focused control. A separate window can still activate its own control. Returning the host to the foreground must precede any assertion about desktop focus. [Overlay lifecycle](overlays-contract.md#closing-during-the-entry-delay) · [Pinned Spectrum 2 Modal](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Modal.tsx) · [Collection acceptance](modal-collection-action.md)
+
+Use the public named import in an independent prepared workspace. Capture the logical open state, visible opacity, continuing presentation, callback count, opener eligibility and whether the focus request was accepted. Record provider identity and actual foreground separately and test activation through the resulting keyboard focus. Verify closure with the toolbar retained and after removal, include sibling activation and return, and preserve separate normal-clock and slowed-clock results. A timeout with the dialog subtree still retained is a timing observation. A completed presentation without the callback, a denied focus request, and stale provider focus are different failures.
+
+Recheck the pinned Chromium collection sequence and the prior release receipt. A saved replay must reject a retained modal control presented as final focus and a manual focus request presented as automatic restoration. If the combined test isolates toolbar and Dialog clocks, state the profile and verify the ordinary animated Dialog independently.

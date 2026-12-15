@@ -663,6 +663,21 @@
       "resume": "PR #425 verified retained Popover exit timing in release builds on both WSLg protocols at both scales. Replayed 36 measured cycles and rejected 44 altered records. Distinguish software samples from physical presentation. Decorated Wayland, system setting changes and hardware tests remain open."
     },
     {
+      "id": "modal-collection-close-focus",
+      "issue": 559,
+      "owner": "overlays",
+      "branch": "codex/modal-collection-close-focus",
+      "title": "Restore focus when a collection Dialog closes",
+      "needs": [
+        "overlays",
+        "integrated-modal-collection-action"
+      ],
+      "status": "in-progress",
+      "acceptance": "Verify automatic opener focus during ordinary and slowed Dialog closes in the prepared collection workspace. Separate callback, modal presentation, foreground and provider focus.",
+      "resume": "Compare the retained preview and current archives, both toolbar close orders, and pinned Chromium. Keep the ListView grid and ActionBar reader selection work independent.",
+      "pr": null
+    },
+    {
       "id": "collections",
       "title": "Collection models and list views",
       "controls": [
