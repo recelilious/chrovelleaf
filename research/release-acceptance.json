@@ -12,6 +12,7 @@
     "221": "NumberField focus and input modality",
     "299": "Match Breadcrumbs inline and overflow items across resize",
     "340": "Windows Switch redraw latency",
+    "516": "Pending Button announcements with Orca",
     "523": "Intrinsic command menu and trigger widths"
   },
   "availableTargets": [
@@ -151,7 +152,8 @@
         "check": "Run the paired isolated-reader fixture across the 1,000 ms visual threshold and edit the focused name after pending. Record Button focus, UIA event delivery and NVDA speech submission separately.",
         "source": "docs/button-pending-reader.md#focused-name-edits-after-pending",
         "issues": [
-          10
+          10,
+          516
         ]
       }
     ],
