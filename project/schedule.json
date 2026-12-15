@@ -915,6 +915,18 @@
       "resume": "PR 149 routed incoming Windows OLE drops to adjacent zones using signed client coordinates. High and mixed OS DPI, Explorer effect feedback and other outgoing transports remain outstanding."
     },
     {
+      "id": "dragpreview-coarse-geometry",
+      "issue": 563,
+      "title": "Match DragPreview geometry for coarse input and both text directions",
+      "owner": "transfer",
+      "branch": "codex/dragpreview-coarse-geometry",
+      "pr": null,
+      "needs": ["transfer"],
+      "status": "in-progress",
+      "acceptance": "Compare pinned browser geometry with prepared archives in both directions, themes and input densities. Verify front and rear paint, graphic and badge placement, wrap and truncate, and record fractional raster scale separately.",
+      "resume": "Root measured the 50 px coarse front-card mismatch against the 62.5 CSS px reference. Transfer is reproducing the independent comparison."
+    },
+    {
       "id": "tables",
       "title": "Table and tree views",
       "controls": [
