@@ -15,6 +15,7 @@ export component BreadcrumbWindow inherits Window {
     in property <length> trail-width: 600px;
     in property <length> extra-trail-height;
     in property <string> trail-font: "Arial";
+    in property <bool> host-fonts-ready;
     in property <int> width-sample-index;
     in property <float> width-sample-scale: 1;
     in property <[BreadcrumbData]> crumbs;
@@ -43,6 +44,7 @@ export component BreadcrumbWindow inherits Window {
         y: 16px; width: root.trail-width; height: self.preferred-height + root.extra-trail-height;
         accessible-name: "Location";
         items: root.crumbs;
+        initial-fonts-ready: root.host-fonts-ready;
         enabled: root.trail-enabled;
         size: root.large ? ControlSize.l : ControlSize.m;
         settings: root.environment;

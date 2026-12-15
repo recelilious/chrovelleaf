@@ -17,12 +17,17 @@ const keys = labels.slice(0, count).map((label, index) => ({key: `k${index}`, la
 const disabledKeys = new Set(query.get('disabled-keys')?.split(','));
 const events = [];
 window.breadcrumbProbe = {events};
-if (query.has('held-font')) {
-  const face = new FontFace('Breadcrumb mount probe', 'url(/mount-font)');
+function loadProbeFont(batch) {
+  const face = new FontFace('Breadcrumb mount probe ' + batch, `url(/mount-font?batch=${batch})`);
   document.fonts.add(face);
-  face.load();
-  window.breadcrumbProbe.fontRequested = true;
+  return face.load();
 }
+if (query.has('held-font')) {
+  window.breadcrumbProbe.firstFaces = [loadProbeFont(1)];
+  if (query.has('font-batch')) window.breadcrumbProbe.firstFaces.push(loadProbeFont(2));
+  window.breadcrumbProbe.fontRequested = Promise.all(window.breadcrumbProbe.firstFaces);
+}
+window.breadcrumbProbe.loadAgain = () => { window.breadcrumbProbe.secondFont = loadProbeFont(3); };
 const record = (kind, value) => events.push({kind, value});
 const width = Number(query.get('width') ?? 600);
 const host = document.getElementById('app');
@@ -44,12 +49,15 @@ function trail(items) {
   </Provider>;
 }
 
-function DeferredTrail() {
-  const [items, setItems] = useState([]);
+function ControlledTrail() {
+  const [items, setItems] = useState(query.has('deferred') ? [] : keys);
   useLayoutEffect(() => {
     window.breadcrumbProbe.assign = () => setItems(keys);
+    window.breadcrumbProbe.replaceLabel = () => setItems(items => items.map((row, index) =>
+      index === 1 ? {...row, label: 'Documents and the extended filing index'} : row));
+    window.breadcrumbProbe.append = () => setItems(items => [...items, {key: 'added', label: 'Final'}]);
   }, []);
   return trail(items);
 }
 
-createRoot(host).render(query.has('deferred') ? <DeferredTrail /> : trail(keys));
+createRoot(host).render(<ControlledTrail />);

@@ -120,6 +120,7 @@ component BreadcrumbMeasurement inherits NavigationStyle {
 export component Breadcrumbs inherits NavigationStyle {
     in property <[BreadcrumbData]> items;
     in property <bool> enabled: true;
+    in property <bool> initial-fonts-ready: true;
     in property <string> accessible-name;
     in property <string> overflow-label: @tr("More items");
     out property <int> visible-count: items.length - overflow-count;
@@ -134,10 +135,14 @@ export component Breadcrumbs inherits NavigationStyle {
         + (count > 1 ? last-measure.row-width : 0px)
         + (count > 2 ? previous-measure.row-width : 0px)
         + (count > 3 ? middle-measure.row-width : 0px);
-    private property <bool> collapsed: count > 2 && (count > 4 || measured-total + count * gap > measurement-width);
+    private property <bool> awaiting-initial-fonts;
+    private property <int> mount-font-suffix: -1;
+    private property <bool> collapsed: count > 2 && (mount-font-suffix >= 0 ? mount-font-suffix < count
+        : count > 4 || measured-total + count * gap > measurement-width);
     private property <length> trailing-room: measurement-width - first-measure.row-width
         - round(toggle.preferred-width / 1px) * 1px - gap;
-    private property <int> trailing: trailing-room > last-measure.row-width + gap + previous-measure.row-width ? 2 : 1;
+    private property <int> measured-suffix: trailing-room > last-measure.row-width + gap + previous-measure.row-width ? 2 : 1;
+    private property <int> trailing: mount-font-suffix >= 0 ? mount-font-suffix : measured-suffix;
     private property <int> menu-index: -1;
     private property <int> armed: -1;
     private property <length> folder-chevron: root.density * (root.size == ControlSize.l
@@ -152,7 +157,32 @@ export component Breadcrumbs inherits NavigationStyle {
     accessible-role: navigation;
     accessible-label: root.accessible-name;
 
+    init => { awaiting-initial-fonts = !initial-fonts-ready; }
+    changed initial-fonts-ready => {
+        if (initial-fonts-ready && awaiting-initial-fonts) {
+            // The pinned mount callback reads current widths with the initial empty collection count.
+            if (count > 2) { mount-font-suffix = mount-measure.preferred-width <= measurement-width ? 0 : measured-suffix; }
+            awaiting-initial-fonts = false;
+        }
+    }
+    changed width => { mount-font-suffix = -1; }
+    changed height => { mount-font-suffix = -1; }
+    changed count => { mount-font-suffix = -1; }
+
     pure function logical-x(x: length, extent: length) -> length { return root.rtl ? root.width - x - extent : x; }
+
+    mount-measure := HorizontalLayout {
+        visible: false; padding: 0px; spacing: 0px;
+        for row[index] in root.awaiting-initial-fonts && root.initial-fonts-ready ? root.items : []: Rectangle {
+            width: measure.row-width;
+            measure := BreadcrumbMeasurement {
+                label: row.label;
+                current: index == root.count - 1;
+                settings: root.settings;
+                size: root.size;
+            }
+        }
+    }
 
     first-measure := BreadcrumbMeasurement {
         label: root.items[0].label; current: root.count == 1;
@@ -272,7 +302,7 @@ export component Breadcrumbs inherits NavigationStyle {
     last := Breadcrumb {
         private property <length> logical-start: previous.visible ? previous.logical-start + previous.width + root.gap
             : root.collapsed ? root.suffix-start : root.inline-start;
-        visible: root.count > 1;
+        visible: root.count > 1 && (!root.collapsed || root.trailing > 0);
         width: min(self.preferred-width, max(0px, root.width - logical-start)); height: root.height;
         x: root.logical-x(logical-start, self.width);
         item: root.items[max(0, root.count - 1)]; current: true;

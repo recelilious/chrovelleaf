@@ -706,6 +706,8 @@ name = "chrovelleaf-navigation-example"
 version = "0.1.0"
 dependencies = [
  "chrovelleaf",
+ "futures-channel",
+ "i-slint-backend-testing",
  "png",
  "serde_json",
  "slint",
