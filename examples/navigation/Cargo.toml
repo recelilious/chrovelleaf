@@ -9,10 +9,12 @@ default = ["winit"]
 winit = ["slint/backend-winit"]
 wayland = ["slint/backend-winit-wayland"]
 x11 = ["slint/backend-winit-x11"]
-mount-font-probe = ["slint/unstable-fontique-012"]
+mount-font-probe = ["dep:futures-channel", "dep:i-slint-backend-testing", "slint/unstable-fontique-012"]
 
 [dependencies]
 chrovelleaf = { path = "../.." }
+futures-channel = { version = "=0.3.34", optional = true }
+i-slint-backend-testing = { version = "=1.19.1", optional = true }
 png = '=0.18.1'
 serde_json = '=1.0.154'
 slint = { version = "=1.19.1", default-features = false, features = [

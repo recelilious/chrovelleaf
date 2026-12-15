@@ -12,11 +12,12 @@ assert(dependencyDir && outputDir, 'Provide the reference dependencies and an ev
 const [dependencies, output] = [resolve(dependencyDir), resolve(outputDir)];
 const traceRenderer = mode === '--trace-renderer' || options.includes('--trace-renderer');
 const probeMount = mode === '--mount';
+const probeFontLifecycle = mode === '--font-lifecycle';
 const probeFolder = mode === '--folder-keys';
 const probeBoundaries = mode === '--folder-boundaries';
 const probeRtlFonts = mode === '--rtl-fonts';
-assert(!probeMount || fontFile, 'The mount probe requires a local font file');
-const mountFont = probeMount ? await readFile(resolve(fontFile)) : null;
+assert(!(probeMount || probeFontLifecycle) || fontFile, 'The font probe requires a local font file');
+const mountFont = probeMount || probeFontLifecycle ? await readFile(resolve(fontFile)) : null;
 const load = createRequire(join(dependencies, 'package.json'));
 const {build} = load('esbuild');
 const {chromium} = load('playwright');
@@ -116,6 +117,7 @@ async function snapshot(page) {
           disabled: folder ? folder.disabled : link?.getAttribute('aria-disabled') === 'true',
           labelWidth: link ? rect(link).width : null,
           labelFont: getComputedStyle(link ?? node.firstElementChild ?? node).font,
+          ...(folder ? {trigger: rect(folder)} : {}),
           glyph: glyph ? {width: rect(glyph).width, gap: getComputedStyle(glyph).marginInlineStart} : null,
           insideHost: box.x < ancestor.right && box.x + box.width > ancestor.left,
           hit: node.contains(hit), ...box};
@@ -168,6 +170,16 @@ async function resize(page, width) {
   await settle(page);
 }
 
+async function measurementFonts(session, count) {
+  const {root} = await session.send('DOM.getDocument');
+  const {nodeIds} = await session.send('DOM.querySelectorAll', {
+    nodeId: root.nodeId, selector: 'ol[aria-label="Location"] > [inert] [data-probe-key]',
+  });
+  assert.equal(nodeIds.length, count, 'one font observation per hidden breadcrumb');
+  return Promise.all(nodeIds.map(async nodeId =>
+    (await session.send('CSS.getPlatformFontsForNode', {nodeId})).fonts));
+}
+
 async function captureRtlFonts(context, chromiumVersion) {
   const page = await context.newPage();
   const session = await context.newCDPSession(page);
@@ -182,16 +194,7 @@ async function captureRtlFonts(context, chromiumVersion) {
         await settle(page);
         await resize(page, lower);
         const current = await snapshot(page);
-        const {root} = await session.send('DOM.getDocument');
-        const {nodeIds} = await session.send('DOM.querySelectorAll', {
-          nodeId: root.nodeId, selector: 'ol[aria-label="Location"] > [inert] [data-probe-key]',
-        });
-        assert.equal(nodeIds.length, count, 'one font observation per hidden breadcrumb');
-        const fonts = [];
-        for (const nodeId of nodeIds) {
-          const {fonts: used} = await session.send('CSS.getPlatformFontsForNode', {nodeId});
-          fonts.push(used);
-        }
+        const fonts = await measurementFonts(session, count);
         const frames = [];
         for (let width = lower; width <= upper; width++) {
           await resize(page, width);
@@ -377,6 +380,141 @@ async function captureFolderKeys(context, chromiumVersion) {
   return {upstream: s2, chromium: chromiumVersion, profiles};
 }
 
+async function fontFolder(page) {
+  const trigger = page.locator('ol[aria-label="Location"] > li button');
+  if (!(await trigger.count())) return null;
+  const menu = page.getByRole('menu');
+  await page.locator('#before').focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  assert.equal((await snapshot(page)).focus, 'folder');
+  await page.keyboard.press('ArrowDown');
+  await menu.waitFor();
+  await settle(page);
+  const opened = await snapshot(page);
+  await page.keyboard.press('End');
+  const last = await snapshot(page);
+  await page.keyboard.press('Escape');
+  await menu.waitFor({state: 'hidden'});
+  await settle(page);
+  const escaped = await snapshot(page);
+  await page.keyboard.press('ArrowUp');
+  await menu.waitFor();
+  await settle(page);
+  assert.equal((await snapshot(page)).focus, last.focus, 'ArrowUp reopens on the last row');
+  const previous = last.events.length;
+  await page.keyboard.press('Enter');
+  await menu.waitFor({state: 'hidden'});
+  await settle(page);
+  const activated = await snapshot(page);
+  return {keys: opened.menu.map(row => row.key), first: opened.focus, last: last.focus,
+    escaped: escaped.focus, action: activated.events.slice(previous), restored: activated.focus};
+}
+
+async function captureFontLifecycle(context, chromiumVersion) {
+  const cases = {};
+  const profiles = ['M', 'L'].flatMap(size => ['ltr', 'rtl'].flatMap(direction =>
+    [200, 600].flatMap(width => ['present-height', 'present-width', 'assigned-before-size',
+      'assigned-after-height', 'ready-size'].map(phase => ({size, direction, width, phase, count: 6})))));
+  profiles.push(
+    {size: 'M', direction: 'ltr', width: 600, phase: 'present-height', count: 2},
+    {size: 'M', direction: 'ltr', width: 600, phase: 'present-height', count: 4},
+    {size: 'L', direction: 'rtl', width: 360, phase: 'present-height', count: 6},
+    {size: 'L', direction: 'rtl', width: 600, phase: 'present-height', count: 9},
+    ...[200, 600].flatMap(width => [1, 2].map(first => ({
+      size: 'M', direction: 'rtl', width, phase: 'arabic-batch-' + first, count: 6, first,
+    }))),
+  );
+  for (const {size, direction, width, phase, count, first} of profiles) {
+    const page = await context.newPage();
+    const firstHeld = phase !== 'ready-size';
+    const deferred = phase.startsWith('assigned');
+    const batches = [1, 2, 3].map(batch => ({batch, ...Promise.withResolvers()}));
+    const sample = async () => {
+      await page.evaluate(async () => {
+        for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame);
+      });
+      return snapshot(page);
+    };
+    const result = {};
+    try {
+      for (const {batch, promise} of batches) {
+        await page.route(new RegExp('/mount-font\\?batch=' + batch + '$'), async route => {
+          await promise;
+          await route.continue();
+        });
+      }
+      const flags = new URLSearchParams({size, width, count, 'folder-keys': ''});
+      if (first) flags.set('font-batch', '');
+      else flags.set('locale', 'en-US');
+      if (firstHeld) flags.set('held-font', '');
+      if (deferred) flags.set('deferred', '');
+      if (direction === 'rtl') flags.set('rtl', '');
+      if (count === 9) flags.set('long', '');
+      await page.goto(origin + '/?' + flags, {waitUntil: 'domcontentloaded'});
+      await page.locator('ol[aria-label="Location"]').waitFor({state: 'attached'});
+      result.mounted = await sample();
+      if (deferred && phase === 'assigned-before-size') {
+        await page.evaluate(() => window.breadcrumbProbe.assign());
+      }
+      result.beforeCompletion = await sample();
+      if (first || phase === 'present-height') {
+        const session = await context.newCDPSession(page);
+        await session.send('DOM.enable');
+        await session.send('CSS.enable');
+        result.fonts = await measurementFonts(session, count);
+        await session.detach();
+      }
+      if (firstHeld) assert.equal(result.beforeCompletion.fontStatus, 'loading');
+      if (first) {
+        batches[first - 1].resolve();
+        await page.evaluate(index => window.breadcrumbProbe.firstFaces[index], first - 1);
+        result.partialCompletion = await sample();
+        assert.equal(result.partialCompletion.fontStatus, 'loading');
+      }
+      batches[0].resolve();
+      batches[1].resolve();
+      await page.evaluate(() => window.breadcrumbProbe.fontRequested ?? Promise.resolve());
+      await settle(page);
+      result.afterCompletion = await snapshot(page);
+      if (phase === 'assigned-after-height') {
+        await page.evaluate(() => window.breadcrumbProbe.assign());
+      }
+      result.populated = await sample();
+      result.firstFolder = await fontFolder(page);
+      const secondBatch = async () => {
+        await page.evaluate(() => window.breadcrumbProbe.loadAgain());
+        result.secondPending = await sample();
+        assert.equal(result.secondPending.fontStatus, 'loading');
+        batches[2].resolve();
+        await page.evaluate(() => window.breadcrumbProbe.secondFont);
+        await settle(page);
+        result.secondComplete = await snapshot(page);
+      };
+      if (phase !== 'present-width') await secondBatch();
+      if (phase.endsWith('height') || first) {
+        await page.locator('ol[aria-label="Location"]').evaluate(node => {
+          node.style.minHeight = node.getBoundingClientRect().height + 8 + 'px';
+        });
+      } else if (phase.endsWith('width')) {
+        await resize(page, width + 1);
+      } else {
+        await page.evaluate(() => window.breadcrumbProbe.replaceLabel());
+        result.sameCount = await sample();
+        await page.evaluate(() => window.breadcrumbProbe.append());
+      }
+      result.invalidated = await sample();
+      if (phase === 'present-width') await secondBatch();
+      result.finalFolder = await fontFolder(page);
+      cases[[size, direction, width, phase, count].join('/')] = result;
+    } finally {
+      for (const batch of batches) batch.resolve();
+      await page.close();
+    }
+  }
+  return {upstream: s2, chromium: chromiumVersion, cases};
+}
+
 async function captureMounts(context, chromiumVersion) {
   const cases = {};
   for (const size of ['M', 'L']) {
@@ -391,7 +529,7 @@ async function captureMounts(context, chromiumVersion) {
         const phases = {};
         try {
           if (held) {
-            await page.route('**/mount-font', async route => {
+            await page.route(/\/mount-font\?batch=1$/, async route => {
               await latch;
               await route.continue();
             });
@@ -590,7 +728,11 @@ try {
   const context = await browser.newContext({viewport: {width: 680, height: 440}, deviceScaleFactor: 1,
     locale: 'en-US', colorScheme: 'light', reducedMotion: 'reduce'});
   await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-  if (probeMount) {
+  if (probeFontLifecycle) {
+    const lifecycle = await captureFontLifecycle(context, browser.version());
+    await writeFile(join(output, 'font-lifecycle.json'), JSON.stringify(lifecycle, null, 2) + '\n');
+    console.log(`Captured ${Object.keys(lifecycle.cases).length} Breadcrumbs font lifecycle profiles.`);
+  } else if (probeMount) {
     const mount = await captureMounts(context, browser.version());
     await writeFile(join(output, 'mount.json'), JSON.stringify(mount, null, 2) + '\n');
     console.log(`Captured ${Object.keys(mount.cases).length} Breadcrumbs mount cases with a real font load.`);
