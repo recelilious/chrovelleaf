@@ -46,6 +46,7 @@ function rowSignature(state) {
 }
 
 function progress(reference, client, scope, tolerance) {
+  if (reference.bounds) assert.equal(reference.font.family, 'Arial', scope + ' matched Chromium font');
   assert.equal(client.progress.length, reference.progress.length, scope + ' progress count');
   for (const [i, aria] of reference.progress.entries()) {
     const native = client.progress[i];
@@ -182,6 +183,7 @@ function intents(state) {
 }
 
 export function verifyProvider(provider, profile) {
+  if (profile !== 'windows') assert.equal(provider.protocol, profile, 'transport-specific AT-SPI receipt');
   const states = provider.states ?? provider;
   keys(states, Object.keys(expectations), profile + ' provider stages');
   for (const [stage, expected] of Object.entries(expectations)) {
