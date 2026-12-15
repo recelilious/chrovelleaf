@@ -95,8 +95,13 @@ for (const data of [browser, extended]) {
   }
   const cleared = data.stages.clear;
   assert(cleared.events.some(event => event.type === 'object:selection-changed' && event.source.path === cleared.grid.path));
+  assert(!cleared.rows.some(row => row.states.includes('selected')));
 }
 
+const firstAtStart = extended.stages.initial.coordinates['0,0'].get_accessible_at.path;
+assert.equal(extended.stages.reorder.coordinates['1,0'].get_accessible_at.path, firstAtStart);
+const firstAfterHome = extended.stages.home.cells.find(cell => cell.name === 'Select First First');
+assert(firstAfterHome && firstAfterHome.path !== firstAtStart, 're-realized First receives a fresh provider identity');
 for (const result of [extended.stages.end.heldFirst, extended.stages.remove.removedHeld]) {
   assert(result && (typeof result.name === 'object' || !result.name), 'retired provider handle');
 }

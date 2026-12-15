@@ -683,8 +683,8 @@
       "needs": ["listview-grid-semantics"],
       "acceptance": "Capture pinned Chromium table and cell operations on both WSLg protocols and reproduce supported queries in an archived prepared ListView with bounded realization.",
       "status": "in-progress",
-      "pr": null,
-      "resume": "Measure real Chromium interfaces, selection, coordinate limits and handle lifetime before changing the prepared adapter. Coordinate shared provider changes with issue #220."
+      "pr": 569,
+      "resume": "PR #569 records the pinned Wayland and XWayland browser queries. Verify the archived prepared Linux transport, bounded lookup, and the scoped SelectionChanged correction with the collections fixture."
     },
     {
       "id": "collections",
