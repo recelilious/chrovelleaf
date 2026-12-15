@@ -2939,6 +2939,19 @@
       "status": "done",
       "acceptance": "Compare the localized error, invalid segment state, correction and reopen behavior in mounted S2 and an external native application. Match form and no-form geometry in the same mounted mode and retain the constrained coarse range reopen in both validation modes. Check Windows UIA and each WSLg AT-SPI route and retain existing validation timing and public imports.",
       "resume": "PR #513 merged at 1e2cc71648c30b28659545b144ffaf6286a353a6, and issue #505 closed as completed. All six archived provider configurations passed 144 feedback, 144 typography and 24 coarse reopen phases each. The three stock clients passed the timing, bounds, viewport and locale holdouts. The live GitHub audit verified all 137 acceptance records. See docs/picker-clock-validation-feedback-verification.md for reproduction and archive provenance."
+    },
+    {
+      "id": "packaged-rust-api-guide",
+      "issue": 551,
+      "title": "Make the packaged Rust API reference reproducible for downstream users",
+      "owner": "root",
+      "branch": "codex/packaged-rust-api-guide",
+      "needs": [
+        "numeric-window-input-consumer"
+      ],
+      "status": "in-progress",
+      "acceptance": "Generate default and optional Windows Rust API pages from a verified source archive. Check the crate landing page, packaged links, renderer selection and consumer documentation.",
+      "resume": "The combined stock archive from a18fef1d generated the Windows reference with explicit host features. Verify the reader-facing changes from a fresh archive."
     }
   ],
   "reviews": [

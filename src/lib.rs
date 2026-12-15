@@ -1,4 +1,16 @@
-//! Named Slint library paths, reusable collection state, and opt-in native settings.
+//! Native Spectrum 2 controls for Slint applications.
+//!
+//! In your Rust build script, pass [`library_paths`] to
+//! `slint_build::CompilerConfiguration::with_library_paths`. Your Slint files
+//! can then import controls such as `Button` and `Divider` from `"@chrovelleaf"`.
+//! The [quick start](https://github.com/recelilious/chrovelleaf/blob/main/docs/build.md)
+//! walks through a first window. The [component index](https://github.com/recelilious/chrovelleaf/blob/main/docs/components.md)
+//! links to each control's Slint API, examples and verification records.
+//!
+//! This Rust reference covers build integration and host-side APIs. Its module
+//! list depends on the selected target and Cargo features. See the
+//! [local API reference guide](https://github.com/recelilious/chrovelleaf/blob/main/docs/distribution.md#generate-the-rust-api-reference)
+//! to include optional integrations such as the per-window NumberField observer.
 
 pub mod collection;
 

@@ -105,6 +105,8 @@ Download `chrovelleaf-0.1.0.crate` and the checksum list from the prerelease. Ve
 chrovelleaf = { path = "../chrovelleaf-0.1.0", default-features = false }
 ```
 
+The extracted package also supports browsing the Rust API locally. [Generate the Rust API reference](distribution.md#generate-the-rust-api-reference)
+
 ## Verify the first window on Windows
 
 For an automated check, run `cargo build --locked` in the example after its first build. In PowerShell 7, open a [source checkout](https://github.com/recelilious/chrovelleaf) on the interactive desktop. Set `$example` to the executable you built and run the following from the checkout root.
