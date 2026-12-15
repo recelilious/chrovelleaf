@@ -33,8 +33,9 @@ export component MenuItem inherits MenuStyle {
         icon: root.own-icon / 1px,
         shortcut: root.own-shortcut / 1px,
         branch: root.own-branch / 1px,
-        height: (root.control-height + max(0px, label.height - root.label-line) + root.description-height) / 1px,
     };
+    out property <length> measured-height: root.measure-content
+        ? root.control-height + max(0px, label.height - root.label-line) + root.description-height : 0px;
     out property <bool> hovered: hit.has-hover && (root.command-role == 0 || root.pointer-is-mouse);
     callback activated();
     callback activate-accessibly();

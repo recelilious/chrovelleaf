@@ -468,24 +468,34 @@ macro_rules! install_menu_logic {
         logic.on_default_menu_measurements(|count| {
             ModelRc::new(VecModel::from(vec![Default::default(); count.max(0) as usize]))
         });
-        logic.on_default_menu_layout(|rows, minimum_height| {
-            // Shared column widths, followed by the first row top and each row bottom.
-            let mut layout = vec![0.0_f32; 6];
-            let mut y = 0.0;
+        logic.on_default_menu_columns(|rows| {
+            let mut columns = rows.row_data(0).unwrap_or_default();
             rows.model_tracker().track_row_count_changes();
             for row in (0..rows.row_count()).filter_map(|index| rows.row_data_tracked(index)) {
-                layout[0] = layout[0].max(row.label);
-                layout[1] = layout[1].max(row.indicator);
-                layout[2] = layout[2].max(row.icon);
-                layout[3] = layout[3].max(row.shortcut);
-                layout[4] = layout[4].max(row.branch);
-                y += row.height.max(minimum_height);
-                layout.push(y);
+                columns.label = columns.label.max(row.label);
+                columns.indicator = columns.indicator.max(row.indicator);
+                columns.icon = columns.icon.max(row.icon);
+                columns.shortcut = columns.shortcut.max(row.shortcut);
+                columns.branch = columns.branch.max(row.branch);
             }
-            ModelRc::new(VecModel::from(layout))
+            columns
+        });
+        logic.on_default_menu_heights(|count| {
+            ModelRc::new(VecModel::from(vec![0.0; count.max(0) as usize]))
+        });
+        logic.on_default_menu_offsets(|heights, minimum_height| {
+            heights.model_tracker().track_row_count_changes();
+            let mut offsets = Vec::with_capacity(heights.row_count() + 1);
+            offsets.push(0.0);
+            let mut y = 0.0;
+            for index in 0..heights.row_count() {
+                y += heights.row_data_tracked(index).unwrap_or_default().max(minimum_height);
+                offsets.push(y);
+            }
+            ModelRc::new(VecModel::from(offsets))
         });
         logic.on_default_measured_row_at(|layout, offset| {
-            let mut first = 6;
+            let mut first = 1;
             let mut end = layout.row_count();
             while first < end {
                 let index = first + (end - first) / 2;
@@ -495,7 +505,9 @@ macro_rules! install_menu_logic {
                     end = index;
                 }
             }
-            first.min(layout.row_count().saturating_sub(1)).saturating_sub(6) as i32
+            first
+                .min(layout.row_count().saturating_sub(1))
+                .saturating_sub(1) as i32
         });
         logic.on_default_section_gaps(|rows| {
             let mut seen_section = false;

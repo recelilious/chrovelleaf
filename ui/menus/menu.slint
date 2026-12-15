@@ -24,8 +24,8 @@ export component Menu inherits MenuStyle {
     in property <bool> padded;
     in property <bool> measure-content;
     out property <length> natural-width: max(root.row-height, 2 * (root.inset + MenuMetrics.command-edge(root.size))
-        + (root.measured-layout[0] + root.measured-layout[1] + root.measured-layout[2]
-            + root.measured-layout[3] + root.measured-layout[4]) * 1px);
+        + (root.columns.label + root.columns.indicator + root.columns.icon
+            + root.columns.shortcut + root.columns.branch) * 1px);
     in property <bool> loading;
     in property <bool> progress-placeholder;
     in property <bool> loading-more;
@@ -65,17 +65,21 @@ export component Menu inherits MenuStyle {
 
     private property <length> row-height: self.control-height;
     private property <int> measured-count: self.measure-content ? self.displayed.length : 0;
-    private property <[MenuRowMeasure]> row-measurements: self.measure-content
-        ? MenuLogic.default-menu-measurements(self.measured-count) : [];
-    private property <[float]> measured-layout: self.measure-content
-        ? MenuLogic.default-menu-layout(self.row-measurements, self.row-height / 1px) : [];
+    private property <[MenuRowMeasure]> row-measurements;
+    // Columns determine the available text width. Keep the resulting line heights
+    // in a separate model so height updates cannot invalidate the column widths.
+    private property <MenuRowMeasure> columns: self.measure-content
+        ? MenuLogic.default-menu-columns(self.row-measurements) : {};
+    private property <[float]> measured-heights;
+    private property <[float]> measured-offsets: self.measure-content
+        ? MenuLogic.default-menu-offsets(self.measured-heights, self.row-height / 1px) : [];
     private property <length> inset: self.padded ? T.menu-padding : 0px;
     private property <length> spinner-size: MenuMetrics.option-label-line(self.size, self.coarse-input);
     private property <length> loader-height: self.progress-placeholder ? self.spinner-size + 16px : self.row-height;
     private property <length> collection-height: 2 * self.inset + (self.displayed.length == 0
         ? (self.progress-placeholder && self.loading ? self.loader-height : self.row-height)
         : self.measure-content
-            ? self.measured-layout[self.displayed.length + 5] * 1px
+            ? max(self.row-height * self.displayed.length, self.measured-offsets[self.displayed.length] * 1px)
             : self.row-height * self.displayed.length) + self.gaps-before(self.displayed.length) * self.section-gap;
     private property <int> requested-count: -1;
     private property <int> requested-generation;
@@ -125,27 +129,45 @@ export component Menu inherits MenuStyle {
 
     pure function row-at(offset: length) -> int {
         let y = max(0px, offset - root.inset);
-        if (root.measure-content) { return MenuLogic.default-measured-row-at(root.measured-layout, y / 1px); }
+        if (root.measure-content) { return MenuLogic.default-measured-row-at(root.measured-offsets, y / 1px); }
         return root.section-gaps.length > 0
             ? MenuLogic.default-row-at(root.section-gaps, y / 1px, root.row-height / 1px, root.section-gap / 1px)
             : min(max(0, root.displayed.length - 1), floor(y / root.row-height));
     }
 
     pure function row-top(index: int) -> length {
-        return root.inset + (root.measure-content ? root.measured-layout[index + 5] * 1px
+        return root.inset + (root.measure-content ? max(index * root.row-height, root.measured-offsets[index] * 1px)
             : index * root.row-height + root.gaps-before(index + 1) * root.section-gap);
     }
 
     pure function height-at(index: int) -> length {
         return root.measure-content && index < root.displayed.length
-            ? max(root.row-height, (root.measured-layout[index + 6] - root.measured-layout[index + 5]) * 1px)
+            ? max(root.row-height, (root.measured-offsets[index + 1] - root.measured-offsets[index]) * 1px)
             : root.row-height;
     }
 
+    function ensure-measurements() {
+        // The displayed model can be replaced by a same-length snapshot. Retain
+        // the stored measurements for delegates whose text and slots still match.
+        if (root.measure-content && root.row-measurements.length != root.measured-count) {
+            root.row-measurements = MenuLogic.default-menu-measurements(root.measured-count);
+            root.measured-heights = MenuLogic.default-menu-heights(root.measured-count);
+        }
+    }
+
     function remember-row(index: int, measurement: MenuRowMeasure) {
+        root.ensure-measurements();
         if (root.measure-content && index < root.row-measurements.length
             && root.row-measurements[index] != measurement) {
             root.row-measurements[index] = measurement;
+        }
+    }
+
+    function remember-height(index: int, height: length) {
+        root.ensure-measurements();
+        if (root.measure-content && index < root.measured-heights.length
+            && root.measured-heights[index] != height / 1px) {
+            root.measured-heights[index] = height / 1px;
         }
     }
 
@@ -298,6 +320,8 @@ export component Menu inherits MenuStyle {
         }
     }
 
+    changed measured-count => { root.ensure-measurements(); }
+
     changed displayed => {
         if (root.focused-key != "") {
             if (!root.virtual-focus) {
@@ -309,7 +333,7 @@ export component Menu inherits MenuStyle {
 
     changed invalid-active-option => { if (root.invalid-active-option) { root.clear-highlight(); } }
 
-    changed measured-layout => {
+    changed measured-offsets => {
         if (root.interactive && root.keyboard-focus) { root.reveal-focused(); }
     }
     changed viewport-height => {
@@ -473,9 +497,13 @@ export component Menu inherits MenuStyle {
                     height: root.height-at(row-frame.index);
                     property <MenuRowMeasure> metrics: { label: self.label-width / 1px };
                     property <int> measure-generation: row-frame.measure-generation;
-                    init => { root.remember-row(row-frame.index, self.metrics); }
-                    changed metrics => { root.remember-row(row-frame.index, self.metrics); }
-                    changed measure-generation => { root.remember-row(row-frame.index, self.metrics); }
+                    function remember-heading() {
+                        root.remember-row(row-frame.index, self.metrics);
+                        root.remember-height(row-frame.index, root.row-height);
+                    }
+                    init => { self.remember-heading(); }
+                    changed metrics => { self.remember-heading(); }
+                    changed measure-generation => { self.remember-heading(); }
                     label: row-frame.option.label;
                     separated: !root.option-section-gaps && row-frame.index != 0;
                     size: root.size;
@@ -486,14 +514,19 @@ export component Menu inherits MenuStyle {
                 if row-frame.option.kind != MenuRowKind.section: MenuItem {
                     height: root.height-at(row-frame.index);
                     measure-content: root.measure-content;
-                    shared-indicator: root.measure-content ? root.measured-layout[1] * 1px : 0px;
-                    shared-icon: root.measure-content ? root.measured-layout[2] * 1px : 0px;
-                    shared-shortcut: root.measure-content ? root.measured-layout[3] * 1px : 0px;
-                    shared-branch: root.measure-content ? root.measured-layout[4] * 1px : 0px;
+                    shared-indicator: root.columns.indicator * 1px;
+                    shared-icon: root.columns.icon * 1px;
+                    shared-shortcut: root.columns.shortcut * 1px;
+                    shared-branch: root.columns.branch * 1px;
                     property <int> measure-generation: row-frame.measure-generation;
-                    init => { root.remember-row(row-frame.index, self.measurement); }
+                    function remember-entry() {
+                        root.remember-row(row-frame.index, self.measurement);
+                        root.remember-height(row-frame.index, self.measured-height);
+                    }
+                    init => { self.remember-entry(); }
                     changed measurement => { root.remember-row(row-frame.index, self.measurement); }
-                    changed measure-generation => { root.remember-row(row-frame.index, self.measurement); }
+                    changed measured-height => { root.remember-height(row-frame.index, self.measured-height); }
+                    changed measure-generation => { self.remember-entry(); }
                     row-data: row-frame.option;
                     size: root.size;
                     coarse-input: root.coarse-input;

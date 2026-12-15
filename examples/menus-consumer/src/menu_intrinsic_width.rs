@@ -9,7 +9,11 @@ use crate::{
     trigger_modes::{key, pointer},
     ControlSize, IntrinsicMenuWindow, MenuLogic, MenuRow, MenuRowKind,
 };
-use i_slint_core::{items::AccessibleRole, window::WindowInner};
+use i_slint_core::{
+    item_tree::{visit_items, ItemRc, ItemVisitorResult, TraversalOrder},
+    items::{AccessibleRole, ComplexText},
+    window::WindowInner,
+};
 use serde_json::{json, Value};
 use slint::{
     platform::{Key, PointerEventButton},
@@ -50,9 +54,27 @@ fn sample(ui: &IntrinsicMenuWindow, events: &Trace) -> Value {
         .filter(|panel| panel.width > 0.)
         .map(bounds)
         .collect();
-    json!({"trigger":bounds(&node(window, AccessibleRole::Button, &trigger_name(ui))),
+    let mut text = Vec::new();
+    visit_items(
+        &WindowInner::from_pub(window).component(),
+        TraversalOrder::BackToFront,
+        |tree, _, index, _| {
+            let item = ItemRc::new(tree.clone(), index);
+            if let Some(rendered) = item.downcast::<ComplexText>() {
+                if item.is_visible() {
+                    let pin = rendered.as_pin_ref();
+                    text.push(json!({"text":ComplexText::FIELD_OFFSETS.text().apply_pin(pin).get().as_str(),"bounds":bounds(&rect(&item)),
+                        "font":ComplexText::FIELD_OFFSETS.font_family().apply_pin(pin).get().as_str(),
+                        "lineHeightFactor":ComplexText::FIELD_OFFSETS.line_height_factor().apply_pin(pin).get()}));
+                }
+            }
+            ItemVisitorResult::Continue(())
+        },
+        (),
+    );
+    json!({"trigger":bounds(&node(window, AccessibleRole::Button, &trigger_name(ui))), "paintedText":text,
         "panels":panels, "rows":rows, "open":ui.get_open(),
-        "focus":focus(WindowInner::from_pub(window)), "activeKey":ui.get_active_key().as_str(),
+        "focus":focus(WindowInner::from_pub(window), &trigger_name(ui)), "activeKey":ui.get_active_key().as_str(),
         "events":&*events.borrow()})
 }
 

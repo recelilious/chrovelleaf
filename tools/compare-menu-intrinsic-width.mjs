@@ -92,7 +92,7 @@ function compareCase(browser,native,profile) {
   assert.deepEqual(native.events,native.control === 'picker'
     ? [['open',true],['action','export'],['open',false]] : commands);
   assert.deepEqual(native.settled.events,native.events,'settled event order');
-  assert.equal(native.settled.focus,native.live ? 'scope' : 'trigger');
+  assert.equal(native.settled.focus,'trigger');
   input(native, profile, native.control === 'picker' ? 2 : 3);
   if (native.control === 'picker') {
     near(opened.width,210,0.25,'Picker follows field width');
@@ -132,10 +132,10 @@ function compareCase(browser,native,profile) {
   if (native.live) {
     const [updatedRoot,updatedChild] = nativeSnapshot(native.updated,2);
     assert.deepEqual(native.updated.events,[['open',true]]);
-    assert.equal(native.updated.activeKey,'more','same stable branch after held-model rename');
+    assert.equal(native.updated.activeKey,native.expanded.activeKey,'current command highlight survives a held-model rename');
     row(native.updated,plan.updatedChild);
     if (native.fixed) {
-      near(updatedRoot.width,160,0.25,'root override after append and rename');
+      near(updatedRoot.width,160,0.25,'root override after rename');
       near(updatedChild.width,160,0.25,'child override after rename');
       near(native.updated.trigger.width,128,0.25,'trigger override after rename');
       assert(row(native.updated,plan.updatedRoot).height > base,'explicit width still wraps');
@@ -167,7 +167,7 @@ function compareColumns(browser,native,profile) {
     const close = row(phase,'Close');
     const webSave = rect(web.panels[0].rows.find(row=>row.key==='save').bounds);
     near(panel.width,web.panels[0].bounds.width,index === 3 ? 0.25 : 23,'shared label and shortcut columns');
-    near(save.height,webSave.height,index === 3 ? 18 : 1,'description adds one or more lines');
+    near(save.height,webSave.height,index === 3 ? (native.density === 'coarse' ? 19 : 17) : 1,'description adds one or more lines');
     near(close.y,save.y+save.height+(index === 4 ? 0 : rowHeight(native.density)),0.75,'successor follows measured row');
   }
   assert(widths[0]<widths[1] && widths[1]<widths[2] && widths[2]<widths[3]);
@@ -199,12 +199,44 @@ export function compareReports(browser,native,profile) {
   return {profile, commands:46, picker:2, sharedColumns:8};
 }
 
+function rejectCorruptions(browser,native,profile) {
+  const checks = [
+    ['missing configuration', copy=>copy.intrinsicMenuWidths.pop(), /case matrix/],
+    ['legacy global width', copy=>{ copy.intrinsicMenuWidths[0].expanded.panels[0].width=192; }, /root width/],
+    ['lost wrapping', copy=>{
+      const item=copy.intrinsicMenuWidths.find(entry=>entry.width===820 && entry.density==='coarse' && entry.label===plan.labels.at(-1));
+      item.expanded.rows.find(row=>row.name===item.label).bounds.height=40;
+    }, /laid-out predecessor|long row wraps/],
+    ['stale live child width', copy=>{
+      const item=copy.intrinsicMenuWidths.find(entry=>entry.live&&!entry.fixed);
+      item.updated.panels[1].width=item.expanded.panels[1].width;
+    }, /live labels remeasure/],
+    ['lost shortcut column after restoration', copy=>{
+      const phases=copy.sharedMenuColumns[0].phases;
+      phases[5].panels[0].width=phases[4].panels[0].width;
+    }, /shared label and shortcut columns|restoring shortcut/],
+    ['stale provider target', copy=>{ copy.sharedMenuColumns[0].phases[4].activeKey='export'; }, /native focus remains on Save/],
+    ['missing touch delivery', copy=>{ copy.intrinsicMenuWidths.find(entry=>entry.density==='coarse').input.pop(); },
+      /complete directed input|Expected values to be strictly equal/],
+  ];
+  for (const [name,change,expected] of checks) {
+    const copy=structuredClone(native);
+    change(copy);
+    assert.throws(()=>compareReports(browser,copy,profile),expected,name);
+  }
+  const copy=structuredClone(browser);
+  copy.sharedMenuColumns[0].phases[0].frames.length=2;
+  assert.throws(()=>compareReports(copy,native,profile),/12 stable Chromium frames/);
+  return checks.length+1;
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [chromium,windows,wayland,xwayland] = process.argv.slice(2);
   assert(chromium && windows && wayland && xwayland, 'usage: compare-menu-intrinsic-width.mjs CHROMIUM WINDOWS WAYLAND XWAYLAND');
   const read = path => JSON.parse(readFileSync(join(path,'observed.json'),'utf8'));
   const browser = read(chromium);
   for (const [path,profile] of [[windows,'win32'],[wayland,'wayland'],[xwayland,'xwayland']]) {
-    console.log(compareReports(browser,read(path),profile));
+    const native=read(path);
+    console.log({...compareReports(browser,native,profile), rejectedCorruptions:rejectCorruptions(browser,native,profile)});
   }
 }

@@ -58,7 +58,7 @@ fn name(item: &ItemRc) -> String {
         .to_string()
 }
 
-fn focus(inner: &WindowInner) -> String {
+fn focus(inner: &WindowInner, trigger_label: &str) -> String {
     let mut current = inner.focus_item.borrow().upgrade();
     if current.is_none() {
         return "window".into();
@@ -67,7 +67,7 @@ fn focus(inner: &WindowInner) -> String {
         match item.accessible_role() {
             AccessibleRole::List => return format!("menu:{}", name(&item)),
             AccessibleRole::ListItem => return format!("row:{}", name(&item)),
-            AccessibleRole::Button if name(&item) == "Actions" => return "trigger".into(),
+            AccessibleRole::Button if name(&item) == trigger_label => return "trigger".into(),
             _ => {}
         }
         current = item.parent_item(ParentItemTraversalMode::StopAtPopups);
@@ -120,7 +120,7 @@ fn sample(ui: &CoarseMenuWindow, events: &Trace, input: &Trace) -> Value {
             json!({"name":name(&item), "bounds":bounds(&rect(&item)), "enabled":enabled})
         })
         .collect();
-    json!({"open":ui.get_open(), "focus":focus(WindowInner::from_pub(ui.window())),
+    json!({"open":ui.get_open(), "focus":focus(WindowInner::from_pub(ui.window()), "Actions"),
         "activeKey":ui.get_active_key().as_str(), "anchor":bounds(&trigger(ui)),
         "panels":panels, "rows":rows, "events":&*events.borrow(),
         "input":std::mem::take(&mut *input.borrow_mut())})
