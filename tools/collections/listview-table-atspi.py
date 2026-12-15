@@ -128,6 +128,7 @@ def selection_requests(grid, document, mode, send, pump, wait, events):
 
     size = grid.get_child_count()
     indices = (-1, 0, 1, 2, size) if mode == "stock" else (-1, 0, 1, 2, size - 1, size, 59, 60, 2_147_483_647)
+    indices = tuple(dict.fromkeys(indices))
     requests = [
         run_case(Atspi.Selection, method, index, seed)
         for method, seed in (("select_child", "clear"), ("select_child", selected),
@@ -254,6 +255,8 @@ def capture(process, runtime, mode, selection_only):
 
     if not browser:
         send("table-model")
+        if selection_only:
+            send("table-home")
     grid_role = Atspi.Role.LIST_BOX if mode == "stock" else Atspi.Role.TABLE
     def grid_node():
         return next((node for node in atspi.descendants(document)
@@ -262,9 +265,14 @@ def capture(process, runtime, mode, selection_only):
     grid = wait("AT-SPI Items", grid_node)
     if not browser:
         last_initial = "Item 4" if mode == "stock" else "Item 5"
+        required = {"First", "Second", "Third"} if selection_only else {last_initial}
         role = Atspi.Role.LIST_ITEM if mode == "stock" else Atspi.Role.TABLE_ROW
-        wait("the populated viewport", lambda: any(node.get_name() == last_initial
-             and node.get_role() == role for node in atspi.descendants(grid)))
+
+        def viewport_ready():
+            grid.clear_cache()
+            return required <= {node.get_name() for node in atspi.descendants(grid) if node.get_role() == role}
+
+        wait("the populated viewport", viewport_ready)
     first = None
     if mode != "stock":
         first = wait("First cell", lambda: next((node for node in atspi.descendants(grid)
