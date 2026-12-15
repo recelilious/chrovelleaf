@@ -173,11 +173,11 @@ for (const [name, changes] of Object.entries(disclosureExtensions)) upstream[nam
 for (const [name, changes] of Object.entries(disclosureFocusExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(tabsPanelExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(tableExtensions)) upstream[name].changes.push(...changes);
-for (const [name, changes] of Object.entries(listViewGridExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(formValidationExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(actionBarExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(modalExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(numberFieldFocusExtensions)) upstream[name].changes.push(...changes);
+for (const [name, changes] of Object.entries(listViewGridExtensions)) upstream[name].changes.push(...changes);
 
 upstream['i-slint-backend-winit'].changes.push(...windowsWinitPerformance);
 upstream.accesskit_windows.changes.push(...windowsUiaPerformance);

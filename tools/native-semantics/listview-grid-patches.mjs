@@ -13,10 +13,14 @@ export const listViewGridExtensions = {
     ['accessibility.rs', '    DeselectRow,\n', '    DeselectRow,\n    FocusGrid,\n'],
     ['accessibility.rs', '        const DeselectRow = 1 << 9;',
       '        const DeselectRow = 1 << 9;\n        const FocusGrid = 1 << 10;'],
+    ['accessibility.rs', '        if candidate.is_accessible() {',
+      `        // A reusable ListViewItem only projects its cell inside a ListView.
+        // Promote the wrapper's accessible descendants in standalone rows.
+        let transparent_grid_cell = candidate.accessible_string_property(AccessibleStringProperty::TableRole)
+            .is_some_and(|role| role == "6");
+        if candidate.is_accessible() && !transparent_grid_cell {`],
   ],
   'i-slint-backend-winit': [
-    ['accesskit.rs', 'use i_slint_core::item_tree::{ItemTreeRc, ItemTreeRef, ItemTreeWeak};',
-      'use i_slint_core::item_tree::{ItemTreeRc, ItemTreeRef, ItemTreeWeak, ParentItemTraversalMode};'],
     ['accesskit.rs', '                text_state: Default::default(),',
       `                text_state: Default::default(),
                 grid_item_ids: Default::default(),
@@ -58,8 +62,9 @@ struct GridItemKey {
 }
 
 struct NodeCollection {`],
-    ['accesskit.rs', '    fn focus_node(&mut self, window_adapter_weak:',
-      `    fn grid_owner_and_key(item: &ItemRc) -> Option<(ItemRc, SharedString)> {
+    ['accesskit.rs', 'impl NodeCollection {',
+      `impl NodeCollection {
+    fn grid_owner_and_key(item: &ItemRc) -> Option<(ItemRc, SharedString)> {
         let key = item.accessible_string_property(AccessibleStringProperty::GridItemKey)?;
         if key.is_empty() {
             return None;
@@ -75,8 +80,7 @@ struct NodeCollection {`],
         }
         None
     }
-
-    fn focus_node(&mut self, window_adapter_weak:`],
+`],
     ['accesskit.rs', '    all_nodes: Vec<CachedNode>,',
       `    all_nodes: Vec<CachedNode>,
     grid_item_ids: HashMap<GridItemKey, NodeId>,
@@ -121,16 +125,14 @@ struct NodeCollection {`],
       `        self.root_node_id = root_id;
         self.grid_item_ids.retain(|_, id| self.grid_item_targets.contains_key(id));
         self.forget_destroyed_components();`],
-    ['accesskit.rs', '        let window = window_adapter.window();\n\n        self.inner.update_if_active(|| {',
+    ['accesskit.rs', '        let window = window_adapter.window();\n\n        if self.nodes.modal_scope_changed(&self.window_adapter_weak) {',
       `        let window = window_adapter.window();
 
         // A reused Slint slot may now represent a different model key, even if
         // its item count and item tree are unchanged. Rebuild the child IDs.
-        if self.nodes.grid_item_targets.keys().any(|id| self.nodes.item_rc_for_node_id(*id).is_none()) {
-            self.reload_tree();
-            return;
-        }
-        self.inner.update_if_active(|| {`],
+        if self.nodes.modal_scope_changed(&self.window_adapter_weak)
+            || self.nodes.grid_item_targets.keys().any(|id| self.nodes.item_rc_for_node_id(*id).is_none())
+        {`],
   ],
   accesskit_windows: [
     ['src/node.rs', '    node.role() == Role::Table && node.data().row_count().is_some()',
@@ -143,21 +145,21 @@ export const listViewGridWidgets = [
     `    accessible-id: grid-row ? "row/" + row-data.key : "";
     accessible-table-role: grid-row ? 1 : 0;
     accessible-row-index: grid-row ? row-index : -1;
-    accessible-grid-item-key: accessible-id;`],
+    accessible-grid-item-key: self.accessible-id;`],
   ['ui/controls/list-view.slint', '    cell := Rectangle {',
     `    cell := Rectangle {
-        accessible-role: root.grid-row ? AccessibleRole.groupbox : AccessibleRole.none;
-        accessible-table-role: root.grid-row ? 2 : 0;
+        accessible-role: groupbox;
+        accessible-table-role: root.grid-row ? 2 : 6;
         accessible-row-index: root.grid-row ? root.row-index : -1;
         accessible-column-index: root.grid-row ? 0 : -1;
         accessible-id: root.grid-row ? "cell/" + root.row-data.key : "";
-        accessible-grid-item-key: accessible-id;
+        accessible-grid-item-key: self.accessible-id;
         accessible-enabled: root.active-row;
         accessible-label: (root.show-checkbox && root.active-row ? @tr("Select {0}", root.row-data.label) + " " : "")
             + root.row-data.label + (root.row-data.description == "" ? "" : " " + root.row-data.description);`],
   ['ui/controls/list-view.slint', '            accessible-id: root.grid-row ? "checkbox/" + root.row-data.key : "";',
     `            accessible-id: root.grid-row ? "checkbox/" + root.row-data.key : "";
-            accessible-grid-item-key: accessible-id;`],
+            accessible-grid-item-key: self.accessible-id;`],
   ['ui/controls/list-view.slint', '    accessible-role: list;\n    accessible-label: accessible-name;',
     `    accessible-role: table;
     accessible-table-role: 5;

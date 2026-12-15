@@ -11,6 +11,7 @@ use std::{
     time::Instant,
 };
 
+mod grid_semantics;
 mod trace;
 slint::include_modules!();
 
@@ -321,6 +322,12 @@ fn main() -> Result<(), Box<dyn Error>> {
         .renderer_name("software".into())
         .select()?;
     let mode = std::env::args().nth(1);
+    if mode.as_deref() == Some("--grid-semantics") {
+        let directory = std::env::args_os()
+            .nth(2)
+            .ok_or("missing grid fixture directory")?;
+        return grid_semantics::run(std::path::Path::new(&directory));
+    }
     if mode.as_deref() == Some("--presentation") {
         return trace::run_presentation(
             std::env::args_os()
