@@ -671,7 +671,7 @@
       "needs": ["collections"],
       "acceptance": "Verify grid, keyed rows, cells, checkbox and selection semantics on Windows UIA and both WSLg AT-SPI clients while retaining bounded realization and unrelated control behavior.",
       "status": "in-progress",
-      "pr": null,
+      "pr": 557,
       "resume": "See the ListView accessibility contract in docs/collections.md. Coordinate provider focus evidence with actions on #220 and use the comparative baseline from #549."
     },
     {
