@@ -15,8 +15,10 @@ application-wide theme, `ChrovelleafTheme` from `@chrovelleaf`.
 
 The parent provides the major-axis extent. A layout can supply it through
 stretch. The stroke is 1, 2 or 4 logical pixels for S, M or L. An explicit
-minor extent reserves that much space and centers the stroke. The cap radius
-is half the shorter painted dimension. Regular S/M and L use the selected theme's gray-200 and
+minor extent reserves that much space and centers the stroke. For direct
+placement, the prepared compiler defaults the minor extent to the stroke
+thickness. With stock Slint, [set the minor extent explicitly](#direct-placement-with-stock-slint).
+The cap radius is half the shorter painted dimension. Regular S/M and L use the selected theme's gray-200 and
 gray-800. White and black use neutral overlays at 14% for S/M and 85% for L.
 Auto uses white for D50 LCH lightness below 49.44 and black above it. Explicit
 static colors are independent of the theme and container.
@@ -567,3 +569,71 @@ retained projected Wayland rasters byte for byte across all 200 snapshots.
 The opt-in comparison passed 1,440 placements, rejected both injected
 translations and stayed within two RGB levels across 507,384 straight-edge
 pixels. The stock comparison retained 516 known fractional placement misses.
+
+### Direct placement with stock Slint
+
+In a plain Rectangle or Window, use the Divider's minor layout minimum as
+an explicit extent. The parent supplies the long extent in this example.
+Bind the long extent to a specific length where the host reserves one.
+
+```slint
+Divider {
+    x: 0px;
+    y: 0px;
+    orientation: DividerOrientation.vertical;
+    width: self.orientation == DividerOrientation.vertical ? self.min-width : parent.width;
+    height: self.orientation == DividerOrientation.vertical ? parent.height : self.min-height;
+}
+```
+
+With explicit zero coordinates, the stroke starts at the parent's origin.
+Leave `x` and `y` unset for normal Slint centering. Inside a layout, omit these
+dimension bindings and give the layout the space to allocate. Existing explicit
+dimensions, Rectangle styling and child clipping are available in each case.
+
+In the extracted Windows consumer, the stock bindings reproduced the prepared
+geometry through five size and orientation states. Full-parent placement sizes
+were `110 × 2`, `2 × 50`, `2 × 64`, `130 × 2` and `110 × 2`. A named fixed
+major extent remained 42 logical pixels. Centered H and V samples kept the
+same sizes and centered on the minor axis. The fixture also checked reactive
+Rectangle bindings and paint, clipping, and ordinary sibling layout. All 15
+matching named crops, covering 99,420 software-raster pixels, were identical
+byte for byte between the stock and prepared clients.
+
+Both clients used the audited archive from
+`4cfa3b649390c8e125acd64f21031f08cb21e715`, SHA-256
+`19b82382bf8bfbb17b0f68f7dfb96eac10fa621450ca7bfba1c5b345512e41c4`.
+The prepared client also passed the live Windows check with 21 UIA cases
+and 297 screen pixel assertions. Live mixed-DPI transitions and physical
+presentation remain outside these checks.
+
+Replay the matching archive with the existing external application in each
+profile. Use `--divider-compatibility --stock` on stock and omit `--stock`
+on the prepared build. Set `CHROVELLEAF_DIVIDER_RASTER_DIR` to a different
+new output directory for each process to save the named RGBA crops. The
+probe uses a 1× offscreen software target.
+
+#### Stock Slint 1.19.1 default sizing limits
+
+The pinned compiler supplies Rectangle defaults from the parent before
+painting. Ordinary layout containers use their own constraints to assign
+size. A component's explicit geometry binding takes the place of the
+layout's assignment for that axis. [Default geometry](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/compiler/passes/default_geometry.rs#L60-L100) · [Fixed layout constraints](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/compiler/layout.rs#L298-L321)
+
+| Compiling control | Observed stock behavior |
+| --- | --- |
+| Rectangle with minor-axis min and max | Both axes fill the 110 × 50 parent. |
+| Bare component with the same limits | Horizontal measures 0 × 2 and vertical measures 2 × 0. |
+| Bare component with both preferred extents at `100%` | Both axes fill the 110 × 50 parent. |
+| Component-level `width: 100%` in a 150-pixel row | The Divider takes all 150 pixels and the 30-pixel sibling starts at x=150. |
+
+The bare root also rejects the inherited Rectangle brush and border
+properties. With an authored child and `clip: true`, stock compilation
+rejects clip on the bare root. A separate Rectangle prototype used mixed
+length and percentage states to size both axes. The reusable component
+reported a missing parent for the percentage binding. Forcing its inlining
+with `opacity: 1` reached generated Rust, which failed with `E0605`.
+
+These stock alternatives establish no compatible public Divider default for
+direct placement. The stock recipe applies the geometry at the use site.
+The prepared compiler supplies it as a default and accepts the same recipe.
