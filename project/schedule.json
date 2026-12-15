@@ -2883,9 +2883,9 @@
         "picker-validation-timing",
         "picker-clock-viewport"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare the localized error, invalid segment state, correction and reopen behavior in mounted S2 and an external native application. Match form and no-form geometry in the same mounted mode and retain the constrained coarse range reopen in both validation modes. Check Windows UIA and each WSLg AT-SPI route and retain existing validation timing and public imports.",
-      "resume": "Draft PR 513 records 144 feedback, 144 typography and 24 coarse reopen phases per provider configuration on Windows UIA, WSLg Wayland and WSLg XWayland from one runtime archive. All three stock clients also passed the timing, bounds, viewport and locale holdouts. The verification guide records tested and integration provenance. Ready for root review."
+      "resume": "PR #513 merged at 1e2cc71648c30b28659545b144ffaf6286a353a6, and issue #505 closed as completed. All six archived provider configurations passed 144 feedback, 144 typography and 24 coarse reopen phases each. The three stock clients passed the timing, bounds, viewport and locale holdouts. The live GitHub audit verified all 137 acceptance records. See docs/picker-clock-validation-feedback-verification.md for reproduction and archive provenance."
     }
   ],
   "reviews": [
