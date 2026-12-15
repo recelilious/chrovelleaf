@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 import {bundleGuide} from './bundle-guide.mjs';
 import {cachedRegistryArchives, prepareSources, registrySources, windowsPacketWinit} from './sources.mjs';
-import {bundledCrate, bundleFiles, bundleName, digest, format, treeDigest} from './workspace.mjs';
+import {bundledCrate, bundledInterFontLicense, bundleFiles, bundleName, digest, format, treeDigest} from './workspace.mjs';
 
 const {values: {'divider-placement': dividerPlacement, 'windows-unicode-packets': windowsUnicodePackets},
   positionals: [archiveArg, outputArg, candidateArg, ...extra]} = parseArgs({allowPositionals: true,
@@ -44,6 +44,7 @@ try {
   prepareSources({archive: packaged, destination: prepared, registry, requirePointer: true, dividerPlacement, windowsUnicodePackets});
   const sources = registrySources(dividerPlacement, windowsUnicodePackets);
   const compiler = sources.find(source => source.name === 'i-slint-compiler').stem;
+  const common = sources.find(source => source.name === 'i-slint-common').stem;
   const bundledFiles = bundleFiles(windowsUnicodePackets);
   const files = Object.fromEntries(bundledFiles.map(file => {
     const path = join(bundle, file);
@@ -52,6 +53,8 @@ try {
     else if (file === 'source-audit.json') source = audit;
     else if (file === 'README.md') {
       source = Buffer.from(bundleGuide(toolRevision, path => git(root, ['show', toolRevision + ':' + path]).toString('utf8')));
+    } else if (file === bundledInterFontLicense) {
+      source = readFileSync(join(prepared, 'vendor', common, 'LICENSES', basename(file)));
     } else if (file.startsWith('licenses/slint/')) {
       source = readFileSync(join(prepared, 'vendor', compiler, 'LICENSES', basename(file)));
     } else if (file === 'licenses/winit/LICENSE') {

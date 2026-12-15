@@ -1499,6 +1499,32 @@
       "pr": 198
     },
     {
+      "id": "menu-coarse-popover",
+      "title": "Match anchored menu popovers on narrow touch viewports",
+      "issue": 517,
+      "owner": "menus",
+      "branch": "codex/menu-coarse-popover",
+      "needs": [
+        "menus",
+        "menu-depth-reader"
+      ],
+      "status": "done",
+      "acceptance": "Compare the mounted S2 MenuTrigger and ActionMenu with an archived native consumer on narrow viewports. Check touch input, panel bounds, flipping, submenu selection, outside dismissal and focus. Identify each platform and input source.",
+      "pr": 522,
+      "resume": "Merged PR 522. All 12 fitted-width profiles passed Chromium, Windows system touch and directed touch in both WSLg clients. Omitted-width behavior is tracked separately in issue 523."
+    },
+    {
+      "id": "menu-intrinsic-width",
+      "title": "Size command menu triggers and each popover from their content",
+      "issue": 523,
+      "owner": "menus",
+      "branch": "codex/menu-intrinsic-width",
+      "needs": ["menu-coarse-popover"],
+      "status": "in-progress",
+      "acceptance": "Compare omitted trigger and panel widths, independent submenu sizing, constrained wrapping and live updates with locked S2. Preserve explicit widths and Picker sizing. Exercise the archived native defaults on Windows and both WSLg protocols.",
+      "resume": "Root compared 16 default-layout cases on both the mounted S2 app and an external Windows Slint consumer. All native roots and submenus remained 192 px wide as the row label changed. Implement content-based defaults, wrapping and independent per-depth widths."
+    },
+    {
       "id": "menu-depth-reader",
       "issue": 514,
       "title": "Verify deep native menu traversal with NVDA on Windows",
@@ -1821,9 +1847,23 @@
         "distribution",
         "consumer-font-parser-locks"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Trace the pinned embedding sites and font notice, verify the exact public archives and retained native binaries, and document the results with a reproducible positive control.",
-      "resume": "Draft PR 519 binds 15 retained executables to the existing build receipts and records zero exact raw font or full table matches. The public Preview 7 crate and kit were checked, and the prepared source retains the pinned font and sidecar. Replay the native positive control and scoped receipt for root review."
+      "resume": "Merged PR 519. Windows and Fedora independently replayed the complete source and native binary audit. Issue 520 follows up the prepared-source license delivery."
+    },
+    {
+      "id": "inter-source-distribution",
+      "issue": 520,
+      "title": "Include the full Inter font license in prepared extended source distributions",
+      "owner": "consumer",
+      "branch": "codex/inter-source-distribution",
+      "pr": 524,
+      "needs": [
+        "inter-fallback-audit"
+      ],
+      "status": "done",
+      "acceptance": "Ship the pinned full OFL and existing Inter attribution for offline prepared vendor source, preserve historical Preview 7 and verify positive, missing and changed license cases from actual bundles.",
+      "resume": "Merged PR 524. The default and optional kits stage the full pinned OFL. Root replayed offline preparation on Windows and Fedora and verified a matching independent downstream build."
     },
     {
       "id": "consumer-font-parser-locks",

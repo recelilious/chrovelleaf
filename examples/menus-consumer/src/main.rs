@@ -2,6 +2,7 @@ use slint::ComponentHandle;
 
 mod accessibility;
 mod async_loading;
+mod coarse_popover;
 #[cfg(feature = "ime-probe")]
 mod ime_probe;
 mod menu_escape_focus;
@@ -75,6 +76,12 @@ fn main() -> Result<(), slint::PlatformError> {
         return trigger_modes::run(
             directory.expect("artifact directory").into(),
             flags.iter().any(|argument| argument == "--frameless"),
+        );
+    }
+    if flags.iter().any(|argument| argument == "--coarse-popover") {
+        return coarse_popover::run(
+            directory.expect("artifact directory").into(),
+            flags.iter().any(|argument| argument == "--system-touch"),
         );
     }
     if flags

@@ -420,8 +420,10 @@ export component MenuTrigger inherits MenuStyle {
             || (root.close-on-select == MenuClosePolicy.automatic
                 && (input == Key.Return || root.selection-mode == MenuSelectionMode.none
                     || (input == "" && root.selection-mode != MenuSelectionMode.multiple)))) {
+            // A finger can activate a child while the root panel still owns focus.
             let menu-owns-focus = owns-focus
-                || (root.committing-captured-release && (main.owns-focus || root.focused-pane > 0));
+                || (!root.option-trigger && !root.editable && main.owns-focus)
+                || (root.committing-captured-release && root.focused-pane > 0);
             let leave-window-focus = menu-owns-focus && root.committing-captured-release && root.drag-opened-descendant;
             root.restore-exit-to-window = leave-window-focus && !root.reduced-motion;
             if (leave-window-focus && root.reduced-motion) { root.close-menu(false, false); }

@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: Apache-2.0
+import { ActionMenu, ChrovelleafTheme, MenuRow, MenuTrigger, MenuViewport, OverlayAnchor } from "@chrovelleaf";
+
+export component CoarseMenuWindow inherits Window {
+    in property <length> viewport-width;
+    in property <length> viewport-height;
+    in property <bool> bottom;
+    in property <bool> action-menu;
+    in property <[MenuRow]> rows;
+    out property <bool> open: root.action-menu ? overflow.open : ordinary.open;
+    out property <string> active-key: root.action-menu ? overflow.focused-key : ordinary.focused-key;
+    out property <OverlayAnchor> popup: root.action-menu ? overflow.popup-bounds : ordinary.popup-bounds;
+    out property <OverlayAnchor> submenu: root.action-menu ? overflow.submenu-bounds : ordinary.submenu-bounds;
+    callback action(string);
+    callback opening(bool);
+
+    width: root.viewport-width;
+    height: root.viewport-height;
+    title: "Chrovelleaf coarse menu";
+    background: #fff;
+    no-frame: true;
+    init => { ChrovelleafTheme.font-family = "Arial"; }
+
+    MenuViewport {}
+
+    ordinary := MenuTrigger {
+        visible: !root.action-menu;
+        rows: root.rows;
+        coarse-input: true;
+        reduced-motion: true;
+        trigger-text: "Actions";
+        trigger-width: 90.5px;
+        menu-width: 114px;
+        trigger-x: 24px;
+        trigger-y: root.bottom ? root.height - self.trigger-height - 24px : 24px;
+        action(key) => { root.action(key); }
+        open-changed(open) => { root.opening(open); }
+    }
+    overflow := ActionMenu {
+        visible: root.action-menu;
+        rows: root.rows;
+        coarse-input: true;
+        reduced-motion: true;
+        accessible-name: "Actions";
+        menu-width: 114px;
+        trigger-x: 24px;
+        trigger-y: root.bottom ? root.height - self.trigger-height - 24px : 24px;
+        action(key) => { root.action(key); }
+        open-changed(open) => { root.opening(open); }
+    }
+}
