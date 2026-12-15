@@ -92,8 +92,9 @@ export component Menu inherits MenuStyle {
     private property <length> spinner-size: self.command-menu
         ? max(1px, round(progress-line.line-advance / 1px) * 1px)
         : MenuMetrics.option-label-line(self.size, self.coarse-input);
+    private property <length> loader-margin: 8px;
     private property <length> loader-height: self.command-menu || self.progress-placeholder
-        ? self.spinner-size + 16px : self.row-height;
+        ? self.spinner-size + 2 * self.loader-margin : self.row-height;
     private property <bool> progress-before-empty: self.command-menu && self.loading-more && self.displayed.length == 0;
     private property <length> collection-height: 2 * self.inset + (self.displayed.length == 0
         ? (self.initial-progress ? self.loader-height : self.row-height)
@@ -531,7 +532,11 @@ export component Menu inherits MenuStyle {
         width: root.width;
         height: root.height;
         content-width: self.width;
-        content-height: max(self.height, root.rows-height);
+        // The standalone S2 menu can overflow into its host scroller. Only the
+        // painted end of the footer extends that scroll area, without its end margin.
+        content-height: max(self.height, root.rows-height - (root.command-menu && !root.padded
+            && root.loading-more && !root.progress-before-empty && root.rows-height > self.height
+            ? root.loader-margin : 0px));
         interactive: root.interactive && self.content-height > self.height;
         flicked => { if (root.virtual-focus) { root.scrolling-under-pointer = true; } }
 

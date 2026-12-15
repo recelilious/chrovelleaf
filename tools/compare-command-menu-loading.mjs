@@ -166,6 +166,10 @@ function compareScroll(web, client, host, tolerance) {
   assert.equal(intents(client.end), 2, host + ' precisely two threshold intents');
   near(client.pending.viewport.offset, client.reentry.viewport.offset, 1, host + ' pending does not scroll to active row');
   const visible = client.pendingVisible;
+  const referenceEnd = web.pendingVisible;
+  near(visible.viewport.content, referenceEnd.viewport.content, tolerance, host + ' page footer scroll extent');
+  near(visible.progress[0].bounds.y - visible.viewport.bounds.y,
+    referenceEnd.progress[0].bounds.y - referenceEnd.viewport.bounds.y, tolerance, host + ' page footer at viewport end');
   assert(visible.progress[0].bounds.y + visible.progress[0].bounds.height <= visible.viewport.bounds.y + visible.viewport.height,
     host + ' page progress fully visible at scroll end');
   near(client.appended.viewport.offset, client.pending.viewport.offset, 1, host + ' completion preserves scroll');
