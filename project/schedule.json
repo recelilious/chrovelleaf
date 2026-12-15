@@ -682,9 +682,21 @@
       "branch": "codex/listview-grid-semantics",
       "needs": ["collections"],
       "acceptance": "Verify grid, keyed rows, cells, checkbox and selection semantics on Windows UIA and both WSLg AT-SPI clients while retaining bounded realization and unrelated control behavior.",
-      "status": "in-progress",
+      "status": "done",
       "pr": 557,
-      "resume": "See the ListView accessibility contract in docs/collections.md. Coordinate provider focus evidence with actions on #220 and use the comparative baseline from #549."
+      "resume": "PR #557 verified the provider structure, keyed identities and selection on Windows and both WSLg protocols. AT-SPI table queries continue under issue #560."
+    },
+    {
+      "id": "listview-atspi-table",
+      "issue": 560,
+      "title": "Match ListView table queries on AT-SPI",
+      "owner": "collections",
+      "branch": "codex/listview-atspi-table",
+      "needs": ["listview-grid-semantics"],
+      "acceptance": "Capture pinned Chromium table and cell operations on both WSLg protocols and reproduce supported queries in an archived prepared ListView with bounded realization.",
+      "status": "in-progress",
+      "pr": 569,
+      "resume": "PR #569 records the pinned Wayland and XWayland browser queries. Verify the archived prepared Linux transport, bounded lookup, and the scoped SelectionChanged correction with the collections fixture."
     },
     {
       "id": "listview-windows-table-pattern",

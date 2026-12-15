@@ -32,6 +32,8 @@ The integrated downstream fixture also checks the exiting toolbar while a modal 
 
 The prepared distribution projects the public ListView as a grid with logical dimensions, realized rows, cells, and the existing named selection checkboxes. Focus projection follows the current row while the list's keyboard scope owns focus. Stable provider identities follow realized model keys through insertion and reorder. See the stock and prepared provider checks in the [collections guide](collections.md#grid-accessibility-comparison).
 
+The prepared Linux transport exposes Table and TableCell over AT-SPI. Table coordinates index exposed cells, including fully clipped cells in the realized guard band. Logical row positions and the full model size remain available through attributes. A row selection change also notifies the grid while row and checkbox state continue to originate in the collection controller. [AT-SPI table query comparison](collections.md#table-interface-comparison)
+
 S2 1.8.2 delegates these semantics to React Aria. The relevant S2 sources are `src/Divider.tsx`, `src/Content.tsx` for Heading, `src/Meter.tsx` and `src/Checkbox.tsx`. [Pinned S2 sources](https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src)
 
 ## Windows event scheduling

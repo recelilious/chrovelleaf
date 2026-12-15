@@ -21,7 +21,8 @@ export const bundledFiles = [
   'tools/native-semantics/patches.mjs', 'tools/native-semantics/action-bar-patches.mjs',
   'tools/native-semantics/divider-placement-1.19.1.patch',
   'tools/native-semantics/disclosure-patches.mjs', 'tools/native-semantics/disclosure-focus-patches.mjs',
-  'tools/native-semantics/form-validation-patches.mjs', 'tools/native-semantics/listview-grid-patches.mjs',
+  'tools/native-semantics/form-validation-patches.mjs', 'tools/native-semantics/listview-atspi-table-patches.mjs',
+  'tools/native-semantics/listview-grid-patches.mjs',
   'tools/native-semantics/menu-patches.mjs',
   'tools/native-semantics/modal-patches.mjs', 'tools/native-semantics/numberfield-focus-patches.mjs',
   'tools/native-semantics/tabs-panel-patches.mjs', 'tools/native-semantics/windows-skia-performance.mjs',
@@ -407,7 +408,15 @@ function verifyWorkspace(destination, workspace, manifest, flags) {
     assert(runtimeNames.has(name), `Missing ${name} in the runtime graph for package ${selected.name}. Check its winit accessibility features.`);
   }
   const winit = verifyRegistryAdapter(packages, nodes, backend, 'accesskit_winit', selected.name);
-  if (target.includes('-linux-')) verifyRegistryAdapter(packages, nodes, winit, 'accesskit_unix', selected.name);
+  if (target.includes('-linux-')) {
+    if (prepared.has('accesskit_unix')) {
+      const unix = runtimeDependency(packages, nodes, winit, 'accesskit_unix');
+      assert(unix && runtime.has(metadataKey(unix)),
+        'Expected prepared accesskit_unix on the Linux runtime path for package ' + selected.name);
+    } else {
+      verifyRegistryAdapter(packages, nodes, winit, 'accesskit_unix', selected.name);
+    }
+  }
   const accessKitEdges = macos && verifyMacosAccessKit(packages, nodes, selected, backend, winit, treeArgs, cargoOptions);
   if (manifest.windowsUnicodePackets) {
     const input = runtimeDependency(packages, nodes, backend, 'winit');
