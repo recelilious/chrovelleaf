@@ -83,6 +83,29 @@ fn command(view: &GridSemanticsWindow, state: &RefCell<GridState>, command: &str
         }
         "enter" => press(view, Key::Return),
         "escape" => press(view, Key::Escape),
+        "table-end" => view.invoke_scroll_items_to((state.borrow().model.len() - 1) as i32),
+        "table-home" => view.invoke_scroll_items_to(0),
+        "table-model" | "table-reorder" | "table-remove" => {
+            let mut state = state.borrow_mut();
+            let rows = match command {
+                "table-model" => state
+                    .items
+                    .iter()
+                    .chain((3..60).map(|index| {
+                        item(&format!("row-{index}"), &format!("Item {index}"), false)
+                    }))
+                    .collect(),
+                "table-reorder" => {
+                    let mut rows: Vec<_> = state.items.iter().collect();
+                    rows.swap(0, 1);
+                    rows
+                }
+                _ => state.items.iter().filter(|row| row.key != "a").collect(),
+            };
+            state.replace(rows);
+            state.publish(view);
+            view.set_show_inventory(true);
+        }
         "one" | "two" | "clear" | "reorder" | "insert" | "remove-disabled" => {
             let mut state = state.borrow_mut();
             match command {

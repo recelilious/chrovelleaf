@@ -24,7 +24,7 @@ assert.equal(requireReference('playwright/package.json').version, '1.56.1');
 const {outputFiles} = await build({
   stdin: {contents: await readFile(join(source, 'collections.jsx'), 'utf8'), resolveDir: dependencies,
     sourcefile: 'listview-reference.jsx', loader: 'jsx'},
-  outdir: directory, bundle: true, write: false, format: 'esm',
+  outdir: directory, entryNames: 'listview-reference', bundle: true, write: false, format: 'esm',
   define: {'process.env.NODE_ENV': '"production"'}, target: 'chrome141'
 });
 const files = new Map(outputFiles.map(file => [basename(file.path), file.contents]));
@@ -49,6 +49,7 @@ try {
   const browser = await chromium.connect(host.wsEndpoint());
   assert.equal(browser.version(), '141.0.7390.37');
   const page = await browser.newPage({viewport: {width: 640, height: 400}, locale: 'en-US', deviceScaleFactor: 1});
+  page.on('pageerror', error => console.error(error.message));
   await page.goto(origin + '/?grid-semantics&table-queries');
   await page.getByRole('grid', {name: 'Items'}).waitFor();
   await page.getByRole('button', {name: 'Copy'}).focus();

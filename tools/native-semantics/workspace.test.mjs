@@ -59,7 +59,7 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
     /if item\.retain_accessibility_when_clipped\(\) \{\s*node\.set_offscreen\(\);/);
   const notices = verifyPreparedAccessKitNotices(prepared);
   assert.deepEqual(notices.map(pkg => pkg.name),
-    ['accesskit', 'accesskit_consumer', 'accesskit_atspi_common', 'accesskit_windows']);
+    ['accesskit', 'accesskit_consumer', 'accesskit_atspi_common', 'accesskit_unix', 'accesskit_windows']);
   for (const pkg of notices) {
     assert.deepEqual(pkg.files.map(file => file.path), ['LICENSE-APACHE', 'LICENSE-MIT', 'LICENSE.chromium']);
   }

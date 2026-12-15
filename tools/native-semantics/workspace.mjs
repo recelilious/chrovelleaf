@@ -407,7 +407,15 @@ function verifyWorkspace(destination, workspace, manifest, flags) {
     assert(runtimeNames.has(name), `Missing ${name} in the runtime graph for package ${selected.name}. Check its winit accessibility features.`);
   }
   const winit = verifyRegistryAdapter(packages, nodes, backend, 'accesskit_winit', selected.name);
-  if (target.includes('-linux-')) verifyRegistryAdapter(packages, nodes, winit, 'accesskit_unix', selected.name);
+  if (target.includes('-linux-')) {
+    if (prepared.has('accesskit_unix')) {
+      const unix = runtimeDependency(packages, nodes, winit, 'accesskit_unix');
+      assert(unix && runtime.has(metadataKey(unix)),
+        'Expected prepared accesskit_unix on the Linux runtime path for package ' + selected.name);
+    } else {
+      verifyRegistryAdapter(packages, nodes, winit, 'accesskit_unix', selected.name);
+    }
+  }
   const accessKitEdges = macos && verifyMacosAccessKit(packages, nodes, selected, backend, winit, treeArgs, cargoOptions);
   if (manifest.windowsUnicodePackets) {
     const input = runtimeDependency(packages, nodes, backend, 'winit');
