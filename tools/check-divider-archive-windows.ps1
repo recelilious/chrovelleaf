@@ -118,6 +118,8 @@ function Invoke-Scene([string]$mode) {
         }
         $box = [DividerArchiveWindow]::ClientBounds($hwnd)
         if ("$($box[2]) $($box[3])" -ne $expected) { throw "Unexpected $mode client bounds $box." }
+        # UIA can publish the final bounds while the opening animation still affects screen pixels.
+        Start-Sleep -Milliseconds 400
         $results = foreach ($phase in $(if ($mode -eq 'geometry') { 0..3 } else { 0 })) {
             $next = if ($mode -eq 'geometry') { Wait-Control $window "Divider geometry $phase" $process }
             else { $null = Wait-Control $window 'Combined probe divider' $process }

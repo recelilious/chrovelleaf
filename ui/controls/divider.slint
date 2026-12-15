@@ -6,7 +6,7 @@ export enum DividerSize { s, m, l }
 export enum DividerOrientation { horizontal, vertical }
 
 /// A non-interactive separator. Its parent supplies the length of the major axis.
-export component Divider {
+export component Divider inherits Rectangle {
     in property <DividerSize> size: DividerSize.m;
     in property <DividerOrientation> orientation: DividerOrientation.horizontal;
     in property <StaticColor> static-color: StaticColor.none;
@@ -27,14 +27,11 @@ export component Divider {
         ? (white-overlay ? SpectrumTokens.static-overlay-white-800 : SpectrumTokens.static-overlay-black-800)
         : (white-overlay ? SpectrumTokens.static-overlay-white-200 : SpectrumTokens.static-overlay-black-200);
 
-    // The root uses its intrinsic minor extent when positioned outside a layout.
-    // The layout or an explicit width/height supplies the major extent.
+    // Use the available extent on the major axis without imposing a practical limit.
     horizontal-stretch: vertical ? 0 : 1;
     vertical-stretch: vertical ? 1 : 0;
     min-width: vertical ? thickness : 0px;
     min-height: vertical ? 0px : thickness;
-    preferred-width: self.min-width;
-    preferred-height: self.min-height;
     max-width: vertical ? thickness : 2147483647px;
     max-height: vertical ? 2147483647px : thickness;
 

@@ -47,7 +47,41 @@ export const upstream = {
   'i-slint-compiler': slint('1667da24d1930e9f28e41a987e74611c6c923598d7c67a338ed585ad8b43a900', [
     ['typeregister.rs',
       '        ("accessible-checked", Type::Bool),',
-      '        ("accessible-checked", Type::Bool),\n        ("accessible-heading-level", Type::Int32),\n        ("accessible-indeterminate", Type::Bool),']
+      '        ("accessible-checked", Type::Bool),\n        ("accessible-heading-level", Type::Int32),\n        ("accessible-indeterminate", Type::Bool),'],
+    ['passes/default_geometry.rs',
+      '                            w100 |= make_default_100(&e_width, &p_width);\n'
+      + '                            h100 |= make_default_100(&e_height, &p_height);',
+      `                            if crate::layout::binding_reference(elem, "chrovelleaf-intrinsic-minor-size").is_some() {
+                                make_default_with_parent_limit(elem, &e_width, &p_width, "width");
+                                make_default_with_parent_limit(elem, &e_height, &p_height, "height");
+                            } else {
+                                w100 |= make_default_100(&e_width, &p_width);
+                                h100 |= make_default_100(&e_height, &p_height);
+                            }`],
+    ['passes/default_geometry.rs', '/// Generate a size property that covers the parent.',
+      `/// Size a marked Rectangle from the parent within its own layout limits.
+fn make_default_with_parent_limit(
+    elem: &ElementRc,
+    extent: &NamedReference,
+    parent_extent: &NamedReference,
+    axis: &str,
+) {
+    let minimum = NamedReference::new(elem, format_smolstr!("min-{axis}"));
+    let maximum = NamedReference::new(elem, format_smolstr!("max-{axis}"));
+    let capped = crate::builtin_macros::min_max_expression(
+        Expression::PropertyReference(parent_extent.clone()),
+        Expression::PropertyReference(maximum),
+        MinMaxOp::Min,
+    );
+    let size = crate::builtin_macros::min_max_expression(
+        Expression::PropertyReference(minimum),
+        capped,
+        MinMaxOp::Max,
+    );
+    extent.element().borrow_mut().set_binding_if_not_set(extent.name().clone(), || size);
+}
+
+/// Generate a size property that covers the parent.`]
   ]),
   'i-slint-core': slint('8764dedbc051cd5813c320dfe91e0c5be99169f171e1385c6fc183ae7e1b90ba', [
     ['accessibility.rs', '    ValueStep,\n}', '    ValueStep,\n    HeadingLevel,\n    Indeterminate,\n}']
@@ -166,7 +200,8 @@ const textSemantics = (role, level = '', qualifier = 'self.') => `    if !${qual
 export const widgets = [
   ['ui/controls/divider.slint',
     '    // Slint 1.19.1 cannot expose a separator or its orientation (docs/divider.md).\n    accessible-role: none;',
-    '    accessible-role: separator;\n    accessible-orientation: vertical ? Orientation.vertical : Orientation.horizontal;'],
+    '    private property <bool> chrovelleaf-intrinsic-minor-size: true;\n'
+    + '    accessible-role: separator;\n    accessible-orientation: vertical ? Orientation.vertical : Orientation.horizontal;'],
   ['ui/content/typography.slint', textSemantics('AccessibleRole.text', '', '') + '\n', ''],
   ['ui/content/typography.slint', 'export component SpectrumText inherits TextAppearance {}',
     'export component SpectrumText inherits TextAppearance {\n' + textSemantics('text') + '}'],

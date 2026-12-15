@@ -12,9 +12,10 @@ Use PascalCase component and enum names, kebab-case Slint properties and verb ca
 
 For auto static color, accept an effective `container-color: color` defaulting to the theme surface. Convert sRGB to D50 Lab lightness for the upstream 49.44 threshold. This also permits a host to bind the actual painted surface under an overlay. See [platform observations](platform-gaps.md) for the native separator role limitation and its acceptance impact.
 
-For an absolutely positioned Divider, the host supplies the major extent. The
-omitted minor extent follows the size token and defines the default separator
-bounds. An explicit minor extent controls the bounds and the stroke stays
+For an absolutely positioned Divider in the prepared workspace, the omitted
+major extent follows the parent and the omitted minor extent follows the size
+token. Supply the minor extent explicitly when positioning the stock Divider
+directly. An explicit minor extent controls the bounds and the stroke stays
 centered at its size-defined thickness. In a layout, the major axis stretches
 and the minor axis follows the size token unless the host gives explicit dimensions.
 
