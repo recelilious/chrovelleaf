@@ -12,8 +12,7 @@
     "221": "NumberField focus and input modality",
     "299": "Match Breadcrumbs inline and overflow items across resize",
     "340": "Windows Switch redraw latency",
-    "523": "Intrinsic command menu and trigger widths",
-    "533": "Extended workspace dependency graph for both Apple desktop targets"
+    "523": "Intrinsic command menu and trigger widths"
   },
   "availableTargets": [
     "windows-winit",
@@ -74,8 +73,7 @@
         "macos-winit"
       ],
       "issues": [
-        11,
-        533
+        11
       ],
       "source": "docs/extended-workspace-verification.md#apple-desktop-graph-and-cross-target-checks"
     },
