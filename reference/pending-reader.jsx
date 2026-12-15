@@ -16,6 +16,10 @@ function mark(event, interval) {
 function Fixture() {
   const [state, setState] = useState(null);
   const started = useRef(false);
+  const [label, setLabel] = useState({text: 'Archive samples'});
+  useLayoutEffect(() => {
+    if (label.interval) mark('rename', label.interval);
+  }, [label]);
   useLayoutEffect(() => {
     if (state) mark(state.pending ? 'pending-on' : 'pending-off', state.name);
   }, [state]);
@@ -23,17 +27,22 @@ function Fixture() {
   async function start() {
     if (started.current) return;
     started.current = true;
-    for (const entry of intervalAttribute.split(',')) {
+    const entries = intervalAttribute.split(',');
+    for (const [index, entry] of entries.entries()) {
       const [name, milliseconds] = entry.split(':');
       setState({name, pending: true});
       await wait(Number(milliseconds));
       setState({name, pending: false});
+      if (index === entries.length - 1 && document.documentElement.dataset.rename === 'true') {
+        setTimeout(() => setLabel({text: 'Review samples', interval: 'near-completion'}), 80);
+        setTimeout(() => setLabel({text: 'Save samples', interval: 'idle'}), 650);
+      }
       await wait(gap);
     }
     mark('done', '');
   }
 
-  return <Button id="subject" isPending={state?.pending} onPress={start}>Archive samples</Button>;
+  return <Button id="subject" isPending={state?.pending} onPress={start}>{label.text}</Button>;
 }
 
 createRoot(document.getElementById('app')).render(<Fixture/>);

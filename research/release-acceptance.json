@@ -128,10 +128,10 @@
         "areas": [
           "accessibility"
         ],
-        "observed": "The corrected Windows archive published eight named UIA updates and zero live updates for two focused name edits after completion. NVDA 2026.3.2 submitted the pending name on seven edges in 13–38 ms. Chromium's speech varied across the paired runs.",
-        "remaining": "NVDA suppressed the same-name completion after 403 ms. Other reader versions, audible output and AT-SPI screen-reader delivery remain unmeasured.",
-        "check": "Run the paired isolated-reader fixture across the 1,000 ms visual threshold and edit the focused name after pending. Record Button focus, UIA event delivery and NVDA speech submission separately.",
-        "source": "docs/button-pending-reader.md#focused-name-edits-after-pending",
+        "observed": "On Windows, the corrected archive delivered eight UIA events and NVDA submitted seven names to eSpeak. On WSLg Wayland and XWayland the native archive delivered eight AT-SPI announcements and Orca submitted eight names per protocol. Both paths preserved focus and emitted no live events for the focused name edits.",
+        "remaining": "Chromium stayed silent on the short cancellation and Orca read progress and unavailable state after the longer reveals. The native Button retained its focused name and announced all eight edges. Strict reader equivalence remains open. Audible output, Braille and other reader environments remain unmeasured.",
+        "check": "Replay the paired isolated-reader fixtures across the progress boundary and focused name edits. Compare provider focus, enabled and sensitive states, progress role, causal reader events and accepted speech separately.",
+        "source": "docs/button-orca-pending.md#measured-result",
         "issues": [
           10,
           516

@@ -21,14 +21,17 @@ for (const [name, version, revision] of [[s2.name, s2.version, s2.commit],
 }
 
 const profile = process.argv[2];
+const ozone = process.env.CHROVELLEAF_READER_OZONE;
+assert(ozone === undefined || ['wayland', 'x11'].includes(ozone));
 const { CHROVELLEAF_READER_INTERVALS: intervals, CHROVELLEAF_READER_GAP_MS: gap } = process.env;
 assert(profile && /^(?:[a-z-]+:\d+,)*[a-z-]+:\d+$/.test(intervals) && /^\d+$/.test(gap));
 const {outputFiles} = await build({
   absWorkingDir: here, entryPoints: ['pending-reader.jsx'], bundle: true, outdir: profile,
   write: false, format: 'esm', target: 'chrome141', define: {'process.env.NODE_ENV': '"production"'}
 });
+if (ozone) console.error("Spectrum bundle built");
 const files = new Map(outputFiles.map(file => ['/' + basename(file.path), file.contents]));
-const html = `<!doctype html><html lang="en-US" data-intervals="${intervals}" data-gap="${gap}">
+const html = `<!doctype html><html lang="en-US" data-intervals="${intervals}" data-gap="${gap}" data-rename="${Boolean(ozone)}">
 <title>Pending Button Browser Fixture</title><link rel="icon" href="data:,">
 <link rel="stylesheet" href="/pending-reader.css"><style>:root{--s2-font-family-sans:Arial}</style>
 <div id="app" style="padding:24px"></div><script type="module" src="/pending-reader.js"></script>`;
@@ -45,7 +48,7 @@ const server = createServer(async (request, response) => {
       response.writeHead(400).end();
       return;
     }
-    if (!event || !['pending-on', 'pending-off', 'done'].includes(event.event) ||
+    if (!event || !['pending-on', 'pending-off', 'done', ...(ozone ? ['rename'] : [])].includes(event.event) ||
         !Number.isInteger(event.ms) || typeof event.focused !== 'boolean' || typeof event.interval !== 'string') {
       response.writeHead(400).end();
       return;
@@ -68,10 +71,11 @@ let timeout;
 try {
   context = await chromium.launchPersistentContext(profile, {
     headless: false, locale: 'en-US', serviceWorkers: 'block',
-    args: ['--force-renderer-accessibility=complete', '--disable-gpu']
+    args: ['--force-renderer-accessibility=complete', '--disable-gpu', ...(ozone ? ['--ozone-platform=' + ozone] : [])]
   });
   await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-  const page = context.pages()[0];
+  const page = context.pages()[0] ?? await context.newPage();
+  if (ozone) console.error("Chromium target prepared");
   await page.goto(origin);
   await page.locator('#subject').waitFor();
   const focusRequest = join(dirname(profile), 'browser-focus');

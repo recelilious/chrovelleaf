@@ -2052,7 +2052,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare the mounted S2 Button and an archived external native consumer in an isolated Orca session on both projected protocols. Verify focus, AT-SPI events and speech submission for pending entry, cancellation, completion, repeated transitions and focused name edits.",
-      "resume": "Trace the pinned pending announcement contract, establish the Fedora reader endpoint, and collect matched browser and native receipts."
+      "resume": "Review paired projected Wayland and XWayland receipts and the archived native AT-SPI correction. The strict Chromium/Orca progress speech and focused-name divergence remains open."
     },
     {
       "id": "button-pending-reader",

@@ -149,13 +149,13 @@ Font shaping, pill antialiasing and spinner arc rasterization differ in the reco
 
 ### Button pending announcement
 
-**Recorded evidence** The corrected Windows archive published eight named UIA updates and zero live updates for two focused name edits after completion. NVDA 2026.3.2 submitted the pending name on seven edges in 13–38 ms. Chromium's speech varied across the paired runs.
+**Recorded evidence** On Windows, the corrected archive delivered eight UIA events and NVDA submitted seven names to eSpeak. On WSLg Wayland and XWayland the native archive delivered eight AT-SPI announcements and Orca submitted eight names per protocol. Both paths preserved focus and emitted no live events for the focused name edits.
 
-NVDA suppressed the same-name completion after 403 ms. Other reader versions, audible output and AT-SPI screen-reader delivery remain unmeasured.
+Chromium stayed silent on the short cancellation and Orca read progress and unavailable state after the longer reveals. The native Button retained its focused name and announced all eight edges. Strict reader equivalence remains open. Audible output, Braille and other reader environments remain unmeasured.
 
-**Reproduce** Run the paired isolated-reader fixture across the 1,000 ms visual threshold and edit the focused name after pending. Record Button focus, UIA event delivery and NVDA speech submission separately.
+**Reproduce** Replay the paired isolated-reader fixtures across the progress boundary and focused name edits. Compare provider focus, enabled and sensitive states, progress role, causal reader events and accepted speech separately.
 
-**Areas** accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](button-pending-reader.md#focused-name-edits-after-pending) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#516](https://github.com/recelilious/chrovelleaf/issues/516)
+**Areas** accessibility. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](button-orca-pending.md#measured-result) · [#10](https://github.com/recelilious/chrovelleaf/issues/10) · [#516](https://github.com/recelilious/chrovelleaf/issues/516)
 
 ## Cards and select boxes
 

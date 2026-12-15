@@ -102,4 +102,6 @@ Font shaping, line rounding, pill-edge antialiasing and arc rasterization can di
 
 On Windows, the revised Button published name updates on all eight tested pending transitions and zero live updates for two subsequent focused name edits. NVDA 2026.3.2 submitted the pending name to eSpeak seven times and suppressed the short cancellation repeat. Chromium’s submission timing and text varied across the paired captures. [Windows screen-reader method and results](https://github.com/recelilious/chrovelleaf/blob/main/docs/button-pending-reader.md)
 
+On WSLg, the isolated Orca comparison follows native AT-SPI announcement events and accepted speech submissions across both protocols. [Linux screen-reader method and results](https://github.com/recelilious/chrovelleaf/blob/main/docs/button-orca-pending.md)
+
 Both WSLg protocols exposed the named button through AT-SPI. Invoking the enabled button changed the activation counter to one. The pending and disabled buttons lost their enabled and sensitive states. [Linux AT-SPI verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-accessibility.md)

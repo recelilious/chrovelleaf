@@ -1,5 +1,7 @@
 # Pending Button announcements on Windows
 
+The companion Linux verification uses Orca and both WSLg protocols. [Linux reader comparison](button-orca-pending.md)
+
 The reference uses the public React Spectrum 2 Button from the locked S2 1.8.2 release. `src/Button.tsx` starts the visual progress timer at 1,000 ms. React Aria Components 1.22.1 `src/Button.tsx` sends an assertive announcement when a focused Button enters or leaves pending. It resolves the message from the Button’s accessible name. The progress indicator’s name and visibility have their own rules. [Pinned S2 source](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Button.tsx) · [Pinned React Aria source](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria-components/src/Button.tsx)
 
 ## Reproduce
