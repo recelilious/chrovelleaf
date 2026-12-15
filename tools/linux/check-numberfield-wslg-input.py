@@ -111,6 +111,8 @@ def exercise(protocol, executable, output, archive, retained=None, tab_blur=None
             arguments = [executable, "--retained-siblings-winit" if retained else "--mixed-focus-winit", output]
         if protocol == "wayland" or retained or desktop_theme:
             arguments.append("--frameless")
+        if blank_pointer:
+            arguments.append("--opaque-blank-surface")
         if retained == "dark" or desktop_theme == "dark":
             arguments.append("--dark")
         client = subprocess.Popen(
@@ -439,9 +441,12 @@ def blank_after_blur(output, client, window, rail, lines, expect):
         def blank_motion():
             for line in lines()[start:]:
                 position = re.search(r"CursorMoved .*position: PhysicalPosition \{ x: ([\d.]+), y: ([\d.]+) \}", line)
-                if (position and abs(float(position[1]) - point["x"]) <= 12
-                        and abs(float(position[2]) - point["y"]) <= 12):
-                    return line
+                if position:
+                    cx, cy = float(position[1]), float(position[2])
+                    # The fixture reserves the lower right surface. The small Last
+                    # tab sentinel is anchored at (520, 240).
+                    if 300 < cx < 680 and 211 < cy < 355 and not (510 < cx < 540 and 230 < cy < 260):
+                        return line
             return None
 
         wait_for(blank_motion, "motion in the projected blank surface")

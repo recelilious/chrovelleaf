@@ -26,6 +26,7 @@ pub fn run(
     window_input: bool,
     tab_blur: bool,
     frameless: bool,
+    opaque_blank_surface: bool,
 ) -> Result {
     let app = NumericBehavior::new()?;
     app.invoke_configure();
@@ -34,6 +35,10 @@ pub fn run(
     app.set_tab_blur_fixture(tab_blur);
     app.set_dark(dark);
     app.set_frameless(frameless);
+    if opaque_blank_surface {
+        let channel = if dark { 17 } else { 255 };
+        app.set_desktop_background(slint::Color::from_rgb_u8(channel, channel, channel).into());
+    }
     if window_input {
         #[cfg(feature = "window-input")]
         watch_window(&app, &output)?;
