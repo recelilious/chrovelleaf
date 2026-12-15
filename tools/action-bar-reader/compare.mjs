@@ -6,9 +6,11 @@ import {join} from 'node:path';
 const profiles = ['browser', 'stock', 'extended'];
 const phases = ['open-copy', 'clipped-exit', 'reversal', 'removed-origin', 'reopened-copy',
   'removed-fallback', 'action-copy', 'late-action', 'removed-action'];
-const directories = process.argv.slice(2);
-assert.equal(directories.length, profiles.length,
-  'Usage: node tools/action-bar-reader/compare.mjs BROWSER_SESSION STOCK_SESSION EXTENDED_SESSION');
+const [browserSession, stockSession, extendedSession, option, ...extra] = process.argv.slice(2);
+const directories = [browserSession, stockSession, extendedSession];
+const legacyExtended = option === '--legacy-extended';
+assert(directories.every(Boolean) && !extra.length && (!option || legacyExtended),
+  'Usage: node tools/action-bar-reader/compare.mjs BROWSER STOCK EXTENDED [--legacy-extended]');
 const text = (path, file) => readFileSync(join(path, file), 'utf8').trim();
 const data = (path, file) => JSON.parse(text(path, file).replace(/^\uFEFF/, ''));
 const safeName = name => name?.replace(/^Chrovelleaf Action *Bar no-preference \d+$/, 'ActionBar document') ?? null;
@@ -100,6 +102,23 @@ function compare(profile, path) {
   }
   assert.equal(lateAction.heldAction, 'returned');
   assert.equal(lateAction.afterInvoke.app.copies - lateAction.app.copies, 1);
+  const preservesFocus = browser || (profile === 'extended' && !legacyExtended);
+  assert.equal(lateAction.afterInvoke.focus?.name, preservesFocus ? 'Copy' : 'After',
+    'Keyboard focus after retained Invoke');
+  if (!browser) {
+    const readerAfterInvoke = focusAt(lateAction.phase, lateAction.afterInvoke.ms);
+    assert.equal(readerAfterInvoke?.name, preservesFocus ? 'Copy' : 'After', 'NVDA focus after retained Invoke');
+    if (preservesFocus) {
+      assert(sameId(readerAfterInvoke.runtimeId, focusAt(lateAction.phase, lateAction.ms)?.runtimeId),
+        'Retained Copy keeps the same NVDA identity after the Invoke');
+    }
+  }
+  const afterAction = byPhase['removed-action'];
+  if (browser) assert.equal(afterAction.app.active, 'BODY');
+  else if (preservesFocus) {
+    assert.equal(afterAction.focus?.name, 'Items');
+    assert.equal(afterAction.app.collection, true);
+  } else assert.equal(afterAction.focus?.name, 'After');
   for (const row of [byPhase['removed-origin'], byPhase['removed-fallback']]) {
     assert.equal(row.staleAction, browser ? 'ElementNotAvailableException' : 'ElementNotEnabledException');
     assert.equal(row.afterInvoke.copies, row.app.copies, 'Stale Invoke cannot reach the application');
