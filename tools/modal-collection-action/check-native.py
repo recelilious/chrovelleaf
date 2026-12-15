@@ -495,6 +495,8 @@ def main():
         support = linux_support()
         foreground = support.projected_focus()
         x11_environment = dict(os.environ) if args.protocol == "x11" else None
+        display_endpoint = (str(Path(os.environ["XDG_RUNTIME_DIR"]) / os.environ["WAYLAND_DISPLAY"])
+                            if args.protocol == "wayland" else os.environ["DISPLAY"])
         with tempfile.TemporaryDirectory(prefix="collection-modal-atspi-") as temp:
             runtime = Path(temp)
             args.expected = runtime / "expected.json"
@@ -514,6 +516,7 @@ def main():
 
             support.atspi.verify(args, runtime, inspect=inspect)
             assert result is not None
+        result["displayEndpoint"] = display_endpoint
     result["protocol"] = args.protocol
     result["focusMode"] = "diagnostic" if args.diagnose_keyboard_focus else "provider"
     (args.output / "receipt.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")

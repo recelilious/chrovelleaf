@@ -43,4 +43,6 @@ Repeat with `--slowdown 1` and `--toolbar after-removal` for both guarded clock 
 
 The corrected combined regression uses `tools/modal-collection-action/check-native.py windows <executable> <output> --profile extended --require-offscreen` through the same desktop guard. On Fedora build with the matching Wayland or X11 feature and run the combined `--profile extended` probe through `tools/with-linux.ps1 -Desktop`. The provider-specific `--require-offscreen` and XWayland reader diagnosis belong to the separate ActionBar investigation.
 
+When the user runtime directory lacks the projected Wayland socket link, verify `test -S /mnt/wslg/runtime-dir/wayland-0` and export `WAYLAND_DISPLAY=/mnt/wslg/runtime-dir/wayland-0` before invoking the probe. The Linux receipt records the display endpoint used by the client.
+
 Run the pinned collection comparison with `node reference/modal-collection-action.mjs <output>` and the narrow browser motion trace with `node reference/overlays.mjs <output> --modal-delay-only` using the repository's pinned reference installation.
