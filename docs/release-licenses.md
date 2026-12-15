@@ -316,3 +316,49 @@ Replay against either retained native proof directory and the directory containi
 ```text
 node tools/release-licenses/legacy-menu-notices.mjs PROOF_DIRECTORY REGISTRY_CACHE_DIRECTORY
 ```
+
+## Wayland window title parser
+
+The Wayland consumer reaches `owned_ttf_parser` through Winit 0.30.13, `sctk-adwaita` 0.10.1 and `ab_glyph`. The Windows and XWayland runtime graphs for this application omit both font packages. The source crate's own lock omits them too. The refreshed locks select `owned_ttf_parser` 0.25.3 and its compatible caller `ab_glyph` 0.2.33. The earlier `ab_glyph` 0.2.32 fails to compile with parser 0.25.3 because it reads a field that became private. The updated caller uses the new accessor and owning conversion in `FontVec`. The title renderer calls the borrowed `FontRef::try_from_slice` for both the selected system font and its bundled fallback. The borrowed parser and glyph layout are unchanged by the pair update. [Title renderer](https://github.com/PolyMeilex/sctk-adwaita/blob/d5f343c45c04d4a026db57f76760819b7325db00/src/title/ab_glyph_renderer.rs#L152-L194) · [Current parser source](https://github.com/alexheretic/owned-ttf-parser/blob/74ba37b4fedac573f78982e83ed434c9121a82fe/src/preparse.rs) · [Updated caller source](https://github.com/alexheretic/ab-glyph/blob/91b8e46a772ee99fc05427eb9f45b4a8a7a674c3/glyph/src/ttfp.rs)
+
+Both upstream packages still declare Apache-2.0. The four compared registry archives retain the same `LICENSE` SHA-256, `a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9`. Preserve the corresponding license and attribution in a binary distribution that includes them. Earlier inventories keep the package versions and notices compiled from their own locks.
+
+### Packaged consumer recovery
+
+Do the first dependency resolution or fetch with registry access. A new offline Cargo cache cannot resolve packages it has never fetched, and a cache that only holds yanked `owned_ttf_parser` 0.25.1 cannot choose it for a fresh lock. The reviewed Slint 1.19.1 Wayland pair is `ab_glyph` 0.2.33 with `owned_ttf_parser` 0.25.3. Updating the parser alone leaves `ab_glyph` 0.2.32 unable to compile because it still uses the old field API.
+
+From an existing application workspace with the old lock, use a connected shell for the targeted updates and fetch. Pass your extended workspace's `--config` to each Cargo command if you use that kit. Keep the original lock with any retained historical build.
+
+~~~sh
+cargo update -p ab_glyph --precise 0.2.33
+cargo update -p owned_ttf_parser --precise 0.25.3
+cargo fetch --locked --target x86_64-unknown-linux-gnu
+cargo build --locked --offline
+~~~
+
+Use your own native target and the same application package, backend and features on subsequent builds. For a new extended workspace, follow its normal initial preparation and `resolve` workflow before locked offline builds. [Extended workspace setup](extended-workspace.md)
+
+### Reproduce the visible comparison
+
+Use the same retained Cargo archive for both samples. Extract it into an empty test directory and run `node tools/font-parser-adoption/stage.mjs <test-directory>` from the checked-out fixture revision. The staged application imports the archived Chrovelleaf library and uses the ordinary TextField and SearchField. The title and field values contain accented Latin, Greek and Cyrillic text.
+
+In the staged `fixture` directory, use one copy of the consumer lock for each build. The historical lock comes from `b6df463c:examples/text-fields/Cargo.lock`. After its connected locked fetch, build with `cargo build --locked --offline --no-default-features --features wayland`. Keep the first executable before replacing the staged lock with the refreshed `examples/text-fields/Cargo.lock`. Repeat the fetch and build. Both samples use the same source and settings.
+
+Under the project desktop guard, run each executable through `tools/linux/smoke.py --require-exit --require-live-frame` on Wayland. Set `CHROVELLEAF_FONT_PROBE_IMAGE` to a new path, `SLINT_SCALE_FACTOR=1` and `SLINT_BACKEND=winit-software`. The fixture records little-endian width and height followed by the live Slint client's RGBA pixels. Compare the two byte streams with `cmp`. The Wayland trace records the compositor frame callback and native window title. The client snapshot covers the text controls. Title decoration and font selection are checked through the Wayland trace and the title renderer's `fc-match` observation.
+
+If the WSLg Wayland compositor is unstable, a visible nested Weston session can exercise the same Wayland client and title renderer. Use the project desktop guard and run both samples with the same backend, output size, scale and system font. For example, open Weston 15 on XWayland with `weston --backend=x11 --renderer=pixman --no-config --width=1152 --height=900 --socket=font-parser --idle-time=0`. Connect the fixture to `WAYLAND_DISPLAY=font-parser` with `DISPLAY` unset and `WAYLAND_DEBUG=client`. Check for a configured `xdg_toplevel`, a `wl_shm` buffer commit, the compositor's frame callback and the title decoration subsurfaces. Run the two applications sequentially against that same compositor.
+
+### Audit the packaged builds
+
+Use the existing release-license commands with the verified source archive and its exact checkout. Run the first locked fetch before invoking the audit. On Windows, use `--backend winit` for the native consumer. On Fedora, use `--backend wayland` to include the title renderer's font dependencies.
+
+~~~text
+node tools/release-licenses/build.mjs --archive CRATE --checkout CHECKOUT --output BUILD_PROOF --cache BUILD_CACHE --profile consumer --backend wayland
+node tools/release-licenses/inventory.mjs --output INVENTORY BUILD_PROOF
+~~~
+
+Compare the target-specific normal graph with `cargo tree --locked --offline --target TARGET --no-default-features --features BACKEND --edges normal`. Use `wayland` and `x11` for the Linux targets and `winit` for Windows. The inventory assigns `ab_glyph` and `owned_ttf_parser` to the Wayland runtime and hashes the unchanged license from each exact registry archive. The Windows native build omits them. The tested source and binary hashes are in the [font parser receipt](../research/release-licenses-font-parser-e4a39ec0.json).
+
+The `e4a39ec0` comparison used Fedora 44 with Weston 15.0.1 nested in a visible WSLg XWayland window after the WSLg compositor crashed during the decorated direct Wayland run. The 800 × 680 client frames matched exactly. The 350 × 24 RGB crops of the title text matched after aligning each crop to its window origin. Both runs selected the same system Adwaita Sans font. An independent check of that exact font produced matching glyph metrics and raster bytes with both parser pairs. Windows and a separate stock XWayland application both rendered with winit/software and exited successfully. The ordinary and extended applications rebuilt from their locks offline after connected setup. Physical Linux and macOS were outside the test scope.
+
+A separate frameless stock client passed directly on the projected WSLg Wayland socket with the same archive and refreshed lock. To replay it, add `app.set_frameless(true);` immediately before the title value assignment in the staged `fixture/src/main.rs`, use the refreshed lock, and repeat the Wayland build and guarded smoke command above. It configured its `xdg_toplevel`, committed a `wl_shm` buffer, received a compositor frame callback and exited successfully. Its 800 × 680 client frame matched both nested client frames exactly. The title-bar comparison remains the decorated nested Weston test.

@@ -1,0 +1,226 @@
+{
+  "source": {
+    "revision": "e4a39ec0f02cb995e8c4fdc681cdd44e521a6738",
+    "toolingRevision": "e4a39ec0f02cb995e8c4fdc681cdd44e521a6738",
+    "archiveSha256": "0d0bd1b126e6ab31e1b1a5bd7a1302fd118d78982d58070e65794d36aa1956bd",
+    "members": 183,
+    "historicalRevision": "b6df463c046ef99dd0291b6800321fc87b95644b",
+    "historicalArchiveSha256": "52629deeaeaa07f432335a83f89974c9d7205eb71390b0d34800dd4e16a0d1cf",
+    "membersWithChangedBytes": [
+      ".cargo_vcs_info.json"
+    ],
+    "extendedBundleSha256": "07e7dc766dc035fb780c0d366657f923e92d554256b47c100eacc6c917268205",
+    "preparedInputsSha256": "1baa71afecfe8748f467625e0bae9591370b1f79d1f8c24d445f6705042734b2"
+  },
+  "toolchain": {
+    "cargo": "1.96.0",
+    "rustc": "1.96.0",
+    "slint": "1.19.1",
+    "profile": "dev"
+  },
+  "registry": {
+    "locksChanged": 21,
+    "onlyVersionAndChecksumChanged": [
+      "ab_glyph",
+      "owned_ttf_parser"
+    ],
+    "licensesSha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
+    "packages": {
+      "ab_glyph": {
+        "declaration": "Apache-2.0",
+        "historical": {
+          "version": "0.2.32",
+          "revision": "ffde4c677fa1095ac355174c1aa2919d7d53eff3",
+          "archiveSha256": "01c0457472c38ea5bd1c3b5ada5e368271cb550be7a4ca4a0b4634e9913f6cc2"
+        },
+        "refreshed": {
+          "version": "0.2.33",
+          "revision": "91b8e46a772ee99fc05427eb9f45b4a8a7a674c3",
+          "archiveSha256": "b197ad61b81eb8cd7e6feaab2e6c3bbca6c3a6f0ab37555c193658a7ff2bffe9",
+          "requiredParser": "^0.25.3"
+        }
+      },
+      "owned_ttf_parser": {
+        "declaration": "Apache-2.0",
+        "unchangedTtfParser": "0.25.1",
+        "historical": {
+          "version": "0.25.1",
+          "yanked": true,
+          "revision": "3abee95150b4c32f16ffbaf1bb922a68b465d48b",
+          "archiveSha256": "36820e9051aca1014ddc75770aab4d68bc1e9e632f0f5627c4086bc216fb583b"
+        },
+        "refreshed": {
+          "version": "0.25.3",
+          "yanked": false,
+          "revision": "74ba37b4fedac573f78982e83ed434c9121a82fe",
+          "archiveSha256": "9940e65afd456f5d960fb31337ddc19f3ab0d29683527145bde9b68d6a1cf17f"
+        }
+      }
+    }
+  },
+  "stockRuntimeGraphs": {
+    "x86_64-pc-windows-msvc/winit": [],
+    "x86_64-unknown-linux-gnu/x11": [],
+    "x86_64-unknown-linux-gnu/wayland": [
+      "slint 1.19.1",
+      "i-slint-backend-winit 1.19.1",
+      "winit 0.30.13",
+      "sctk-adwaita 0.10.1",
+      "ab_glyph 0.2.33",
+      "owned_ttf_parser 0.25.3"
+    ]
+  },
+  "binaryLicenses": {
+    "windowsWinit": {
+      "executableSha256": "6ed0e95632df12bc2c24c3413b1cfd144e6679486f449df71b17ceec757f082e",
+      "lockSha256": "99f8aa4e56c0a9a762e87f3fea4fbc56aef8331866aa78f7e9f8f14161496099",
+      "compiled": 255,
+      "runtime": 177,
+      "build": 209,
+      "manualReview": 5,
+      "reviewedFontPackages": []
+    },
+    "fedoraWayland": {
+      "executableSha256": "70a431a7e92b0863fb7a4ad7aeb3dcac8fa63f19a1417f979f97e7a3a0348095",
+      "lockSha256": "99f8aa4e56c0a9a762e87f3fea4fbc56aef8331866aa78f7e9f8f14161496099",
+      "compiled": 346,
+      "runtime": 259,
+      "build": 241,
+      "manualReview": 7,
+      "reviewedFontPackages": [
+        {
+          "name": "ab_glyph",
+          "version": "0.2.33",
+          "files": [
+            {
+              "sourcePath": "LICENSE",
+              "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
+            }
+          ],
+          "roles": [
+            "runtime"
+          ],
+          "review": null
+        },
+        {
+          "name": "owned_ttf_parser",
+          "version": "0.25.3",
+          "files": [
+            {
+              "sourcePath": "LICENSE",
+              "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
+            }
+          ],
+          "roles": [
+            "runtime"
+          ],
+          "review": null
+        }
+      ]
+    }
+  },
+  "lockedOffline": {
+    "neverPopulatedOrdinaryCacheRejected": true,
+    "ordinaryFedoraWayland": {
+      "connectedFetch": true,
+      "repeatFresh": true
+    },
+    "extendedWindows": {
+      "connectedResolveAndFetch": true,
+      "repeatFresh": true,
+      "lockSha256": "1c5429991031b191bb6abb6dbcf1e06e58b2a70b929866e43848f22e70650a59",
+      "executableSha256": "bbf8cfa2268092aa3827aca3c3b53bb58a7c014a884edeadba30377e74216342"
+    },
+    "extendedFedora": {
+      "connectedFetch": true,
+      "repeatFresh": true,
+      "lockSha256": "1c5429991031b191bb6abb6dbcf1e06e58b2a70b929866e43848f22e70650a59",
+      "executableSha256": "f3a1885029f5f06478ca9b8919e1208ed977429a0e937746ba769d97a7000b6e"
+    },
+    "ordinaryFedoraX11": {
+      "connectedFetch": true,
+      "repeatFresh": true,
+      "lockSha256": "a730cc03cff50d1e9cdb702f579e0537540f2e7b8bf63b4d89f5de7ce1c96d3e",
+      "executableSha256": "d3847dedf3c76441847dd503b45aa16d982373af917e62743417afb4407a504b"
+    }
+  },
+  "visual": {
+    "title": "Font parser 507 · Café Ångström Ω Ж",
+    "textField": "Café Ångström Ω Ж",
+    "searchField": "Résumé — naïve — déjà vu",
+    "environment": "Fedora Linux 44, Weston 15.0.1 on WSLg XWayland, scale 1, Slint winit/software",
+    "sameArchiveAndStagedSource": true,
+    "titleRenderer": "sctk-adwaita borrowed FontRef::try_from_slice",
+    "titleFontconfigPattern": "Adwaita Sans:Bold",
+    "titleFontFilename": "AdwaitaSans-Regular.ttf",
+    "equalClientFrames": true,
+    "equalNativeTitleFrames": true,
+    "independentSelectedFontGlyphs": {
+      "bytes": 6613,
+      "sha256": "4e2ec297e00e204ec4fcbcc8f7c5455bbaea8347c375635f4449c37747896885"
+    },
+    "historical": {
+      "lockSha256": "281479117658b51580551439685c0205591481f8099bacd2ec0e44f27c3269d6",
+      "executableSha256": "380cc6d1997d8e1b15d5a6b2858ccc2b8e858736166e567e00404acb04887e46",
+      "clientFrame": {
+        "width": 800,
+        "height": 680,
+        "sha256": "fb54aa6784a25a6a96df9eb8e6171955c27527617deb805c40d4949c8aaee58a"
+      },
+      "titleFontSha256": "8381c33b9a44f066f2b99dba3d416a2342891e28c956a35dfd8d16ee2987e6d4",
+      "nativeTitleFrame": {
+        "width": 350,
+        "height": 24,
+        "sha256": "42174fd80bd2fe1f832cfbfae02505057b0cd626d846dcf588aad7dbf7810bc0"
+      },
+      "compositorFrameCallback": true,
+      "verifiedExit": 0
+    },
+    "refreshed": {
+      "lockSha256": "a730cc03cff50d1e9cdb702f579e0537540f2e7b8bf63b4d89f5de7ce1c96d3e",
+      "executableSha256": "44b389c9b32b740739ba9c85343e1f7ed5387432d7b3d9faff32c286cd76292f",
+      "clientFrame": {
+        "width": 800,
+        "height": 680,
+        "sha256": "fb54aa6784a25a6a96df9eb8e6171955c27527617deb805c40d4949c8aaee58a"
+      },
+      "titleFontSha256": "8381c33b9a44f066f2b99dba3d416a2342891e28c956a35dfd8d16ee2987e6d4",
+      "nativeTitleFrame": {
+        "width": 350,
+        "height": 24,
+        "sha256": "42174fd80bd2fe1f832cfbfae02505057b0cd626d846dcf588aad7dbf7810bc0"
+      },
+      "compositorFrameCallback": true,
+      "verifiedExit": 0
+    },
+    "nativeSmokes": {
+      "windowsWinit": {
+        "softwareFrames": true,
+        "selfExited": true
+      },
+      "wslgWaylandFrameless": {
+        "archiveSha256": "0d0bd1b126e6ab31e1b1a5bd7a1302fd118d78982d58070e65794d36aa1956bd",
+        "lockSha256": "a730cc03cff50d1e9cdb702f579e0537540f2e7b8bf63b4d89f5de7ce1c96d3e",
+        "executableSha256": "c5602e022beb702a41992ece6557274eb9af5e477a4a047700ff1c508a587a42",
+        "clientFrame": {
+          "width": 800,
+          "height": 680,
+          "sha256": "fb54aa6784a25a6a96df9eb8e6171955c27527617deb805c40d4949c8aaee58a"
+        },
+        "matchesBothNestedClientFrames": true,
+        "configuredXdgToplevel": true,
+        "sharedMemoryBufferCommitted": true,
+        "compositorFrameCallback": true,
+        "verifiedExit": 0
+      },
+      "wslgXWayland": {
+        "softwareFrames": true,
+        "selfExited": true
+      }
+    },
+    "limits": [
+      "Decorated direct WSLg Wayland attempts ended after Weston crashed",
+      "Physical Linux and macOS were not exercised"
+    ]
+  }
+}
