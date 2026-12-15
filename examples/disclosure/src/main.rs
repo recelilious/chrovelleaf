@@ -17,6 +17,7 @@ fn main() -> Result<(), slint::PlatformError> {
     if mode == "--headless" {
         i_slint_backend_testing::init_no_event_loop();
         trace::run(true, None);
+        tabs_overflow::check_standalone_tab()?;
         return Ok(());
     }
     if mode == "--accordion-parts" {
@@ -81,6 +82,9 @@ fn main() -> Result<(), slint::PlatformError> {
         app.set_demo(true);
         app.set_selected_key("a".into());
         return app.run();
+    }
+    if mode == "--standalone-tab" {
+        return StandaloneTabExample::new()?.run();
     }
     if mode == "--tab-panel-reader" {
         return tabs_overflow::run_reader(

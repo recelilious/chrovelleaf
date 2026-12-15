@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 [CmdletBinding()]
-param([Parameter(Mandatory)][string] $FixturePath)
+param([Parameter(Mandatory)][string] $FixturePath, [switch] $Standalone)
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
@@ -50,14 +50,18 @@ $pending = "$commands.new"
 $executable = (Resolve-Path -LiteralPath $FixturePath).Path
 $originalWindow = [Chrovelleaf.FixtureWindow]::GetForegroundWindow()
 $testWindow = [IntPtr]::Zero
-$app = Start-Process -FilePath $executable -ArgumentList @('--tabs-accessibility', ('"{0}"' -f $commands)) -WindowStyle Hidden -PassThru
+$arguments = if ($Standalone) { @('--standalone-tab') } else { @('--tabs-accessibility', ('"{0}"' -f $commands)) }
+$app = Start-Process -FilePath $executable -ArgumentList $arguments -WindowStyle Hidden -PassThru
 try {
     $byProcess = [System.Windows.Automation.PropertyCondition]::new($automation::ProcessIdProperty, $app.Id)
     $byRole = [System.Windows.Automation.PropertyCondition]::new($automation::ControlTypeProperty, $control::Window)
     $windowFilter = [System.Windows.Automation.AndCondition]::new($byProcess, $byRole)
     $window = Wait-For 'the responsive tabs window' {
         $candidate = $automation::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, $windowFilter)
-        if ($candidate -and (Find-Node $candidate 'Overview' $control::Pane)) { $candidate }
+        if (!$candidate) { return }
+        if ($Standalone) {
+            if (Find-Node $candidate 'Override tab' $control::TabItem) { $candidate }
+        } elseif (Find-Node $candidate 'Overview' $control::Pane) { $candidate }
     }
     $testWindow = [IntPtr]$window.Current.NativeWindowHandle
     [void][Chrovelleaf.FixtureWindow]::SetForegroundWindow($testWindow)
@@ -69,6 +73,37 @@ try {
     }
     $null = Wait-For 'foreground ownership by the responsive tabs fixture' {
         [Chrovelleaf.FixtureWindow]::GetForegroundWindow() -eq $testWindow
+    }
+    if ($Standalone) {
+        $byRole = [System.Windows.Automation.PropertyCondition]::new($automation::ControlTypeProperty, $control::TabItem)
+        $tabs = $window.FindAll($descendants, $byRole)
+        $customRole = [System.Windows.Automation.PropertyCondition]::new($automation::ControlTypeProperty, $control::Custom)
+        $named = Find-Node $window 'Named tab' $control::TabItem
+        $override = Find-Node $window 'Override tab' $control::TabItem
+        $disabled = Find-Node $window 'Disabled tab' $control::TabItem
+        if ($tabs.Count -ne 3 -or $window.FindFirst($descendants, $customRole) -or
+            !$named -or !$override -or !$disabled -or $disabled.Current.IsEnabled) {
+            throw 'Expected one TabItem per public Tab with the resolved name and enabled state.'
+        }
+        if (!$named.GetCurrentPattern($selection).Current.IsSelected -or $override.GetCurrentPattern($selection).Current.IsSelected) {
+            throw 'The public Tab selected states differ from the fixture.'
+        }
+        foreach ($tab in @($named, $override)) {
+            if ([Chrovelleaf.FixtureWindow]::GetForegroundWindow() -ne $testWindow) { throw 'The standalone fixture lost foreground.' }
+            $name = $tab.Current.Name
+            $id = $tab.GetRuntimeId() -join ','
+            $tab.SetFocus()
+            $null = Wait-For "native focus on the standalone Tab named $name" {
+                $focus = $automation::FocusedElement
+                $focus.Current.ProcessId -eq $app.Id -and $focus.Current.Name -ceq $name -and
+                    $focus.Current.ControlType -eq $control::TabItem -and $focus.Current.HasKeyboardFocus -and
+                    ($focus.GetRuntimeId() -join ',') -eq $id
+            }
+        }
+        $null = $app.CloseMainWindow()
+        if (!$app.WaitForExit(5000) -or $app.ExitCode -ne 0) { throw 'Standalone fixture did not exit successfully.' }
+        'Windows UI Automation focused Named tab and Override tab directly, found three TabItems and no Custom nodes, and verified selected and disabled state.'
+        return
     }
     $null = Wait-For 'the wide panel and disabled rows' {
         $details = Find-Node $window 'Details' $control::TabItem

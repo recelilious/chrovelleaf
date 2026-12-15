@@ -1,5 +1,5 @@
-use crate::{TabEntry, TabsOverflowExample};
-use i_slint_backend_testing::{AccessibleRole, ElementHandle};
+use crate::{StandaloneTabExample, TabEntry, TabsOverflowExample};
+use i_slint_backend_testing::{AccessibleRole, ElementHandle, ElementRoot};
 use slint::platform::{Key, PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
 use std::fs::{self, File};
@@ -11,6 +11,30 @@ use std::time::Duration;
 struct Trace {
     app: TabsOverflowExample,
     output: BufWriter<File>,
+}
+
+pub fn check_standalone_tab() -> Result<(), slint::PlatformError> {
+    let app = StandaloneTabExample::new()?;
+    let tabs = app
+        .root_element()
+        .query_descendants()
+        .match_accessible_role(AccessibleRole::Tab)
+        .find_all();
+    assert_eq!(tabs.len(), 3);
+    assert_eq!(
+        tabs.iter()
+            .map(|tab| tab.accessible_label().unwrap().to_string())
+            .collect::<Vec<_>>(),
+        ["Named tab", "Override tab", "Disabled tab"]
+    );
+    assert_eq!(tabs[2].accessible_enabled(), Some(false));
+    tabs[2].invoke_accessible_default_action();
+    assert_eq!(app.get_activations(), 0);
+    tabs[1].invoke_accessible_default_action();
+    assert_eq!(app.get_activations(), 1);
+    assert!(app.get_override_focused());
+    println!("standalone-tab-accessible-label\tpassed");
+    Ok(())
 }
 
 pub fn run_reader(directory: PathBuf) -> Result<(), slint::PlatformError> {

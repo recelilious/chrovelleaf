@@ -1,4 +1,4 @@
-import { Button, TabEntry, TabPanel, Tabs, TabsActivation, TabsDensity } from "@chrovelleaf";
+import { Button, Tab, TabEntry, TabPanel, Tabs, TabsActivation, TabsDensity } from "@chrovelleaf";
 
 component ExampleTabPanel inherits TabPanel {
     in property <bool> show-label: true;
@@ -107,5 +107,30 @@ export component TabsOverflowExample inherits Window {
         x: 24px; y: 220px;
         text: root.collapsed ? "Widen tabs" : "Narrow tabs";
         activated => { root.tab-width = root.collapsed ? 320px : 110px; }
+    }
+}
+
+export component StandaloneTabExample inherits Window {
+    title: "Chrovelleaf standalone tabs";
+    width: 420px;
+    height: 180px;
+    out property <int> activations;
+    out property <bool> override-focused: overridden.has-focus;
+
+    VerticalLayout {
+        padding: 16px;
+        Tab { text: "Visible first"; accessible-name: "Named tab"; selected: true; }
+        overridden := Tab {
+            text: "Visible second";
+            accessible-name: "Fallback tab name";
+            accessible-label: "Override tab";
+            activated => { root.activations += 1; }
+        }
+        Tab {
+            text: "Visible third";
+            accessible-label: "Disabled tab";
+            enabled: false;
+            activated => { root.activations += 100; }
+        }
     }
 }
