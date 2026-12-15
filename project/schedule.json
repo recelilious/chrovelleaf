@@ -1712,8 +1712,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare standalone and collection embedding, last visible count, reselect during exit, focus, input and motion in a packaged consumer.",
-      "resume": "PRs 397, 545, 549 and 556 record the extended provider, NVDA and Orca results. The next comparison uses the real prepared ListView grid from PR 557 against the previous list-role archive and pinned Chromium. Compare Orca locus, provider focus, selection and restoration on both WSLg transports. Stock clipped discovery remains open. ListView structure belongs to #553.",
-      "pr": 556
+      "resume": "PRs 397, 545, 549 and 556 record the extended provider, NVDA and Orca results. PR 564 compares the prepared ListView grid from PR 557 with the previous list archive and pinned Chromium on both WSLg transports. Grid and Chromium retained Orca on Copy through reversal and the held action in repeated captures. The grid matches Chromium's empty selected-member query and lacks its AT-SPI parent selection signals. Stock clipped discovery and removed-origin reference differences remain open. Follow the ListView provider surface in #560.",
+      "pr": 564
     },
     {
       "id": "dropzone-clipboard-paste",

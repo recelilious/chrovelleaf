@@ -101,6 +101,7 @@ class EdgeReplay(capture.Replay):
         assert after["app"]["presented"] and after["active"]
         assert after["app"]["copies"] - before == int(not stock), "Unexpected held callback count"
         if not stock:
+            assert after["copy"], "Fresh provider inspection did not find Copy after the held callback"
             assert after["copy"]["path"] == opened["copy"]["path"], after
             assert "focused" in after["copy"]["states"], after
             assert after["orca"] and after["orca"]["scope"] == "fixture", after

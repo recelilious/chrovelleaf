@@ -98,8 +98,9 @@ stock List returned the selected members. All retained Copy focus.
 
 ## Reader and restoration results
 
-Two removed-origin runs for each profile on each WSLg protocol used real
-Orca 50.3 and the same collection-hosted ActionBar sequence. All retained
+Two removed-origin runs and one live-origin control for each profile on
+each WSLg protocol used real Orca 50.3 and the same collection-hosted
+ActionBar sequence, for 18 complete captures. All retained
 the original Copy provider object and actual focus until final removal.
 The held action invoked Copy once after the second clip. The stale request
 delivered no further callback. Chromium AT-SPI returned success for the
@@ -111,6 +112,13 @@ longer exists` even though their fixture window was still active.
 | Previous native list | Copy | Item 1 | Items list box | Items list box |
 | Prepared native grid | Copy | Copy | Item 1 table row | Item 1 table row |
 | Pinned Chromium grid | Copy | Copy | DOM focused BODY | Original Copy still in Orca's locus |
+
+With Select one present, all six controls restored provider focus and
+Orca's locus to that button. The initial XWayland grid control delivered
+the callback during active exit, but automatic removal beat the fresh
+post-callback provider inspection. That capture is preserved separately
+and the guarded repeat supplied the complete sample. The 18 complete
+captures produced no conflicting reader loci for the same phase.
 
 The earlier native list's parent selection event on reversal produced
 muted `Items`, `List with 6 items`, `Item 1`, and the selection checkbox's
@@ -126,3 +134,9 @@ tested reselection even though the previous list moved the reader. The
 grid's role and its parent notification surface both changed. This
 comparison does not establish that the role change alone accounts for
 the difference in Orca's behavior.
+
+The comparator exits with status 1 on the complete matrix because of
+the parent selection signal difference. Removing only the post-callback
+locus rows or editing the reversal locus in the summary also fails, with
+separate diagnostics that identify the missing or contradictory evidence.
+[Archive digests and per-capture receipts](../research/action-bar-grid-orca.json)
