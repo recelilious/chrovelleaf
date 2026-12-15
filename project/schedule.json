@@ -924,7 +924,7 @@
       "needs": ["transfer"],
       "status": "in-progress",
       "acceptance": "Compare pinned browser geometry with prepared archives in both directions, themes and input densities. Verify front and rear paint, graphic and badge placement, wrap and truncate, and record fractional raster scale separately.",
-      "resume": "Root measured the 50 px coarse front-card mismatch against the 62.5 CSS px reference. Transfer is reproducing the independent comparison."
+      "resume": "Draft PR 566 restores the 62.5 px coarse minimum. Windows and both projected WSLg client paths passed 96 paired archive captures each. Root reviews the candidate and recorded allocation and raster differences."
     },
     {
       "id": "tables",

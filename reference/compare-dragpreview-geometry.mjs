@@ -110,6 +110,9 @@ for (const {name, dpr, cases, coarse} of report.reports) {
     const label = [name, dpr, sample.name].join('/');
     const estimated = height * dpr;
     if (!coarse) assert.equal(nativeChange.changedPercent, 0, label + ' fine changed');
+    if (sample.name === 'wrap') {
+      assert(candidateRaster.frontRows > sample.minHeight * dpr + 10 * dpr, label + ' wrapped front stayed at its minimum');
+    }
     if (coarse && height === 62.5) {
       assert(Math.abs(candidateRaster.frontRows - estimated) <= 1.5,
         label + ' candidate front rows ' + candidateRaster.frontRows);

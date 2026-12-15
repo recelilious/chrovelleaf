@@ -20,7 +20,7 @@ cargo run --locked --manifest-path examples/transfer/Cargo.toml -- --pointer
 
 Use a repository source checkout and the locked Chromium setup in the [browser reference instructions](https://github.com/recelilious/chrovelleaf/blob/536239af900bc6775fefb1b64fd7c326e8abbe61/docs/reference.md). From the checkout, run `node reference/dragpreview-geometry.mjs <new-browser-dir>`. The browser fixture verifies the installed S2 source revision, pointer and hover media queries, and computed direction. It waits for the system Arial font and two animation frames before measuring the DOM and saving screenshots.
 
-Use the same transfer example source for both archives. Extract the stock archive prepared from `536239af` and your candidate archive into separate empty staging directories. The [package audit](build.md#verify-the-package-archive) can save a candidate archive with `--audit --save-archive <new-archive-dir>`. From the source checkout, stage and build each extracted copy using the following commands. Replace `<staging-directory>` with the directory containing the extracted `chrovelleaf-0.1.0` folder.
+Use the same transfer example source for both archives. Extract the stock archive prepared from `536239af` and your candidate archive into separate empty staging directories. In each clean revision, use the [package audit](build.md#verify-the-package-archive) to save its archive with `--audit --save-archive <new-archive-dir>`. From the source checkout, stage and build each extracted copy using the following commands. Replace `<staging-directory>` with the directory containing the extracted `chrovelleaf-0.1.0` folder.
 
 ```sh
 node --input-type=module -e 'import {stageFixture} from "./tools/distribution/consumer.mjs"; stageFixture(process.cwd(), "transfer", process.argv[1], "chrovelleaf-0.1.0")' <staging-directory>
@@ -39,9 +39,20 @@ node reference/compare-dragpreview-geometry.mjs <browser-dir> <stock-dir> <candi
 
 Each comparison checks 96 cases across single, multiple, graphic, allocated stack, wrap and truncate examples, both themes and text directions, fine and coarse input, and render scales 1 and 1.25. The browser uses emulated pointer media and device scale. The native window sets the public `coarse-input` property and requests the two Slint render scales. Physical touch and monitor DPI transitions were outside these captures.
 
-Chromium measures the coarse minimum as 62.5 CSS px. On Windows the stock → corrected painted front spans 50 → 63 rows for the single item and 58 → 63 for the short two-item stack at scale 1. At scale 1.25, the corrected front spans 78 rows and Chromium paints 79 including partially covered pixels. Every fine-input crop is pixel-identical between native archives. The graphic measures 18 logical px in Chromium at both densities. The comparison checks its painted bounds and the mirrored badge against the DOM coordinates with a two-physical-pixel tolerance, and checks the six-logical-pixel intrinsic rear overhang on the right and bottom.
+Chromium measures the coarse minimum as 62.5 CSS px. The three software-rendered native paths produced the same sampled front bounds with Arial.
 
-A deliberately allocated 288 × 144 box reproduces an outer placement difference under RTL. Chromium moves its front card right by 88 CSS px in fine mode or 38 CSS px in coarse mode, while its rear stays at the wrapper's physical left offset. Slint keeps the card stack at the physical left edge and mirrors its contents. The report records the DOM boxes and the Slint allocation separately and aligns pixel crops to their own front origin. In the Windows Arial fixture the three-line wrapped fronts paint 70 rows in fine mode and 83 rows in coarse mode at scale 1, compared with 72 and 84 browser rows. The report includes pixel deltas to expose text shaping and raster differences. [Issue and original platform evidence](https://github.com/recelilious/chrovelleaf/issues/563)
+| Case | Render scale | Chromium painted rows | Native stock rows | Native corrected rows |
+| --- | ---: | ---: | ---: | ---: |
+| Single coarse | 1 | 63 | 50 | 63 |
+| Short stacked coarse | 1 | 63 | 58 | 63 |
+| Single coarse | 1.25 | 79 | 63 | 78 |
+| Short stacked coarse | 1.25 | 79 | 73 | 78 |
+
+Windows (Win32), Fedora 44 on the WSLg Wayland socket, and Fedora 44 on projected XWayland each passed 96 paired cases. All 48 fine-input crops per backend are pixel-identical across native archives. Chromium includes partially covered pixels at scale 1.25.
+
+The graphic measures 18 logical px in Chromium at both densities. The comparison checks its painted bounds and the mirrored badge against the DOM coordinates with a two-physical-pixel tolerance, and checks the six-logical-pixel intrinsic rear overhang on the right and bottom.
+
+A deliberately allocated 288 × 144 box reproduces an outer placement difference under RTL. Chromium moves its front card right by 88 CSS px in fine mode or 38 CSS px in coarse mode, while its rear stays at the wrapper's physical left offset. Slint keeps the card stack at the physical left edge and mirrors its contents. The report records the DOM boxes and the Slint allocation separately and aligns pixel crops to their own front origin. Across all three native Arial runs the three-line wrapped fronts paint 70 rows in fine mode and 83 rows in coarse mode at scale 1, compared with 72 and 84 browser rows. The report includes pixel deltas to expose text shaping and raster differences. [Issue and original platform evidence](https://github.com/recelilious/chrovelleaf/issues/563)
 
 ### Paste into a focused DropZone
 
