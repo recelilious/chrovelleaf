@@ -2247,8 +2247,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare actual inline and folder keys across stable layouts and resizes with the pinned reference and packaged native consumers. Verify activation, current item, open-folder focus, sizes, item counts and direction.",
-      "resume": "Draft PR 531 is ready for root review. Windows and both WSLg protocols each passed 48 host font lifecycle profiles, 40 keyboard cases and 88 same-font RTL widths from the same archive. The four 600 px held-font cases match when the host supplies readiness. The separate Adobe Clean Arabic holdout and unobservable font loads are recorded.",
-      "pr": 531
+      "resume": "PR 531 merged the host font readiness binding. Draft PR 535 aligns inline boxes and folder hit bounds. Windows and both WSLg protocols each compared 2,542 boxes and passed 376 directed hits, 40 keyboard cases and 88 same-font RTL widths. The narrow-caption clipping difference, separate Adobe Clean Arabic holdout and unobservable font loads remain recorded.",
+      "pr": 535
     },
     {
       "id": "editable-menu-model-work",
