@@ -6,6 +6,8 @@ param(
     [ValidateSet('both','browser','native')][string]$Mode = 'both',
     [switch]$ObserveUia,
     [switch]$DeepMenu,
+    [switch]$ActionBar,
+    [switch]$ActionBarProviderOnly,
     [switch]$MenuBrowseMode,
     [switch]$MenuRetainedUia,
     [switch]$FormValidation,
@@ -111,6 +113,20 @@ if ($FormValidation) {
     $probe = (Resolve-Path -LiteralPath $UiaProbe).Path
     $command += ' -FormValidation -FormMode {0} -UiaProbe "{1}"' -f $FormMode, $probe
     if ($FormEvents) { $command += ' -FormEvents' }
+    if ($Mode -eq 'browser') {
+        $dependencies = (Resolve-Path -LiteralPath $ReferenceDependencies).Path
+        $command += ' -ReferenceDependencies "{0}"' -f $dependencies
+    }
+}
+if ($ActionBarProviderOnly -and (!$ActionBar -or $Mode -ne 'native')) {
+    throw 'Provider-only mode requires a native ActionBar fixture.'
+}
+if ($ActionBar) {
+    if ($Mode -eq 'both' -or $ObserveUia -or $FormValidation -or $DeepMenu) {
+        throw 'Select one ActionBar fixture per reader session.'
+    }
+    $command += ' -ActionBar'
+    if ($ActionBarProviderOnly) { $command += ' -ActionBarProviderOnly' }
     if ($Mode -eq 'browser') {
         $dependencies = (Resolve-Path -LiteralPath $ReferenceDependencies).Path
         $command += ' -ReferenceDependencies "{0}"' -f $dependencies

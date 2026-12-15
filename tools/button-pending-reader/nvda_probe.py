@@ -56,9 +56,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         except (OSError, ValueError):
             return None
         focus = api.getFocusObject()
-        if (focus and get_foreground() == target["window"] and (
-                get_ancestor(getattr(focus, "windowHandle", 0), 2) == target["window"]
-                or focus.processID == target["process"])):
+        if not focus or get_foreground() != target["window"]:
+            return None
+        root = get_ancestor(getattr(focus, "windowHandle", 0), 2)
+        if root == target["window"] or (
+                not target.get("strictWindow") and focus.processID == target["process"]):
             return target
         return None
 
@@ -100,6 +102,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                     return
                 if "step" in target:
                     details["step"] = target["step"]
+                if target.get("strictWindow"):
+                    details["window"] = target["window"]
+                    details["focusRoot"] = get_ancestor(getattr(focus, "windowHandle", 0), 2)
                 state = (target["phase"], details)
                 if state != self.last_focus:
                     self.last_focus = state
@@ -118,6 +123,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                         details["focus"] = self.focus_details(api.getFocusObject())
                     except COMError:
                         details["focus"] = None
+                if target.get("strictWindow"):
+                    details["window"] = target["window"]
+                    details["focusRoot"] = get_ancestor(getattr(api.getFocusObject(), "windowHandle", 0), 2)
                 self.record("synth-submit", target["phase"], text=text, **details)
 
     def on_cancel(self):

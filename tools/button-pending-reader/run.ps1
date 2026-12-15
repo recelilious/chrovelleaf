@@ -6,6 +6,8 @@ param(
     [ValidateSet('both','browser','native')][string]$Mode = 'both',
     [switch]$ObserveUia,
     [switch]$DeepMenu,
+    [switch]$ActionBar,
+    [switch]$ActionBarProviderOnly,
     [switch]$MenuBrowseMode,
     [switch]$MenuRetainedUia,
     [switch]$FormValidation,
@@ -28,6 +30,15 @@ if ((Test-Path -LiteralPath $SessionDir) -or (Get-Process -Name nvda,narrator -E
     throw 'Use a new session directory and leave any active personal screen reader running.'
 }
 if ($FormValidation) { . (Join-Path $checkout 'tools/form-validation-reader/sequence.ps1') }
+if ($ActionBarProviderOnly -and (!$ActionBar -or $Mode -ne 'native')) {
+    throw 'Provider-only mode requires a native ActionBar fixture.'
+}
+if ($ActionBar) {
+    if ($Mode -eq 'both' -or $ObserveUia -or $FormValidation -or $DeepMenu) {
+        throw 'Select one ActionBar fixture per reader session.'
+    }
+    . (Join-Path $checkout 'tools/action-bar-reader/sequence.ps1')
+}
 if ($DeepMenu) {
     if ($Mode -eq 'both' -or $ObserveUia -or $FormValidation) { throw 'Select one deep Menu fixture per reader session.' }
     . (Join-Path $checkout 'tools/menu-depth-reader/sequence.ps1')
@@ -120,7 +131,24 @@ function Stop-Observer {
 function Start-Fixture([string]$name) {
     $stdout = Join-Path $SessionDir "$name.jsonl"
     $stderr = Join-Path $SessionDir "$name.stderr.log"
-    if ($name -eq 'browser' -and $DeepMenu) {
+    if ($name -eq 'browser' -and $ActionBar) {
+        $entry = Join-Path $checkout 'reference/action-bar-lifecycle.mjs'
+        $arguments = @(('"' + $entry + '"'), ('"' + $SessionDir + '"'), '--reader')
+        $start = @{
+            WorkingDirectory = $checkout; WindowStyle = 'Hidden'; PassThru = $true
+            RedirectStandardOutput = $stdout; RedirectStandardError = $stderr
+            Environment = @{ ACTIONBAR_REFERENCE_DIR = $ReferenceDependencies }
+        }
+        $process = Start-Process -FilePath node -ArgumentList $arguments @start
+    } elseif ($name -eq 'native' -and $ActionBar) {
+        $start = @{
+            WindowStyle = 'Hidden'; PassThru = $true
+            RedirectStandardOutput = $stdout; RedirectStandardError = $stderr
+            Environment = @{ SLINT_BACKEND = 'winit-software'; SLINT_SLOW_ANIMATIONS = "$ActionBarSlowdown" }
+        }
+        $process = Start-Process -FilePath $NativeExe -ArgumentList @('--collection-reader', ('"' + $SessionDir + '"')) @start
+        $titles = @('Chrovelleaf collection ActionBar')
+    } elseif ($name -eq 'browser' -and $DeepMenu) {
         $entry = Join-Path $checkout 'reference/menus.mjs'
         $arguments = @(('"' + $entry + '"'), ('"' + $ReferenceDependencies + '"'), ('"' + $SessionDir + '"'),
             '--menu-depth-reader', '--headed')
@@ -152,6 +180,12 @@ function Start-Fixture([string]$name) {
         $titles = @('Pending Button Native Fixture')
     }
     $script:fixtureProcess = $process
+    if ($name -eq 'browser' -and $ActionBar) {
+        $ready = Wait-For 'the pinned ActionBar browser process' {
+            Fixture-Records $stdout | Where-Object event -eq 'browser-ready' | Select-Object -First 1
+        } 10000
+        $titles = @($ready.title, "$($ready.title) - Chromium")
+    }
     $window = Wait-For "$name window" {
         if ($process.HasExited) { throw "The $name fixture exited during launch." }
         foreach ($title in $titles) {
@@ -166,6 +200,16 @@ function Start-Fixture([string]$name) {
     $target = @{ phase = $name; window = $window.ToInt64(); process = $owner } | ConvertTo-Json -Compress
     [IO.File]::WriteAllText($targetFile, $target)
     [void][ReaderWindow]::ShowWindow($window, 5)
+    if ($ActionBar) {
+        if ($name -eq 'browser' -and $ready.processId -ne $owner) { throw 'Unexpected Chromium HWND owner.' }
+        [void](Wait-For "$name foreground" { Switch-Foreground $window } 3000)
+        if (!$ActionBarProviderOnly) { Start-Reader }
+        Invoke-ActionBarSequence $name $window $owner
+        if (!$process.WaitForExit(5000) -or $process.ExitCode -ne 0) { throw "The $name ActionBar fixture did not close cleanly." }
+        $script:fixtureProcess = $null
+        $script:fixtureWindow = [IntPtr]::Zero
+        return
+    }
     if ($DeepMenu) {
         [void](Wait-For "$name foreground" { Switch-Foreground $window } 3000)
         $ready = Wait-For "the deep Menu $name fixture" {
@@ -302,7 +346,7 @@ $script:fixtureProcess = $null
 $script:reader = $null
 $script:observer = $null
 try {
-    if ($Mode -eq 'native') { Start-Reader }
+    if ($Mode -eq 'native' -and !$ActionBarProviderOnly) { Start-Reader }
     if ($Mode -in 'both','browser') { Start-Fixture 'browser' }
     if ($Mode -in 'both','native') { Start-Fixture 'native' }
 } catch {
