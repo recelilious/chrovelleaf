@@ -15,7 +15,7 @@ foreach ($profile in $Profiles.Split(',')) {
     foreach ($argument in @('--picker-clock-feedback', $directory, $profile)) { $info.ArgumentList.Add($argument) }
     $fixture = [System.Diagnostics.Process]::Start($info)
     try {
-        & $Probe --picker-clock-feedback $fixture.Id $directory ($profile.Split('.')[1])
+        & $Probe --picker-clock-feedback $fixture.Id $directory $profile
         if ($LASTEXITCODE) { throw "UI Automation probe failed in $profile ($LASTEXITCODE)" }
     } finally {
         if (!$fixture.HasExited) {

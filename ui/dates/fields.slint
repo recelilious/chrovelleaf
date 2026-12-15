@@ -27,6 +27,7 @@ export component DateFieldFrame inherits Rectangle {
     in property <bool> segment-focused;
     in property <bool> model-invalid;
     in property <bool> expose-field-help;
+    in property <bool> compact-clock;
     in property <length> end-padding: root.edge-padding;
     out property <bool> showing-invalid: root.invalid || root.model-invalid;
     out property <string> field-name: root.accessible-label == "" ? root.label : root.accessible-label;
@@ -44,7 +45,9 @@ export component DateFieldFrame inherits Rectangle {
         : root.size == ControlSize.xl ? TextFieldTokens.size-step * TextFieldTokens.size-step : 1)) * 1px;
     out property <color> foreground: !root.enabled ? (root.dark ? TextFieldTokens.disabled-dark : TextFieldTokens.disabled-light)
         : root.dark ? TextFieldTokens.foreground-dark : TextFieldTokens.foreground-light;
-    out property <length> edge-padding: max(4px, (root.field-height - root.font-size * 1.25) / 2);
+    out property <length> edge-padding: root.expose-field-help
+        ? root.field-height / 2 - 4px * root.scale + TextFieldTokens.border-width
+        : max(4px, (root.field-height - root.font-size * 1.25) / 2);
 
     private property <length> intrinsic-width: root.scale * (root.size == ControlSize.s ? TextFieldTokens.width-s
         : root.size == ControlSize.l ? TextFieldTokens.width-l : root.size == ControlSize.xl ? TextFieldTokens.width-xl : TextFieldTokens.width-m);
@@ -55,16 +58,20 @@ export component DateFieldFrame inherits Rectangle {
     private property <color> negative: root.dark ? TextFieldTokens.negative-dark : TextFieldTokens.negative-light;
     private property <color> focus-color: root.dark ? TextFieldTokens.outline-dark : TextFieldTokens.outline-light;
     private property <length> mark-space: root.show-marker ? marker.width + 4px : 0px;
-    private property <length> label-extent: root.side ? min(root.width / 2, label-text.preferred-width + root.mark-space) : root.width;
+    private property <length> label-extent: root.side ? min(root.width / 2, label-metrics.preferred-width + root.mark-space) : root.width;
     private property <length> side-space: root.side ? root.label-extent + TextFieldTokens.label-gap : 0px;
     private property <length> label-line: round(root.font-size / 2px *
         (1.15 + (1 - (min(32, root.font-size / 1px) - 10) / 22) * 0.15)) * 2px;
+    private property <length> font-line: max(1px, help-font-metrics.preferred-height / help-font-metrics.line-height-factor);
     private property <length> label-height: root.label == "" ? 0px : max(label-text.preferred-height, root.label-line);
+    private property <string> label-contents: root.label + (root.label != "" && root.necessity-indicator == FieldNecessityIndicator.label
+        ? (root.required ? @tr(" (required)") : @tr(" (optional)")) : "");
     private property <length> block-gap: max(0px, (root.field-height - 16px * root.scale) / 2);
     // S2 Field.helpTextStyles uses controlFont and the field gap.
     private property <length> help-gap: root.expose-field-help
         ? max(0px, (root.field-height - root.label-line) / 2) : root.edge-padding;
-    private property <length> top-space: root.label == "" || root.side ? 0px : root.label-height + root.block-gap;
+    private property <length> top-space: root.label == "" || root.side ? 0px
+        : root.label-height + (root.compact-clock ? root.help-gap : root.block-gap);
 
     accessible-role: groupbox;
     accessible-label: root.label;
@@ -73,7 +80,7 @@ export component DateFieldFrame inherits Rectangle {
     min-height: root.top-space + root.field-height + (root.field-help == "" ? 0px : root.help-gap + help.preferred-height);
     preferred-height: root.min-height;
     preferred-width: max(root.intrinsic-width, contents.preferred-width + root.edge-padding + root.end-padding)
-        + (root.side ? label-text.preferred-width + root.mark-space + TextFieldTokens.label-gap : 0px);
+        + (root.side ? label-metrics.preferred-width + root.mark-space + TextFieldTokens.label-gap : 0px);
     vertical-stretch: 0;
 
     label-box := Rectangle {
@@ -83,21 +90,33 @@ export component DateFieldFrame inherits Rectangle {
         height: root.label-height;
         visible: root.label != "";
         TouchArea { enabled: root.enabled; clicked => { root.focus-field(); } }
+        label-metrics := Text {
+            visible: false;
+            text: root.label-contents;
+            font-size: root.font-size;
+            font-family: ChrovelleafTheme.font-family;
+            accessible-role: none;
+        }
         label-text := Text {
             x: root.locale.rtl ? root.mark-space : 0px;
-            y: 0px; width: max(0px, parent.width - root.mark-space); height: 100%;
-            text: root.label + (root.label != "" && root.necessity-indicator == FieldNecessityIndicator.label
-                ? (root.required ? @tr(" (required)") : @tr(" (optional)")) : "");
+            y: 0px;
+            width: root.compact-clock ? max(parent.width, self.min-width) : max(0px, parent.width - root.mark-space);
+            height: 100%;
+            // Keep words whole in the form's narrow track. Slint's word wrap can split an overlong word.
+            text: root.compact-clock && label-metrics.preferred-width > parent.width
+                ? root.label-contents.replace-all(" ", "\n") : root.label-contents;
             color: root.subdued;
             font-size: root.font-size;
             font-family: ChrovelleafTheme.font-family;
             horizontal-alignment: root.visual-end ? right : left;
-            overflow: elide;
+            overflow: root.compact-clock ? clip : elide;
+            wrap: root.compact-clock ? word-wrap : no-wrap;
+            line-height-factor: root.compact-clock ? (root.label-line + root.scale * 1px) / root.font-line : 1;
             accessible-role: none;
         }
         marker := SpectrumGlyph {
-            x: root.locale.rtl ? max(0px, parent.width - label-text.preferred-width - self.width - 4px)
-                : min(parent.width - self.width, label-text.preferred-width + 4px);
+            x: root.locale.rtl ? max(0px, parent.width - label-metrics.preferred-width - self.width - 4px)
+                : min(parent.width - self.width, label-metrics.preferred-width + 4px);
             y: (parent.height - self.height) / 2;
             visible: root.show-marker;
             size: root.size;
@@ -144,15 +163,16 @@ export component DateFieldFrame inherits Rectangle {
     }
 
     help := Text {
-        x: box.x; y: box.y + box.height + root.help-gap; width: box.width;
+        // An unbreakable word can overflow the field, as with S2's flex help text.
+        x: box.x; y: box.y + box.height + root.help-gap;
+        width: root.compact-clock ? max(box.width, self.min-width) : box.width;
         height: self.preferred-height;
         text: root.field-help;
         visible: self.text != "";
         color: root.showing-invalid && root.enabled ? root.negative : root.subdued;
         font-family: ChrovelleafTheme.font-family;
         font-size: root.expose-field-help ? root.font-size : max(12px, root.font-size - 2px);
-        line-height-factor: root.expose-field-help
-            ? root.label-line / max(1px, help-font-metrics.preferred-height / help-font-metrics.line-height-factor) : 1;
+        line-height-factor: root.expose-field-help ? root.label-line / root.font-line : 1;
         horizontal-alignment: root.locale.rtl ? right : left;
         wrap: word-wrap;
         accessible-role: none;
@@ -160,7 +180,7 @@ export component DateFieldFrame inherits Rectangle {
 
     // Keep the semantic item in the clock's tree so blur updates its existing node.
     if root.expose-field-help: Rectangle {
-        x: help.x; y: help.y; width: help.width; height: help.height;
+        x: box.x; y: help.y; width: box.width; height: help.height;
         visible: root.field-help != "";
         accessible-role: text;
         accessible-label: root.field-help;

@@ -222,7 +222,7 @@ int wmain(int argc, wchar_t** argv) {
         std::fprintf(stderr, "Usage: uia.exe <fixture PID> <stock|extended> [--disclosure|--form-validation|--row-provider]\n"
             "       uia.exe --form-reader <foreground HWND> [Title|Notes|Submit|Reset]\n"
             "       uia.exe --form-reader-events <foreground HWND> <stop file>\n"
-            "       uia.exe --picker-clock-feedback <fixture PID> <directory> <single|range>\n");
+            "       uia.exe --picker-clock-feedback <fixture PID> <directory> <locale.kind.mode>\n");
         return 2;
     }
     check(CoInitializeEx(nullptr, COINIT_MULTITHREADED), "initialize COM");
@@ -234,7 +234,7 @@ int wmain(int argc, wchar_t** argv) {
         check(uia->put_ConnectionTimeout(2000), "set UIA connection timeout");
         check(uia->put_TransactionTimeout(2000), "set UIA transaction timeout");
         if (picker_feedback) {
-            probe_picker_clock_feedback(uia.Get(), std::stoul(argv[2]), argv[3], std::wstring_view(argv[4]) == L"range");
+            probe_picker_clock_feedback(uia.Get(), std::stoul(argv[2]), argv[3], argv[4]);
         } else if (observe_form) {
             form_reader_events(uia.Get(), reinterpret_cast<HWND>(std::stoull(argv[2])), argv[3]);
         } else if (form_reader) {

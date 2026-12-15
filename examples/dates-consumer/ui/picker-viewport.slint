@@ -17,9 +17,14 @@ export component PickerViewportExample inherits Window {
     in property <bool> hide-clock-zone;
     in property <DateGranularity> precision: DateGranularity.minute;
     in property <DatePickerValidationMode> validation-mode;
+    in property <bool> in-form;
+    in property <string> clock-label: "Time";
+    in property <string> start-clock-label: "Start time";
+    in property <string> end-clock-label: "End time";
     no-frame: root.provider-probe;
     in property <length> viewport-height: 650px;
     in property <length> anchor-top: 48px;
+    in property <length> anchor-left: 32px;
     in property <bool> flip: true;
     in property <bool> invalid;
     in property <DateValue> lower;
@@ -53,7 +58,7 @@ export component PickerViewportExample inherits Window {
     }
 
     picker := DatePicker {
-        x: 32px; y: root.anchor-top; width: 360px;
+        x: root.anchor-left; y: root.anchor-top; width: 360px;
         visible: !root.range; enabled: !root.range;
         accessible-label: "Appointment";
         value <=> root.single-value;
@@ -70,7 +75,7 @@ export component PickerViewportExample inherits Window {
     }
 
     range-picker := DateRangePicker {
-        x: 32px; y: root.anchor-top; width: 360px;
+        x: root.anchor-left; y: root.anchor-top; width: 360px;
         visible: root.range; enabled: root.range;
         accessible-label: "Appointment";
         value <=> root.range-value;
@@ -89,6 +94,7 @@ export component PickerViewportExample inherits Window {
         open <=> picker.open; anchor: picker.anchor; value: picker.value;
         settings: picker.calendar-settings; time-settings: picker.time-settings; time-value: picker.popup-time-value;
         value-bounds: picker.value-bounds; validation-mode: picker.validation-mode;
+        in-form: root.in-form; clock-label: root.clock-label;
         validation-message: root.host-error == "" ? "Appointment validation error" : root.host-error;
         format-clock-validation-message(bound, _, minimum, zone) => { return root.translate-clock-bound(bound, minimum, zone); }
         date-selected(value) => { picker.accept-calendar(value); }
@@ -101,6 +107,7 @@ export component PickerViewportExample inherits Window {
         open <=> range-picker.open; anchor: range-picker.anchor; value: range-picker.value;
         settings: range-picker.calendar-settings; time-settings: range-picker.time-settings; time-value: range-picker.popup-time-value;
         value-bounds: range-picker.value-bounds; validation-mode: range-picker.validation-mode;
+        in-form: root.in-form; start-clock-label: root.start-clock-label; end-clock-label: root.end-clock-label;
         validation-message: root.host-error == "" ? "Appointment validation error" : root.host-error;
         format-clock-validation-message(bound, _, minimum, zone) => { return root.translate-clock-bound(bound, minimum, zone); }
         range-selected(value) => { range-picker.accept-calendar(value); }

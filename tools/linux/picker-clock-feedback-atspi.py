@@ -11,7 +11,7 @@ import time
 import atspi
 
 
-def clock_probe(directory, kind, process):
+def clock_probe(directory, profile, process):
     def window_nodes():
         desktop = atspi.Atspi.get_desktop(0)
         for index in range(desktop.get_child_count()):
@@ -22,9 +22,12 @@ def clock_probe(directory, kind, process):
         return {}
 
     phases = {}
-    names = [f"{clock}, {part}"
-             for clock in (["Time"] if kind == "single" else ["Start time", "End time"])
-             for part in ["Hour", "Minute", "Second"]]
+    locale, kind, _ = profile.split(".")
+    clocks = {
+        "en-GB": {"single": ["Time"], "range": ["Start time", "End time"]},
+        "fr-FR": {"single": ["Heure"], "range": ["Heure de début", "Heure de fin"]},
+    }[locale][kind]
+    names = [f"{clock}, {part}" for clock in clocks for part in ["Hour", "Minute", "Second"]]
     for step in range(1, 13):
         (directory / "request").write_text(str(step), encoding="utf-8")
         deadline = time.monotonic() + 8
@@ -75,4 +78,4 @@ if __name__ == "__main__":
         if opt.trace_socket:
             opt.client[:0] = ["strace", "-D", "-ff", "-qq", "-s", "256", "-e", "trace=connect",
                               "-o", str(opt.directory / "connect")]
-        atspi.verify(opt, temp, lambda process, _nodes, _rules: clock_probe(opt.directory, opt.profile.split(".")[1], process))
+        atspi.verify(opt, temp, lambda process, _nodes, _rules: clock_probe(opt.directory, opt.profile, process))

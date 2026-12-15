@@ -2,6 +2,7 @@
 import { ChrovelleafTheme } from "../theme.slint";
 import { ControlSize } from "../types.slint";
 import { DateTokens } from "../generated/date-tokens.slint";
+import { TextFieldTokens } from "../generated/text-field-tokens.slint";
 import { Pressable } from "../internal/pressable.slint";
 import { Popover } from "../overlays/popovers.slint";
 import { OverlayAlignment, OverlayAnchor, OverlayDismissReason } from "../overlays/layer.slint";
@@ -433,10 +434,17 @@ component PopupTimeField inherits DateFieldFrame {
         : root.maximum-message == "" ? root.minimum-message : root.minimum-message + " " + root.maximum-message;
     private property <string> committed-message;
     private property <bool> immediate: root.validation-mode == DatePickerValidationMode.aria;
+    private property <length> strip-offset;
+    private property <length> strip-range: max(0px, editor.preferred-width - strip.width);
+    private property <length> scroll-position: clamp(root.strip-offset, 0px, root.strip-range);
+    private property <bool> show-error-marker: root.showing-invalid && root.enabled;
     out property <bool> value-invalid: root.below-minimum || root.above-maximum;
     error-message: root.immediate ? root.live-message : root.committed-message;
     model-invalid: root.immediate ? root.value-invalid : root.committed-message != "";
     expose-field-help: true;
+    preferred-width: root.compact-clock ? root.field-height : root.preferred-editor-width;
+    private property <length> preferred-editor-width: max(TextFieldTokens.width-m * root.scale,
+        editor.preferred-width + marker-space.preferred-width + root.edge-padding + root.end-padding);
     segment-focused: editor.has-segment-focus;
     focus-field => { editor.focus-first(); }
 
@@ -461,32 +469,77 @@ component PopupTimeField inherits DateFieldFrame {
     public function focus-last() { editor.focus-last(); }
     public function reveal-if-focused() {
         if (root.segment-focused) {
-            root.reveal-requested({ y: root.absolute-position.y, height: root.height }, root.anchor);
+            let target = root.compact-clock ? root.anchor : { y: root.absolute-position.y, height: root.preferred-height };
+            root.reveal-requested(target, root.anchor);
         }
     }
     public function sync-value() {
         let next = DateMath.with-date(root.value, {});
         if (!DateMath.value-equals(editor.value, next)) { editor.value = next; }
     }
-    public function reset-validation() { root.committed-message = ""; }
+    public function reset-validation() { root.committed-message = ""; root.strip-offset = 0px; }
     init => { root.sync-value(); }
     changed value => { root.sync-value(); }
     changed segment-focused => { if (root.segment-focused) { root.focus-entered(); } }
 
-    editor := SegmentedDateInput {
-        time-only: true;
-        placeholder-value: root.placeholder-value;
-        locale: root.locale; granularity: root.time-settings.granularity;
-        hide-time-zone: root.time-settings.hide-time-zone;
-        label: root.field-name; help: root.field-help; font-size: root.font-size;
-        clock-invalid: root.showing-invalid;
-        enabled: root.enabled; read-only: root.read-only; dark: root.dark;
-        value-changed(value) => { root.time-edited(value); }
-        changed-edit-blurred => { if (root.enabled) { root.committed-message = root.live-message; } }
-        segment-focus-entered => { root.reveal-if-focused(); }
+    rail := Rectangle {
+        preferred-width: root.compact-clock ? 0px : editor.preferred-width;
+        horizontal-stretch: 1;
+
+        strip := Rectangle {
+            width: root.compact-clock && root.show-error-marker ? 0px : parent.width;
+            x: root.compact-clock && root.locale.rtl ? parent.width - self.width : 0px;
+            y: TextFieldTokens.border-width;
+            height: parent.height - 2 * self.y;
+
+            TouchArea {
+                enabled: root.compact-clock && root.enabled;
+                scroll-event(event) => {
+                    if (event.delta-x == 0px) { return reject; }
+                    root.strip-offset = clamp(root.scroll-position + event.delta-x, 0px, root.strip-range);
+                    return accept;
+                }
+            }
+
+            editor := SegmentedDateInput {
+                width: self.preferred-width; height: parent.height;
+                x: !root.compact-clock ? 0px
+                    : root.locale.rtl ? parent.width - self.width + root.scroll-position : -root.scroll-position;
+                clip-ink: root.compact-clock;
+                clip-start: -self.x;
+                clip-width: parent.width;
+                time-only: true;
+                placeholder-value: root.placeholder-value;
+                locale: root.locale; granularity: root.time-settings.granularity;
+                hide-time-zone: root.time-settings.hide-time-zone;
+                label: root.field-name; help: root.field-help; font-size: root.font-size;
+                clock-invalid: root.showing-invalid;
+                enabled: root.enabled; read-only: root.read-only; dark: root.dark;
+                value-changed(value) => { root.time-edited(value); }
+                changed-edit-blurred => { if (root.enabled) { root.committed-message = root.live-message; } }
+                segment-focus-entered(x, width) => {
+                    if (root.compact-clock) {
+                        let leading = root.locale.rtl ? self.width - x - width : x;
+                        let next = min(leading, max(root.scroll-position, leading + width - strip.width));
+                        root.strip-offset = clamp(next, 0px, root.strip-range);
+                    }
+                    root.reveal-if-focused();
+                }
+            }
+        }
+
+        if root.compact-clock: DateInvalidMark {
+            x: root.locale.rtl ? parent.width - self.preferred-width : 0px;
+            width: self.preferred-width; height: parent.height;
+            shown: root.show-error-marker; size: root.size; dark: root.dark;
+        }
     }
-    Rectangle { horizontal-stretch: 1; }
-    DateInvalidMark { shown: root.showing-invalid && root.enabled; size: root.size; dark: root.dark; }
+    marker-space := HorizontalLayout {
+        spacing: 8px * root.scale;
+        horizontal-stretch: 0;
+        if !root.compact-clock && root.show-error-marker: Rectangle { width: 0px; }
+        DateInvalidMark { shown: !root.compact-clock && root.show-error-marker; size: root.size; dark: root.dark; }
+    }
 }
 
 component DatePopover inherits Popover {
@@ -494,6 +547,8 @@ component DatePopover inherits Popover {
     in property <DatePickerTimeSettings> time-settings;
     in property <DatePickerBounds> value-bounds;
     in property <DatePickerValidationMode> validation-mode;
+    // Slint slots have no implicit form context.
+    in property <bool> in-form;
     in property <string> validation-message;
     pure callback format-clock-validation-message(DateValue, string, bool, string) -> string;
     callback reveal-focused-clock();
@@ -502,7 +557,9 @@ component DatePopover inherits Popover {
         || DatePickerValidation.has-date(root.value-bounds.max-value));
     out property <bool> has-time: root.time-settings.granularity != DateGranularity.day;
     out property <bool> time-enabled: root.has-time && root.interactive && !root.time-settings.disabled;
-    out property <length> time-gap: DateTokens.popup-time-inline-gap * root.scale;
+    out property <length> time-gap: DateTokens.popup-time-inline-gap;
+    out property <length> clock-row-width: root.months * (7 * DateTokens.cell-size * root.scale + 12 * DateTokens.cell-inline-padding)
+        + (root.months - 1) * root.month-gap;
     out property <length> range-time-inset: DateTokens.popup-range-time-block-gap * root.scale;
     out property <int> months: max(1, min(root.settings.max-visible-months,
         floor((root.width - 2 * root.container-padding - 2 * root.panel-padding + root.month-gap) / (root.month-width + root.month-gap))));
@@ -531,6 +588,7 @@ component DatePopover inherits Popover {
 }
 
 export component DatePickerPopover inherits DatePopover {
+    in property <string> clock-label: @tr("Time");
     in property <DateValue> value;
     in property <DateValue> time-value: root.value;
     in property <DateValue> placeholder-value;
@@ -569,7 +627,7 @@ export component DatePickerPopover inherits DatePopover {
             width: min(parent.width, self.preferred-width);
             x: root.settings.locale.rtl ? parent.width - self.width : 0px;
             height: self.preferred-height;
-            label: @tr("Time");
+            label: root.clock-label; compact-clock: root.in-form;
             value: root.time-value; placeholder-value: root.placeholder-value;
             today: root.settings.today; clock-bounds: root.clock-bounds;
             validation-mode: root.validation-mode;
@@ -583,6 +641,8 @@ export component DatePickerPopover inherits DatePopover {
 }
 
 export component DateRangePickerPopover inherits DatePopover {
+    in property <string> start-clock-label: @tr("Start time");
+    in property <string> end-clock-label: @tr("End time");
     in property <DateRange> value;
     in property <DateRange> time-value: root.value;
     in property <DateRange> placeholder-value;
@@ -636,14 +696,15 @@ export component DateRangePickerPopover inherits DatePopover {
         range-activated(value) => { root.range-selected(value); }
     }
     row := Rectangle {
-        private property <length> field-width: max(0px, (row.width - root.time-gap) / 2);
+        private property <length> field-width: max(0px, (min(row.width, root.clock-row-width) - root.time-gap) / 2);
         height: root.has-time ? root.range-time-inset + max(start-time.preferred-height, end-time.preferred-height) : 0px;
         visible: root.has-time;
         start-time := PopupTimeField {
             x: root.settings.locale.rtl ? row.width - self.width : 0px;
             y: root.range-time-inset;
-            width: min(row.field-width, self.preferred-width); height: self.preferred-height;
-            label: @tr("Start time");
+            width: min(row.field-width, self.preferred-width);
+            height: max(0px, row.height - root.range-time-inset);
+            label: root.start-clock-label; compact-clock: root.in-form;
             value: root.time-value.start; placeholder-value: root.placeholder-value.start;
             today: root.settings.today; clock-bounds: root.clock-bounds;
             validation-mode: root.validation-mode;
@@ -657,8 +718,9 @@ export component DateRangePickerPopover inherits DatePopover {
         end-time := PopupTimeField {
             x: root.settings.locale.rtl ? start-time.x - root.time-gap - self.width : start-time.width + root.time-gap;
             y: root.range-time-inset;
-            width: min(row.field-width, self.preferred-width); height: self.preferred-height;
-            label: @tr("End time");
+            width: min(row.field-width, self.preferred-width);
+            height: max(0px, row.height - root.range-time-inset);
+            label: root.end-clock-label; compact-clock: root.in-form;
             value: root.time-value.end; placeholder-value: root.placeholder-value.end;
             today: root.settings.today; clock-bounds: root.clock-bounds;
             validation-mode: root.validation-mode;

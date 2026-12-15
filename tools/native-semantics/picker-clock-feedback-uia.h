@@ -41,7 +41,12 @@ void activate_picker_window(HWND window) {
     wait_for_form([&] { return GetForegroundWindow() == window; }, "picker did not become foreground");
 }
 
-void probe_picker_clock_feedback(IUIAutomation* uia, DWORD pid, const std::filesystem::path& directory, bool range) {
+void probe_picker_clock_feedback(IUIAutomation* uia, DWORD pid, const std::filesystem::path& directory, std::wstring_view profile) {
+    const bool range = profile.find(L".range.") != std::wstring_view::npos;
+    const bool french = profile.starts_with(L"fr-FR.");
+    const auto labels = range
+        ? (french ? std::vector{L"Heure de d\u00e9but", L"Heure de fin"} : std::vector{L"Start time", L"End time"})
+        : (french ? std::vector{L"Heure"} : std::vector{L"Time"});
     const auto window = wait_for_tree(uia, pid, L"Picker clock viewport", L"Probe ready");
     FixtureWindow surface{pid, L"Picker clock viewport"};
     EnumWindows(select_window, reinterpret_cast<LPARAM>(&surface));
@@ -66,7 +71,7 @@ void probe_picker_clock_feedback(IUIAutomation* uia, DWORD pid, const std::files
         if (current) check(current->get_CurrentProcessId(&current_pid), "read focus owner process");
         focus_report << step << '\t' << (GetForegroundWindow() == surface.handle) << '\t'
             << (current_pid == static_cast<int>(pid) ? picker_feedback_utf8(get_text(current.Get(), UIA_NamePropertyId)) : "") << '\n';
-        for (const auto clock : range ? std::vector{L"Start time", L"End time"} : std::vector{L"Time"}) {
+        for (const auto clock : labels) {
             for (const auto part : {L"Hour", L"Minute", L"Second"}) {
                 const auto name = std::wstring(clock) + L", " + part;
                 const auto segment = find(name);

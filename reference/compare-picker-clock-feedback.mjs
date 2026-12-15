@@ -4,7 +4,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 export const profiles = ['en-GB', 'fr-FR'].flatMap(locale =>
-  ['single', 'range'].flatMap(kind => ['native', 'aria'].map(mode => `${locale}.${kind}.${mode}`)));
+  ['single', 'range'].flatMap(kind => ['native', 'aria', 'form-native'].map(mode => `${locale}.${kind}.${mode}`)));
 const phases = ['opened', 'startEdited', 'startBlurred', 'startRepaired', 'repairBlurred', 'upperEdited',
   'upperBlurred', 'upperRepaired', 'upperRepairBlurred', 'retried', 'closed', 'reopened'];
 const parts = ['Hour', 'Minute', 'Second'];
@@ -17,7 +17,8 @@ const bounds = {
   'fr-FR': ['La valeur doit être 9:30:20 ou ultérieure.', 'La valeur doit être 17:45:40 ou antérieure.'],
 };
 const readJSON = path => JSON.parse(readFileSync(path, 'utf8'));
-const fieldsFor = range => range ? ['Start time', 'End time'] : ['Time'];
+const fieldsFor = (locale, range) => locale === 'fr-FR' ? (range ? ['Heure de début', 'Heure de fin'] : ['Heure'])
+  : range ? ['Start time', 'End time'] : ['Time'];
 const sameKeys = (object, keys, context) => assert.deepEqual(Object.keys(object).sort(), [...keys].sort(), context);
 
 function readProvider(directory, platform) {
@@ -44,7 +45,7 @@ export function verifyClockFeedback(browser, readNative, readExternal, platform,
     const [locale, kind, timing] = profile.split('.');
     const range = kind === 'range';
     const aria = timing === 'aria';
-    const fields = fieldsFor(range);
+    const fields = fieldsFor(locale, range);
     const trace = browser.traces[profile];
     sameKeys(trace, phases, profile);
     const provider = readExternal(profile);
@@ -89,8 +90,6 @@ export function verifyClockFeedback(browser, readNative, readExternal, platform,
         results.push({profile, phase, providerClockFocus: []});
         continue;
       }
-      const labelsInBrowser = locale === 'en-GB' ? fields
-        : range ? ['Heure de début', 'Heure de fin'] : ['Heure'];
       const partsInBrowser = locale === 'en-GB' ? ['hour', 'minute', 'second'] : ['heure', 'minute', 'seconde'];
       for (const [clock, group] of reference.clocks.entries()) {
         const message = messages[clock];
@@ -98,7 +97,8 @@ export function verifyClockFeedback(browser, readNative, readExternal, platform,
         const targetIds = new Set();
         const frame = native.clocks[clock];
         assert.equal(frame.name, `${fields[clock]}, Second`, location);
-        assert.equal(frame.focusPixels > 15, owners[clock], `${location} painted focus`);
+        const stripVisible = reference.geometry[clock].strip.width > 0;
+        assert.equal(frame.focusPixels > 15, owners[clock] && stripVisible, `${location} painted focus`);
         assert.equal(frame.errorPixels > 15, Boolean(message), `${location} painted bound message`);
         for (const [segment, item] of group.entries()) {
           const check = `${location} ${fields[clock]}, ${parts[segment]}`;
@@ -110,7 +110,7 @@ export function verifyClockFeedback(browser, readNative, readExternal, platform,
           const descriptions = item.describedBy.filter(target => target.visible && target.slot === 'errorMessage');
           assert.deepEqual(descriptions.map(target => target.text), message ? [message] : [], check);
           for (const {id} of descriptions) targetIds.add(id);
-          const axName = `${partsInBrowser[segment]}, ${labelsInBrowser[clock]}`;
+          const axName = `${partsInBrowser[segment]}, ${fields[clock]}`;
           const matches = reference.accessibility.filter(node => node.name === axName);
           assert.equal(matches.length, 1, `${check} Chromium accessibility name`);
           const [ax] = matches;
@@ -173,57 +173,93 @@ function verifyClockTypography(browser, readNative) {
   assert.equal(browser.upstream.commit, '064154814f6de5cd96968947b982431f8e6ff605');
   sameKeys(browser.traces, profiles, 'complete browser typography profiles');
   const results = [];
+  let clipped = 0;
   const near = (observed, expected, tolerance, context) =>
     assert.ok(Math.abs(observed - expected) <= tolerance, `${context}: measured ${observed}, expected ${expected}`);
   const advances = bands => bands.slice(1).map(([top], i) => top - bands[i][0]);
   for (const profile of profiles) {
-    for (const step of [3, 5, 7, 9]) {
-      const phase = phases[step - 1];
+    const [, kind, mode] = profile.split('.');
+    const compact = mode !== 'native';
+    const trace = browser.traces[profile];
+    sameKeys(trace, phases, profile);
+    for (const [i, phase] of phases.entries()) {
+      const step = i + 1;
       const label = `${profile}.${phase}`;
-      const reference = browser.traces[profile][phase].layout;
-      const native = readNative(profile, step).clocks;
-      assert.equal(reference.length, profile.includes('.range.') ? 2 : 1, label);
-      assert.equal(native.length, reference.length, label);
-      for (const [index, mounted] of reference.entries()) {
+      const reference = trace[phase];
+      const native = readNative(profile, step);
+      const expectedClocks = step === 11 ? 0 : kind === 'range' ? 2 : 1;
+      assert.equal(reference.layout.length, expectedClocks, label);
+      assert.equal(reference.geometry.length, expectedClocks, label);
+      assert.equal(native.clocks.length, expectedClocks, label);
+      for (const [index, mounted] of reference.layout.entries()) {
         const context = `${label} clock ${index + 1}`;
-        const frame = native[index];
-        const invalidClock = step === 3 ? 0 : step === 7 ? reference.length - 1 : -1;
+        const frame = native.clocks[index];
+        const expected = reference.geometry[index];
+        const actual = frame.geometry;
+        const invalidClock = (mode === 'aria' ? [2, 3, 10, 12] : [3, 4]).includes(step) ? 0
+          : (mode === 'aria' ? [6, 7] : [7, 8]).includes(step) ? expectedClocks - 1 : -1;
         assert.equal(Boolean(mounted), index === invalidClock, context);
+        assert.equal(expected.field.width, compact ? 32 : kind === 'range' ? 128 : 208, `${context} mounted field width`);
+        near(actual.field.width, expected.field.width, 0.5, `${context} field width`);
+        near(actual.field.height, expected.field.height, 0.5, `${context} field height`);
+        near(actual.box.y - actual.field.y, expected.box.y - expected.field.y, 0.5, `${context} label and gap`);
+        near(actual.box.width, expected.box.width, 0.5, `${context} input width`);
+        near(actual.strip.width, expected.strip.width, 0.5, `${context} segment strip width`);
+        near(actual.strip.x - actual.box.x, expected.strip.x - expected.box.x, 0.5, `${context} segment strip inset`);
+        if (index === 1) {
+          near(actual.field.x - native.clocks[0].geometry.field.x,
+            expected.field.x - reference.geometry[0].field.x, 0.5, `${context} range allocation`);
+        }
+        assert.equal(actual.scrollX > 0, expected.scrollX > 0, `${context} retained horizontal scroll`);
+        if (compact && [3, 5, 7, 9].includes(step)) {
+          const previous = readNative(profile, step - 1).clocks[index]?.geometry;
+          if (previous) assert.equal(actual.scrollX, previous.scrollX, `${context} stable scroll during blur`);
+        }
+        if (compact && reference.clocks[index][2].focused && expected.strip.width > 0) {
+          const intersection = Math.min(actual.second.x + actual.second.width, actual.strip.x + actual.strip.width) -
+            Math.max(actual.second.x, actual.strip.x);
+          assert.ok(intersection > 0 && intersection <= actual.strip.width, `${context} focused strip intersection`);
+        }
         if (!mounted) {
           assert.equal(frame.layout, null, context);
           assert.equal(frame.errorPixels, 0, context);
           continue;
         }
         assert.deepEqual([mounted.fontSize, mounted.fontWeight, mounted.lineHeight, mounted.padding], [14, 400, 18, 7], context);
-        const actual = frame.layout;
-        assert.ok(actual, context);
-        // The mounted explicit-ARIA example can collapse to a 32 px popup clock after an error.
-        // Check its computed type, then use the deferred capture for an equal-width layout comparison.
-        const css = profile.endsWith('.aria') && Math.abs(actual.width - mounted.text.width) > 0.5
-          ? browser.traces[profile.replace(/\.aria$/, '.native')][phase].layout[index] : mounted;
-        near(actual.width, css.text.width, 0.5, `${context} width`);
-        near(actual.height, css.text.height, 0.5, `${context} help block height`);
-        near(actual.fieldHeight, css.fieldHeight, 0.5, `${context} field height`);
-        near(actual.textOffset, css.textOffset, 0.5, `${context} text offset`);
-        assert.equal(css.ink.length, css.lines.length, `${context} Chromium line count`);
-        assert.equal(actual.ink.length, css.ink.length, `${context} rendered line count`);
-        for (const [line, [top, bottom, left, right]] of css.ink.entries()) {
-          const [aTop, aBottom, aLeft, aRight] = actual.ink[line];
+        const help = frame.layout;
+        assert.ok(help, context);
+        near(help.width, mounted.text.width, 0.5, `${context} help width`);
+        near(help.height, mounted.text.height, 0.5, `${context} help block height`);
+        near(help.textOffset, mounted.textOffset, 0.5, `${context} text offset`);
+        near(help.visibleHeight, mounted.visibleHeight, 3, `${context} help inside the popup viewport`);
+        assert.equal(help.height / mounted.lineHeight, mounted.lines.length, `${context} allocated line count`);
+        assert.equal(help.ink.length, mounted.ink.length, `${context} visible rendered line count`);
+        if (mounted.visibleHeight < mounted.text.height - 3) clipped++;
+        assert.ok(mounted.ink.length > 0, `${context} mounted screenshot has painted help`);
+        for (const [line, [top, bottom, left, right]] of mounted.ink.entries()) {
+          const [aTop, aBottom, aLeft, aRight] = help.ink[line];
           near(aTop, top, 2, `${context} line ${line + 1} top`);
           near(aBottom - aTop, bottom - top, 2, `${context} line ${line + 1} ink height`);
           near(aLeft, left, 2, `${context} line ${line + 1} left edge`);
           near(aRight, right, 5, `${context} line ${line + 1} right edge`);
         }
-        const browserAdvances = advances(css.ink);
-        const nativeAdvances = advances(actual.ink);
-        browserAdvances.forEach((advance, i) => near(nativeAdvances[i], advance, 2, `${context} line advance ${i + 1}`));
-        results.push({profile, phase, clock: index + 1, measuredLineCount: css.ink.length,
-          mountedBrowserWidth: mounted.text.width, comparedBrowserWidth: css.text.width,
-          browserHeight: css.text.height, nativeHeight: actual.height, browserAdvances, nativeAdvances});
+        const browserAdvances = advances(mounted.ink);
+        const nativeAdvances = advances(help.ink);
+        browserAdvances.forEach((advance, i) => near(nativeAdvances[i], advance, 3, `${context} line advance ${i + 1}`));
+        results.push({profile, phase, clock: index + 1, allocatedLines: mounted.lines.length, visibleLines: mounted.ink.length,
+          browserWidth: mounted.text.width, nativeWidth: help.width, browserHeight: mounted.text.height, nativeHeight: help.height,
+          browserVisibleHeight: mounted.visibleHeight, nativeVisibleHeight: help.visibleHeight, browserAdvances, nativeAdvances});
       }
     }
   }
-  return {passed: profiles.length * 4, painted: results.length, results};
+  assert.ok(clipped > 0, 'the exercised compact range must clip part of its wrapped help at the popup edge');
+  return {passed: profiles.length * phases.length, painted: results.length, clipped, results};
+}
+
+function verifyRejectedClockTypography(browser, readNative) {
+  const wrongMode = structuredClone(browser);
+  wrongMode.traces['fr-FR.range.aria'] = structuredClone(wrongMode.traces['fr-FR.range.native']);
+  assert.throws(() => verifyClockTypography(wrongMode, readNative), /fr-FR\.range\.aria\.opened.*mounted field width/);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -231,8 +267,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const [browserPath, nativePath, reportPath, ...extra] = process.argv.slice(3);
     assert.ok(browserPath && nativePath && reportPath && !extra.length,
       'Usage: node reference/compare-picker-clock-feedback.mjs --typography BROWSER_JSON NATIVE_DIR REPORT');
-    const report = verifyClockTypography(readJSON(browserPath),
-      (profile, step) => readJSON(join(nativePath, profile, `phase-${step}.json`)));
+    const browser = readJSON(browserPath);
+    const readNative = (profile, step) => readJSON(join(nativePath, profile, `phase-${step}.json`));
+    const report = verifyClockTypography(browser, readNative);
+    verifyRejectedClockTypography(browser, readNative);
     writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n');
     console.log(`${report.passed} error typography and repair phases passed (${report.painted} painted)`);
     process.exit(0);

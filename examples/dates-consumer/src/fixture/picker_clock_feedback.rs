@@ -1,16 +1,16 @@
 use super::picker_bounds::time;
 use super::popup_times::timestamp;
-use super::{capture, center, geometry, key, pointer, settle, ElementHandle, Key};
+use super::{bounds_json, capture, center, geometry, key, pointer, settle, ElementHandle, Key};
 use crate::{
     DateCalendar, DateGranularity, DateHourCycle, DateLocale, DateOrder, DatePickerValidationMode,
-    DateRange, DateValueKind, PickerViewportExample,
+    DateRange, DateValueKind, OverlayAnchor, PickerViewportExample,
 };
 use chrovelleaf::date_locale::{
     Calendar, ClockBound, ClockPrecision, ClockValidationFormatter, ClockValidationOptions,
     DateOrder as LocaleOrder, HourCycle, LocaleProfile, WallTime,
 };
 use serde_json::{json, Value};
-use slint::{ComponentHandle, ModelRc, SharedString, Timer, TimerMode, VecModel};
+use slint::{ComponentHandle, LogicalPosition, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::{
     fs,
     path::PathBuf,
@@ -18,14 +18,40 @@ use std::{
     time::Duration,
 };
 
-fn second_name(range: bool, start: bool) -> &'static str {
-    if !range {
-        "Time, Second"
+fn clock_label(app: &PickerViewportExample, start: bool) -> SharedString {
+    if !app.get_range() {
+        app.get_clock_label()
     } else if start {
-        "Start time, Second"
+        app.get_start_clock_label()
     } else {
-        "End time, Second"
+        app.get_end_clock_label()
     }
+}
+
+fn group(app: &PickerViewportExample, start: bool) -> ElementHandle {
+    let name = clock_label(app, start);
+    let group = ElementHandle::find_by_accessible_label(app, name.as_str())
+        .next()
+        .unwrap_or_else(|| panic!("missing clock {name}"));
+    group
+}
+
+fn part(app: &PickerViewportExample, start: bool) -> ElementHandle {
+    let name = format!("{}, Second", clock_label(app, start));
+    let part = ElementHandle::find_by_accessible_label(app, &name)
+        .next()
+        .unwrap_or_else(|| panic!("missing segment {name}"));
+    part
+}
+
+fn extent(group: &ElementHandle, id: &str) -> OverlayAnchor {
+    geometry(
+        &group
+            .query_descendants()
+            .match_id(id)
+            .find_first()
+            .unwrap_or_else(|| panic!("missing {id}")),
+    )
 }
 
 fn clock_state(app: &PickerViewportExample) -> Vec<Value> {
@@ -42,15 +68,23 @@ fn clock_state(app: &PickerViewportExample) -> Vec<Value> {
         .into_iter()
         .take(if app.get_range() { 2 } else { 1 })
     {
-        let name = second_name(app.get_range(), start);
-        let segment = ElementHandle::find_by_accessible_label(app, name)
-            .next()
-            .expect(name);
+        let segment = part(app, start);
+        let group = group(app, start);
+        let label = extent(&group, "DateFieldFrame::label-box");
+        let field = geometry(&group);
+        let box_bounds = extent(&group, "DateFieldFrame::box");
+        let strip = extent(&group, "PopupTimeField::strip");
+        let editor = extent(&group, "PopupTimeField::editor");
+        let name = segment.accessible_label().unwrap();
         let count_pixels = |item: &ElementHandle, matches: fn(&[u8]) -> bool| {
             let r = geometry(item);
             let scale = app.window().scale_factor();
-            let left = (r.x.max(panel.x) * scale).ceil() as usize;
-            let right = ((r.x + r.width).min(panel.x + panel.width) * scale).floor() as usize;
+            let left = (r.x.max(panel.x).max(strip.x) * scale).ceil() as usize;
+            let right = ((r.x + r.width)
+                .min(panel.x + panel.width)
+                .min(strip.x + strip.width)
+                * scale)
+                .floor() as usize;
             let top = (r.y.max(panel.y) * scale).ceil() as usize;
             let bottom = ((r.y + r.height).min(panel.y + panel.height) * scale).floor() as usize;
             (top..bottom.min(image.height() as usize))
@@ -71,21 +105,18 @@ fn clock_state(app: &PickerViewportExample) -> Vec<Value> {
         let mut error_pixels = 0;
         let layout = message.as_ref().map(|item| {
             let bounds = geometry(item);
-            let group =
-                ElementHandle::find_by_accessible_label(app, name.split_once(", ").unwrap().0)
-                    .next()
-                    .expect("clock group");
-            let group = geometry(&group);
+            let painted = extent(&group, "DateFieldFrame::help");
             let scale = app.window().scale_factor();
             assert_eq!(scale, 1.0);
             let left = bounds.x.ceil() as usize;
             let top = bounds.y.ceil() as usize;
-            let right = (bounds.x + bounds.width).min(panel.x + panel.width).floor() as usize;
+            let visible_top = bounds.y.max(panel.y).ceil() as usize;
+            let right = (painted.x + painted.width).min(panel.x + panel.width).floor() as usize;
             let bottom = (bounds.y + bounds.height)
                 .min(panel.y + panel.height)
                 .floor() as usize;
             let mut ink: Vec<[usize; 4]> = Vec::new();
-            for y in top..bottom.min(image.height() as usize) {
+            for y in visible_top..bottom.min(image.height() as usize) {
                 let mut min_x = usize::MAX;
                 let mut max_x = 0;
                 for x in left..right.min(image.width() as usize) {
@@ -107,22 +138,49 @@ fn clock_state(app: &PickerViewportExample) -> Vec<Value> {
                     }
                 }
             }
-            json!({"width": bounds.width, "height": bounds.height, "fieldHeight": group.height,
-                "textOffset": bounds.y - group.y, "ink": ink})
+            json!({"width": bounds.width, "height": bounds.height, "fieldHeight": field.height,
+                "textOffset": bounds.y - field.y, "visibleHeight": bottom.saturating_sub(visible_top), "ink": ink})
         });
-        states.push(json!({"name": name, "focusPixels": focus_pixels, "errorPixels": error_pixels, "layout": layout}));
+        states.push(json!({"name": name.as_str(), "focusPixels": focus_pixels, "errorPixels": error_pixels,
+            "layout": layout, "geometry": {"field": bounds_json(&field), "box": bounds_json(&box_bounds),
+                "strip": bounds_json(&strip), "second": bounds_json(&geometry(&segment)), "panel": bounds_json(&panel),
+                "label": bounds_json(&label), "scrollX": strip.x - editor.x}}));
     }
     states
 }
 
 fn edit(app: &PickerViewportExample, start: bool, up: bool) {
-    let name = second_name(app.get_range(), start);
-    let piece = ElementHandle::find_by_accessible_label(app, name)
-        .next()
-        .unwrap_or_else(|| panic!("Clock must be reachable: {name}"));
-    let point = center(geometry(&piece));
-    pointer(app.window(), point, true);
-    pointer(app.window(), point, false);
+    let tap = |point| {
+        pointer(app.window(), point, true);
+        pointer(app.window(), point, false);
+    };
+    if app.get_in_form() {
+        let clock = group(app, start);
+        let label = extent(&clock, "DateFieldFrame::label-box");
+        // A pointer can enter through the field label even when the alert occupies the strip.
+        tap(LogicalPosition::new(
+            label.x + label.width / 2.0,
+            label.y + 9.0,
+        ));
+        key(app.window(), Key::RightArrow);
+        key(app.window(), Key::RightArrow);
+        let strip = extent(&clock, "PopupTimeField::strip");
+        if strip.width > 0.0 {
+            let second = geometry(&part(app, start));
+            let left = strip.x.max(second.x);
+            let right = (strip.x + strip.width).min(second.x + second.width);
+            assert!(
+                right > left,
+                "the focused second must scroll into the narrow strip"
+            );
+            tap(LogicalPosition::new(
+                (left + right) / 2.0,
+                second.y + second.height / 2.0,
+            ));
+        }
+    } else {
+        tap(center(geometry(&part(app, start))));
+    }
     key(app.window(), if up { Key::UpArrow } else { Key::DownArrow });
 }
 
@@ -208,8 +266,22 @@ pub fn run(output: PathBuf, profile: &str) -> Result<(), slint::PlatformError> {
     assert!(matches!(locale, "en-GB" | "fr-FR"));
     let range = kind == "range";
     let app = PickerViewportExample::new()?;
+    if std::env::var_os("CHROVELLEAF_CLOCK_FEEDBACK_COARSE").is_some() {
+        app.global::<crate::ChrovelleafTheme>()
+            .set_coarse_input(true);
+    }
     app.set_provider_probe(true);
     app.set_range(range);
+    // Match the mounted popup's stable origin (24, 135) in the 720 × 650 feedback capture.
+    app.set_anchor_left(24.0);
+    app.set_anchor_top(95.0);
+    if locale == "fr-FR" {
+        // S2 1.8.2, dist/private/intl/fr-FR.mjs, datepicker.*Time (Apache-2.0).
+        app.set_clock_label("Heure".into());
+        app.set_start_clock_label("Heure de début".into());
+        app.set_end_clock_label("Heure de fin".into());
+    }
+    app.set_in_form(mode != "native");
     use_editor_locale(&app, locale);
     use_validation_locale(&app, locale);
     app.set_precision(DateGranularity::Second);
@@ -310,7 +382,7 @@ pub fn run(output: PathBuf, profile: &str) -> Result<(), slint::PlatformError> {
             let report = json!({"value": values, "open": app.get_open(), "events": *trace.lock().unwrap(),
                 "anchorDescription": anchor.accessible_description().unwrap_or_default().as_str(),
                 "clocks": clock_state(&app)});
-            if matches!(step, 3 | 5 | 7 | 9) {
+            if app.get_open() {
                 capture(
                     app.window(),
                     &output,

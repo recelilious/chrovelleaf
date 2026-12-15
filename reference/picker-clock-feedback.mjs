@@ -23,8 +23,21 @@ async function capture(page, session) {
         name: part.getAttribute('aria-label'), describedBy: resolve('aria-describedby'), errorMessage: resolve('aria-errormessage'),
         focused: part === document.activeElement};
     }));
+    const geometry = groups.map(group => {
+      const strip = group.parentElement;
+      const box = strip.parentElement;
+      const field = box.parentElement;
+      const panel = popup.parentElement;
+      const second = group.querySelector('[data-type="second"]');
+      const rect = node => {
+        const {x, y, width, height} = node.getBoundingClientRect();
+        return {x, y, width, height};
+      };
+      return {field: rect(field), box: rect(box), strip: rect(strip), second: rect(second),
+        label: rect(field.firstElementChild), panel: rect(panel), scrollX: strip.scrollLeft, scrollY: panel.scrollTop};
+    });
     return {value: window.pickerFixtureValue, events: window.dateEvents, focus: document.activeElement.getAttribute('aria-label'),
-      anchorErrors: anchors.filter(node => node.getClientRects().length).map(node => node.textContent), clocks};
+      anchorErrors: anchors.filter(node => node.getClientRects().length).map(node => node.textContent), clocks, geometry};
   }, dialog);
   const {nodes} = await session.send('Accessibility.getFullAXTree');
   state.accessibility = nodes.filter(node => node.role?.value === 'spinbutton').map(node => ({name: node.name?.value,
@@ -78,7 +91,8 @@ async function captureClockLayout(page, state, output) {
         if (rect.width > 0) lines.set(rect.top, Math.max(lines.get(rect.top) ?? 0, rect.right - text.x));
       }
     }
-    return {text, fieldHeight: container.height, textOffset: text.y - container.y, padding,
+    const inkWidth = Math.max(text.width, ...lines.values());
+    return {text, inkWidth, fieldHeight: container.height, textOffset: text.y - container.y, padding,
       fontSize: parseFloat(style.fontSize), fontWeight: Number(style.fontWeight),
       lineHeight: parseFloat(style.lineHeight), lines: [...lines].sort(([a], [b]) => a - b), ink: []};
   }), targets.map(target => target?.id));
@@ -86,8 +100,13 @@ async function captureClockLayout(page, state, output) {
     const buffer = await page.screenshot();
     if (output) await writeFile(output, buffer);
     const image = PNG.sync.read(buffer);
-    for (const clock of state.layout) {
-      if (clock) clock.ink = inkBands(image, clock.text);
+    for (const [index, clock] of state.layout.entries()) {
+      if (!clock) continue;
+      const {panel} = state.geometry[index];
+      const height = Math.max(0, Math.min(clock.text.height, panel.y + panel.height - clock.text.y));
+      clock.visibleHeight = height;
+      clock.ink = inkBands(image, {...clock.text,
+        width: Math.min(clock.inkWidth, panel.x + panel.width - clock.text.x), height});
     }
   }
   return state;
@@ -97,59 +116,66 @@ export async function capturePickerClockFeedback(open, output) {
   const result = {};
   for (const locale of ['en-GB', 'fr-FR']) {
     for (const kind of ['single', 'range']) {
-      for (const validation of ['native', 'aria']) {
+      for (const validation of ['native', 'aria', 'form-native']) {
         const popupTime = {kind, min, max, granularity: 'second', start: min, end: max, 'clock-feedback': ''};
-        if (validation === 'aria') popupTime.validation = validation;
+        if (validation !== 'native') popupTime.validation = validation === 'aria' ? 'aria' : 'native';
         if (kind === 'range') popupTime['host-error'] = '';
         const {page, context} = await open({locale, browserLocale: locale, popupTime});
         const session = await context.newCDPSession(page);
         const key = name => page.keyboard.press(name);
         const snap = () => capture(page, session);
+        const paint = async phase => captureClockLayout(page, await snap(), join(output, `${locale}-${kind}-${validation}-${phase}.png`));
         const show = async () => {
           await page.locator(trigger).click();
           await page.locator(`${dialog} [role="grid"]`).waitFor();
+          // Finish finite CSS transitions before recording the mounted layout and its ink.
+          await page.screenshot({animations: 'disabled'});
+          await page.waitForFunction(selector => {
+            const popup = document.querySelector(selector);
+            if (!popup) return false;
+            for (let element = popup; element; element = element.parentElement) {
+              if (element.hasAttribute('data-entering') || Number(getComputedStyle(element).opacity) < 1) return false;
+            }
+            return true;
+          }, dialog);
         };
         const seconds = i => page.locator(`${dialog} [data-type="second"][contenteditable]`).nth(i);
         const blur = () => page.locator(`${dialog} [role="grid"] [tabindex="0"]`).first().focus();
         try {
           await show();
-          const opened = await snap();
+          const opened = await paint('opened');
           await seconds(0).focus();
           await key('ArrowDown');
-          const startEdited = await snap();
+          const startEdited = await paint('below-edit');
           await blur();
-          const startBlurred = await captureClockLayout(page, await snap(),
-            validation === 'native' ? join(output, `${locale}-${kind}-below.png`) : undefined);
+          const startBlurred = await paint('below-blur');
           await seconds(0).focus();
           await key('ArrowUp');
-          const startRepaired = await snap();
+          const startRepaired = await paint('below-repair');
           await blur();
-          const repairBlurred = await captureClockLayout(page, await snap(),
-            validation === 'native' ? join(output, `${locale}-${kind}-below-repaired.png`) : undefined);
+          const repairBlurred = await paint('below-repair-blur');
           if (kind === 'single') await page.evaluate(start => window.replaceBoundsFixture({start}), max);
           const upperSecond = seconds(kind === 'range' ? 1 : 0);
           await upperSecond.focus();
           await key('ArrowUp');
-          const upperEdited = await snap();
+          const upperEdited = await paint('above-edit');
           await blur();
-          const upperBlurred = await captureClockLayout(page, await snap(),
-            validation === 'native' ? join(output, `${locale}-${kind}-above.png`) : undefined);
+          const upperBlurred = await paint('above-blur');
           await upperSecond.focus();
           await key('ArrowDown');
-          const upperRepaired = await snap();
+          const upperRepaired = await paint('above-repair');
           await blur();
-          const upperRepairBlurred = await captureClockLayout(page, await snap(),
-            validation === 'native' ? join(output, `${locale}-${kind}-above-repaired.png`) : undefined);
+          const upperRepairBlurred = await paint('above-repair-blur');
           if (kind === 'single') await page.evaluate(start => window.replaceBoundsFixture({start}), min);
           await seconds(0).focus();
           await key('ArrowDown');
-          const retried = await snap();
+          const retried = await paint('retry');
           await blur();
           await key('Escape');
           await page.locator(dialog).waitFor({state: 'hidden'});
-          const closed = await snap();
+          const closed = await paint('closed');
           await show();
-          const reopened = await snap();
+          const reopened = await paint('reopened');
           assert.equal(opened.clocks.length, kind === 'range' ? 2 : 1);
           result[`${locale}.${kind}.${validation}`] = {opened, startEdited, startBlurred, startRepaired, repairBlurred,
             upperEdited, upperBlurred, upperRepaired, upperRepairBlurred, retried, closed, reopened};
