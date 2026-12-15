@@ -101,6 +101,7 @@ export component ListViewItem inherits Rectangle {
     in property <bool> last-row;
     in property <bool> quiet;
     in property <bool> selectable;
+    in property <bool> grid-row;
     in property <bool> enabled: true;
     in property <CollectionSelectionStyle> selection-style;
     in property <ListViewOverflow> overflow-mode;
@@ -143,6 +144,7 @@ export component ListViewItem inherits Rectangle {
 
     preferred-height: coarse-input ? CollectionsTokens.row-coarse : CollectionsTokens.row-fine;
     accessible-role: list-item;
+    accessible-id: grid-row ? "row/" + row-data.key : "";
     accessible-label: row-data.accessible-label == "" ? row-data.label : row-data.accessible-label;
     accessible-description: row-data.description;
     accessible-enabled: active-row;
@@ -195,53 +197,61 @@ export component ListViewItem inherits Rectangle {
         background: root.border-ink;
     }
 
-    if show-checkbox && active-row: Checkbox {
-        x: root.checkbox-left;
-        y: root.checkbox-top;
-        width: root.mark-size;
-        height: root.mark-size;
-        checked: root.selected;
-        tab-stop: false;
-        group-option: true;
-        dark: root.dark;
-        coarse-input: root.coarse-input;
-        reduced-motion: root.settings.reduced-motion;
-        accessible-label: @tr("Select {0}", root.row-data.label);
-        toggled(_) => { root.checkbox-action(); }
-    }
-
-    Rectangle {
-        x: root.right-to-left ? root.end-inset + root.action-width : root.start-inset + root.check-column;
-        width: max(0px, root.width - root.start-inset - root.end-inset - root.check-column - root.action-width);
+    cell := Rectangle {
+        x: 0px;
         y: 0px;
+        width: root.width;
         height: root.height;
-        clip: true;
-        VerticalLayout {
-            padding-top: CollectionsTokens.row-padding;
-            padding-bottom: CollectionsTokens.row-padding;
-            alignment: center;
-            spacing: CollectionsTokens.description-gap;
-            SpectrumText {
-                settings: root.settings;
-                text: root.row-data.label;
-                foreground: !root.active-row ? root.disabled-ink : root.selected ? root.selected-ink : root.subdued;
-                font-family: root.font-family;
-                font-size: root.coarse-input ? CollectionsTokens.font-coarse : CollectionsTokens.font-fine;
-                line-height-factor: root.label-line-height-factor;
-                horizontal-alignment: root.right-to-left ? right : left;
-                wrap: root.overflow-mode == ListViewOverflow.wrap ? word-wrap : no-wrap;
-                overflow: root.overflow-mode == ListViewOverflow.wrap ? clip : elide;
-            }
-            if root.row-data.description != "": SpectrumText {
-                settings: root.settings;
-                text: root.row-data.description;
-                foreground: root.active-row ? root.subdued : root.disabled-ink;
-                font-family: root.font-family;
-                font-size: root.description-font;
-                line-height-factor: root.description-line-height-factor;
-                horizontal-alignment: root.right-to-left ? right : left;
-                wrap: root.overflow-mode == ListViewOverflow.wrap ? word-wrap : no-wrap;
-                overflow: root.overflow-mode == ListViewOverflow.wrap ? clip : elide;
+
+        if show-checkbox && active-row: Checkbox {
+            x: root.checkbox-left;
+            y: root.checkbox-top;
+            width: root.mark-size;
+            height: root.mark-size;
+            checked: root.selected;
+            tab-stop: false;
+            group-option: true;
+            dark: root.dark;
+            coarse-input: root.coarse-input;
+            reduced-motion: root.settings.reduced-motion;
+            accessible-label: @tr("Select {0}", root.row-data.label);
+            accessible-id: root.grid-row ? "checkbox/" + root.row-data.key : "";
+            toggled(_) => { root.checkbox-action(); }
+        }
+
+        Rectangle {
+            x: root.right-to-left ? root.end-inset + root.action-width : root.start-inset + root.check-column;
+            width: max(0px, root.width - root.start-inset - root.end-inset - root.check-column - root.action-width);
+            y: 0px;
+            height: root.height;
+            clip: true;
+            VerticalLayout {
+                padding-top: CollectionsTokens.row-padding;
+                padding-bottom: CollectionsTokens.row-padding;
+                alignment: center;
+                spacing: CollectionsTokens.description-gap;
+                SpectrumText {
+                    settings: root.settings;
+                    text: root.row-data.label;
+                    foreground: !root.active-row ? root.disabled-ink : root.selected ? root.selected-ink : root.subdued;
+                    font-family: root.font-family;
+                    font-size: root.coarse-input ? CollectionsTokens.font-coarse : CollectionsTokens.font-fine;
+                    line-height-factor: root.label-line-height-factor;
+                    horizontal-alignment: root.right-to-left ? right : left;
+                    wrap: root.overflow-mode == ListViewOverflow.wrap ? word-wrap : no-wrap;
+                    overflow: root.overflow-mode == ListViewOverflow.wrap ? clip : elide;
+                }
+                if root.row-data.description != "": SpectrumText {
+                    settings: root.settings;
+                    text: root.row-data.description;
+                    foreground: root.active-row ? root.subdued : root.disabled-ink;
+                    font-family: root.font-family;
+                    font-size: root.description-font;
+                    line-height-factor: root.description-line-height-factor;
+                    horizontal-alignment: root.right-to-left ? right : left;
+                    wrap: root.overflow-mode == ListViewOverflow.wrap ? word-wrap : no-wrap;
+                    overflow: root.overflow-mode == ListViewOverflow.wrap ? clip : elide;
+                }
             }
         }
     }
@@ -486,6 +496,7 @@ export component CollectionListView inherits Rectangle {
 
         for slot in root.realized-count: ListViewItem {
             row-index: root.first-realized + slot;
+            grid-row: true;
             row-data: root.collection.rows[self.row-index];
             x: 0px;
             y: root.row-edge(self.row-index);

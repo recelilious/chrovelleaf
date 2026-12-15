@@ -42,6 +42,8 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(staged('vendor/i-slint-renderer-skia-1.19.1/lib.rs'), /static CACHE: RefCell\</);
   assert.match(staged('vendor/accesskit_atspi_common-0.21.1/src/node.rs'), /RelationType::DescribedBy/);
   assert.match(bridge, /node\.set_column_count\(count\)/);
+  assert.match(bridge, /Some\(5\) => Role::Grid/);
+  assert.match(bridge, /grid_item_ids\.get\(&key\)/);
   assert.match(bridge, /node\.set_level\(level\)/);
   assert.match(bridge, /"alertdialog" => Some\(Role::AlertDialog\)/);
   assert.match(bridge, /if item\.retain_accessibility_when_clipped\(\) \{\s*node\.set_offscreen\(\);/);
@@ -50,6 +52,7 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(staged('vendor/accesskit_atspi_common-0.21.1/src/node.rs'), /!state\.data\(\)\.is_offscreen\(\)/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/disclosure.slint'), /accessible-disclosure-part: "title"/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/table-view.slint'), /accessible-column-count: column-count/);
+  assert.match(staged('chrovelleaf-0.1.0/ui/controls/list-view.slint'), /accessible-table-role: 5/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/tree-view.slint'), /accessible-tree-level: max\(1, item\.level\)/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/text-fields.slint'), /accessible-form-invalid: root\.is-invalid/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/table-parts.slint'), /accessible-focusable-table-cell: root\.cell-focus-enabled/);
