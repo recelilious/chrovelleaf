@@ -93,24 +93,25 @@ def archive_identity(path):
     return {"path": str(path), "sha256": digest, "source_revision": revision}
 
 
-def exercise(protocol, executable, output, archive, retained=None, tab_blur=None):
+def exercise(protocol, executable, output, archive, retained=None, tab_blur=None, blank_pointer=None):
     environment, endpoint, projected = session(protocol)
     environment.update(SLINT_SCALE_FACTOR="1")
     wire = output / "native-wire.log"
-    trace = output / ("winit.log" if tab_blur else "winit-modality.log")
+    desktop_theme = tab_blur or blank_pointer
+    trace = output / ("winit.log" if desktop_theme else "winit-modality.log")
     command = output / "command.txt"
 
     with ExitStack() as stack:
         rail = Rail(stack, output)
         occupied = set(rail.windows())
         diagnostic = stack.enter_context(wire.open("wb"))
-        if tab_blur:
+        if desktop_theme:
             arguments = [executable, "--desktop-system-focus", output, "--window-input", "--tab-blur"]
         else:
             arguments = [executable, "--retained-siblings-winit" if retained else "--mixed-focus-winit", output]
-        if protocol == "wayland" or retained or tab_blur:
+        if protocol == "wayland" or retained or desktop_theme:
             arguments.append("--frameless")
-        if retained == "dark" or tab_blur == "dark":
+        if retained == "dark" or desktop_theme == "dark":
             arguments.append("--dark")
         client = subprocess.Popen(
             arguments, env=environment, stdout=diagnostic, stderr=diagnostic, start_new_session=True,
@@ -139,7 +140,7 @@ def exercise(protocol, executable, output, archive, retained=None, tab_blur=None
                      if handle not in occupied and title.removeprefix("[WARN:COPY MODE] ").startswith(TITLE)]
             return found[0] if len(found) == 1 else None
 
-        if tab_blur:
+        if desktop_theme:
             handle_path = output / "protocol.txt"
             actual_protocol = wait_for(
                 lambda: handle_path.read_text() if handle_path.exists() else None, "native window handle")
@@ -154,38 +155,45 @@ def exercise(protocol, executable, output, archive, retained=None, tab_blur=None
             "executable": executable_identity(client.pid), "archive": archive_identity(archive),
             "completed": False,
         }
-        if tab_blur:
+        if desktop_theme:
             evidence["projected_hwnd"] = window
             evidence["projected_title"] = projected_title
         if protocol == "wayland":
-            if tab_blur:
+            if desktop_theme:
                 if actual_protocol != "wayland":
                     raise RuntimeError(f"Wrong native window handle: {actual_protocol}")
             else:
                 expect("protocol wayland")
         else:
-            xid = (re.fullmatch(r"x11 (0x[0-9a-f]+)", actual_protocol) if tab_blur
+            xid = (re.fullmatch(r"x11 (0x[0-9a-f]+)", actual_protocol) if desktop_theme
                    else expect(r"protocol x11 (0x[0-9a-f]+)")).group(1)
             server = subprocess.check_output(["xdpyinfo", "-queryExtensions"], text=True, env=environment)
             properties = subprocess.check_output(["xprop", "-id", xid, "_NET_WM_PID"],
                                                  text=True, env=environment)
             if not xwayland_extension(server) or int(properties.split("=")[-1]) != client.pid:
                 raise RuntimeError("The reported X11 window does not belong to the fixture on XWayland")
-            if tab_blur:
+            if desktop_theme:
                 (output / "xwayland-window.txt").write_text(properties, encoding="utf-8")
             evidence.update(xwayland=True, xid=xid)
         receipt = output / "protocol-input.json"
         receipt.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
 
+        if blank_pointer:
+            count = blank_after_blur(output, client, window, rail, lines, expect)
+            if protocol == "wayland":
+                verify_wayland_edges(wire, [("wl_pointer", "button", 272),
+                                            ("wl_keyboard", "key", 15), ("wl_keyboard", "key", 1)])
+                evidence["wayland_pointer_tab_and_escape"] = True
+            evidence.update(completed=True, theme=blank_pointer, blank_pointer_edges=True, frames=count,
+                            settle_ms=TAB_BLUR_SETTLE_MS, exit_code=client.returncode)
+            receipt.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
+            print(f"PASS {protocol}/{blank_pointer}: {count} blank-pointer frames through {endpoint}")
+            return
+
         if tab_blur:
             count = tab_after_blur(output, client, window, rail, lines, expect)
             if protocol == "wayland":
-                log = wire.read_text(errors="replace")
-                for code in [15, 42]:
-                    for state in [0, 1]:
-                        pattern = rf"wl_keyboard[#@]\d+\.key\(\d+,\s*\d+,\s*{code},\s*{state}\)"
-                        if not re.search(pattern, log):
-                            raise RuntimeError(f"Missing Wayland key {code} state {state}")
+                verify_wayland_edges(wire, [("wl_keyboard", "key", 15), ("wl_keyboard", "key", 42)])
                 evidence["wayland_tab_and_shift"] = True
             evidence.update(completed=True, theme=tab_blur, tab_shift_edges=True, frames=count,
                             settle_ms=TAB_BLUR_SETTLE_MS, exit_code=client.returncode)
@@ -373,7 +381,16 @@ def retained_siblings(protocol, theme, output, client, window, rail, lines, expe
         raise RuntimeError(f"Retained sibling fixture exited with {client.returncode}.")
 
 
-def tab_after_blur(output, client, window, rail, lines, expect):
+def verify_wayland_edges(wire, inputs):
+    log = wire.read_text(errors="replace")
+    for interface, operation, code in inputs:
+        for state in [0, 1]:
+            pattern = rf"{interface}[#@]\d+\.{operation}\(\d+,\s*\d+,\s*{code},\s*{state}\)"
+            if not re.search(pattern, log):
+                raise RuntimeError(f"Missing Wayland {operation} {code} state {state}")
+
+
+def desktop_exchange(output):
     serial = 0
     rows = []
 
@@ -392,6 +409,88 @@ def tab_after_blur(output, client, window, rail, lines, expect):
         # including while the physical Tab key is still down.
         time.sleep(TAB_BLUR_SETTLE_MS / 1000)
         rows.append({"phase": f"{prefix}/{phase}", "input": source, "state": request("sample")})
+
+    return request, sample, rows
+
+
+def finish_desktop_capture(output, client, request, rows):
+    request("quit")
+    if client.wait(timeout=5) != 0:
+        raise RuntimeError(f"Desktop focus fixture exited with {client.returncode}.")
+    (output / "rows.json").write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
+    return len(rows)
+
+
+def blank_after_blur(output, client, window, rail, lines, expect):
+    request, sample, rows = desktop_exchange(output)
+    points = []
+    for x, y in [(580, 225), (620, 260), (340, 231), (385, 260), (530, 295)]:
+        coords = dict(hwnd=window, x=x, y=y, width=760, height=580)
+        hit = json.loads(rail.send("inspect", **coords))
+        if hit["hit"] == window and hit["foreground"] == window:
+            points.append(coords)
+    if len(points) < 2:
+        raise RuntimeError("Two unobscured points are required in the projected blank fixture surface")
+
+    def move(point):
+        start = len(lines())
+        rail.send("move", **point)
+
+        def blank_motion():
+            for line in lines()[start:]:
+                position = re.search(r"CursorMoved .*position: PhysicalPosition \{ x: ([\d.]+), y: ([\d.]+) \}", line)
+                if position and 300 < float(position[1]) < 680 and 211 < float(position[2]) < 355:
+                    return line
+            return None
+
+        wait_for(blank_motion, "motion in the projected blank surface")
+
+    def tab():
+        start = len(lines())
+        rail.send("tab", source=window, down=True)
+        try:
+            expect(r"KeyboardInput .*physical_key: Code\(Tab\).*state: Pressed, repeat: false.*is_synthetic: false.*", start)
+        finally:
+            rail.send("tab", source=window, down=False)
+        expect(r"KeyboardInput .*physical_key: Code\(Tab\).*state: Released, repeat: false.*is_synthetic: false.*", start)
+
+    # Establish a starting point for subsequent, visibly distinct hover moves.
+    rail.send("move", **points[0])
+    for case in ("retained", "direct"):
+        request("reset")
+        tab()
+        sample(case, "entry", "RAIL Tab")
+        if case == "retained":
+            request("setup-stepper")
+            request("setup-editor")
+        request("disable")
+        request("enable")
+        sample(case, "blur")
+        move(points[1 if case == "retained" else 0])
+        sample(case, "hover", "RAIL motion")
+        start = len(lines())
+        rail.send("button", source=window, down=True)
+        try:
+            expect(r"MouseInput .*state: Pressed, button: Left.*", start)
+            sample(case, "press", "RAIL mouse down")
+            sample(case, "hold")
+        finally:
+            rail.send("button", source=window, down=False)
+        expect(r"MouseInput .*state: Released, button: Left.*", start)
+        sample(case, "release", "RAIL mouse up")
+        start = len(lines())
+        rail.send("escape", source=window, peer=window)
+        expect(r"KeyboardInput .*logical_key: Named\(Escape\).*state: Released, repeat: false.*is_synthetic: false.*", start)
+        sample(case, "escape", "RAIL Escape")
+        request("host-before")
+        sample(case, "before")
+        tab()
+        sample(case, "reentry", "RAIL Tab")
+    return finish_desktop_capture(output, client, request, rows)
+
+
+def tab_after_blur(output, client, window, rail, lines, expect):
+    request, sample, rows = desktop_exchange(output)
 
     def key_edge(name, down):
         start = len(lines())
@@ -444,11 +543,7 @@ def tab_after_blur(output, client, window, rail, lines, expect):
                 tab(not reverse)
                 sample(prefix, "return", "RAIL Tab" if reverse else "RAIL Shift+Tab")
 
-    request("quit")
-    if client.wait(timeout=5) != 0:
-        raise RuntimeError(f"Desktop focus fixture exited with {client.returncode}.")
-    (output / "rows.json").write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
-    return len(rows)
+    return finish_desktop_capture(output, client, request, rows)
 
 
 if __name__ == "__main__":
@@ -460,7 +555,8 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--retained", choices=("light", "dark"), help="probe retained paint on outside focus")
     mode.add_argument("--tab-blur", choices=("light", "dark"), help="probe held traversal after editor blur")
+    mode.add_argument("--blank-pointer", choices=("light", "dark"), help="probe a blank press after editor blur")
     args = parser.parse_args()
     args.output.mkdir(parents=True)
     exercise(args.protocol, args.executable.resolve(strict=True), args.output.resolve(), args.archive,
-             args.retained, args.tab_blur)
+             args.retained, args.tab_blur, args.blank_pointer)

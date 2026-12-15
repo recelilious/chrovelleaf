@@ -116,9 +116,11 @@ function Point-For([string]$Target) {
     }
     $name = [Windows.Automation.PropertyCondition]::new($uia::NameProperty, 'Amount')
     $edit = [Windows.Automation.PropertyCondition]::new($uia::ControlTypeProperty, [Windows.Automation.ControlType]::Edit)
-    $item = $window.FindFirst([Windows.Automation.TreeScope]::Descendants,
-        [Windows.Automation.AndCondition]::new($name, $edit))
-    if (!$item -or $item.Current.BoundingRectangle.Width -lt 10) { throw 'Could not locate the public Amount editor.' }
+    $filter = [Windows.Automation.AndCondition]::new($name, $edit)
+    $item = Wait-For 'public Amount editor bounds' {
+        $candidate = $window.FindFirst([Windows.Automation.TreeScope]::Descendants, $filter)
+        if ($candidate -and $candidate.Current.BoundingRectangle.Width -ge 10) { $candidate }
+    }
     $bounds = $item.Current.BoundingRectangle
     $delta = $ready.$Target
     [int[]]@(
@@ -174,6 +176,14 @@ function Check-BlankPointer {
             [NumericDesktopInput]::MouseEdge($hwnd, $false)
         }
         Sample "$route/release" 'SendInput mouse up'
+        [PacketInput]::KeyEdge($hwnd, [uint32]$ready.pid, 17, $true)
+        try { [PacketInput]::Key($hwnd, [uint32]$ready.pid, 37) }
+        finally { [PacketInput]::KeyEdge($hwnd, [uint32]$ready.pid, 17, $false) }
+        Sample "$route/modified" 'SendInput Ctrl+Left'
+        [PacketInput]::Key($hwnd, [uint32]$ready.pid, 37)
+        Sample "$route/keyboard" 'SendInput Left'
+        Click-Target 'blank'
+        Sample "$route/second-click" 'SendInput mouse'
         [PacketInput]::Key($hwnd, [uint32]$ready.pid, 27)
         Sample "$route/escape" 'SendInput Escape'
         $null = Command 'host-before'
