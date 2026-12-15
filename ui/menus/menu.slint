@@ -6,6 +6,17 @@ import { MenuMetrics, MenuStyle } from "metrics.slint";
 import { MenuItem, MenuSection } from "items.slint";
 import { MenuLogic, MenuRow, MenuRowMeasure, MenuRowKind, MenuSelectionMode, MenuMovement } from "model.slint";
 
+component CommandLineMeasure inherits Text {
+    visible: false;
+    width: self.font-size * 2;
+    wrap: word-wrap;
+    font-family: ChrovelleafTheme.font-family;
+    // Slint rounds the preferred height to physical layout bounds. Average
+    // several lines before deriving the factor for each target line box.
+    text: "M\nM\nM\nM\nM\nM\nM\nM\nM\nM\nM\nM\nM\nM\nM\nM";
+    out property <length> line-advance: self.preferred-height / 16;
+}
+
 export struct MenuItemBounds { x: length, y: length, width: length, height: length }
 
 export component Menu inherits MenuStyle {
@@ -460,6 +471,14 @@ export component Menu inherits MenuStyle {
         triggered => { root.scrolling-under-pointer = false; }
     }
 
+    label-line := CommandLineMeasure {
+        font-size: root.font-size;
+        font-weight: 500;
+    }
+    description-line := CommandLineMeasure {
+        font-size: MenuMetrics.command-description-font(root.font-size);
+    }
+
     list := Flickable {
         width: root.width;
         height: root.height;
@@ -514,6 +533,11 @@ export component Menu inherits MenuStyle {
                 if row-frame.option.kind != MenuRowKind.section: MenuItem {
                     height: root.height-at(row-frame.index);
                     measure-content: root.measure-content;
+                    label-line-height-factor: root.measure-content
+                        ? MenuMetrics.option-label-line(root.size, root.coarse-input) / max(1px, label-line.line-advance) : 1;
+                    description-line-height-factor: root.measure-content
+                        ? MenuMetrics.command-description-line(root.size, root.coarse-input)
+                            / max(1px, description-line.line-advance) : 1;
                     shared-indicator: root.columns.indicator * 1px;
                     shared-icon: root.columns.icon * 1px;
                     shared-shortcut: root.columns.shortcut * 1px;

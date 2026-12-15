@@ -309,6 +309,9 @@ async fn measure_columns(mut case: Value) -> Value {
     phases.push(settled(&ui, &events).await);
     rows.insert(1, export);
     phases.push(settled(&ui, &events).await);
+    rows.set_row_data(0, row("save", "", "Save", MenuRowKind::Item, true));
+    rows.set_row_data(1, row("export", "", "Export", MenuRowKind::Item, true));
+    phases.push(settled(&ui, &events).await);
     assert!(
         phases
             .iter()

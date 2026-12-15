@@ -46,8 +46,19 @@ function row(sample, name) {
   return rect(measured.bounds);
 }
 
+function painted(sample, text) {
+  const item = sample.paintedText.find(item=>item.text===text);
+  assert(item,'visible text slot ' + text);
+  return rect(item.bounds);
+}
+
 function nativeSnapshot(snapshot, depth) {
   assert.equal(snapshot.open, depth > 0);
+  if (depth === 0) {
+    // The public surface rectangle remains queryable after the reduced-motion popup is hidden.
+    assert.deepEqual(snapshot.rows,[],'closed command panels have no visible rows');
+    return [];
+  }
   assert.equal(snapshot.panels.length,depth);
   return snapshot.panels.map(rect);
 }
@@ -101,6 +112,7 @@ function compareCase(browser,native,profile) {
   }
   const [root,child] = nativeSnapshot(native.expanded,2);
   const [webRoot,webChild] = browser.expanded.panels;
+  assert(browser.fonts.some(font=>font.familyName && font.glyphCount>0),'Chromium platform font evidence');
   const webTrigger = rect(browser.expanded.trigger);
   assert.equal(browser.expanded.panels.length,2);
   assert.deepEqual(browser.events,native.live ? [['open',true]] : commands);
@@ -122,10 +134,15 @@ function compareCase(browser,native,profile) {
   const end = native.edge !== 'right';
   assert.equal(webChild.placement,end ? 'right' : 'left');
   near(end ? child.x : child.x+child.width,end ? more.x+more.width-2 : more.x+2,0.75,'child resolves relative to branch');
-  if (!native.fixed && end) near(child.width,Math.min(child.width,Math.max(base,native.width-child.x)),0.25,'submenu fits remaining space');
+  if (!native.fixed && end) assert(child.width <= Math.max(base,native.width-child.x) + 0.25,'submenu fits remaining space');
 
   if (browser.expanded.panels[0].rows[0].lines > 1) assert(first.height > base,'long row wraps');
   else near(first.height,base,0.75,'single-line height');
+  const text = painted(native.expanded,native.label);
+  if (browser.expanded.panels[0].rows[0].lines > 1) {
+    assert(text.height > painted(native.expanded,'More').height,'text wraps inside the expanded row');
+  }
+  assert(text.y>=first.y && text.y+text.height<=first.y+first.height,'text fits its measured row');
   // Font rasterizers may choose different word breaks but rows and panel offsets must agree.
   near(root.height,16+first.height+more.height,0.75,'root height includes wrapping and insets');
   if (native.fixed) near(child.width,160,0.25,'child width override');
@@ -146,10 +163,11 @@ function compareCase(browser,native,profile) {
   }
 }
 
-function compareColumns(browser,native,profile) {
+function compareColumns(browser,native,profile,matchedFont) {
   nativeEnvironment(native,profile);
-  assert.equal(browser.phases.length,6);
-  assert.equal(native.phases.length,6);
+  assert.equal(browser.phases.length,7);
+  assert.equal(native.phases.length,7);
+  if (matchedFont) assert(browser.fonts.every(font=>font.familyName==='Arial'),'matched font is Arial');
   assert.deepEqual(browser.events,[['open',true],['action','save'],['open',false]]);
   assert.deepEqual(native.events,browser.events);
   assert.equal(native.settled.focus,'trigger');
@@ -166,13 +184,33 @@ function compareColumns(browser,native,profile) {
     const save = row(phase,'Save');
     const close = row(phase,'Close');
     const webSave = rect(web.panels[0].rows.find(row=>row.key==='save').bounds);
-    near(panel.width,web.panels[0].bounds.width,index === 3 ? 0.25 : 23,'shared label and shortcut columns');
-    near(save.height,webSave.height,index === 3 ? (native.density === 'coarse' ? 19 : 17) : 1,'description adds one or more lines');
+    near(panel.width,web.panels[0].bounds.width,index===3 ? 0.25 : matchedFont ? 1 : 23,'shared label and shortcut columns');
+    near(save.height,webSave.height,matchedFont ? 0.01 : 1,'description adds one or more lines');
     near(close.y,save.y+save.height+(index === 4 ? 0 : rowHeight(native.density)),0.75,'successor follows measured row');
+    const label = painted(phase,'Save');
+    if (matchedFont) assert(phase.paintedText.filter(text=>text.text==='Save').every(text=>text.font==='Arial'));
+    if (index > 0 && index < 6) {
+      const description = painted(phase,index===3
+        ? 'Archive every document in the selected workspace and include all review notes' : 'Keep a local copy');
+      near(description.x,label.x,0.25,'shared label and description edge');
+      near(description.y,label.y+label.height+1,0.25,'description follows its label');
+      assert(description.y+description.height<=save.y+save.height,'description fits its row');
+      if (index===3) assert(description.height>painted(native.phases[2],'Keep a local copy').height,'long description wraps');
+    }
+    if ([2,3,5].includes(index)) {
+      const shortcut = painted(phase,'Ctrl+Shift+E');
+      const exportLabel = painted(phase,'Export');
+      near(exportLabel.x,label.x,0.25,'shared label column across rows');
+      near(exportLabel.width,label.width,0.25,'shared label column size across rows');
+      near(native.rtl ? exportLabel.x-shortcut.x-shortcut.width : shortcut.x-exportLabel.x-exportLabel.width,
+        8,0.25,'separate shortcut column has its own gap');
+    }
   }
   assert(widths[0]<widths[1] && widths[1]<widths[2] && widths[2]<widths[3]);
   near(widths[1],widths[4],0.25,'removing shortcut frees its shared column');
   near(widths[2],widths[5],0.25,'restoring shortcut restores width');
+  assert.deepEqual(native.phases[6].panels,native.phases[0].panels,'reset restores initial panel');
+  assert.deepEqual(native.phases[6].rows,native.phases[0].rows,'reset restores initial rows');
   near(widths[3],rootCap(native),0.25,'viewport and density cap with columns');
 }
 
@@ -187,19 +225,23 @@ export function compareReports(browser,native,profile) {
   const nativeCases = indexed(native.intrinsicMenuWidths,expectedCases(true),identity,profile);
   const columns = plan.widths.flatMap(width=>plan.densities.flatMap(density=>[false,true].map(rtl=>({width,density,rtl}))));
   const webColumns = indexed(browser.sharedMenuColumns,columns,columnIdentity,'browser columns');
+  const matchedColumns = indexed(browser.sharedMenuColumnsArial,columns,columnIdentity,'browser Arial columns');
   const nativeColumns = indexed(native.sharedMenuColumns,columns,columnIdentity,profile+' columns');
   for (const [key,value] of nativeCases) {
     try { compareCase(webCases.get(key),value,profile); }
     catch (error) { throw new Error(profile+' '+key+' '+error.message,{cause:error}); }
   }
   for (const [key,value] of nativeColumns) {
-    try { compareColumns(webColumns.get(key),value,profile); }
+    try {
+      compareColumns(webColumns.get(key),value,profile,false);
+      compareColumns(matchedColumns.get(key),value,profile,true);
+    }
     catch (error) { throw new Error(profile+' columns '+key+' '+error.message,{cause:error}); }
   }
-  return {profile, commands:46, picker:2, sharedColumns:8};
+  return {profile, commands:46, picker:2, sharedColumns:8, matchedFontPhases:56};
 }
 
-function rejectCorruptions(browser,native,profile) {
+export function rejectCorruptions(browser,native,profile) {
   const checks = [
     ['missing configuration', copy=>copy.intrinsicMenuWidths.pop(), /case matrix/],
     ['legacy global width', copy=>{ copy.intrinsicMenuWidths[0].expanded.panels[0].width=192; }, /root width/],
@@ -215,6 +257,7 @@ function rejectCorruptions(browser,native,profile) {
       const phases=copy.sharedMenuColumns[0].phases;
       phases[5].panels[0].width=phases[4].panels[0].width;
     }, /shared label and shortcut columns|restoring shortcut/],
+    ['missing reset', copy=>{ copy.sharedMenuColumns[0].phases.pop(); }, /strictly equal/],
     ['stale provider target', copy=>{ copy.sharedMenuColumns[0].phases[4].activeKey='export'; }, /native focus remains on Save/],
     ['missing touch delivery', copy=>{ copy.intrinsicMenuWidths.find(entry=>entry.density==='coarse').input.pop(); },
       /complete directed input|Expected values to be strictly equal/],

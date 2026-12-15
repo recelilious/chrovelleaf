@@ -353,7 +353,8 @@ function LayoutExamples() {
 }
 
 createRoot(document.getElementById('app')).render(
-  params.has('intrinsic-menu') ? <Provider locale="en-US" colorScheme="light">
+  params.has('intrinsic-menu') ? <Provider locale="en-US" colorScheme="light"
+    UNSAFE_style={params.has('arial') ? {'--s2-font-family-sans':'Arial'} : undefined}>
     <IntrinsicMenuFixture control={params.get('control')} label={params.get('label')} size={params.get('size')} edge={params.get('edge')} rtl={params.has('rtl')}
       fixed={params.has('fixed')} trace={trace} />
   </Provider> : params.has('coarse-menu') ? <Provider locale="en-US" colorScheme="light">

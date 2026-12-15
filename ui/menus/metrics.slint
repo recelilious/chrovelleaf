@@ -29,6 +29,14 @@ export global MenuMetrics {
         return coarse ? glyph * 1.25 + 3px : glyph + 4px;
     }
 
+    public pure function command-description-font(label-size: length) -> length {
+        return max(10px, label-size - 2px);
+    }
+
+    public pure function command-description-line(size: ControlSize, coarse: bool) -> length {
+        return MenuMetrics.option-label-line(size, coarse) - (coarse ? 4px : 2px);
+    }
+
     public pure function option-offset(size: ControlSize) -> length {
         return size == ControlSize.s ? T.option-offset-s : size == ControlSize.m ? T.option-offset-m
             : size == ControlSize.l ? T.option-offset-l : T.option-offset-xl;

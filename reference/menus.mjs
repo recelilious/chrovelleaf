@@ -190,6 +190,7 @@ try {
     assert.equal(report.browser, '141.0.7390.37');
     report.intrinsicMenuWidths = await intrinsicMenuWidths(browser, origin);
     report.sharedMenuColumns = await sharedMenuColumns(browser, origin);
+    report.sharedMenuColumnsArial = await sharedMenuColumns(browser, origin, true);
   } else if (process.argv[4] === '--trigger-modes') {
     report.triggerModes = await triggerModes(browser, origin, output, waitForPaint);
   } else if (process.argv[4] === '--nested') {

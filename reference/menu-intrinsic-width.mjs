@@ -39,6 +39,21 @@ async function snapshot(page) {
   });
 }
 
+async function platformFonts(page) {
+  const session = await page.context().newCDPSession(page);
+  try {
+    await session.send('DOM.enable');
+    await session.send('CSS.enable');
+    const {root} = await session.send('DOM.getDocument');
+    const {nodeId} = await session.send('DOM.querySelector',{nodeId:root.nodeId,selector:'[role=menuitem]'});
+    const {fonts} = await session.send('CSS.getPlatformFontsForNode',{nodeId});
+    assert(fonts.some(font=>font.glyphCount>0),'Chromium rendered the menu label using a platform font');
+    return fonts;
+  } finally {
+    await session.detach();
+  }
+}
+
 async function profile(browser, origin, options) {
   const {width, density, control, label, size = 'M', fixed = false, live = false, edge = 'left'} = options;
   const touch = density === 'coarse';
@@ -56,6 +71,7 @@ async function profile(browser, origin, options) {
     const more = page.getByRole('menuitem', {name:'More', exact:true});
     await more.waitFor();
     const opened = await snapshot(page);
+    const fonts = await platformFonts(page);
     await press(more);
     await page.getByRole('menuitem', {name:'PDF', exact:true}).waitFor();
     const expanded = await snapshot(page);
@@ -65,13 +81,13 @@ async function profile(browser, origin, options) {
       await page.getByRole('button', {name:change.trigger, exact:true}).waitFor();
       const updated = await snapshot(page);
       assert(!updated.events.some(event => event[0] === 'action'));
-      return {...options, opened, expanded, updated, events:updated.events};
+      return {...options, opened, expanded, updated, fonts, events:updated.events};
     }
     await press(page.getByRole('menuitem', {name:'PDF', exact:true}));
     await page.waitForFunction(() => !document.querySelector('[role=menu]'));
     const events = await page.evaluate(() => window.menuTrace);
     assert.deepEqual(events, [['open', true], ['action', 'pdf'], ['open', false]]);
-    return {...options, opened, expanded, events};
+    return {...options, opened, expanded, fonts, events};
   } finally {
     await context.close();
   }
@@ -99,7 +115,7 @@ async function stableColumns(page) {
   return {...await snapshot(page), frames};
 }
 
-export async function sharedMenuColumns(browser, origin) {
+export async function sharedMenuColumns(browser, origin, matchedFont = false) {
   const cases = [];
   for (const width of plan.widths) for (const density of plan.densities) for (const rtl of [false,true]) {
     const coarse = density === 'coarse';
@@ -110,14 +126,17 @@ export async function sharedMenuColumns(browser, origin) {
       await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
       const query = new URLSearchParams({'intrinsic-menu':'', control:'shared-columns'});
       if (rtl) query.set('rtl','');
+      if (matchedFont) query.set('arial','');
       await page.goto(origin + '/?' + query);
       assert.equal(await page.evaluate(() => matchMedia('(pointer: coarse)').matches),coarse);
       await page.getByRole('button',{name:'Actions',exact:true}).press('Enter');
       const phases = [await stableColumns(page)];
+      const fonts = await platformFonts(page);
+      if (matchedFont) assert(fonts.every(font=>font.familyName==='Arial'), 'Chromium must lay out the matched specimen in Arial');
       const short = 'Keep a local copy';
       const long = 'Archive every document in the selected workspace and include all review notes';
       for (const update of [{description:short}, {shortcut:true}, {description:long},
-        {description:short,showExport:false}, {showExport:true}]) {
+        {description:short,showExport:false}, {showExport:true}, {description:'',shortcut:false}]) {
         await page.evaluate(change => window.updateIntrinsicMenu(change), update);
         phases.push(await stableColumns(page));
       }
@@ -126,7 +145,7 @@ export async function sharedMenuColumns(browser, origin) {
       await page.waitForFunction(() => !document.querySelector('[role=menu]'));
       const events = await page.evaluate(() => window.menuTrace);
       assert.deepEqual(events,[['open',true],['action','save'],['open',false]]);
-      cases.push({width,density,rtl,phases,events});
+      cases.push({width,density,rtl,phases,fonts,events});
     } finally {
       await context.close();
     }

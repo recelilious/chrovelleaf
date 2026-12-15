@@ -19,6 +19,8 @@ export component MenuItem inherits MenuStyle {
     in property <bool> branch: row-data.kind == MenuRowKind.submenu || row-data.kind == MenuRowKind.unavailable;
     in property <bool> unavailable: row-data.kind == MenuRowKind.unavailable;
     in property <bool> measure-content;
+    in property <float> label-line-height-factor: 1;
+    in property <float> description-line-height-factor: 1;
     in property <length> shared-indicator;
     in property <length> shared-icon;
     in property <length> shared-shortcut;
@@ -80,7 +82,7 @@ export component MenuItem inherits MenuStyle {
     private property <length> trailing: root.measure-content ? root.shared-shortcut + root.shared-branch
         : root.branch ? 16px : root.own-shortcut;
     private property <length> label-line: MenuMetrics.option-label-line(root.size, root.coarse-input);
-    private property <length> description-line: root.label-line - (root.coarse-input ? 4px : 2px);
+    private property <length> description-line: MenuMetrics.command-description-line(root.size, root.coarse-input);
     private property <length> description-height: description.visible
         ? description.height + (root.measure-content ? 1px : 0px) : 0px;
     private property <color> item-color: root.row-data.enabled ? root.foreground : root.disabled-color;
@@ -116,21 +118,6 @@ export component MenuItem inherits MenuStyle {
         accessible-role: none;
     }
 
-    line-measure := Text {
-        visible: false;
-        text: "M";
-        font-family: ChrovelleafTheme.font-family;
-        font-size: root.font-size;
-        font-weight: 500;
-    }
-
-    description-measure := Text {
-        visible: false;
-        text: "M";
-        font-family: ChrovelleafTheme.font-family;
-        font-size: description.font-size;
-    }
-
     Rectangle {
         x: root.rtl ? root.inset + root.trailing : root.inset + root.indicator-space + root.icon-space;
         width: max(0px, root.width - 2 * root.inset - root.indicator-space - root.icon-space - root.trailing);
@@ -141,7 +128,8 @@ export component MenuItem inherits MenuStyle {
             width: root.measure-content ? max(parent.width, self.min-width) : parent.width;
             y: (root.height - self.height - root.description-height) / 2;
             height: root.measure-content
-                ? (parent.width >= self.preferred-width ? root.label-line : self.preferred-height)
+                ? (parent.width >= self.preferred-width ? root.label-line
+                    : max(1, round(self.preferred-height / root.label-line)) * root.label-line)
                 : self.preferred-height;
             text: root.row-data.label;
             font-family: ChrovelleafTheme.font-family;
@@ -151,7 +139,7 @@ export component MenuItem inherits MenuStyle {
             font-weight: root.measure-content ? 500 : 400;
             wrap: root.measure-content ? word-wrap : no-wrap;
             overflow: root.measure-content ? clip : elide;
-            line-height-factor: root.measure-content ? root.label-line / max(1px, line-measure.preferred-height) : 1;
+            line-height-factor: root.label-line-height-factor;
             accessible-role: none;
         }
         description := Text {
@@ -159,14 +147,16 @@ export component MenuItem inherits MenuStyle {
             x: root.rtl ? parent.width - self.width : 0px;
             width: root.measure-content ? max(parent.width, self.min-width) : parent.width;
             y: label.y + label.height + (root.measure-content ? 1px : 0px);
-            height: root.measure-content && parent.width >= self.preferred-width
-                ? root.description-line : self.preferred-height;
+            height: root.measure-content
+                ? (parent.width >= self.preferred-width ? root.description-line
+                    : max(1, round(self.preferred-height / root.description-line)) * root.description-line)
+                : self.preferred-height;
             text: root.row-data.description;
             font-family: ChrovelleafTheme.font-family;
-            font-size: max(10px, root.font-size - 2px);
+            font-size: MenuMetrics.command-description-font(root.font-size);
             color: root.row-data.enabled ? root.subdued : root.disabled-color;
             horizontal-alignment: root.rtl ? right : left;
-            line-height-factor: root.measure-content ? root.description-line / max(1px, description-measure.preferred-height) : 1;
+            line-height-factor: root.description-line-height-factor;
             wrap: root.measure-content ? word-wrap : no-wrap;
             overflow: root.measure-content ? clip : elide;
             accessible-role: none;

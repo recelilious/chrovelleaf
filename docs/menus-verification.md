@@ -972,3 +972,56 @@ node --test tools/compare-menu-coarse-popover.test.mjs
 - The full filtered model is materialized even though editable result delegates are bounded by their viewport. Command-menu pagination and spinner pixel and phase parity across sizes remain open. The public localized matching comparison covers `en-US`, `tr-TR`, `sv-SE`, `de-DE`, `ar`, `cs`, `lt` and `th-TH`. Broader locale tailoring across ICU data versions remains unmeasured.
 - Menu and option rows use a fixed height per size. Rich slots, long labels, quiet layouts and press-scale motion have limited coverage. The popup geometry comparison covers M controls at scale 1 with synthetic labels. Physical touch, pen input, interruptions outside the animated submenu fixture, other control sizes and additional scale factors were untested.
 - macOS and native Linux compositor sessions were untested. The WSLg desktop tests use the winit software backend without physical timing or latency measurement.
+
+## Intrinsic command menu widths (issue #523)
+
+The pinned Chromium 141.0.739.0.37 run exercises 46 mounted S2 profiles. It varies 390 and 820 px viewports, fine and coarse input, text and glyph triggers, S through XL, placement on either side and live labels. Eight additional profiles keep a description on Save and add, remove and restore a keyboard shortcut on Export in LTR and RTL. The shared-column samples wait for 12 identical Chromium frames. The native fixture compares equivalent profiles and adds two Picker controls to verify that the popup still follows the 210 px field. Explicit command-menu requests of 128 px for the trigger and 160 px for the panels stay fixed during a live update. [Intrinsic sizing contract](menus-contract.md#command-menu-intrinsic-width)
+
+The earlier Windows archive measured 192 px at both menu depths in all 16 coarse default cases. The new comparison checks the actual text layout boxes of the native Text items, row bounds, the branch offset and chosen side, the activation sequence and focus. For the M long-label case, the root cap is 320 px fine, 366 px coarse at a 390 px viewport, and 400 px coarse at an 820 px viewport. A short child on the narrow route has 56 px fine or 40 px coarse available. The minimum-width coarse child can extend beyond the client edge. The test inserts its press within the visible client. The input source record separates Windows injected touch from directed Slint input. The Fedora WSLg seats in this environment expose no projected touch device.
+
+### Reproduce the intrinsic width comparison
+
+Use a new ignored output directory in the main checkout. Run the reference and package audit from this checkout at the revision under review. Use the same audited archive for every external consumer.
+
+```powershell
+$project = 'E:/Dev/chrovelleaf'
+$checkout = (Get-Location).Path
+$out = "$project/.project-local/menu-intrinsic-width-replay"
+$archive = "$out/package/chrovelleaf-0.1.0.crate"
+$env:CARGO_TARGET_DIR = "$project/.project-local/cargo-target"
+$env:SLINT_SCALE_FACTOR = '1'
+$env:SLINT_BACKEND = 'winit-software'
+node reference/menus.mjs "$project/reference" "$out/chromium" --intrinsic-width
+node tools/check-consumer-package.mjs --audit --save-archive "$out/package"
+node tools/native-semantics/prepare.mjs stock $archive "$out/windows-stage" --menus
+cargo build --offline --locked -j2 --manifest-path "$out/windows-stage/consumer/Cargo.toml" --features windows-touch-observer
+& "$project/tools/with-desktop.ps1" -RequireQuotaGate -Program "$env:CARGO_TARGET_DIR/debug/chrovelleaf-menus-consumer.exe" -ArgumentList @(
+    "$out/windows", '--intrinsic-width', '--system-touch'
+)
+```
+
+Build the Linux transports in the project queue. The Windows-only observer feature must be disabled to exercise separate Linux transport builds. Run the two frameless projected clients through the same guarded desktop, then replay the comparison and its corrupted-input checks.
+
+```powershell
+node tools/native-semantics/prepare.mjs stock $archive "$out/linux-stage" --menus
+& "$project/tools/with-linux.ps1" -Worktree $checkout -Command '
+    set -e
+    out=/mnt/e/Dev/chrovelleaf/.project-local/menu-intrinsic-width-replay
+    export CARGO_TARGET_DIR="$HOME/.cache/chrovelleaf/linux-smoke"
+    for protocol in wayland x11; do
+        cargo build --offline --locked -j2 --manifest-path "$out/linux-stage/consumer/Cargo.toml" \
+            --no-default-features --features "$protocol,coarse-popover-observer"
+        cp "$CARGO_TARGET_DIR/debug/chrovelleaf-menus-consumer" "$out/client-$protocol"
+    done
+'
+& "$project/tools/with-linux.ps1" -Worktree $checkout -Desktop -Command '
+    set -e
+    out=/mnt/e/Dev/chrovelleaf/.project-local/menu-intrinsic-width-replay
+    export SLINT_SCALE_FACTOR=1 SLINT_BACKEND=winit-software
+    /usr/bin/python3 -B tools/linux/smoke.py --logs "$out/wayland-smoke" --require-exit \
+        --timeout 110 wayland -- "$out/client-wayland" "$out/wayland" --intrinsic-width
+    /usr/bin/python3 -B tools/linux/smoke.py --logs "$out/xwayland-smoke" --require-exit \
+        --timeout 110 x11 -- "$out/client-x11" "$out/xwayland" --intrinsic-width
+'
+node tools/compare-menu-intrinsic-width.mjs "$out/chromium" "$out/windows" "$out/wayland" "$out/xwayland"
+```

@@ -38,8 +38,9 @@ fn row(key: &str, parent: &str, label: &str, kind: MenuRowKind, enabled: bool) -
 }
 
 fn rect(item: &ItemRc) -> OverlayAnchor {
-    let origin = item.map_to_window(LogicalPoint::zero());
-    let size = item.geometry().size;
+    let geometry = item.geometry();
+    let origin = item.map_to_window(geometry.origin);
+    let size = geometry.size;
     OverlayAnchor {
         x: origin.x,
         y: origin.y,
