@@ -165,6 +165,8 @@ For container Selection calls, add `--selection-methods` to the browser, stock a
 
 On WSLg Wayland, Chromium terminated a reference session during an invalid selected-member lookup. The comparison covers that invalid lookup on the prepared provider, which returned a null object. The normal host clear produced a parent event and both checkbox events in Chromium. Native also delivered the two row deselection events.
 
+The XWayland selection run started with seven direct children on Chromium and three on the prepared grid. The comparison retains the measured bounds for each grid and checks identical inputs where the cases overlap. To check both viewport boundaries on the same inputs, run the Chromium and prepared probes with `--selection-boundaries` and append those two receipts to the comparator command in that order.
+
 ### Content-height comparison
 
 The Windows CI trace also runs the content-height fixture. For a standalone repeat, use `--row-heights <output-directory>` on the native example and `node reference/collections-capture.mjs <browser-directory> --row-heights` for Chromium. Compare the native TSV and software-rendered pixels against the browser JSON and screenshots with `node reference/collections-row-heights-compare.mjs <browser-directory> <native-directory>`. To run the directed trace on both WSLg backends, use the build above and substitute `--row-heights` for `--trace` in the WSLg command. The fixture sends input through Slint `WindowEvent` and Playwright at scale 1. The fixed native window is 420 × 240 px and the bordered ListView is 160 px tall. Both use Arial and a light background.

@@ -84,7 +84,7 @@ def snapshot(grid):
     return output
 
 
-def selection_requests(grid, document, mode, send, pump, wait, events):
+def selection_requests(grid, document, mode, send, pump, wait, events, boundaries_only):
     browser = mode == "browser"
     row_role = Atspi.Role.LIST_ITEM if mode == "stock" else Atspi.Role.TABLE_ROW
     selected = "select" if browser else "two"
@@ -127,6 +127,14 @@ def selection_requests(grid, document, mode, send, pump, wait, events):
                 "reply": reply, "before": before, "after": after, "events": changes}
 
     size = grid.get_child_count()
+    if boundaries_only:
+        requests = [
+            run_case(Atspi.Selection, method, index, selected)
+            for method in ("select_child", "deselect_child", "is_child_selected", "get_selected_child")
+            for index in (2, 3, 6, 7)
+        ]
+        return {"grid": summary(grid), "childCount": size, "requests": requests}
+
     indices = (-1, 0, 1, 2, size) if mode == "stock" else (-1, 0, 1, 2, size - 1, size, 59, 60, 2_147_483_647)
     indices = tuple(dict.fromkeys(indices))
     requests = [
@@ -173,7 +181,7 @@ def selection_requests(grid, document, mode, send, pump, wait, events):
     return result
 
 
-def capture(process, runtime, mode, selection_only):
+def capture(process, runtime, mode, selection_only, boundaries_only):
     context = GLib.MainContext.default()
     Atspi.set_timeout(2000, 3000)
 
@@ -300,7 +308,7 @@ def capture(process, runtime, mode, selection_only):
         if selection_only:
             if not browser:
                 send("copy")
-            output["selectionMethods"] = selection_requests(grid, document, mode, send, pump, wait, events)
+            output["selectionMethods"] = selection_requests(grid, document, mode, send, pump, wait, events, boundaries_only)
         for name in (() if selection_only else ("initial", "select", "reorder", "end", "home", "remove", "clear", "empty")):
             start = len(events)
             model = {} if name == "initial" else send(name if browser else native_commands[name])
@@ -349,7 +357,9 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--client", type=Path)
     parser.add_argument("--mode", choices=("browser", "stock", "extended"), default="browser")
-    parser.add_argument("--selection-methods", action="store_true")
+    comparison = parser.add_mutually_exclusive_group()
+    comparison.add_argument("--selection-methods", action="store_true")
+    comparison.add_argument("--selection-boundaries", action="store_true")
     args = parser.parse_args()
     if (args.mode == "browser") == bool(args.client):
         parser.error("Pass --client for stock and extended modes")
@@ -366,7 +376,8 @@ if __name__ == "__main__":
                        else [args.client.resolve(), "--grid-semantics", runtime])
             process = subprocess.Popen(command, env=client_env)
             try:
-                result = capture(process, runtime, args.mode, args.selection_methods)
+                result = capture(process, runtime, args.mode,
+                                 args.selection_methods or args.selection_boundaries, args.selection_boundaries)
             finally:
                 atspi.stop(process)
     result.update(protocol=args.protocol, endpoint=str(projected))

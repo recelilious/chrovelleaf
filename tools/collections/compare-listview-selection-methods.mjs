@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 const paths = process.argv.slice(2);
-assert.equal(paths.length, 3, 'pass Chromium, stock and prepared receipts for one protocol');
-const [reference, stock, prepared] = paths.map(path => JSON.parse(readFileSync(path, 'utf8')));
+assert.ok(paths.length === 3 || paths.length === 5,
+  'pass Chromium, stock and prepared receipts, optionally followed by Chromium and prepared boundary receipts');
+const [reference, stock, prepared, referenceBounds, preparedBounds] =
+  paths.map(path => JSON.parse(readFileSync(path, 'utf8')));
 assert.equal(reference.browser, '141.0.7390.37');
 assert.equal(reference.spectrum, '1.8.2');
 for (const [receipt, mode] of [[reference, 'browser'], [stock, 'stock'], [prepared, 'extended']]) {
@@ -111,4 +113,26 @@ for (const receipt of [stock, prepared]) {
   assert.deepEqual(checkboxAction.after.rows, ['First']);
 }
 assert.deepEqual(prepared.selectionMethods.ordinaryRequests, stockControl.ordinaryRequests);
+if (referenceBounds) {
+  const boundarySizes = [];
+  for (const [bounds, main] of [[referenceBounds, reference], [preparedBounds, prepared]]) {
+    for (const key of ['mode', 'protocol', 'endpoint']) assert.equal(bounds[key], main[key]);
+    const {childCount, requests} = bounds.selectionMethods;
+    assert.ok(childCount >= 3);
+    boundarySizes.push(childCount);
+    assert.equal(requests.length, 16);
+    for (const index of [2, 3, 6, 7]) {
+      for (const method of ['select_child', 'deselect_child', 'is_child_selected', 'get_selected_child']) {
+        const row = matching(requests, method, index, true);
+        const expected = method === 'get_selected_child' ? null : method === 'is_child_selected' && index === 2;
+        assert.equal(row.reply, expected, [bounds.mode, method, index].join(' '));
+        assert.deepEqual(row.before.rows, selectedRows);
+        assert.deepEqual(row.before.focus, ['Copy']);
+        assert.deepEqual(row.after, row.before);
+        assert.deepEqual(row.events, []);
+      }
+    }
+  }
+  console.log(`${reference.protocol}: checked indexes 2, 3, 6 and 7 with ${boundarySizes.join(' and ')} direct children`);
+}
 console.log(`${reference.protocol}: matched ListView Selection and Table requests, checkbox actions and model transitions`);
