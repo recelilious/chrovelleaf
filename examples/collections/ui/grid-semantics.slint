@@ -1,4 +1,4 @@
-import { Button, Collection, CollectionEvent, CollectionSelectionMode, ListView, ListViewItem, MenuTrigger } from "@chrovelleaf";
+import { Button, Collection, CollectionEvent, CollectionSelectionMode, ListView, ListViewItem, Menu } from "@chrovelleaf";
 
 export component GridSemanticsWindow inherits Window {
     title: "Collection Grid Semantics";
@@ -13,7 +13,6 @@ export component GridSemanticsWindow inherits Window {
 
     public function focus-copy() { copy.focus(); }
     public function focus-items() { items.grab-focus(); }
-    public function open-menu() { commands.show(); }
 
     copy := Button {
         x: 12px;
@@ -23,11 +22,12 @@ export component GridSemanticsWindow inherits Window {
         text: "Copy";
     }
 
-    commands := MenuTrigger {
-        trigger-x: 336px;
-        trigger-y: 12px;
-        trigger-width: 120px;
-        trigger-text: "Commands";
+    Menu {
+        x: 336px;
+        y: 52px;
+        width: 132px;
+        height: 42px;
+        accessible-name: "Commands";
         reduced-motion: true;
         rows: [{ key: "details", label: "Show details", enabled: true }];
     }

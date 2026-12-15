@@ -270,10 +270,12 @@ try {
     [int]$realized, [int]$reads = (Send 'sample' '' $eventCount 'row-999999' 'a' -Stats).Split(',')
     Require ($realized -gt 0 -and $realized -le 7 -and $reads -lt 100) "Bounded projection $realized delegates and $reads model reads"
     "Million-row End observed $realized delegates and $reads model reads."
-    Send 'menu'
-    $menuRole = if ($extended) { $types::MenuItem } else { $types::ListItem }
-    $null = Wait-For 'existing menu item role' { Find-Node 'Show details' $menuRole }
-    "Ordinary list $($types::List.ProgrammaticName), menu item $($menuRole.ProgrammaticName), Copy $($types::Button.ProgrammaticName)."
+    $menuRole = if ($extended) { $types::Menu } else { $types::List }
+    $menuItemRole = if ($extended) { $types::MenuItem } else { $types::ListItem }
+    $menu = Find-Node 'Commands' $menuRole
+    $menuItem = Find-Node 'Show details' $menuItemRole
+    Require ($menu -and $menuItem -and $walker.GetParent($menuItem).Equals($menu)) 'Ordinary menu and menu item retain their provider roles'
+    "Ordinary list $($types::List.ProgrammaticName), menu $($menuRole.ProgrammaticName), menu item $($menuItemRole.ProgrammaticName), Copy $($types::Button.ProgrammaticName)."
 } finally {
     if ($registered) {
         [Windows.Automation.Automation]::RemoveAutomationPropertyChangedEventHandler($grid, [GridSelectionEvents]::Handler)

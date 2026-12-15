@@ -182,10 +182,13 @@ def exercise(process, nodes, directory, extended):
         require(0 < realized <= 7 and reads < 100, f"bounded projection: {realized} delegates, {reads} reads")
         print(json.dumps({"million": {"realized": realized, "modelReads": reads},
                           "containerInterfaces": grid.get_interfaces()}), flush=True)
-        send("menu")
-        menu_role = "menu-item" if extended else "list-item"
-        wait(f"existing menu item role {menu_role}", lambda: find("Show details", menu_role))
-        print(json.dumps({"ordinaryList": "list-box", "menuItem": menu_role, "copy": "button"}), flush=True)
+        menu_role = "menu" if extended else "list-box"
+        menu_item_role = "menu-item" if extended else "list-item"
+        menu_item = find("Show details", menu_item_role)
+        require(menu_item is not None and menu_item.get_parent() == find("Commands", menu_role),
+                "ordinary menu and menu item retain their provider roles")
+        print(json.dumps({"ordinaryList": "list-box", "menu": menu_role, "menuItem": menu_item_role,
+                          "copy": "button"}), flush=True)
     finally:
         listener.deregister("object:state-changed:selected")
 
