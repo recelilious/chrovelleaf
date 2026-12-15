@@ -93,6 +93,7 @@ def inspect(process, app, runtime, output, extended, x11_env):
     started = time.monotonic_ns()
     with (output / "events.jsonl").open("x", encoding="utf-8") as raw:
         events = []
+        parent_errors = []
         def event_received(event):
             try:
                 source = event.source
@@ -104,11 +105,11 @@ def inspect(process, app, runtime, output, extended, x11_env):
                 events.append(item)
                 raw.write(json.dumps(item, ensure_ascii=False) + "\n")
                 raw.flush()
-            except GLib.Error:
+            except GLib.Error as error:
                 # A retired object may no longer support provider queries.
                 # The parent object is held throughout and must remain observable.
                 if event.type == PARENT and event.source.path in (grid.path, inventory.path):
-                    raise
+                    parent_errors.append({"path": event.source.path, "message": str(error)})
 
         listener = Atspi.EventListener.new(event_received)
         for kind in EVENT_TYPES:
@@ -132,11 +133,13 @@ def inspect(process, app, runtime, output, extended, x11_env):
                     time.sleep(0.025)
                 rows = [node for node in atspi.descendants(grid) if node.get_role() == row_role]
                 members = grid.get_n_selected_children()
+                selected = [node.get_name() for node in rows if has(node, Atspi.StateType.SELECTED)]
+                copy_focused, active = has(copy, Atspi.StateType.FOCUSED), has(frame, Atspi.StateType.ACTIVE)
+                pump()
                 stages.append({"phase": phase, "beginNs": begin_ns, "endNs": time.monotonic_ns() - started,
                                "model": model, "rows": [node.get_name() for node in rows],
-                               "selectedRows": [node.get_name() for node in rows if has(node, Atspi.StateType.SELECTED)],
-                               "members": members, "copyFocused": has(copy, Atspi.StateType.FOCUSED),
-                               "active": has(frame, Atspi.StateType.ACTIVE), "eventRange": [start, len(events)]})
+                               "selectedRows": selected, "members": members, "copyFocused": copy_focused,
+                               "active": active, "eventRange": [start, len(events)]})
             send("million")
             wait("million-row first viewport", lambda: find("Alpha", row_role))
             send("focus")
@@ -147,7 +150,8 @@ def inspect(process, app, runtime, output, extended, x11_env):
             for kind in EVENT_TYPES:
                 listener.deregister(kind)
     return {"pid": process.pid, "frame": frame.path, "window": window, "image": executable_identity(process.pid),
-            "items": grid.path, "inventory": inventory.path, "copy": copy.path, "stages": stages, "million": million}
+            "items": grid.path, "inventory": inventory.path, "copy": copy.path, "stages": stages, "million": million,
+            "parentErrors": parent_errors}
 
 
 def main():

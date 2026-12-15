@@ -49,6 +49,7 @@ function inspect(directory) {
   assert.equal(run.projectedSocket, endpoint[protocol]);
   assert(run.connect.startsWith(`${run.pid} `) && run.connect.endsWith(' = 0') && run.frame && run.copy);
   assert(run.items && run.inventory && run.items !== run.inventory);
+  check(!run.parentErrors?.length, label, 'Failed to identify an Items or Inventory provider event');
   assert.deepEqual(run.stages.map(stage => stage.phase), phases.map(expected => expected.phase));
   const trace = lines(join(directory, 'events.jsonl'));
   assert(trace.every((event, i) => i === 0 || event.ns >= trace[i - 1].ns), 'Out-of-order provider trace');

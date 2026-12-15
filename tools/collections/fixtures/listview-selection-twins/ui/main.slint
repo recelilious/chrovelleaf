@@ -1,0 +1,43 @@
+// SPDX-License-Identifier: Apache-2.0
+import { Button, CollectionSelectionMode, ListView } from "@chrovelleaf";
+
+component TwinList inherits ListView {
+    out property <bool> alpha-selected;
+    private property <int> revision;
+
+    public function select-alpha(selected: bool) {
+        if root.alpha-selected != selected {
+            root.alpha-selected = selected;
+            root.revision += 1;
+        }
+    }
+
+    collection: { rows: [{key: "a", label: "Alpha"}, {key: "b", label: "Bravo"}] };
+    selection-mode: CollectionSelectionMode.multiple;
+    selection-revision: root.revision;
+    is-selected(key, revision) => { return key == "a" && root.alpha-selected; }
+}
+
+export component PairWindow inherits Window {
+    title: "Chrovelleaf independent keyed grids";
+    width: 600px;
+    height: 210px;
+    out property <bool> left-selected: left.alpha-selected;
+    out property <bool> right-selected: right.alpha-selected;
+
+    public function focus-copy() { copy.focus(); }
+    public function select-pair(left-selected: bool, right-selected: bool) {
+        left.select-alpha(left-selected);
+        right.select-alpha(right-selected);
+    }
+
+    copy := Button { x: 12px; y: 10px; width: 110px; text: "Copy"; }
+    left := TwinList {
+        x: 12px; y: 55px; width: 275px; height: 135px;
+        accessible-name: "Left collection";
+    }
+    right := TwinList {
+        x: 305px; y: 55px; width: 275px; height: 135px;
+        accessible-name: "Right collection";
+    }
+}
