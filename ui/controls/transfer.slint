@@ -32,8 +32,14 @@ export component DragPreview inherits Rectangle {
     private property <length> line-height: coarse-input ? T.line-coarse : T.line-fine;
     private property <length> graphic-size: T.line-fine;
     private property <length> small-line: coarse-input ? T.small-line-coarse : T.small-line-fine;
-    private property <float> line-factor: line-height / max(1px, label-line.preferred-height);
-    private property <float> small-line-factor: small-line / max(1px, description-line.preferred-height);
+    // Text.preferred-height rounds up. Amplify the hidden line-height
+    // measurement before rounding, then divide back to recover the advance
+    // without changing the resolved font size or excluding its leading.
+    private property <float> line-measurement-scale: overflow == DragPreviewOverflow.wrap ? 4096 : 1;
+    private property <float> line-factor: line-height
+        / max(1px, label-line.preferred-height / line-measurement-scale);
+    private property <float> small-line-factor: small-line
+        / max(1px, description-line.preferred-height / line-measurement-scale);
     private property <length> label-height: overflow == DragPreviewOverflow.wrap
         ? max(line-height, primary.preferred-height) : line-height;
     private property <length> details-height: description == "" ? 0px
@@ -53,6 +59,7 @@ export component DragPreview inherits Rectangle {
         visible: false;
         accessible-role: none;
         text: "M";
+        line-height-factor: root.line-measurement-scale;
         font-family: ChrovelleafTheme.font-family;
         font-size: root.coarse-input ? T.font-coarse : T.font-fine;
     }
@@ -60,6 +67,7 @@ export component DragPreview inherits Rectangle {
         visible: false;
         accessible-role: none;
         text: "M";
+        line-height-factor: root.line-measurement-scale;
         font-family: ChrovelleafTheme.font-family;
         font-size: root.coarse-input ? T.small-font-coarse : T.small-font-fine;
     }
