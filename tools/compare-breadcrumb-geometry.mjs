@@ -71,13 +71,7 @@ for (const [id, sample] of Object.entries(native)) {
           assert.equal(delta[1], 0, `${tag} row block start`);
           assert.equal(delta[3], 0, `${tag} row height`);
           assert(Math.abs(advanceDelta) <= 0.03125, `${tag} intrinsic caption advance`);
-          if (Math.abs(delta[2]) > 0.125) {
-            // The native caption elides at the host edge. S2's flex item is allowed to spill.
-            assert.equal(webRow.kind, 'current', `${tag} row width`);
-            assert(start(box(webRow), host, rtl) + webRow.width > host[2], `${tag} browser caption overflow`);
-            assert(Math.abs(start(row.rect, state.trail, rtl) + row.rect[2] - state.trail[2]) < 0.01,
-              `${tag} native clipping edge`);
-          }
+          assert(Math.abs(delta[2]) <= 0.125, `${tag} row width ${delta[2]}`);
         }
         if (webRow.link) {
           const link = pair(row.key, 'link', webRow.link, row.link);

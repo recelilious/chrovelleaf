@@ -346,7 +346,7 @@ The node observer records the host edge, list item, link, caption advance, folde
 
 The L fixture had a 32 × 32 px browser folder button centered within a 40 px list item. Native had a 32 × 40 px trigger. An 8 px height-only change also stretched native rows and moved their contents down 4 px while the browser rows stayed at block start. The consumer now checks the button, link, icon and chevron bounds individually. In the 48 final layouts it presses at row top, action center, row bottom and separator center. The uncorrected native reports contained 46 hit differences. The corrected reports keep the action center active, leave the separator inactive, and use the browser's hit boundary at row top and bottom.
 
-The previous largest width difference was the final item after appending `Final` in the M 200 px list. Chromium allocated 32.6719 px to its nonshrinking item and let it extend past the host edge. Native caps the current caption at that edge and elides it. This leaves four narrow sampled layouts with a width difference of up to 6.5736 px after the inline positioning fix.
+The PR #535 archive's largest width difference was the final item after appending `Final` in the M 200 px list. Chromium allocated 32.6719 px to its nonshrinking item and let it extend past the host edge. That archive capped the native current caption at the edge and elided it. Four narrow samples retained a difference of up to 6.5736 px. The follow-up compares the actual caption paint and hit target in the layouts below.
 
 On 2026-12-15, all three consumers compared 2,542 node boxes and 376 directed hit points over 48 profiles. All hit classifications and vertical box coordinates matched. The maximum host-relative logical start difference was 0.058 px. Link hit widths and intrinsic text advances differed by at most 0.015625 px. The folder button, icon and separator dimensions matched. The same archive passed all 40 folder keyboard cases and 88 same-font RTL width samples on Windows 11, WSLg Wayland and WSLg XWayland. The archive revision was `4322ec01974ba63d22ef8b9c3f01774f02d13a88` with SHA-256 `0bee1ff0be6f1272f716f0c71dbc63a92309967f522731f1fb33a7a6c5f5f286`. The guarded WSLg runs recorded software frames and exit 0 in `wayland-final-protocol/wayland.receipt.json` and `x11-final-protocol/x11.receipt.json` in the private geometry directory. [Earlier font-readiness archive and evidence](https://github.com/recelilious/chrovelleaf/pull/531)
 
@@ -360,12 +360,34 @@ node tools/compare-breadcrumb-geometry.mjs "$out/browser-final-lifecycle/font-li
   "$out/windows-final/font-lifecycle-native.json" "$out/geometry-windows-final.json"
 ```
 
-Use the same archive and `--font-lifecycle` steps from the host-owned batch probe, with an output directory for each platform. The geometry checker preserves all signed differences and specifies exact vertical coordinates and fixed dimensions, with an explicit clipping check at the host edge. Use `--observe` with the archived pre-fix report to reproduce the baseline without enforcing the corrected bounds.
+Use the same archive and `--font-lifecycle` steps from the host-owned batch probe, with an output directory for each platform. The geometry checker preserves all signed differences, requires the natural row width and specifies exact vertical coordinates and fixed dimensions. Use `--observe` with the archived pre-fix report to reproduce the baseline without enforcing the corrected bounds.
+
+#### Current caption paint and host clipping
+
+In the pinned browser, the M `Final` item keeps a 32.671875 px row and text range at a host width of 200 px. It extends 6.515625 px past the host's logical end. The text wrapper has visible overflow and lacks an ellipsis rule. A host clip hides its overhanging ink without changing either measurement. With the same narrow allocation inside a 420 px parent, a clip on the wider parent leaves that ink visible. A control allocated 230 px fits the full caption. [Pinned nonshrinking item and current text](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Breadcrumbs.tsx#L254-L338)
+
+The observer samples visible ink and an actual click 2.5 px beyond the host edge in both writing directions. The transparent adjacent button receives the click and focus when it sits in front or when clipping removes the overlapping area. A visible current row above the button intercepts the hit without an activation. In the roomy profile, the list's margin-sized overhang can intercept the same hit even though the caption itself fits. Tab moves through Home, the folder, Details and the adjacent button to the following control. It skips the current item.
+
+Native keeps the same natural current width in grouped Breadcrumbs, with paint and hit testing governed by the enclosing Slint clip. The example also shows the standalone `Breadcrumb` with a 24 px allocation. It paints an ellipsis inside that width and stays outside the tab order. Each profile keeps its screenshot, raw geometry and ink counts. The tightened geometry comparator rejects the original 6.5736 px difference from the PR #535 archive.
+
+On 2026-12-15, the unpacked Windows 11, WSLg Wayland and WSLg XWayland consumers matched all 28 caption profiles, including 12 with ink beyond the host. With the same fonts, the maximum current-item width difference was 0.015625 px. In the unclipped Windows LTR sample the pixel threshold counted 19 overhanging Chromium pixels and 34 native pixels. Both counts fell to zero under a host clip. The same consumers passed the 48 lifecycle profiles, 2,542 inline box comparisons, 376 hit points, 40 keyboard cases and 88 RTL width samples. The four earlier narrow layouts now meet the same width assertion as the other rows.
+
+The tested archive contains 185 members. Its revision is `8bd61e8946f9d500f70560a62573f90fb2f24ed8` and its SHA-256 is `830c60fe78b62cedc69a0b0c1c779a5cf4ff3b3975f4b4de17ab91d49ad76550`. Both WSLg clients recorded software frames and exit 0 in `wayland-protocol/wayland.receipt.json` and `x11-protocol/x11.receipt.json` under the private current-caption evidence directory. Tab and clicks were directed to the fixture windows.
+
+```powershell
+$out = "$shared/.project-local/navigation/breadcrumb-current-caption"
+node reference/breadcrumb-intrinsic.mjs "$shared/reference" "$out/browser-final" --current-caption
+cargo build -j 2 --locked --manifest-path "$out/archive/fixture/Cargo.toml" --features mount-font-probe --example breadcrumb-intrinsic
+& "$shared/tools/with-desktop.ps1" -Program "$env:CARGO_TARGET_DIR/debug/examples/breadcrumb-intrinsic.exe" `
+  -ArgumentList @("$out/windows", '--current-caption')
+node tools/compare-breadcrumb-current-caption.mjs "$shared/reference" "$out/browser-final" "$out/windows" "$out/caption-windows.json"
+```
+
+Stage the audited navigation fixture as for the host-owned batch probe. Use the same guarded Fedora Wayland and XWayland builds, the host's Arial faces and the `--current-caption` run option. Compare the two protocol reports with the same pinned Chromium capture.
 
 ## Known differences
 
 - Breadcrumbs can replay the mounted font-ready transition when the native application supplies completion of its initial batch. Unobservable third-party registrations cannot drive that transition. The underlying font metrics still affect the chosen suffix. [Mount and font-ready boundary](#mount-and-font-ready-boundary)
-- Breadcrumbs elides an inline current caption at the native host edge. The corresponding S2 item can extend beyond that edge at a narrow width. [Inline boxes](#inline-boxes-and-activation-focus)
 - Pinned S2 passes a per-item disabled flag through to the overflow menu. Its inline breadcrumb ignores that flag if the item moves inline. Native `BreadcrumbData.disabled` applies in both positions. When all hidden items are disabled, the browser retains DOM focus on its first disabled item and native keeps focus in the popup. [Public contract](navigation-contract.md#breadcrumbs)
 - Native named navigation, tree, list, list item, text and button roles carry available semantic properties. Slint 1.19.1 has no link, treegrid row, menu item or current-page role in this surface. Direct fixture input and screenshots do not verify assistive technology or announcements.
 - Native paths draw the breadcrumb chevron, overflow folder and panel glyph. The tag remove mark reuses the licensed Spectrum cross from the [artwork package](artwork-contract.md). Font rasterization, geometric glyphs, popup surface and spacing contribute to per-state pixel differences.

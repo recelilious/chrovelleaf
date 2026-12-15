@@ -2259,8 +2259,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare actual inline and folder keys across stable layouts and resizes with the pinned reference and packaged native consumers. Verify activation, current item, open-folder focus, sizes, item counts and direction.",
-      "resume": "PR 531 merged the host font readiness binding. Draft PR 535 aligns inline boxes and folder hit bounds. Windows and both WSLg protocols each compared 2,542 boxes and passed 376 directed hits, 40 keyboard cases and 88 same-font RTL widths. The narrow-caption clipping difference, separate Adobe Clean Arabic holdout and unobservable font loads remain recorded.",
-      "pr": 535
+      "resume": "PRs 531 and 535 merged font readiness and inline geometry. Draft PR 540 matches the four narrow current items and the 28 host clip, spill, focus and stacking profiles on Windows and both WSLg protocols. The separate Adobe Clean Arabic holdout and unobservable font loads remain recorded.",
+      "pr": 540
     },
     {
       "id": "editable-menu-model-work",
