@@ -74,7 +74,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         ia2_id = getattr(focus, "IA2UniqueID", None)
         runtime_id = tuple(uia.GetRuntimeId()) if uia else (
             (focus.windowHandle, ia2_id) if ia2_id is not None else None)
-        return dict(name=focus.name, role=focus.role.name, adapter=adapter, runtimeId=runtime_id)
+        interceptor = focus.treeInterceptor
+        return dict(name=focus.name, role=focus.role.name, adapter=adapter, runtimeId=runtime_id,
+                    focusMode=interceptor.passThrough if interceptor is not None and
+                    hasattr(interceptor, "passThrough") else None)
 
     def observe_focus(self):
         try:
