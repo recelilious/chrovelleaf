@@ -108,21 +108,48 @@ export function checkTabBlurRows(rows, profile, theme, endpoint = 'win32') {
   return {route: routeLabel, frames: frames.length, differences};
 }
 
-async function verifyWindowsWinit(directory) {
-  const actual = (await readFile(join(directory, 'winit.log'), 'utf8')).split(/\r?\n/)
-    .flatMap(line => {
-      const event = line.match(/physical_key: Code\((Tab|ShiftLeft)\).*state: (Pressed|Released), repeat: false.*is_synthetic: false/);
-      return event ? [event[2] + ':' + event[1]] : [];
-    });
+function navigationEdges(includeDraft) {
   const combo = reverse => [...(reverse ? ['Pressed:ShiftLeft'] : []),
     'Pressed:Tab', 'Released:Tab', ...(reverse ? ['Released:ShiftLeft'] : [])];
-  const expectedKeys = tabBlurFrames().flatMap(({direction, phase}) => {
+  return tabBlurFrames(includeDraft).flatMap(({direction, phase}) => {
     if (phase === 'entry') return combo(false);
     if (phase === 'press') return combo(direction === 'reverse');
     if (phase === 'return') return combo(direction === 'forward');
     return [];
   });
-  assert.deepEqual(actual, expectedKeys, directory + ' delivered native key edges');
+}
+
+async function verifyWinit(directory, includeDraft) {
+  const actual = (await readFile(join(directory, 'winit.log'), 'utf8')).split(/\r?\n/)
+    .flatMap(line => {
+      const event = line.match(/physical_key: Code\((Tab|ShiftLeft)\).*state: (Pressed|Released), repeat: false.*is_synthetic: false/);
+      return event ? [event[2] + ':' + event[1]] : [];
+    });
+  assert.deepEqual(actual, navigationEdges(includeDraft), directory + ' delivered native key edges');
+}
+
+async function verifyProjectedInput(directory, receipt) {
+  await verifyWinit(directory, false);
+  const actions = (await readFile(join(directory, 'rail-actions.jsonl'), 'utf8')).trim().split(/\r?\n/)
+    .map(line => JSON.parse(line)).filter(action => action.operation === 'tab' || action.operation === 'shift');
+  assert(Number.isInteger(receipt.projected_hwnd) && receipt.projected_hwnd > 0, 'projected window handle');
+  assert(actions.every(action => action.reply === 'ok' && action.request.source === receipt.projected_hwnd &&
+    typeof action.request.down === 'boolean'), 'all projected edges reached the owned window');
+  assert.deepEqual(actions.map(action =>
+    (action.request.down ? 'Pressed:' : 'Released:') + (action.operation === 'tab' ? 'Tab' : 'ShiftLeft')),
+  navigationEdges(false), 'projected key edges');
+  if (receipt.protocol === 'wayland') {
+    const wire = await readFile(join(directory, 'native-wire.log'), 'utf8');
+    for (const code of [15, 42]) {
+      for (const state of [0, 1]) {
+        assert.match(wire, new RegExp(String.raw`wl_keyboard[#@]\d+\.key\(\d+,\s*\d+,\s*${code},\s*${state}\)`));
+      }
+    }
+  } else {
+    const owner = await readFile(join(directory, 'xwayland-window.txt'), 'utf8');
+    assert.match(receipt.xid, /^0x[0-9a-f]+$/);
+    assert.equal(Number(owner.split('=').at(-1)), receipt.client_pid, 'XWayland window owner');
+  }
 }
 
 export async function compareTabBlur(profile, output) {
@@ -137,7 +164,7 @@ export async function compareTabBlur(profile, output) {
     const native = join(output, 'native-' + theme);
     const browserRows = await read(join(browser, 'rows.json'));
     reports.push(checkTabBlurRows(browserRows, 'chromium', theme));
-    await verifyWindowsWinit(native);
+    await verifyWinit(native, true);
     const nativeRows = await read(join(native, 'rows.json'));
     reports.push(checkTabBlurRows(nativeRows, profile, theme));
     if (profile === 'extended') {
@@ -172,6 +199,7 @@ async function main([profile, ...paths]) {
       assert.match(receipt.archive.sha256, /^[0-9a-f]{64}$/);
       assert.match(receipt.executable.sha256, /^[0-9a-f]{64}$/);
       assert(receipt.protocol === 'wayland' ? receipt.wayland_tab_and_shift : receipt.xwayland && receipt.xid);
+      await verifyProjectedInput(path, receipt);
       const report = checkTabBlurRows(await read(join(path, 'rows.json')), profile, receipt.theme, receipt.protocol);
       assert.equal(receipt.frames, report.frames, 'projected software frame count');
       checks.push({receipt, reports: [report]});

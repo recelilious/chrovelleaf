@@ -153,6 +153,8 @@ def exercise(protocol, executable, output, archive, retained=None, tab_blur=None
             "executable": executable_identity(client.pid), "archive": archive_identity(archive),
             "completed": False,
         }
+        if tab_blur:
+            evidence["projected_hwnd"] = window
         if protocol == "wayland":
             if tab_blur:
                 if actual_protocol != "wayland":
@@ -167,6 +169,8 @@ def exercise(protocol, executable, output, archive, retained=None, tab_blur=None
                                                  text=True, env=environment)
             if not xwayland_extension(server) or int(properties.split("=")[-1]) != client.pid:
                 raise RuntimeError("The reported X11 window does not belong to the fixture on XWayland")
+            if tab_blur:
+                (output / "xwayland-window.txt").write_text(properties, encoding="utf-8")
             evidence.update(xwayland=True, xid=xid)
         receipt = output / "protocol-input.json"
         receipt.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
