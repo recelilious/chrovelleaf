@@ -501,11 +501,11 @@ Run the example with `cargo run --locked --manifest-path examples/menus-consumer
 
 **Recorded evidence** Positioned and nested Picker and ComboBox layouts matched at M and scale 1. Windows and both WSLg clients each passed 24 animated submenu paths, eight host transfers, 30 root boundary paths, 45 paired child releases, three native policy cases, 28 Tab paths and 26 Escape paths. The trigger regained focus after an interrupted child closed before its parent. Earlier builds passed 32 reduced-motion routes and 66 reopening paths. Early Escape reverses from observed opacity. Eleven paired Wayland runs isolated startup input before the first compositor callback.
 
-Chromium can briefly focus the document body or the parent row while the native cascade holds focus without an active row. Chromium can leave focus on the document body after nested dismissal or interrupted reopening, block host focus inside a callback and animate under reduced motion. Physical touch, pen, the touch tray, system shortcuts and cross-window cancellation need coverage.
+Chromium can briefly focus the document body or the parent row while the native cascade holds focus without an active row. Chromium can leave focus on the document body after nested dismissal or interrupted reopening, block host focus inside a callback and animate under reduced motion. The anchored popover on narrow touch viewports still needs a matched native input comparison. Physical touch, pen, system shortcuts and cross-window cancellation also need coverage.
 
 **Reproduce** Exercise deep drags, system shortcuts and physical hold gestures across sizes and scales. Check cross-window transfers with real operating system input.
 
-**Areas** visual, input, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#focus-after-an-interrupted-child-action) · [#33](https://github.com/recelilious/chrovelleaf/issues/33)
+**Areas** visual, input, motion. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](menus-verification.md#focus-after-an-interrupted-child-action) · [#33](https://github.com/recelilious/chrovelleaf/issues/33) · [#517](https://github.com/recelilious/chrovelleaf/issues/517)
 
 ### Picker and editable menu loading
 
@@ -929,6 +929,7 @@ Some projected trials missed the initial press or timed out before transfer. Oth
 - NumberField focus and input modality [#221](https://github.com/recelilious/chrovelleaf/issues/221)
 - Match Breadcrumbs inline and overflow items across resize [#299](https://github.com/recelilious/chrovelleaf/issues/299)
 - Windows Switch redraw latency [#340](https://github.com/recelilious/chrovelleaf/issues/340)
+- Anchored menu popovers on narrow touch viewports [#517](https://github.com/recelilious/chrovelleaf/issues/517)
 
 Issue links reflect the 2026-12-12 acceptance review. Run `node tools/release-acceptance.mjs --check --github` with an authenticated GitHub CLI to check for changes to scheduled issues.
 

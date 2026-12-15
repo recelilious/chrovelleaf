@@ -1499,6 +1499,20 @@
       "pr": 198
     },
     {
+      "id": "menu-coarse-popover",
+      "title": "Match anchored menu popovers on narrow touch viewports",
+      "issue": 517,
+      "owner": "menus",
+      "branch": "codex/menu-coarse-popover",
+      "needs": [
+        "menus",
+        "menu-depth-reader"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare the mounted S2 MenuTrigger and ActionMenu with an archived native consumer on narrow viewports. Check touch input, panel bounds, flipping, submenu selection, outside dismissal and focus. Identify each platform and input source.",
+      "resume": "The pinned S2 source and 12 mounted reference profiles show anchored popovers. Add the tracked replay, compare the native consumer and preserve hardware test limits."
+    },
+    {
       "id": "menu-depth-reader",
       "issue": 514,
       "title": "Verify deep native menu traversal with NVDA on Windows",

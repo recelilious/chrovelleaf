@@ -906,9 +906,13 @@ The compared runtime was the audited `d8a27e07` archive with SHA-256 `be72d1f705
 
 Each process and build receipt remains local. The comparator requires both sets of OS routing events, two repetitions of each path in each capture mode, archive and executable digests, independent-click recovery, and successful restoration of cursor, foreground, input state and DPI context. Physical devices, other window systems and other Windows display scales remain outside this measurement.
 
+## Narrow touch viewports
+
+Chromium 141.0.7390.37 mounted the public S2 1.8.2 MenuTrigger and ActionMenu at 320 × 480, 390 × 844 and 820 × 600 CSS pixels with a coarse primary pointer, touch emulation, a device-width viewport and scale 1. Each trigger was placed 24 px from the left edge and either 24 px from the top or 24 px from the bottom. All 12 profiles opened an anchored panel measuring 113.48 × 96 px for the two-row fixture. The panel opened below the top trigger and above the bottom trigger. Tapping More opened the submenu on the right. Tapping PDF dispatched its command once and closed the menu. Captured pointer events reported touch. The matching native input comparison is tracked in [#517](https://github.com/recelilious/chrovelleaf/issues/517).
+
 ## Known differences
 
-- Nested outside dismissal and programmatic host focus can produce different focus owners. A native touch tray still needs implementation.
+- Nested outside dismissal and programmatic host focus can produce different focus owners.
 - The geometry fixture uses directed input. Separate UI Automation and AT-SPI fixtures cover native roles and actions. [Native menu accessibility](menus-accessibility.md)
 - The full filtered model is materialized even though editable result delegates are bounded by their viewport. Command-menu pagination and spinner pixel and phase parity across sizes remain open. The public localized matching comparison covers `en-US`, `tr-TR`, `sv-SE`, `de-DE`, `ar`, `cs`, `lt` and `th-TH`. Broader locale tailoring across ICU data versions remains unmeasured.
 - Menu and option rows use a fixed height per size. Rich slots, long labels, quiet layouts and press-scale motion have limited coverage. The popup geometry comparison covers M controls at scale 1 with synthetic labels. Physical touch, pen input, interruptions outside the animated submenu fixture, other control sizes and additional scale factors were untested.
