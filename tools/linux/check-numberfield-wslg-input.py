@@ -104,10 +104,10 @@ def exercise(protocol, executable, output, archive, retained=None, tab_blur=None
 
     with ExitStack() as stack:
         rail = Rail(stack, output)
-        if editor_restore:
+        if editor_restore or blank_pointer:
             rail.send("begin-numeric")
         peer = None
-        if (held_stepper or editor_restore) and protocol == "x11" and not projected_only:
+        if (held_stepper or editor_restore or blank_pointer) and protocol == "x11" and not projected_only:
             from numberfield_hold import x11_peer
 
             peer = x11_peer(stack, rail, wait_for)
@@ -225,7 +225,13 @@ def exercise(protocol, executable, output, archive, retained=None, tab_blur=None
             return
 
         if blank_pointer:
-            count = blank_after_blur(output, client, window, rail, lines, expect)
+            evidence.update(peer=peer)
+            try:
+                expect(r"Focused\(true\) .*")
+                rail.send("numeric-front", hwnd=window)
+                count = blank_after_blur(output, client, window, rail, lines, expect)
+            finally:
+                rail.close()
             if protocol == "wayland":
                 verify_wayland_edges(wire, [("wl_pointer", "button", 272),
                                             ("wl_keyboard", "key", 15), ("wl_keyboard", "key", 1)])
@@ -470,12 +476,39 @@ def finish_desktop_capture(output, client, request, rows):
     return len(rows)
 
 
+def blank_position(point):
+    # The lower right surface is blank apart from the Last tab sentinel.
+    cx, cy = point
+    return 300 < cx < 680 and 211 < cy < 355 and not (510 < cx < 540 and 230 < cy < 260)
+
+
+def guarded_blank_press(driver, window, position, events, expected):
+    from numberfield_restore import motion
+
+    # Recheck after the hover has settled. A move might have crossed the
+    # blank region and finished over a different item or left the window.
+    last = None
+    for event in events:
+        if event.startswith(("CursorLeft ", "Focused(false)", "MouseInput ")):
+            raise RuntimeError("Interrupted projected hover")
+        if event.startswith("CursorMoved "):
+            last = motion(event)
+    if not last or not blank_position(last) or any(abs(a - b) > 4 for a, b in zip(last, expected)):
+        raise RuntimeError(f"Not over the native blank surface: {last}")
+    driver.send("numeric-press", hwnd=window, x=position[0], y=position[1])
+
+
 def blank_after_blur(output, client, window, input_driver, lines, expect, input_source="RAIL"):
     request, sample, rows = desktop_exchange(output, lines)
 
     def visible_points():
         points = []
-        for x, y in [(580, 225), (620, 260), (340, 231), (385, 260), (530, 295)]:
+        # XWayland can project the client with symmetric margins. Stay near
+        # the centre for that transport and confirm native motion before down.
+        candidates = [(580, 225), (620, 260), (340, 231), (385, 260), (530, 295)]
+        if input_source == "RAIL" and (output / "protocol.txt").read_text().startswith("x11 "):
+            candidates = [(365, 280), (395, 300), (380, 320), (402, 274)]
+        for x, y in candidates:
             coords = dict(hwnd=window, x=x, y=y, width=760, height=580)
             hit = json.loads(input_driver.send("inspect", **coords))
             if hit["hit"] == window and hit["foreground"] == window:
@@ -489,20 +522,23 @@ def blank_after_blur(output, client, window, input_driver, lines, expect, input_
 
     def move(point):
         start = len(lines())
-        input_driver.send("move", **point)
+        result = input_driver.send("move", **point)
 
         def blank_motion():
             for line in lines()[start:]:
                 position = re.search(r"CursorMoved .*position: PhysicalPosition \{ x: ([\d.]+), y: ([\d.]+) \}", line)
                 if position:
                     cx, cy = float(position[1]), float(position[2])
-                    # The fixture reserves the lower right surface. The small Last
-                    # tab sentinel is anchored at (520, 240).
-                    if 300 < cx < 680 and 211 < cy < 355 and not (510 < cx < 540 and 230 < cy < 260):
+                    if blank_position((cx, cy)):
                         return line
             return None
 
         wait_for(blank_motion, "motion in the projected blank surface")
+        if input_source == "RAIL":
+            moved = json.loads(result)
+            if moved["foreground"] != window or moved["after"] != moved["requested"]:
+                raise RuntimeError("Projected pointer missed the requested point")
+            return moved["after"]
 
     def tab():
         start = len(lines())
@@ -525,10 +561,15 @@ def blank_after_blur(output, client, window, input_driver, lines, expect, input_
         request("disable")
         request("enable")
         sample(case, "blur")
-        move(points[1 if case == "retained" else 0])
+        hover_start = len(lines())
+        target = points[1 if case == "retained" else 0]
+        position = move(target)
         sample(case, "hover", f"{input_source} motion")
         start = len(lines())
-        input_driver.send("button", source=window, down=True)
+        if input_source == "RAIL":
+            guarded_blank_press(input_driver, window, position, lines()[hover_start:], (target["x"], target["y"]))
+        else:
+            input_driver.send("button", source=window, down=True)
         try:
             expect(r"MouseInput .*state: Pressed, button: Left.*", start)
             sample(case, "press", f"{input_source} mouse down")
@@ -545,6 +586,9 @@ def blank_after_blur(output, client, window, input_driver, lines, expect, input_
         sample(case, "before")
         tab()
         sample(case, "reentry", f"{input_source} Tab")
+    if input_source == "RAIL":
+        # Let the helper restore the cursor before the projected window exits.
+        input_driver.close()
     return finish_desktop_capture(output, client, request, rows)
 
 
@@ -624,6 +668,8 @@ if __name__ == "__main__":
         parser.error("--held-stepper requires the staged consumer's --archive")
     if args.editor_restore and not args.archive:
         parser.error("--editor-restore requires the staged consumer's --archive")
+    if args.blank_pointer and not args.archive:
+        parser.error("--blank-pointer requires the staged consumer's --archive")
     if args.projected_only and (not args.held_stepper or args.protocol != "x11"):
         parser.error("--projected-only requires x11 and --held-stepper")
     if args.retain_stepper and (not args.held_stepper or args.projected_only):

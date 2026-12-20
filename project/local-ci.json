@@ -691,6 +691,12 @@
     "args": ["--test", "tools/linux/wayland-outgoing-rail-input.test.mjs"]
   },
   {
+    "name": "NumberField native blank-surface guard",
+    "platform": "linux",
+    "program": "python3",
+    "args": ["-B", "tools/linux/test_numberfield_blank_rail.py"]
+  },
+  {
     "name": "NumberField projected editor restoration evidence",
     "platform": "linux",
     "program": "python3",
