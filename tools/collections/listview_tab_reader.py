@@ -50,9 +50,11 @@ class TabReader:
         def ready():
             if self.process.poll() is not None:
                 raise RuntimeError("Orca stopped during startup")
-            return any(s["code"] == 225 for s in self.common.read_trace(self.output / "speech.jsonl"))
+            # Orca can submit its greeting before the event loop starts tracking focus.
+            return (self.common.read_trace(self.output / "orca-focus.jsonl")
+                    and any(s["code"] == 225 for s in self.common.read_trace(self.output / "speech.jsonl")))
 
-        self.common.wait_for(ready, "Orca startup on a private muted endpoint", 45)
+        self.common.wait_for(ready, "Orca locus tracking and private speech startup", 45)
 
     def report(self):
         if self.process.poll() is not None:
