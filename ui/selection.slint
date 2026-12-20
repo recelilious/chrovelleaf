@@ -164,6 +164,9 @@ component SelectionControl inherits SelectionSettings {
     in property <bool> mixed-state;
     in property <bool> tab-stop: true;
     in property <bool> group-option;
+    // A composite with a single keyboard owner can delegate its indicator paint.
+    in property <bool> delegated-focus;
+    in property <bool> delegated-press;
     callback navigate(string) -> bool;
     callback option-focus(bool);
     private property <bool> actionable: root.enabled && !root.read-only;
@@ -171,14 +174,15 @@ component SelectionControl inherits SelectionSettings {
     private property <bool> armed-pointer;
     private property <bool> pointer-focus;
     private property <bool> focus-ring;
+    private property <bool> delegated: group-option && !tab-stop && delegated-focus;
     // Slint reports hover throughout a pointer grab, including outside the hit area.
     private property <bool> pointer-inside: touch.has-hover && (kind != SelectionKind.switch
         || (touch.mouse-x >= 0px && touch.mouse-x < touch.width
             && touch.mouse-y >= 0px && touch.mouse-y < touch.height));
     private property <bool> hover: !root.coarse-input && pointer-inside && root.enabled;
     private property <bool> pressed: actionable
-        && (armed-key != "" || (armed-pointer && touch.pressed && pointer-inside));
-    private property <bool> active-color: hover || focus-ring || pressed;
+        && (armed-key != "" || (delegated && delegated-press) || (armed-pointer && touch.pressed && pointer-inside));
+    private property <bool> active-color: hover || focus-ring || delegated || pressed;
     private property <bool> selected-mark: checked || mixed-state;
     private property <color> surface: root.dark ? SelectionTokens.surface-dark : SelectionTokens.surface-light;
     private property <color> accent: active-color
@@ -332,7 +336,7 @@ component SelectionControl inherits SelectionSettings {
                     }
 
                     Rectangle {
-                        visible: root.focus-ring && root.enabled;
+                        visible: (root.focus-ring || root.delegated) && root.enabled;
                         width: face.width + 2 * root.ring-inset;
                         height: face.height + 2 * root.ring-inset;
                         x: (parent.width - self.width) / 2;

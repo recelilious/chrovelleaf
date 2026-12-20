@@ -3,8 +3,11 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 
-const [directory, ...extra] = process.argv.slice(2);
-assert(directory && !extra.length, 'Pass the directory containing the JSON and strace receipts');
+const [directory, profile, ...extra] = process.argv.slice(2);
+assert(directory && !directory.startsWith('--') && !extra.length &&
+  (profile === undefined || profile === '--checkbox-receiver'),
+  'Usage: node tools/collections/compare-listview-tab-entry.mjs <receipt-directory> [--checkbox-receiver]');
+const checkboxReceiver = profile === '--checkbox-receiver';
 
 const endpoints = {wayland: '/mnt/wslg/runtime-dir/wayland-0', x11: '/mnt/wslg/.X11-unix/X0'};
 const rowNames = ['Alpha', 'Bravo', 'Charlie'];
@@ -66,7 +69,6 @@ function checkSample(sample, expected, previousSerial = 0) {
 
   const {model} = sample;
   const selectedKeys = selected.map(row => rowKeys[row.name]);
-  const focusKey = rowKeys[node.name] ?? '';
   assert.match(model.serial, /^[1-9]\d*$/, 'invalid sample serial');
   const serial = Number(model.serial);
   assert(Number.isSafeInteger(serial) && serial > previousSerial, 'stale or out-of-order sample');
@@ -75,13 +77,13 @@ function checkSample(sample, expected, previousSerial = 0) {
     const checkbox = node.role === 'check-box';
     assert.equal(model.documentFocused, true, 'browser document lost focus');
     assert.equal(model.focus, checkbox ? '' : node.name, 'browser active element text');
-    assert.equal(model.focusedKey, focusKey, 'browser active element key');
+    assert.equal(model.focusedKey, rowKeys[node.name] ?? '', 'browser active element key');
     assert.equal(model.ownerKey, ownerKey, 'browser active element owning row key');
     assert.deepEqual(model.selected, selectedKeys, 'browser selected keys');
     assert.deepEqual(model.rows, Object.values(rowKeys), 'browser DOM row keys');
     assert(Number.isFinite(model.scroll) && model.scroll >= 0, 'invalid browser scroll sample');
   } else {
-    const allowedKeys = node.name === 'Copy' ? ['', rememberedKey] : [focusKey];
+    const allowedKeys = node.name === 'Copy' ? ['', rememberedKey] : [ownerKey];
     assert(allowedKeys.includes(model.focusedKey), `unexpected controller focus key: ${model.focusedKey}`);
     assert.equal(model.selected, selectedKeys.join(','), 'controller selected keys');
     assert.equal(model.actions, '', 'unexpected controller row action');
@@ -127,8 +129,8 @@ function check(client, protocol, scenario) {
     let from = copy;
     return steps.map(({key, after, events}, index) => {
       const target = targets[index];
-      // Chromium's reverse entry to Charlie reaches the checkbox when selection is enabled.
-      const focusesCheckbox = client === 'browser' && key === 'shift-tab' &&
+      // These reverse entries retain focus on the mounted Charlie checkbox.
+      const focusesCheckbox = (client === 'browser' || checkboxReceiver) && key === 'shift-tab' &&
         target.name === 'Charlie' && scenario !== 'none';
       const to = focusesCheckbox ? checkboxes[checkboxRows.indexOf('Charlie')] : target;
       try {
@@ -169,5 +171,8 @@ for (const protocol of ['wayland', 'x11']) {
       }
     });
   }
+}
+if (checkboxReceiver) {
+  assert.deepEqual(targetDifferences, [], 'checkbox receiver targets differ between providers');
 }
 console.log(JSON.stringify({comparisons, targetDifferences, orderDifferences}, null, 2));

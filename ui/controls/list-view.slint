@@ -96,6 +96,8 @@ export component ListViewItem inherits Rectangle {
     in property <bool> hovered;
     in property <bool> pressed;
     in property <bool> focus-visible;
+    in property <bool> checkbox-focused;
+    in property <bool> checkbox-pressed;
     in property <bool> previous-selected;
     in property <bool> next-selected;
     in property <bool> last-row;
@@ -211,6 +213,8 @@ export component ListViewItem inherits Rectangle {
             checked: root.selected;
             tab-stop: false;
             group-option: true;
+            delegated-focus: root.checkbox-focused;
+            delegated-press: root.checkbox-pressed;
             dark: root.dark;
             coarse-input: root.coarse-input;
             reduced-motion: root.settings.reduced-motion;
@@ -335,6 +339,14 @@ export component CollectionListView inherits Rectangle {
         + (show-append ? CollectionsTokens.load-height : 0px) + bottom-inset);
     private property <bool> keyboard-focus: true;
     private property <bool> pointer-focusing;
+    private property <bool> shows-checkboxes: enabled && presented && self.visible
+        && selection-mode != CollectionSelectionMode.none && selection-style == CollectionSelectionStyle.checkbox;
+    private property <int> checkbox-index: -1;
+    private property <string> checkbox-key;
+    private property <bool> checkbox-armed;
+    private property <bool> checkbox-focus-visible: keyboard-focus-visible && checkbox-key != ""
+        && checkbox-index == focused-index && eligible-checkbox(checkbox-index)
+        && collection.rows[checkbox-index].key == checkbox-key;
     private property <bool> transferring-focus;
     private property <bool> leaving-view;
     private property <int> last-load-count: -1;
@@ -396,7 +408,7 @@ export component CollectionListView inherits Rectangle {
         return max(1, floor(view.height / step));
     }
 
-    public function grab-focus() { keys.focus(); }
+    public function grab-focus() { clear-checkbox-focus(); keys.focus(); }
     public function scroll-to(index: int) {
         if (index >= 0 && index < count) {
             let top = row-edge(index);
@@ -437,7 +449,36 @@ export component CollectionListView inherits Rectangle {
     function simple(intent: CollectionIntent) -> bool {
         return emit-input(intent, focused-index, "", "", {});
     }
+
+    pure function eligible-checkbox(index: int) -> bool {
+        return shows-checkboxes && index >= first-realized && index < first-realized + realized-count
+            && index < count && !collection.rows[index].disabled && collection.rows[index].key != "";
+    }
+
+    // A disabled tail exposes the preceding mounted checkbox to Shift+Tab.
+    // Only scan the visible delegates in that case, never the entire model.
+    private property <int> tail: first-realized + realized-count - 1;
+    enabled-tail := VerticalLayout {
+        visible: false;
+        for slot in (root.shows-checkboxes && !root.eligible-checkbox(root.tail)
+                ? max(0, root.realized-count - 1) : 0): Rectangle {
+            preferred-width: root.eligible-checkbox(root.first-realized + slot) ? (slot + 1) * 1px : 0px;
+        }
+    }
+    pure function trailing-checkbox() -> int {
+        if (eligible-checkbox(tail)) { return tail; }
+        return enabled-tail.preferred-width > 0px ? first-realized + enabled-tail.preferred-width / 1px - 1 : -1;
+    }
+    function clear-checkbox-focus() {
+        checkbox-armed = false;
+        checkbox-key = "";
+        checkbox-index = -1;
+    }
+    changed checkbox-focus-visible => {
+        if (!checkbox-focus-visible) { clear-checkbox-focus(); }
+    }
     function pointer-focus-row() {
+        clear-checkbox-focus();
         pointer-focusing = true;
         keyboard-focus = false;
         keys.focus();
@@ -449,12 +490,23 @@ export component CollectionListView inherits Rectangle {
     changed leaving-view => { if (leaving-view) { leaving-view = false; } }
 
     function enter-view(backwards: bool) {
+        clear-checkbox-focus();
         keyboard-focus = true;
+        // Save the receiver before the synchronous host callback reveals a
+        // different part of the model. EnterView.key is for direct row requests.
+        let candidate = backwards && shows-checkboxes ? trailing-checkbox() : -1;
+        let candidate-key = candidate >= 0 ? collection.rows[candidate].key : "";
         emit-input(CollectionIntent.enter-view, focused-index, "", "", { shift: backwards });
         scroll-to(focused-index);
+        if (candidate >= 0 && candidate == focused-index && eligible-checkbox(candidate)
+            && collection.rows[candidate].key == candidate-key) {
+            checkbox-index = candidate;
+            checkbox-key = candidate-key;
+        }
     }
 
     function leave-view(reason: FocusReason) {
+        clear-checkbox-focus();
         leaving-view = reason == FocusReason.tab-navigation;
         root.simple(CollectionIntent.leave-view);
     }
@@ -474,6 +526,10 @@ export component CollectionListView inherits Rectangle {
                 || key == Key.Meta || key == Key.Alt || key == Key.AltGr) { return reject; }
             root.keyboard-focus = true;
             if (event.repeat && (key == Key.Space || key == Key.Return)) { return accept; }
+            if (key == Key.Space && root.checkbox-focus-visible) {
+                root.checkbox-armed = true;
+                return accept;
+            }
             let intent = key == Key.UpArrow ? CollectionIntent.previous
                 : key == Key.DownArrow ? CollectionIntent.next
                 : key == Key.Home ? CollectionIntent.first
@@ -485,7 +541,9 @@ export component CollectionListView inherits Rectangle {
                 : (key == "a" || key == "A") && root.modifier(event.modifiers) ? CollectionIntent.select-all
                 : CollectionIntent.search;
             if (intent != CollectionIntent.search || !(event.modifiers.control || event.modifiers.meta || event.modifiers.alt)) {
-                if (root.emit-input(intent, root.focused-index, "", key, event.modifiers)) { return accept; }
+                let handled = root.emit-input(intent, root.focused-index, "", key, event.modifiers);
+                if (!root.checkbox-focus-visible) { root.clear-checkbox-focus(); }
+                if (handled) { return accept; }
             }
             if (key == Key.Space && root.emit-input(CollectionIntent.space, root.focused-index, "", key, event.modifiers)) {
                 return accept;
@@ -495,6 +553,13 @@ export component CollectionListView inherits Rectangle {
         key-released(event) => {
             if (event.text == Key.Return) {
                 root.simple(CollectionIntent.enter-up);
+                return accept;
+            }
+            if (event.text == Key.Space && root.checkbox-armed) {
+                root.checkbox-armed = false;
+                if (root.checkbox-focus-visible) {
+                    root.emit-input(CollectionIntent.checkbox, root.checkbox-index, root.checkbox-key, "", {});
+                }
                 return accept;
             }
             return reject;
@@ -555,7 +620,9 @@ export component CollectionListView inherits Rectangle {
             previous-selected: root.selected-at(self.row-index - 1);
             next-selected: root.selected-at(self.row-index + 1);
             last-row: self.row-index + 1 == root.count;
-            focus-visible: root.keyboard-focus-visible && root.focused-index == self.row-index;
+            focus-visible: root.keyboard-focus-visible && !root.checkbox-focus-visible && root.focused-index == self.row-index;
+            checkbox-focused: root.checkbox-focus-visible && root.focused-index == self.row-index;
+            checkbox-pressed: self.checkbox-focused && root.checkbox-armed;
             default-action => {
                 root.pointer-focus-row();
                 root.emit-input(CollectionIntent.accessible-default, self.row-index, self.row-data.key, "", {});

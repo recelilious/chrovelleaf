@@ -36,11 +36,13 @@ run(node, ['reference/collections-capture.mjs', browser, '--loading']);
 gate();
 run(node, ['reference/collections-capture.mjs', browser, '--grid-semantics']);
 gate();
-run(node, ['reference/collections-capture.mjs', browser, '--tab-entry']);
-gate();
-run('pwsh', ['-NoProfile', '-Command',
-  '& ./tools/with-desktop.ps1 -Program $env:COLLECTIONS_FIXTURE -ArgumentList @("--tab-entry", $env:COLLECTIONS_BROWSER)']);
-gate();
+for (const scenario of ['--tab-entry', '--checkbox-entry']) {
+  run(node, ['reference/collections-capture.mjs', browser, scenario]);
+  gate();
+  run('pwsh', ['-NoProfile', '-Command',
+    `& ./tools/with-desktop.ps1 -Program $env:COLLECTIONS_FIXTURE -ArgumentList @("${scenario}", $env:COLLECTIONS_BROWSER)`]);
+  gate();
+}
 run('pwsh', ['-NoProfile', '-Command',
   '& ./tools/with-desktop.ps1 -Program $env:COLLECTIONS_FIXTURE -ArgumentList @("--trace", $env:COLLECTIONS_NATIVE)']);
 run(node, ['reference/collections-compare.mjs', browser, native]);

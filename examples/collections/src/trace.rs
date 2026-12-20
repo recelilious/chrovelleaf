@@ -3,6 +3,7 @@ use slint::platform::{Key, PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, LogicalPosition, SharedString};
 use std::{fs, future::poll_fn, path::PathBuf, task::Poll, time::Duration};
 
+mod checkbox_entry;
 mod loading;
 mod presentation;
 mod tab_entry;
@@ -847,6 +848,9 @@ pub fn run(
             }
             if mode == "--tab-entry" {
                 return trace.compare_tab_entry();
+            }
+            if mode == "--checkbox-entry" {
+                return trace.compare_checkbox_entry().await;
             }
             for (theme, dark) in [("light", false), ("dark", true)] {
                 trace.theme = theme;
