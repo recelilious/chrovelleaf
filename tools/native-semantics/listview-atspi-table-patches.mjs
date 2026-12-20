@@ -192,13 +192,13 @@ pub struct PlatformNode {`],
             interfaces.insert(Interface::Text);`],
     ['src/node.rs', 'impl PlatformNode {',
       `impl PlatformNode {
-    pub fn is_list_grid(&self) -> bool {
-        self.resolve(|node| Ok(is_list_grid(&node))).unwrap_or(false)
+    pub fn has_list_view_selection(&self) -> bool {
+        self.resolve(|node| Ok(node.data().is_list_view_grid())).unwrap_or(false)
     }
 
     pub fn list_grid_child_selected(&self, index: i32) -> Option<bool> {
         self.resolve(|node| {
-            if !is_list_grid(&node) {
+            if !node.data().is_list_view_grid() {
                 return Ok(None);
             }
             let selected = usize::try_from(index).ok()
@@ -260,7 +260,7 @@ pub struct PlatformNode {`],
     ['src/atspi/interfaces/selection.rs',
       '    fn get_selected_child(&self, selected_child_index: i32) -> fdo::Result<(OwnedObjectAddress,)> {',
       `    fn get_selected_child(&self, selected_child_index: i32) -> fdo::Result<(OwnedObjectAddress,)> {
-        if self.node.is_list_grid() {
+        if self.node.has_list_view_selection() {
             return Ok((OwnedObjectAddress::null(),));
         }`],
     // Chromium skips grid rows for Selection mutations. The bulk calls succeed
@@ -274,7 +274,7 @@ pub struct PlatformNode {`],
     ].map(([method, reply]) => {
       const signature = `    fn ${method} -> fdo::Result<bool> {`;
       return ['src/atspi/interfaces/selection.rs', signature, `${signature}
-        if self.node.is_list_grid() {
+        if self.node.has_list_view_selection() {
             return Ok(${reply});
         }`];
     }),

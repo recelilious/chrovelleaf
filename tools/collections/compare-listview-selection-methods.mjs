@@ -21,10 +21,52 @@ const selectedCheckboxes = ['Select First', 'Select Third'];
 const matching = (requests, method, index, selectedSeed) =>
   requests.find(row => row.method === method && row.index === index && row.selectedSeed === selectedSeed);
 
+const indexedSelectionCases = [
+  ['select_child', [false, true]], ['deselect_child', [true]], ['deselect_selected_child', [true]],
+  ['is_child_selected', [true]], ['get_selected_child', [true]],
+];
+
+function expectedRequests(mode, childCount) {
+  const indices = new Set(mode === 'stock' ? [-1, 0, 1, 2, childCount]
+    : [-1, 0, 1, 2, childCount - 1, childCount, 59, 60, 2_147_483_647]);
+  const cases = [];
+  for (const [method, seeds] of indexedSelectionCases) {
+    for (const seed of seeds) {
+      for (const index of indices) {
+        if (mode === 'browser' && method === 'get_selected_child' && index < 0) continue;
+        cases.push([method, index, seed]);
+      }
+    }
+  }
+  for (const method of ['select_all', 'clear_selection']) {
+    for (const seed of [false, true]) cases.push([method, null, seed]);
+  }
+  if (mode !== 'stock') {
+    for (const [axis, indices] of [['row', [0, childCount, -1]], ['column', [0, 1, -1]]]) {
+      for (const [operation, seed] of [['add', false], ['remove', true]]) {
+        for (const index of indices) cases.push([`${operation}_${axis}_selection`, index, seed]);
+      }
+    }
+  }
+  return cases;
+}
+
+function checkCases(requests, cases, label) {
+  const remaining = new Set(cases.map(test => JSON.stringify(test)));
+  for (const {method, index, selectedSeed} of requests) {
+    assert.ok(index === null || Number.isInteger(index), `${label} invalid index`);
+    assert.equal(typeof selectedSeed, 'boolean', `${label} invalid selection seed`);
+    const key = JSON.stringify([method, index, selectedSeed]);
+    assert.ok(remaining.delete(key), `${label} unexpected or duplicate case ${key}`);
+  }
+  assert.deepEqual([...remaining], [], `${label} missing required cases`);
+}
+
 function checkGrid(receipt) {
   const {grid, childCount, requests, transitions} = receipt.selectionMethods;
   assert.equal(grid.role, 'table');
-  assert.ok(childCount >= 3);
+  assert.ok(Number.isInteger(childCount) && childCount >= 3);
+  checkCases(requests, expectedRequests(receipt.mode, childCount), receipt.mode);
   const booleans = {
     select_child: false, deselect_child: false, deselect_selected_child: false,
     select_all: true, clear_selection: true,
@@ -49,17 +91,6 @@ function checkGrid(receipt) {
     } else {
       assert.ok(Object.hasOwn(booleans, method), label);
       assert.equal(reply, booleans[method], label);
-    }
-  }
-  for (const [method, seeds] of [
-    ['select_child', [false, true]], ['deselect_child', [true]], ['deselect_selected_child', [true]],
-    ['is_child_selected', [true]], ['get_selected_child', [true]],
-  ]) {
-    for (const seed of seeds) {
-      for (const index of [-1, 0, 1, 2, childCount - 1, childCount, 59, 60, 2_147_483_647]) {
-        if (receipt === reference && method === 'get_selected_child' && index < 0) continue;
-        assert.ok(matching(requests, method, index, seed), [receipt.mode, method, index, seed].join(' '));
-      }
     }
   }
   for (const [name, expected, flag] of [['selectTwo', selectedRows, true], ['clear', [], false]]) {
@@ -91,6 +122,8 @@ for (const row of preparedRequests) {
 }
 const stockControl = stock.selectionMethods;
 assert.equal(stockControl.grid.role, 'list-box');
+assert.ok(Number.isInteger(stockControl.childCount) && stockControl.childCount >= 3);
+checkCases(stockControl.requests, expectedRequests('stock', stockControl.childCount), 'stock');
 for (const [method, index, seed, rows] of [
   ['select_child', 1, false, ['Second']],
   ['deselect_child', 0, true, ['Third']],
@@ -115,22 +148,21 @@ for (const receipt of [stock, prepared]) {
 assert.deepEqual(prepared.selectionMethods.ordinaryRequests, stockControl.ordinaryRequests);
 if (referenceBounds) {
   const boundarySizes = [];
+  const boundaryCases = ['select_child', 'deselect_child', 'is_child_selected', 'get_selected_child']
+    .flatMap(method => [2, 3, 6, 7].map(index => [method, index, true]));
   for (const [bounds, main] of [[referenceBounds, reference], [preparedBounds, prepared]]) {
     for (const key of ['mode', 'protocol', 'endpoint']) assert.equal(bounds[key], main[key]);
     const {childCount, requests} = bounds.selectionMethods;
-    assert.ok(childCount >= 3);
+    assert.ok(Number.isInteger(childCount) && childCount >= 3);
     boundarySizes.push(childCount);
-    assert.equal(requests.length, 16);
-    for (const index of [2, 3, 6, 7]) {
-      for (const method of ['select_child', 'deselect_child', 'is_child_selected', 'get_selected_child']) {
-        const row = matching(requests, method, index, true);
-        const expected = method === 'get_selected_child' ? null : method === 'is_child_selected' && index === 2;
-        assert.equal(row.reply, expected, [bounds.mode, method, index].join(' '));
-        assert.deepEqual(row.before.rows, selectedRows);
-        assert.deepEqual(row.before.focus, ['Copy']);
-        assert.deepEqual(row.after, row.before);
-        assert.deepEqual(row.events, []);
-      }
+    checkCases(requests, boundaryCases, `${bounds.mode} boundary`);
+    for (const row of requests) {
+      const {method, index} = row;
+      const expected = method === 'get_selected_child' ? null : method === 'is_child_selected' && index === 2;
+      assert.equal(row.reply, expected, [bounds.mode, method, index].join(' '));
+      assert.deepEqual(row.before, {rows: selectedRows, checked: selectedCheckboxes, members: 0, focus: ['Copy']});
+      assert.deepEqual(row.after, row.before);
+      assert.deepEqual(row.events, []);
     }
   }
   console.log(`${reference.protocol}: checked indexes 2, 3, 6 and 7 with ${boundarySizes.join(' and ')} direct children`);

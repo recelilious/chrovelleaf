@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: Apache-2.0
+import { CollectionSelectionMode, ListView } from "@chrovelleaf";
+
+export component ScopeWindow inherits Window {
+    title: "ListView selection scope";
+    width: 440px;
+    height: 155px;
+
+    ListView {
+        x: 12px;
+        y: 12px;
+        width: 200px;
+        height: 124px;
+        accessible-name: "Library ListView";
+        collection: { rows: [{ key: "library", label: "Library row" }] };
+        selection-mode: CollectionSelectionMode.multiple;
+        is-selected(key, revision) => { return key == "library"; }
+    }
+
+    Rectangle {
+        x: 228px;
+        y: 12px;
+        width: 200px;
+        height: 124px;
+        accessible-role: table;
+        accessible-table-role: 5;
+        accessible-row-count: 2;
+        accessible-column-count: 1;
+        accessible-grid-multiselectable: true;
+        accessible-label: "Independent grid";
+
+        for label[index] in ["First option", "Second option"]: Rectangle {
+            private property <bool> selected: index == 0;
+            y: index * 40px;
+            width: 100%;
+            height: 40px;
+            accessible-role: list-item;
+            accessible-label: label;
+            accessible-selected: self.selected;
+            accessible-action-default => { self.selected = !self.selected; }
+            Text { text: label; }
+        }
+    }
+}
