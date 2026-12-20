@@ -62,9 +62,18 @@ fixture process and its foreground HWND before submitting each key chord.
 The WSLg driver runs under `tools/with-linux.ps1 -Desktop` on each protocol.
 It checks the fixture's AT-SPI frame and actual projected WSLg socket,
 targets the newly projected RAIL window, and records Orca locus separately.
+After the projected title and foreground state settle, it activates the
+uniquely matched window before establishing Copy focus. It checks that
+Copy stays focused for a second before starting the dismissal sequence.
+The title can have WSLg's exact distribution suffix. Pass
+`--rail-distro <name>` when the launcher does not set `WSL_DISTRO_NAME`.
 Both drivers sample the first active exit near 150 ms, wait until Copy
 returns to its open position, and sample the next exit before either
-test key. Slint's 36× animation slowdown gives room for provider queries.
+test key. The drivers use Slint's 36× slowdown by default to allow for
+provider queries. WSLg keyboard retries can use `--slowdown 5` to shorten
+the continuous foreground interval. The comparator checks both sampled
+exits against the recorded factor and checks that the first exit reversed
+before restoring focus.
 
 Regenerate the Chromium focus matrix with the locked reference packages.
 Set `ACTIONBAR_REFERENCE_DIR` if those packages were installed in a
@@ -130,3 +139,32 @@ changed its result from a native wrap at Before to a failed comparison.
 A separate replay with a stale executable digest failed the manifest
 check. Two foreground losses and an initial provider-focus failure were
 rejected before the corresponding cases were replayed.
+
+## WSLg AT-SPI and Orca
+
+Wayland and XWayland each reproduced the removed-origin fallback to
+Item 1 in all six removed-origin cases in the previous consumer. The
+candidate restored the window frame in AT-SPI and Orca at both removal
+points. The first backward Tab reached Item 1 and the next reached
+Before. Forward Tab reached After and wrapped to Before. Two ArrowDown
+presses left the window frame focused in AT-SPI and Orca. A subsequent
+traversal into Items and an ArrowDown advanced Item 1 to Item 2 through
+the same projected input sender. With a surviving origin, both providers
+and Orca returned to Select one.
+
+Orca's fresh observations are tied to the fixture process and frame
+and stored separately from the provider focus. Removing the first-key
+Orca phase from a captured Wayland trace fails the comparison.
+The synthesizer ran muted during the WSLg replay.
+
+Five missing XWayland cases were successfully replayed at 5× after
+foreground losses invalidated prior attempts. Their ten clip samples
+were taken at 750–808 ms of wall time (150–161.6 ms normalized). The
+initial Copy focus checks spanned 1,039–1,102 ms. Earlier valid captures
+were reused.
+
+The three native transports completed 27 baseline and 27 candidate
+cases. The candidate had nine expected native window wraps and zero
+target differences. These checks cover Win32 and both WSLg transports.
+macOS, native Linux outside WSLg, NVDA for this sequence, and audible
+speech playback remain untested.

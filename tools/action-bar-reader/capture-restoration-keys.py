@@ -5,6 +5,7 @@ import argparse
 from contextlib import ExitStack
 import importlib.util
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -21,6 +22,42 @@ Rail = capture.sibling("restoration_rail", "linux/check-numberfield-wslg-input.p
 
 
 class RestorationReplay(edge.EdgeReplay):
+    def acquire_projected_window(self):
+        title = self.host.get_name()
+        titles = {title}
+        if self.args.rail_distro:
+            titles.add(f"{title} ({self.args.rail_distro})")
+        previous = None
+        stable_since = None
+
+        def settled():
+            nonlocal previous, stable_since
+            matches = [handle for handle, label in self.args.rail.windows().items()
+                       if handle not in self.args.preexisting and label.removeprefix("[WARN:COPY MODE] ") in titles]
+            candidate = matches[0] if len(matches) == 1 else None
+            now = time.monotonic()
+            observation = (candidate, bool(self.foreground()))
+            if observation != previous:
+                previous = observation
+                stable_since = now
+            if candidate and now - stable_since >= 1:
+                return candidate
+            return None
+
+        window = common.wait_for(settled, "one stable new projected fixture window")
+        assert int(self.args.rail.send("focus", hwnd=window)) == window
+        common.wait_for(self.foreground, "the newly foregrounded fixture frame")
+        return window
+
+    def confirm_open_focus(self, held):
+        start = time.monotonic()
+        while True:
+            assert self.foreground() and common.focused(held), "The fixture lost initial Copy focus before dismissal"
+            elapsed_ms = int((time.monotonic() - start) * 1000)
+            if elapsed_ms >= 1000:
+                return elapsed_ms
+            time.sleep(0.08)
+
     def sample(self, phase):
         self.mark(phase)
         snapshot = self.inspect(self.command("snapshot"))
@@ -36,7 +73,8 @@ class RestorationReplay(edge.EdgeReplay):
 
         def late():
             state = self.command("snapshot")
-            return state if state["presented"] and not state["shown"] and state["exitMs"] >= 150 * capture.SLOWDOWN else None
+            target = 150 * self.args.fixture_animation_slowdown
+            return state if state["presented"] and not state["shown"] and state["exitMs"] >= target else None
 
         state = common.wait_for(late, "150 ms of the active exit")
         self.mark(phase)
@@ -61,15 +99,10 @@ class RestorationReplay(edge.EdgeReplay):
         time.sleep(0.25)
 
     def run(self):
+        window = self.acquire_projected_window()
         _, held, _, _ = self.open_copy()
+        initial_focus_ms = self.confirm_open_focus(held)
         before = self.sample("before")
-        title = self.host.get_name()
-        def projected():
-            matches = [handle for handle, label in self.args.rail.windows().items()
-                       if handle not in self.args.preexisting and label.removeprefix("[WARN:COPY MODE] ").startswith(title)]
-            return matches[0] if len(matches) == 1 else None
-
-        window = common.wait_for(projected, "a unique new projected fixture window")
         if self.args.lifetime == "early":
             self.command("remove-origin")
         first_clip = self.late_clip("first-exit", "first-clipped", held)
@@ -112,6 +145,8 @@ class RestorationReplay(edge.EdgeReplay):
         assert connection, "The fixture PID did not connect to the expected WSLg socket"
         result = {"protocol": self.args.protocol, "lifetime": self.args.lifetime, "key": self.args.key,
                   "pid": self.pid, "providerFrame": self.window_path, "projectedWindow": window,
+                  "initialFocusMs": initial_focus_ms,
+                  "slowdown": self.args.fixture_animation_slowdown,
                   "executableSha256": common.executable_identity(self.pid)["sha256"],
                   "socket": str(projected_socket), "connection": connection,
                   "before": before, "firstClip": first_clip, "reversal": reversal, "finalClip": final_clip,
@@ -127,6 +162,10 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("lifetime", choices=("live", "early", "late"))
     parser.add_argument("key", choices=("Tab", "Shift+Tab", "ArrowDown"))
+    parser.add_argument("--rail-distro", default=os.environ.get("WSL_DISTRO_NAME"),
+                        help="Exact WSL distribution name in the RAIL window title")
+    parser.add_argument("--slowdown", dest="fixture_animation_slowdown", type=int, choices=(5, capture.SLOWDOWN),
+                        default=capture.SLOWDOWN, help="Native animation multiplier for this replay")
     parser.set_defaults(profile="extended-reader", directed_focus=False, fixture_flag="--collection-restoration-keys")
     args = parser.parse_args()
     _, args.socket, args.projected_socket = common.session(args.protocol)

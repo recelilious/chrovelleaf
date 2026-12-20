@@ -46,8 +46,8 @@ function verifyReader(directory, run) {
 
   const trace = readLines(join(directory, 'orca-focus.jsonl'));
   const connectionTrace = readFileSync(join(directory, 'client.connect'), 'utf8').split(/\r?\n/);
-  assert(run.connection?.startsWith(`${run.pid} connect(`) && connectionTrace.includes(run.connection),
-    'Missing actual fixture socket connection');
+  assert(new RegExp(`^${run.pid}\\s+connect\\(`).test(run.connection) && connectionTrace.includes(run.connection),
+    `Missing actual fixture socket connection for ${run.protocol}/${key(run)}`);
   const beforeRemoval = [
     ['before', 'before'], ['firstClip', 'first-clipped'], ['reversal', 'reversed'], ['finalClip', 'last-clipped'],
   ];
@@ -91,6 +91,12 @@ function verifyInput(directory, run) {
       : [[key, true], [key, false]];
   });
   const inputs = readLines(join(directory, 'rail-actions.jsonl'));
+  if (run.initialFocusMs !== undefined) {
+    assert(run.initialFocusMs >= 1000, 'Initial Copy focus was not observed through the startup interval');
+    assert.deepEqual(inputs.shift(), {
+      operation: 'focus', request: {hwnd: run.projectedWindow}, reply: String(run.projectedWindow),
+    });
+  }
   assert.deepEqual(inputs.map(input => [input.operation, input.request.down]), expected);
   for (const input of inputs) {
     assert.equal(input.request.source, run.projectedWindow);
@@ -117,7 +123,14 @@ const runs = sessions.map(directory => {
     assert.deepEqual(stage.copy.path ?? stage.copy.id, copy.path ?? copy.id, `Copy identity changed in ${id}`);
   }
   assert(!run.closed.copy && !run.closed.app.presented);
+  const slowdown = run.slowdown ?? 36;
+  assert([5, 36].includes(slowdown), `Unexpected animation multiplier in ${id}`);
+  assert(run.reversal.app.presented && run.reversal.app.shown, `The bar did not reopen in ${id}`);
+  assert(!run.reversal.app.restoreOrigin && !run.reversal.app.restoreCollection && !run.reversal.app.restoreAnchor,
+    `The initial exit restored focus before reversal in ${id}`);
   for (const stage of [run.firstClip, run.finalClip]) {
+    assert(stage.app.presented && !stage.app.shown && stage.app.exitMs >= 150 * slowdown,
+      `Missing the measured late exit in ${id}`);
     assert(stage.copy.offscreen || !stage.copy.states?.includes('showing') && stage.copy.states?.includes('visible'),
       `Copy was not clipped in ${id}`);
   }

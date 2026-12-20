@@ -256,7 +256,7 @@ def run(args, runtime, replay=Replay, extra_events=()):
         env.update(CHROVELLEAF_READER_OZONE=args.protocol, DEBUG="pw:browser")
         fixture = ["node", "reference/action-bar-lifecycle.mjs", str(output), "--reader"]
     else:
-        env["SLINT_SLOW_ANIMATIONS"] = str(SLOWDOWN)
+        env["SLINT_SLOW_ANIMATIONS"] = str(getattr(args, "fixture_animation_slowdown", SLOWDOWN))
         executable = str(args.executable.resolve())
         fixture = ([executable, str(output), "--frameless"] if args.profile == "extended"
                    else [executable, getattr(args, "fixture_flag", "--collection-reader"), str(output)])
