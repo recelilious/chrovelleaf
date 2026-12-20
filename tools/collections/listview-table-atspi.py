@@ -308,6 +308,9 @@ def capture(process, runtime, mode, selection_only, boundaries_only):
         if selection_only:
             if not browser:
                 send("copy")
+            wait("Copy owns provider focus", lambda: any(
+                node.get_name() == "Copy" and node.get_state_set().contains(Atspi.StateType.FOCUSED)
+                for node in atspi.descendants(document)))
             output["selectionMethods"] = selection_requests(grid, document, mode, send, pump, wait, events, boundaries_only)
         for name in (() if selection_only else ("initial", "select", "reorder", "end", "home", "remove", "clear", "empty")):
             start = len(events)
