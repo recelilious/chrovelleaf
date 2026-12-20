@@ -95,7 +95,7 @@ def archive_identity(path):
 
 def exercise(protocol, executable, output, archive, retained=None, tab_blur=None, blank_pointer=None,
              held_stepper=None, projected_only=False, retain_stepper=False, editor_restore=None,
-             retained_outline=False):
+             retained_outline=False, tab_origin=False):
     environment, endpoint, projected = session(protocol)
     environment.update(SLINT_SCALE_FACTOR="1")
     wire = output / "native-wire.log"
@@ -126,6 +126,8 @@ def exercise(protocol, executable, output, archive, retained=None, tab_blur=None
             arguments.append("--opaque-blank-surface")
         if retained_outline:
             arguments.append("--retained-outline")
+        if tab_origin:
+            arguments.append("--tab-origin")
         if held_stepper:
             arguments.append("--record-hold")
         if retained == "dark" or desktop_theme == "dark":
@@ -163,12 +165,13 @@ def exercise(protocol, executable, output, archive, retained=None, tab_blur=None
                 lambda: handle_path.read_text() if handle_path.exists() else None, "native window handle")
         else:
             expect("ready")
-        if retained_outline:
-            marker_path = output / "retained-outline.json"
+        if retained_outline or tab_origin:
+            mode = "tab-origin" if tab_origin else "retained-outline"
+            marker_path = output / f"{mode}.json"
             marker = wait_for(lambda: json.loads(marker_path.read_text(encoding="utf-8"))
-                              if marker_path.exists() else None, "native retained outline opt-in")
+                              if marker_path.exists() else None, f"native {mode} opt-in")
             if marker.get("enabled") is not True or type(marker.get("pid")) is not int or marker["pid"] != client.pid:
-                raise RuntimeError("The retained outline marker does not belong to the opted-in native fixture")
+                raise RuntimeError(f"The {mode} marker does not belong to the opted-in native fixture")
         window, projected_title = wait_for(projected_handle, "the new projected numeric fixture")
         rail.send("focus", hwnd=window)
         rail.send("describe", hwnd=window)
@@ -183,6 +186,8 @@ def exercise(protocol, executable, output, archive, retained=None, tab_blur=None
             evidence["projected_title"] = projected_title
         if retained_outline:
             evidence.update(profile="stock", window_input=True, retained_outline=True)
+        if tab_origin:
+            evidence.update(profile="stock", window_input=True, tab_origin=True)
         if protocol == "wayland":
             if desktop_theme:
                 if actual_protocol != "wayland":
@@ -254,7 +259,7 @@ def exercise(protocol, executable, output, archive, retained=None, tab_blur=None
             return
 
         if tab_blur:
-            count = tab_after_blur(output, client, window, rail, lines, expect)
+            count = tab_after_blur(output, client, window, rail, lines, expect, tab_origin)
             if protocol == "wayland":
                 verify_wayland_edges(wire, [("wl_keyboard", "key", 15), ("wl_keyboard", "key", 42)])
                 evidence["wayland_tab_and_shift"] = True
@@ -603,8 +608,8 @@ def blank_after_blur(output, client, window, input_driver, lines, expect, input_
     return finish_desktop_capture(output, client, request, rows)
 
 
-def tab_after_blur(output, client, window, rail, lines, expect):
-    request, sample, rows = desktop_exchange(output)
+def tab_after_blur(output, client, window, rail, lines, expect, record_edges=False):
+    request, sample, rows = desktop_exchange(output, lines if record_edges else None)
 
     def key_edge(name, down):
         start = len(lines())
@@ -675,6 +680,7 @@ if __name__ == "__main__":
     parser.add_argument("--projected-only", action="store_true", help="diagnose a lone XWayland projection without an X11 peer")
     parser.add_argument("--retain-stepper", action="store_true", help="restore the focused stepper and test a fresh press")
     parser.add_argument("--retained-outline", action="store_true", help="opt the stock blank-pointer fixture into retained outline updates")
+    parser.add_argument("--tab-origin", action="store_true", help="opt the stock tab-blur fixture into saved traversal origins")
     args = parser.parse_args()
     if args.held_stepper and not args.archive:
         parser.error("--held-stepper requires the staged consumer's --archive")
@@ -684,6 +690,8 @@ if __name__ == "__main__":
         parser.error("--blank-pointer requires the staged consumer's --archive")
     if args.retained_outline and not args.blank_pointer:
         parser.error("--retained-outline requires --blank-pointer")
+    if args.tab_origin and (not args.tab_blur or not args.archive):
+        parser.error("--tab-origin requires --tab-blur and the staged consumer's --archive")
     if args.projected_only and (not args.held_stepper or args.protocol != "x11"):
         parser.error("--projected-only requires x11 and --held-stepper")
     if args.retain_stepper and (not args.held_stepper or args.projected_only):
@@ -691,4 +699,4 @@ if __name__ == "__main__":
     args.output.mkdir(parents=True)
     exercise(args.protocol, args.executable.resolve(strict=True), args.output.resolve(), args.archive,
              args.retained, args.tab_blur, args.blank_pointer, args.held_stepper, args.projected_only, args.retain_stepper,
-             args.editor_restore, args.retained_outline)
+             args.editor_restore, args.retained_outline, args.tab_origin)

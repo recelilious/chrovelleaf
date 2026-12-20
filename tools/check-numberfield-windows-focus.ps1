@@ -11,6 +11,7 @@ param(
     [switch]$BlankPointerOnly,
     [switch]$WindowInput,
     [switch]$RetainedOutline,
+    [switch]$TabOrigin,
     [switch]$ModifierReleaseOnly,
     [string]$ReuseChromium
 )
@@ -18,7 +19,10 @@ $ErrorActionPreference = 'Stop'
 if ($RetainedOutline -and ($Profile -ne 'stock' -or !$BlankPointerOnly -or !$WindowInput)) {
     throw '-RetainedOutline requires -Profile stock, -BlankPointerOnly and -WindowInput.'
 }
-if ($ReuseChromium -and !$BlankPointerOnly) { throw '-ReuseChromium requires -BlankPointerOnly.' }
+if ($TabOrigin -and ($Profile -ne 'stock' -or !$TabBlurOnly -or !$WindowInput -or !$ReuseChromium -or $BlankPointerOnly -or $RestoreOnly)) {
+    throw '-TabOrigin requires -Profile stock, -TabBlurOnly, -WindowInput and -ReuseChromium.'
+}
+if ($ReuseChromium -and !$BlankPointerOnly -and !$TabBlurOnly) { throw '-ReuseChromium requires -BlankPointerOnly or -TabBlurOnly.' }
 if ($ModifierReleaseOnly -and (!$RetainedOutline -or $ReuseChromium -or $TabBlurOnly -or $RestoreOnly)) {
     throw 'Modifier release needs a fresh browser comparison and the integrated stock blank-pointer profile.'
 }
@@ -116,9 +120,18 @@ function Sample([string]$Phase, [string]$Route = 'host', [bool]$Inactive = $fals
     if ($state.PSObject.Properties['documentFocused'] -and $state.documentFocused -ne $foreground) {
         throw "Chromium DOM and Win32 disagree on foreground at $Phase."
     }
-    $rows.Add([ordered]@{phase=$Phase; input=$Route; foreground=$foreground; state=$state; provider=Focused-Provider
+    $row = [ordered]@{phase=$Phase; input=$Route; foreground=$foreground; state=$state; provider=Focused-Provider
         cursorOverFixture=$fw::RootWindowAtCursor() -eq $hwnd
-        sampledAtMs=[DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()})
+        sampledAtMs=[DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()}
+    if ($Endpoint -eq 'native' -and $TabOrigin) {
+        $trace = [IO.File]::Open((Join-Path $session 'winit.log'), 'Open', 'Read', 'ReadWrite')
+        try {
+            $traceReader = [IO.StreamReader]::new($trace)
+            try { $row.winit_lines = [regex]::Matches($traceReader.ReadToEnd(), '\n').Count }
+            finally { $traceReader.Dispose() }
+        } finally { $trace.Dispose() }
+    }
+    $rows.Add($row)
 }
 
 function Point-For([string]$Target) {
@@ -442,6 +455,7 @@ function Test-Window([string]$Endpoint, [string]$Theme) {
         else { @('--windows-system-focus', $session) }
     if ($Endpoint -eq 'native' -and $WindowInput) { $arguments += '--window-input' }
     if ($Endpoint -eq 'native' -and $RetainedOutline) { $arguments += '--retained-outline' }
+    if ($Endpoint -eq 'native' -and $TabOrigin) { $arguments += '--tab-origin' }
     if ($Theme -eq 'dark') { $arguments += '--dark' }
     if ($TabBlurOnly -or $BlankPointerOnly) { $arguments += '--tab-blur' }
     if ($Endpoint -eq 'chromium') { $env:NUMBERS_REFERENCE_OUTPUT = $session }
@@ -461,15 +475,16 @@ function Test-Window([string]$Endpoint, [string]$Theme) {
             $path = Join-Path $session 'ready.json'
             if (Test-Path -LiteralPath $path) { Get-Content -Raw -LiteralPath $path | ConvertFrom-Json }
         } 20000
-        if ($Endpoint -eq 'native' -and $RetainedOutline) {
-            $marker = Wait-For 'native retained outline opt-in' {
-                $path = Join-Path $session 'retained-outline.json'
+        if ($Endpoint -eq 'native' -and ($RetainedOutline -or $TabOrigin)) {
+            $mode = if ($TabOrigin) { 'tab-origin' } else { 'retained-outline' }
+            $marker = Wait-For "native $mode opt-in" {
+                $path = Join-Path $session "$mode.json"
                 if (Test-Path -LiteralPath $path) { Get-Content -Raw -LiteralPath $path | ConvertFrom-Json }
             } 5000
             if ($marker.enabled -isnot [bool] -or !$marker.enabled -or
                 ($marker.pid -isnot [int] -and $marker.pid -isnot [long]) -or
                 $marker.pid -ne $client.Id -or $marker.pid -ne $ready.pid) {
-                throw 'The retained outline marker does not belong to the opted-in native fixture.'
+                throw "The $mode marker does not belong to the opted-in native fixture."
             }
         }
         $filter = [Windows.Automation.PropertyCondition]::new($uia::ProcessIdProperty, [int]$ready.pid)
@@ -564,9 +579,10 @@ if ($ReuseChromium) {
     $ReuseChromium = (Resolve-Path -LiteralPath $ReuseChromium).Path
     $browserReceiptPath = Join-Path $ReuseChromium 'receipt.json'
     $browserReceipt = Get-Content -Raw -LiteralPath $browserReceiptPath | ConvertFrom-Json
-    if (!$true.Equals($browserReceipt.completed) -or !$true.Equals($browserReceipt.blankPointerOnly) -or
+    $browserMode = if ($BlankPointerOnly) { 'blankPointerOnly' } else { 'tabBlurOnly' }
+    if (!$true.Equals($browserReceipt.completed) -or !$true.Equals($browserReceipt.$browserMode) -or
         !$true.Equals($browserReceipt.foregroundRestored)) {
-        throw 'Reuse a completed Chromium blank-pointer capture that restored foreground focus.'
+        throw 'Reuse a completed Chromium capture for the selected probe that restored foreground focus.'
     }
     foreach ($theme in @('light','dark')) {
         $browserRows = Join-Path $ReuseChromium "chromium-$theme/rows.json"
@@ -609,7 +625,7 @@ try {
     [void]$fw::SetCursorPos($cursor.X, $cursor.Y)
     if ($original -ne [IntPtr]::Zero) { [void]$fw::SetForegroundWindow($original) }
     [ordered]@{ completed = $completed; profile = $Profile; restoreOnly = $RestoreOnly.IsPresent; tabBlurOnly = $TabBlurOnly.IsPresent; blankPointerOnly = $BlankPointerOnly.IsPresent; windowInput = $WindowInput.IsPresent
-        retainedOutline = $RetainedOutline.IsPresent; reusedChromium = [bool]$ReuseChromium
+        retainedOutline = $RetainedOutline.IsPresent; tabOrigin = $TabOrigin.IsPresent; reusedChromium = [bool]$ReuseChromium
         modifierReleaseOnly = $ModifierReleaseOnly.IsPresent
         nativeSha256 = (Get-FileHash $Executable).Hash.ToLowerInvariant()
         foregroundRestored = $fw::GetForegroundWindow() -eq $original } |
