@@ -68,13 +68,28 @@ The stock build uses Slint 1.19.1's List and ListItem roles and exposes the name
 
 The prepared grid has one column. The container reports the logical row count and the provider exposes only realized rows. A realized row uses the existing accessible label and description. Its cell groups the visible text and the optional selection checkbox. Checkbox presentation and disabled rows follow the same conditions as the rendered control. The controller still owns focus, keyboard selection and actions. Clicking or using the native checkbox triggers the same controller input as before. The prepared UIA SelectionItem actions also use that input and ignore a repeated request for the current state.
 
+### Entering a list from either side
+
+Treat the whole ListView as one Tab stop. When an `enter-view` event carries an empty key, call `controller.enter_view(model, event.extend)`. Here `extend` means reverse entry with Shift+Tab. It never extends a selection on entry. Keep using `Input::EnterView` for hosts that only need forward entry.
+
+| When the list gains focus | Tab | Shift+Tab |
+| --- | --- | --- |
+| An enabled row has remembered focus | Restore that row | Restore that row |
+| The model contains enabled selected rows | First selected row in model order | Last selected row in model order |
+| No enabled selected row | First enabled row | Last enabled row |
+| Empty model or no enabled rows | List itself | List itself |
+
+Publish the returned focus and any selection changes immediately. Checkbox entry preserves selection. Highlight entry can select an unselected endpoint. After an arrow move, the next Tab or Shift+Tab leaves the list. Returning from either side restores the moved focus.
+
+[Adobe entry logic](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria/src/selection/useSelectableCollection.ts#L452-L527) · [Selected row order](https://github.com/adobe/react-spectrum/blob/1abc52dd5ad238143f168912963ff3ad932547a4/packages/react-stately/src/selection/SelectionManager.ts#L103-L117)
+
 ### Direct focus on a row
 
 In an extended build, set `handles-native-row-focus: true` on ListView to continue keyboard navigation from a row focused by assistive technology. In the `enter-view` handler, distinguish ordinary entry (empty key) from a direct row request (nonempty key).
 
 1. For a direct request, pass the current model, index and key to `Collection::focus_row`. Reject a negative index before converting to `usize`.
 2. If it succeeds, publish the controller's focused index before returning `true`. Leave selection unchanged. Return `false` on rejection.
-3. Keep the normal `Input::EnterView` handler for ordinary entry.
+3. For empty keys, use the directional entry handler above.
 
 Without the opt-in, a direct request can focus a live provider row while leaving the host's keyboard position unchanged. On Linux, even a disabled row can return `true` from AT-SPI `GrabFocus`. Check the actual focused object. [Rust example](https://github.com/recelilious/chrovelleaf/blob/c283d4ffef6aba23eee1175caa27c38ab0f0b625/examples/collections/src/main.rs) · [Windows UI Automation](https://github.com/recelilious/chrovelleaf/blob/c283d4ffef6aba23eee1175caa27c38ab0f0b625/docs/listview-windows-row-focus.md) · [Linux AT-SPI](https://github.com/recelilious/chrovelleaf/blob/c283d4ffef6aba23eee1175caa27c38ab0f0b625/docs/listview-linux-row-focus.md)
 
