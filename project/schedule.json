@@ -11,7 +11,24 @@
       {"issue": 220, "pr": 587}
     ],
     "profiles": ["stock", "extended"],
-    "targets": ["windows-winit", "linux-wslg-wayland", "linux-wslg-xwayland"]
+    "targets": ["windows-winit", "linux-wslg-wayland", "linux-wslg-xwayland"],
+    "candidate": {
+      "version": "v0.1.0-preview.8",
+      "revision": "3d3ed4f76a6848f28ac4eca8c3fbcc231647761a",
+      "sha256": {
+        "chrovelleaf-0.1.0.crate": "a3fdb817cf0d1045a544a4c1f6fd47bde1f49766cfb7aadea5c7d87c33e8ac9a",
+        "chrovelleaf-extended-0.1.0-v1.tar.gz": "255058f3c0d72b70a7f1bc62d72f1e70419318dda200067f66ed6a6d28d5d2b5",
+        "source-audit.json": "baee795999039bebe18cc34ec88599c5605dc352ffbc562bdf96f2663ec43fee",
+        "SHA256SUMS": "c14cbb1fef6e4cab706edfafceb652cbfc288688158e5acbc6bc407d5c28c12f"
+      },
+      "acceptance": {
+        "result": "passed",
+        "clients": 6,
+        "renderer": "software",
+        "pageLogSha256": "e396b737817c3a88e57bbd1902d9c693cc95dd84ccb94734b434cd13562ccb8d",
+        "evidence": "https://github.com/recelilious/chrovelleaf/issues/11#issuecomment-7881668893"
+      }
+    }
   },
   "project": "https://github.com/users/recelilious/projects/1/views/1",
   "chats": [
@@ -397,8 +414,8 @@
       "issue": 11,
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
-      "branch": "codex/preview-closeout",
-      "pr": 593,
+      "branch": "codex/preview-8-distribution",
+      "pr": 594,
       "needs": [
         "families",
         "linux",
@@ -440,7 +457,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "PR #592 set the scope. All three changes merged. The first packaging check found a broken relative link in the ActionBar guide. Retain the corrected source archive, audit and extended bundle under #11, then verify the six clean clients described in docs/next-preview.md. Keep Preview 7 pinned to 4afdc7c9."
+      "resume": "Preview 8 passed the #592 plan on the frozen #593 source at 3d3ed4f7. The GitHub draft holds the four verified files. Keep these bytes and the six downstream results for the maintainer's publication decision. Preview 7 stays pinned to 4afdc7c9. Track remaining coverage in docs/release-acceptance.md."
     },
     {
       "id": "press",
@@ -3151,6 +3168,13 @@
     }
   ],
   "reviews": [
+    {
+      "alias": "preview8_assets",
+      "parent": "root",
+      "model": "gpt-6.1-sol",
+      "effort": "medium",
+      "issues": [11]
+    },
     {
       "alias": "review_windows_rows",
       "parent": "root",

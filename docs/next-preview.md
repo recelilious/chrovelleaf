@@ -1,12 +1,40 @@
-# Next preview
+# Preview 8 candidate
 
 [Release tracking](https://github.com/recelilious/chrovelleaf/issues/11) · [Full parity backlog](release-acceptance.md) · [Published Preview 7](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.7)
 
-Windows is supported. Linux is in beta on the tested WSLg paths. macOS remains unsupported. This plan covers the next source preview. The published Preview 7 tag and downloads stay fixed.
+**All six downstream checks passed** on the [frozen source at `3d3ed4f7`](https://github.com/recelilious/chrovelleaf/commit/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a). The candidate is staged for review. Preview 7 remains the public download.
+
+## Use the candidate
+
+For a Git build, follow the [first-window guide](build.md#build-the-first-window) and replace its Preview 7 line under `[build-dependencies]` with the revision below. Keep Slint and `slint-build` at `=1.19.1`.
+
+```toml
+chrovelleaf = { git = "https://github.com/recelilious/chrovelleaf", rev = "3d3ed4f76a6848f28ac4eca8c3fbcc231647761a", default-features = false }
+```
+
+For the exact inputs used in acceptance, choose one of the following archives. Both previews use the same filenames. Check the [file sizes and SHA-256 digests](https://github.com/recelilious/chrovelleaf/issues/11#issuecomment-7881449331) and use a fresh directory.
+
+| Choose | When to use it |
+| --- | --- |
+| Stock crate | Start here for a regular Slint application. Run `tar -xf chrovelleaf-0.1.0.crate` in the parent of your application directory. In the dependency above, replace `git` and `rev` with `path = "../chrovelleaf-0.1.0"`. |
+| [Extended kit](extended-workspace.md) | Use `chrovelleaf-extended-0.1.0-v1.tar.gz` for the additional native accessibility and overlay behavior. It includes the same crate, the preparation tools, fractional Divider placement and Windows Unicode keyboard packet support. |
+
+## Downstream results
+
+The [acceptance record](https://github.com/recelilious/chrovelleaf/issues/11#issuecomment-7881668893) covers six external applications built from the frozen archives. Each ran with winit and the software renderer, rendered the same 20 pages, mounted 136 controls, verified the `Collection` binding and exited successfully.
+
+| Platform | Stock | Extended | Observed on this candidate |
+| --- | --- | --- | --- |
+| Windows 11 x64 · **Supported** | Pass | Pass | Both processes owned visible windows. In the first-window example Tab focused **Save** and Space changed it to **Saved** without losing focus. |
+| Fedora 44 · WSLg Wayland · **Beta** | Pass | Pass | Wayland socket, buffer and frame callback. |
+| Fedora 44 · WSLg XWayland · **Beta** | Pass | Pass | X11 socket and mapped client window. |
+| macOS · **Unsupported** | Untested | Untested | Earlier Intel and Apple Silicon compile checks only. |
+
+The integrated Windows checks also covered [keyed ListView row focus](listview-windows-row-focus.md) and the [ActionBar example’s focus fallback](action-bar-restoration-anchor.md). On each WSLg path, a rejected AT-SPI `SelectChild(0)` request left focus on Copy, kept the selection empty and emitted no selection change. The platform rows above exclude virtual displays tested on older builds.
 
 ## Pre-freeze fixes
 
-All three changes passed their targeted checks and merged. The [release record](https://github.com/recelilious/chrovelleaf/issues/11#issuecomment-7881262928) identifies the merge commits. The archive audit and clean downstream runs determine whether the integrated build is ready.
+All three changes passed their targeted checks and merged. The [release record](https://github.com/recelilious/chrovelleaf/issues/11#issuecomment-7881262928) identifies the merge commits. The first packaging attempt caught a missing guide link. [PR #593](https://github.com/recelilious/chrovelleaf/pull/593) corrected it before the freeze.
 
 | Risk | Passing result |
 | --- | --- |
