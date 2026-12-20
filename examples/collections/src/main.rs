@@ -18,6 +18,7 @@ slint::include_modules!();
 struct Rows {
     items: ModelRc<ListViewRow>,
     lookup: Option<HashMap<String, usize>>,
+    locale: String,
 }
 
 impl Rows {
@@ -25,6 +26,7 @@ impl Rows {
         let mut rows = Self {
             items,
             lookup: Some(HashMap::new()),
+            locale: "en-US".into(),
         };
         rows.refresh_index();
         rows
@@ -34,6 +36,7 @@ impl Rows {
         Self {
             items: ModelRc::from(items),
             lookup: None,
+            locale: "en-US".into(),
         }
     }
 
@@ -51,6 +54,10 @@ impl Rows {
 }
 
 impl Model for Rows {
+    fn search_locale(&self) -> Option<&str> {
+        Some(&self.locale)
+    }
+
     fn len(&self) -> usize {
         self.items.row_count()
     }
@@ -351,7 +358,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     window.set_use_meta_key(cfg!(target_os = "macos"));
     let state = connect(&window);
     match mode.as_deref() {
-        Some(mode @ ("--trace" | "--row-heights" | "--loading")) => trace::run(
+        Some(mode @ ("--trace" | "--row-heights" | "--loading" | "--typeahead")) => trace::run(
             window,
             state,
             std::env::args_os()

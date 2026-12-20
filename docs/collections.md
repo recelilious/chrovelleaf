@@ -16,9 +16,21 @@ Import `Collection`, `ListView`, `ListViewRow`, `ListViewItem` and the collectio
 
 The controller owns stable selection and focus keys. Reordering and filtering reconcile focus while retaining selected keys and range endpoints. If the focused key disappears or becomes disabled, focus the nearest enabled row at or after the previous visual index, then search backward. Store only selected keys or select-all exceptions. Repeating Select All preserves an explicit set that already contains all selectable keys and emits no selection change. A filtered model can expose its unfiltered selection universe and supply an indexed selectable count. The reference keeps selection state when switching projections through `withCollection` and checks existing membership in `isSelectAll`. [SelectionManager](https://github.com/adobe/react-spectrum/blob/1abc52dd5ad238143f168912963ff3ad932547a4/packages/react-stately/src/selection/SelectionManager.ts)
 
-Expose indexed lookup and prefix matching through the model interface so hosts can index without duplicating the row data. Typeahead provides a Unicode lowercase default and a host override for locale-specific matching and indexing.
-
 Use one Slint focus scope for keyboard entry and exit. Derive delegate indices from the viewport with a small guard band, and scroll keyboard focus into view.
+
+### Typeahead
+
+The [Spectrum 2 ListView](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/ListView.tsx#L364) passes each item's text value to [GridList](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria-components/src/GridList.tsx#L275-L307). GridList supplies a ListKeyboardDelegate with a search collator at base sensitivity. It compares the leading UTF-16 code units of each nonempty text value with the buffered query. The query's UTF-16 length determines where to cut the prefix, before comparison. The focused row participates. A miss searches from the beginning, skipping disabled items. Typing moves focus without selecting or activating a row.
+
+Set `Row::search_text` to the item's text value, falling back to its label. The built-in `Model::search` uses the existing `menu-locale` feature and defaults to `en-US`. Override `search_locale` in the model to return your application's BCP 47 locale. In Turkish, typing **i** skips **Izmir** and matches **İzmir**.
+
+```rust
+fn search_locale(&self) -> Option<&str> {
+    Some("tr-TR")
+}
+```
+
+The Rust controller reads the locale from its model. If your application sets `ContentSettings.locale` in Slint, supply the same value in the Rust model. Return `None` to retain plain Unicode lowercase matching. Disabling default features also selects this fallback. An override of `Model::search` keeps control of matching and indexing. The default scans rows until the first match and reuses the prefix buffer for each query. Large indexed models can supply a faster lookup.
 
 ### Loading and retry
 
@@ -108,6 +120,24 @@ $worktree = (Get-Location).Path
 The family token generator validates both archive hashes. It checks the theme colors against compiled `dist/private/ListView.css`, verifies the original sRGB mix rules and records each dimension and color lookup in `ui/generated/collections-tokens.slint`. Selection and content dependencies carry their existing upstream attribution. No fonts are shipped by this family.
 
 Local CI includes the library collection tests and the Windows reference trace. The trace runs through `node reference/check-collections.mjs`, which checks tokens and saves its input and output under the main checkout's ignored collections directory.
+
+### Typeahead comparison
+
+Run these commands from a source checkout after the browser setup above. The second command records the focused key after each input and checks that the selected key stays unchanged. The Slint example replays those same inputs through its window.
+
+```powershell
+$out = Join-Path (Split-Path (git rev-parse --path-format=absolute --git-common-dir)) '.project-local/collections/typeahead'
+node reference/collections-capture.mjs $out --typeahead
+if ($LASTEXITCODE) { throw 'Reference capture failed' }
+cargo build --locked --manifest-path examples/collections/Cargo.toml
+if ($LASTEXITCODE) { throw 'Consumer build failed' }
+$target = (cargo metadata --no-deps --format-version 1 --manifest-path examples/collections/Cargo.toml | ConvertFrom-Json).target_directory
+& ./tools/with-desktop.ps1 -Program (Join-Path $target 'debug/chrovelleaf-collections-example.exe') -ArgumentList @('--typeahead', $out)
+```
+
+On Windows 11 x64, headless Chromium 141.0.7390.37 and the external Slint 1.19.1 winit/software example matched all 25 focus steps in 13 cases. Both used a 420 × 240 window at scale 1. The comparison covers English, French, German, Spanish, Swedish and Turkish. It includes an explicit text value distinct from the label, a disabled match, wraparound, a failed query, decomposed accents and a supplementary character. The example uses Slint window events. This does not exercise the OS keyboard layout or IME.
+
+With the old lowercase matcher, typing **cafe** failed on the final letter of **Café** and Space selected another row. Both clients now keep the original selection through **cafe**, Space and **n**, then focus **Café noir**. Each case ends with Escape, Home and Enter to verify that the action callback is live and fires once.
 
 ### Loading comparison
 
@@ -230,7 +260,7 @@ The Windows follow-up trace measured 12 model reads for the first Select All, in
 - Spectrum measures row content automatically. The native measured path requires a host geometry snapshot and recomputation after typography or width changes. Its prefix table uses linear time and space in the projection during a rebuild. The fixed-height path is available for lazy models whose geometry is uniform.
 - The 40-million-pixel native extent at one million rows rounds the scroll position to four-pixel steps. The final End offset in the fixture is 39,999,840 px, within two logical pixels of the unrounded offset.
 - The browser sentinel can call the host again while its loader changes. Native suppresses requests while pending and requires a new count or generation to rearm. Native only instantiates the append circle when its band intersects the viewport. In the reference, the loader row's DOM bounds extended 16 px past its 60 px layout reservation. The comparison checks the visible ring and scroll extent. The native arc stayed stationary under reduced motion. Chromium's reduced-motion fixture still advanced the arc, so the comparison checks placement, track and fill without synchronizing their phases.
-- The controller's default prefix match uses Unicode lowercase. A host can implement locale-aware prefix matching through `Model::search`. The React reference uses an internationalized collator. Initial reverse Tab uses the first eligible native row when the list has no remembered focus. Native scope focus does not carry the adjacent control's location.
+- The native search data and the platform collator in Chromium can differ across locales and Unicode versions. The dependency-free fallback uses lowercase matching. Initial reverse Tab uses the first eligible native row when the list has no remembered focus. Native scope focus does not carry the adjacent control's location.
 - The row model covers a single primary action. The reference also supports link routing, per-row menus, an action bar, drag and drop, and multiple independently focusable cell controls. These are outside the native model surface. Pointer long press and the reference's touch selection-mode switching have not been implemented.
 - The viewport scrolls by touch and wheel through Slint Flickable. The native text renderer supplies wrapping and fallback font metrics. Pixel positions can differ within the same measured row. Native persistent scrollbar geometry, locale-specific browser line metrics, forced colors, and physical touch and trackpad sequences are unverified. The measured path has no dedicated accessibility or macOS comparison.
 - Row surfaces change synchronously. The shared Checkbox supplies its own motion and reduced-motion behavior. Description color transition timing was not compared.

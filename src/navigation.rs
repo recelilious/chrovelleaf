@@ -154,7 +154,7 @@ pub fn search_side_row_in_locale(entries: &[Entry], from: i32, text: &str, local
     if text.is_empty() {
         return -1;
     }
-    let matches = crate::menus::prefix_matcher(text, locale);
+    let mut matches = crate::menus::prefix_matcher(text, locale);
     let start = (from.max(0) as usize).min(entries.len());
     (start..entries.len())
         .chain(0..start)

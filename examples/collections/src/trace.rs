@@ -705,6 +705,77 @@ impl Trace {
         );
     }
 
+    fn compare_typeahead(&self) -> Result<(), Box<dyn Error>> {
+        let cases = fs::read_to_string(self.output.join("listview-typeahead.tsv"))?;
+        let mut mismatches = Vec::new();
+        let mut count = 0;
+        for line in cases.lines() {
+            let fields = line.split('\t').collect::<Vec<_>>();
+            let [name, locale, b, c, d, keys, expected] = fields[..] else {
+                return Err("invalid ListView typeahead case".into());
+            };
+            self.window.invoke_focus_before();
+            let items = ["Start", b, c, d]
+                .into_iter()
+                .enumerate()
+                .map(|(index, value)| ListViewRow {
+                    text_value: value.into(),
+                    ..row(index, true)
+                })
+                .collect::<Vec<_>>();
+            let mut model = Rows::indexed(ModelRc::from(Rc::new(VecModel::from(items))));
+            model.locale = locale.into();
+            configure(
+                &self.window,
+                &self.state,
+                model,
+                Mode::Multiple,
+                Style::Checkbox,
+            );
+            self.key(Key::Tab);
+            self.key(Key::Space);
+            assert_eq!(
+                self.state.borrow().controller.focused_key(),
+                Some("a"),
+                "{name}"
+            );
+            let revision = self.window.get_selection_revision();
+            let selected = Selection::Keys(["a".to_owned()].into());
+            let mut actual = String::new();
+            for key in keys.split(',') {
+                match key {
+                    "End" => self.key(Key::End),
+                    "Space" => self.key(Key::Space),
+                    _ => self.key(key),
+                }
+                let state = self.state.borrow();
+                assert!(self.window.get_list_focused(), "{name}");
+                assert_eq!(state.controller.selection(), &selected, "{name}");
+                assert_eq!(self.window.get_selection_revision(), revision, "{name}");
+                assert!(state.actions.is_empty(), "{name}");
+                let index = usize::try_from(self.window.get_focused_index())?;
+                let focused = state.model.as_ref().unwrap().row(index).unwrap();
+                assert_eq!(state.controller.focused_key(), Some(focused.key.as_str()));
+                actual.push_str(&focused.key);
+            }
+            if actual != expected {
+                mismatches.push(format!("{name} expected {expected}, got {actual}"));
+            }
+            self.key(Key::Escape);
+            self.key(Key::Home);
+            self.key(Key::Return);
+            let state = self.state.borrow();
+            assert_eq!(state.controller.selection(), &Selection::default());
+            assert_eq!(state.actions, ["a"], "{name} action control");
+            count += 1;
+        }
+        if count == 0 || !mismatches.is_empty() {
+            return Err(format!("ListView typeahead ({count} cases) {mismatches:?}").into());
+        }
+        println!("Matched {count} ListView typeahead cases");
+        Ok(())
+    }
+
     fn check_native_variants(&self) -> Result<(), Box<dyn Error>> {
         self.reset(6, true, Mode::Multiple, Style::Checkbox);
         self.window.set_right_to_left(true);
@@ -769,6 +840,9 @@ pub fn run(
             }
             if mode == "--loading" {
                 return trace.compare_loading().await;
+            }
+            if mode == "--typeahead" {
+                return trace.compare_typeahead();
             }
             for (theme, dark) in [("light", false), ("dark", true)] {
                 trace.theme = theme;

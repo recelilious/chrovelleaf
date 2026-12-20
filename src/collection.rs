@@ -39,14 +39,31 @@ pub trait Model {
         None
     }
 
-    /// Override for locale-specific collation or an indexed search. Start at `start` and wrap.
+    /// BCP 47 locale for typeahead. Invalid tags fall back to US English.
+    /// Return `None` for plain Unicode lowercase matching.
+    /// Without the default `menu-locale` feature, search ignores this and uses Unicode lowercase.
+    fn search_locale(&self) -> Option<&str> {
+        Some("en-US")
+    }
+
+    /// Match from the focused row, then wrap. Override for an indexed or custom search.
+    /// The default collator compares a prefix with the query's UTF-16 length.
     fn search(&self, prefix: &str, start: usize) -> Option<usize> {
-        let prefix = prefix.to_lowercase();
-        (start..self.len()).chain(0..start).find(|&index| {
-            self.row(index).is_some_and(|row| {
-                !row.disabled && row.search_text.to_lowercase().starts_with(&prefix)
+        let len = self.len();
+        let start = start.min(len);
+        let find = |matches: &mut dyn FnMut(&str) -> bool| {
+            (start..len).chain(0..start).find(|&index| {
+                self.row(index).is_some_and(|row| {
+                    !row.disabled
+                        && (prefix.is_empty() || !row.search_text.is_empty())
+                        && matches(&row.search_text)
+                })
             })
-        })
+        };
+        match self.search_locale() {
+            Some(locale) => find(&mut crate::menus::prefix_matcher(prefix, locale)),
+            None => find(&mut crate::menus::lowercase_prefix_matcher(prefix)),
+        }
     }
 }
 
@@ -1095,6 +1112,107 @@ mod tests {
         );
         collection.apply(&items, Input::Navigate(Direction::Next, extend), now);
         keys(&collection, &["c"]);
+    }
+
+    #[test]
+    fn direct_empty_search_keeps_the_first_eligible_unnamed_row() {
+        let items = Items(vec![
+            ("disabled", "", true, false),
+            ("untitled", "", false, false),
+            ("named", "Title", false, false),
+        ]);
+        assert_eq!(items.search("", 0), Some(1));
+        assert_eq!(items.search("t", 0), Some(2));
+    }
+
+    #[test]
+    fn typeahead_matches_the_host_locale_and_skips_disabled_rows() {
+        struct Localized<'a>(&'a Items, &'a str);
+        impl Model for Localized<'_> {
+            fn len(&self) -> usize {
+                self.0.len()
+            }
+
+            fn row(&self, index: usize) -> Option<Row> {
+                self.0.row(index)
+            }
+
+            fn search_locale(&self) -> Option<&str> {
+                Some(self.1)
+            }
+        }
+        let items = Items(vec![
+            ("a", "istanbul", true, false),
+            ("b", "Izmir", false, false),
+            ("c", "İzmir", false, false),
+            ("d", "Åland", false, false),
+            ("e", "Aarhus", false, false),
+        ]);
+        assert_eq!(items.search("i", 0), Some(1));
+        assert_eq!(Localized(&items, "bad_tag").search("i", 0), Some(1));
+        let locale_enabled = cfg!(feature = "menu-locale");
+        assert_eq!(
+            Localized(&items, "tr-TR").search("i", 0),
+            Some(if locale_enabled { 2 } else { 1 })
+        );
+        assert_eq!(
+            items.search("a", 0),
+            Some(if locale_enabled { 3 } else { 4 })
+        );
+        assert_eq!(Localized(&items, "sv-SE").search("a", 0), Some(4));
+        assert_eq!(items.search("i", usize::MAX), Some(1));
+    }
+
+    #[test]
+    #[cfg(feature = "menu-locale")]
+    fn accent_insensitive_typeahead_keeps_space_in_the_search() {
+        let (items, mut controller, now) = fixture();
+        controller.apply(&items, Input::EnterView, now);
+        controller.apply(&items, Input::SelectKey(Modifiers::default()), now);
+        for key in ["c", "a", "f", "e", " ", "n"] {
+            let result = controller.apply(&items, Input::Search(key), now);
+            assert!(result.handled, "{key}");
+            assert!(!result.selection_changed);
+            keys(&controller, &["a"]);
+        }
+        assert_eq!(controller.focused_key(), Some("d"));
+    }
+
+    #[test]
+    fn typeahead_slices_before_collating_and_honors_indexed_search() {
+        let items = Items(vec![
+            ("a", "E\u{301}té", false, false),
+            ("b", "Etna", false, false),
+            ("c", "🚀B", false, false),
+            ("d", "🚀A", false, false),
+        ]);
+        assert_eq!(items.search("et", 0), Some(1));
+        assert_eq!(items.search("🚀a", 1), Some(3));
+        assert_eq!(items.search("\u{fffd}", 2), None);
+        struct Indexed(Items);
+        impl Model for Indexed {
+            fn len(&self) -> usize {
+                self.0.len()
+            }
+
+            fn row(&self, index: usize) -> Option<Row> {
+                self.0.row(index)
+            }
+
+            fn search(&self, prefix: &str, start: usize) -> Option<usize> {
+                assert_eq!((prefix, start), ("alias", 2));
+                Some(0)
+            }
+        }
+        let model = Indexed(items);
+        let mut controller = Collection::default();
+        assert!(controller.focus_key(&model, "c"));
+        assert!(
+            controller
+                .apply(&model, Input::Search("alias"), Instant::now())
+                .handled
+        );
+        assert_eq!(controller.focused_key(), Some("a"));
     }
 
     #[test]

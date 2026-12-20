@@ -54,6 +54,10 @@ impl From<&Row<'_>> for collection::Row {
 struct MenuRows<'a, 'text>(&'a [Row<'text>]);
 
 impl Model for MenuRows<'_, '_> {
+    fn search_locale(&self) -> Option<&str> {
+        None
+    }
+
     fn len(&self) -> usize {
         self.0.len()
     }
@@ -144,11 +148,20 @@ fn contains_matcher(query: &str, _locale: &str) -> impl Fn(&str) -> bool {
 }
 
 #[cfg(feature = "menu-locale")]
-pub(crate) fn prefix_matcher(query: &str, locale: &str) -> impl Fn(&str) -> bool {
+pub(crate) fn prefix_matcher(query: &str, locale: &str) -> impl FnMut(&str) -> bool {
     let collator = search_collator(locale);
     let query: Vec<_> = query.encode_utf16().collect();
+    let mut prefix = Vec::with_capacity(query.len());
     move |text| {
-        let prefix: Vec<_> = text.encode_utf16().take(query.len()).collect();
+        prefix.clear();
+        prefix.extend(text.encode_utf16().take(query.len()));
+        // A truncated surrogate cannot equal a well-formed Rust query.
+        if prefix
+            .last()
+            .is_some_and(|unit| (0xd800..=0xdbff).contains(unit))
+        {
+            return false;
+        }
         collator
             .as_borrowed()
             .compare_utf16(&prefix, &query)
@@ -157,7 +170,11 @@ pub(crate) fn prefix_matcher(query: &str, locale: &str) -> impl Fn(&str) -> bool
 }
 
 #[cfg(not(feature = "menu-locale"))]
-pub(crate) fn prefix_matcher(query: &str, _locale: &str) -> impl Fn(&str) -> bool {
+pub(crate) fn prefix_matcher(query: &str, _locale: &str) -> impl FnMut(&str) -> bool {
+    lowercase_prefix_matcher(query)
+}
+
+pub(crate) fn lowercase_prefix_matcher(query: &str) -> impl Fn(&str) -> bool {
     let query = query.to_lowercase();
     move |text| text.to_lowercase().starts_with(&query)
 }
@@ -376,6 +393,10 @@ macro_rules! install_menu_logic {
         struct NavigationRows<'a>(&'a ModelRc<$menu_row>);
 
         impl collection::Model for NavigationRows<'_> {
+            fn search_locale(&self) -> Option<&str> {
+                None
+            }
+
             fn len(&self) -> usize {
                 self.0.row_count()
             }
@@ -596,6 +617,26 @@ mod tests {
             enabled,
             kind,
         }
+    }
+
+    #[test]
+    fn command_menu_prefixes_keep_plain_lowercase_matching() {
+        let unnamed = [Row {
+            label: "",
+            ..row("item", true, Kind::Item)
+        }];
+        assert_eq!(
+            navigate(&unnamed, "", Movement::Search(""), true),
+            Some("item")
+        );
+        let rows = [
+            row("École", true, Kind::Item),
+            row("Echo", true, Kind::Item),
+        ];
+        assert_eq!(
+            navigate(&rows, "", Movement::Search("e"), true),
+            Some("Echo")
+        );
     }
 
     #[test]
