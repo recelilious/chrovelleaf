@@ -49,7 +49,14 @@ struct RetainedInput {
 }
 
 impl RetainedInput {
-    fn key(&mut self, key: PhysicalKey, down: bool, repeat: bool, allowed: bool) -> Option<bool> {
+    fn key(
+        &mut self,
+        key: PhysicalKey,
+        down: bool,
+        repeat: bool,
+        allowed: bool,
+        valid: bool,
+    ) -> Option<bool> {
         let allowed = allowed && !self.preediting;
         let prior = self.keys.iter().position(|held| *held == key);
         if down && !repeat {
@@ -59,13 +66,13 @@ impl RetainedInput {
             if allowed {
                 self.keys.push(key);
             }
-            return allowed.then_some(true);
+            return (allowed && valid).then_some(true);
         }
         let index = prior?;
         if !down || !allowed {
             self.keys.swap_remove(index);
         }
-        allowed.then_some(true)
+        (allowed && valid).then_some(true)
     }
 
     fn reset(&mut self) {
@@ -269,13 +276,16 @@ impl WindowInput {
                 is_synthetic,
                 ..
             } => {
-                let eligible =
-                    self.is_retained_key(&event.logical_key, *is_synthetic) && background();
+                // Origin belongs to the whole press. React Aria checks the
+                // current modifiers independently at both down and up.
+                let origin = !is_synthetic && background();
+                let valid = self.is_retained_key(&event.logical_key, *is_synthetic);
                 return self.retained.key(
                     event.physical_key,
                     event.state == ElementState::Pressed,
                     event.repeat,
-                    eligible,
+                    origin,
+                    valid,
                 );
             }
             _ => {}
@@ -489,29 +499,50 @@ mod tests {
     fn retained_outline_ignores_dismissal_releases_and_repeats_without_a_host_press() {
         let key = PhysicalKey::Code(KeyCode::Escape);
         let mut input = RetainedInput::default();
-        assert_eq!(input.key(key, true, false, false), None);
-        assert_eq!(input.key(key, true, true, true), None);
-        assert_eq!(input.key(key, false, false, true), None);
-        assert_eq!(input.key(key, true, false, true), Some(true));
-        assert_eq!(input.key(key, true, true, true), Some(true));
-        assert_eq!(input.key(key, false, false, true), Some(true));
-        assert_eq!(input.key(key, false, false, true), None);
+        assert_eq!(input.key(key, true, false, false, true), None);
+        assert_eq!(input.key(key, true, true, true, true), None);
+        assert_eq!(input.key(key, false, false, true, true), None);
+        assert_eq!(input.key(key, true, false, true, true), Some(true));
+        assert_eq!(input.key(key, true, true, true, true), Some(true));
+        assert_eq!(input.key(key, false, false, true, true), Some(true));
+        assert_eq!(input.key(key, false, false, true, true), None);
     }
 
     #[test]
     fn retained_keys_are_scoped_to_a_window_and_its_active_session() {
         let mut input = RetainedInput::default();
         let mut other = RetainedInput::default();
-        assert_eq!(input.key(SPACE, true, false, true), Some(true));
-        assert_eq!(input.key(ENTER, true, false, true), Some(true));
-        assert_eq!(other.key(SPACE, false, false, true), None);
-        assert_eq!(input.key(ENTER, false, false, false), None);
-        assert_eq!(input.key(SPACE, false, false, true), Some(true));
-        input.key(SPACE, true, false, true);
+        assert_eq!(input.key(SPACE, true, false, true, true), Some(true));
+        assert_eq!(input.key(ENTER, true, false, true, true), Some(true));
+        assert_eq!(other.key(SPACE, false, false, true, true), None);
+        assert_eq!(input.key(ENTER, false, false, false, true), None);
+        assert_eq!(input.key(SPACE, false, false, true, true), Some(true));
+        input.key(SPACE, true, false, true, true);
         input.reset();
-        assert_eq!(input.key(SPACE, false, false, true), None);
+        assert_eq!(input.key(SPACE, false, false, true, true), None);
         input.preediting = true;
-        assert_eq!(input.key(ENTER, true, false, true), None);
+        assert_eq!(input.key(ENTER, true, false, true, true), None);
+    }
+
+    #[test]
+    fn modifier_release_order_is_independent_of_the_background_origin() {
+        let left = PhysicalKey::Code(KeyCode::ArrowLeft);
+        let key = Key::Named(NamedKey::ArrowLeft);
+        for ctrl_up_first in [false, true] {
+            let mut observer = WindowInput::default();
+            observer.modifiers = ModifiersState::CONTROL;
+            let valid = observer.is_retained_key(&key, false);
+            assert_eq!(observer.retained.key(left, true, false, true, valid), None);
+            if ctrl_up_first {
+                observer.modifiers = ModifiersState::empty();
+            }
+            let valid = observer.is_retained_key(&key, false);
+            assert_eq!(
+                observer.retained.key(left, false, false, true, valid),
+                ctrl_up_first.then_some(true)
+            );
+            assert!(observer.retained.keys.is_empty());
+        }
     }
 
     #[test]
