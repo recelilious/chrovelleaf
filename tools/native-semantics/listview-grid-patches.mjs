@@ -191,32 +191,51 @@ export const listViewGridWidgets = [
     accessible-label: accessible-name;`],
   ['ui/controls/list-view.slint', '    private property <bool> pointer-focusing;',
     `    private property <bool> pointer-focusing;
-    private property <int> provider-row-index: -1;
-    private property <string> provider-row-key;
-    private property <int> provider-focus-index: provider-row-index >= 0 && provider-row-index < count
-        && collection.rows[provider-row-index].key == provider-row-key
-        && !collection.rows[provider-row-index].disabled ? provider-row-index : focused-index;
+    private property <{ index: int, key: string }> provider-row: { index: -1, key: "" };
+    private property <bool> provider-row-valid: is-current-focus-row(provider-row.index, provider-row.key)
+        && provider-row.index >= first-realized && provider-row.index < first-realized + realized-count;
+    private property <int> provider-focus-index: provider-keys.has-focus
+        ? (provider-row-valid ? provider-row.index : -1) : focused-index;
+
+    pure function is-current-focus-row(index: int, key: string) -> bool {
+        return enabled && index >= 0 && index < count && key != ""
+            && collection.rows[index].key == key && !collection.rows[index].disabled;
+    }
 
     function focus-provider-row(index: int, key: string) {
-        emit-input(CollectionIntent.enter-view, index, key, "", {});
-        provider-row-index = focused-index == index ? -1 : index;
-        provider-row-key = key;
-        keyboard-focus = true;
-        pointer-focusing = true;
-        keys.focus();
-        pointer-focusing = false;
-        scroll-to(index);
+        if (handles-native-row-focus) {
+            if (emit-input(CollectionIntent.enter-view, index, key, "", {})
+                && focused-index == index && is-current-focus-row(index, key)) {
+                keyboard-focus = true;
+                pointer-focusing = true;
+                keys.focus();
+                pointer-focusing = false;
+                scroll-to(index);
+            }
+        } else {
+            provider-row = { index: index, key: key };
+            if (provider-row-valid) {
+                keyboard-focus = true;
+                provider-keys.focus();
+                scroll-to(index);
+            }
+        }
+    }
+
+    changed provider-row-valid => {
+        if (!provider-row-valid) { provider-row = { index: -1, key: "" }; }
     }`],
-  ['ui/controls/list-view.slint', '    changed focused-index => { scroll-to(focused-index); }',
-    `    changed focused-index => {
-        provider-row-index = -1;
-        scroll-to(focused-index);
-    }`],
-  ['ui/controls/list-view.slint', '        focus-lost => { root.simple(CollectionIntent.leave-view); }',
-    `        focus-lost => {
-            root.provider-row-index = -1;
-            root.simple(CollectionIntent.leave-view);
-        }`],
+  ['ui/controls/list-view.slint', '    out property <bool> focused: keys.has-focus;',
+    '    out property <bool> focused: keys.has-focus || provider-keys.has-focus;'],
+  ['ui/controls/list-view.slint', '    keys := FocusScope {',
+    `    // Standalone and legacy views expose the direct row without dispatching controller input.
+    provider-keys := FocusScope {
+        enabled: root.provider-row-valid;
+        focus-on-click: false;
+        focus-lost => { root.provider-row = { index: -1, key: "" }; }
+    }
+
+    keys := FocusScope {`],
   ['ui/controls/list-view.slint', '            grid-row: true;',
     `            grid-row: true;
             accessible-action-focus-grid => {
@@ -233,4 +252,6 @@ export const listViewGridWidgets = [
             }`],
   ['ui/controls/list-view.slint', '            focus-visible: root.keyboard-focus-visible && root.focused-index == self.row-index;',
     '            focus-visible: root.keyboard-focus-visible && root.provider-focus-index == self.row-index;'],
+  ['ui/controls/list-view.slint', '    if keyboard-focus-visible && focused-index < 0: Rectangle {',
+    '    if keyboard-focus-visible && provider-focus-index < 0: Rectangle {'],
 ];

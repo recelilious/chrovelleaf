@@ -156,6 +156,74 @@ function Focus-Row($Row) {
     }
 }
 
+function Grid-Row($Grid, [int]$Index) {
+    $pattern = $Grid.GetCurrentPattern([Windows.Automation.GridPattern]::Pattern)
+    return $walker.GetParent($pattern.GetItem($Index, 0))
+}
+
+function Check-RowFocusCompatibility($Grid) {
+    Send 'focus-managed-highlight' '' '0' '' ''
+    $charlie = Grid-Row $Grid 2
+    Focus-Row $charlie
+    Send 'sample' '' '0' 'c' ''
+    Require (!(Is-Selected 'Alpha') -and !(Is-Selected 'Charlie')) 'Direct focus preserves empty Highlight selection'
+    Send 'up' 'a' '1' 'a' ''
+    $alpha = Grid-Row $Grid 0
+    $null = Wait-For 'Highlight navigation from Charlie to Alpha' { $alpha.Equals($ae::FocusedElement) }
+
+    Send 'focus-legacy-highlight' '' '0' '' ''
+    $charlie = Grid-Row $Grid 2
+    Focus-Row $charlie
+    Send 'up' '' '0' '' ''
+    Send 'enter' '' '0' '' ''
+    Require ($charlie.Equals($ae::FocusedElement)) 'Legacy keyboard handling cannot act on a different row'
+    Send 'copy' '' '0' '' ''
+    $Grid.SetFocus()
+    Send 'sample' 'a' '1' 'a' ''
+    $alpha = Grid-Row $Grid 0
+    $null = Wait-For 'ordinary legacy Highlight entry' { $alpha.Equals($ae::FocusedElement) }
+
+    foreach ($policy in 'reject','unpublished') {
+        Send "focus-$policy-highlight" '' '0' '' ''
+        Send 'copy' '' '0' '' ''
+        $null = Wait-For 'Copy focus' { Focused 'Copy' }
+        (Grid-Row $Grid 2).SetFocus()
+        Send 'up' '' '0' '' ''
+        Send 'enter' '' '0' '' ''
+        Require (Focused 'Copy') "$policy native focus request preserves the actual focus"
+    }
+
+    Send 'focus-unmanaged' '' '0' '' ''
+    $unmanaged = Wait-For 'unmanaged ListView' { Find-Node 'Unmanaged items' $types::DataGrid }
+    $charlie = Grid-Row $unmanaged 2
+    Focus-Row $charlie
+    $alpha = Grid-Row $unmanaged 0
+    $alpha.SetFocus()
+    $null = Wait-For 'direct change between unmanaged rows' { $alpha.Equals($ae::FocusedElement) }
+    $charlie.SetFocus()
+    $null = Wait-For 'return to the unmanaged third row' { $charlie.Equals($ae::FocusedElement) }
+    Send 'up' '' '0' '' ''
+    Send 'enter' '' '0' '' ''
+    Require ($charlie.Equals($ae::FocusedElement)) 'Unmanaged row holds focus without a host keyboard action'
+    $null = Wait-For 'one row outline without the grid outline' {
+        (Send 'sample-outline' '' '0' '' '' -Stats) -ceq 'false,true'
+    }
+    Send 'remove-focus' '' '0' '' ''
+    $null = Wait-For 'the focused unmanaged row to retire' { !(Find-Node 'Charlie' $rowType) }
+    Send 'focus-unmanaged' '' '0' '' ''
+    $newCharlie = Wait-For 'the unmanaged row to return' {
+        try {
+            $row = Grid-Row $unmanaged 2
+            if ($row -and $row.Current.Name -ceq 'Charlie') { return $row }
+        } catch [ArgumentException] {}
+    }
+    Send 'up' '' '0' '' ''
+    Require (!$newCharlie.Equals($ae::FocusedElement)) 'Reinsertion cannot restore retired unmanaged focus'
+    Require ((Send 'sample-outline' '' '0' '' '' -Stats) -ceq 'false,false') 'Reinserted row has no phantom outline'
+    Send 'focus-none' '' '0'
+    Write-Output 'Managed Highlight, legacy and rejected requests, unmanaged retirement and native focus outlines verified.'
+}
+
 function Check-RowFocus($Grid) {
     $ordinaryFocusability = $plain.Current.IsKeyboardFocusable
     foreach ($kind in 'none','single','multiple') {
@@ -203,6 +271,7 @@ function Check-RowFocus($Grid) {
     try { $charlie.SetFocus() } catch [Windows.Automation.ElementNotAvailableException] {}
     Require (Focused 'Copy') 'Removed row cannot retarget focus'
 
+    Check-RowFocusCompatibility $Grid
     Send 'million'
     $Grid.SetFocus()
     Send 'home'

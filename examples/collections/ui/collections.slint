@@ -105,6 +105,7 @@ export component CollectionsExample inherits Window {
         has-more: root.has-more;
         load-generation: root.load-generation;
         is-selected(key, revision) => { return root.is-selected(key, revision); }
+        handles-native-row-focus: true;
         item-event(event) => { return root.item-event(event); }
         load-more => { root.load-more(); }
         if root.custom-empty-content: Button {

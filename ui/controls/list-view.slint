@@ -299,6 +299,7 @@ export component CollectionListView inherits Rectangle {
     in property <int> load-generation;
     in property <bool> custom-empty-content;
     in property <int> focused-index: -1;
+    in property <bool> handles-native-row-focus;
     in property <int> selection-revision;
     in property <length> row-height: coarse-input ? CollectionsTokens.row-coarse : CollectionsTokens.row-fine;
     in property <int> row-layout-count: -1;
