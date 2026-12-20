@@ -24,7 +24,11 @@ class TabReader:
                         TMPDIR=str(runtime), NO_AT_BRIDGE="0", CHROVELLEAF_READER_FOCUS_TARGET=str(self.marker))
         for key in ("GTK_MODULES", "GNOME_ACCESSIBILITY", "SPEECHD_CMD", "DBUS_STARTER_BUS_TYPE", "WAYLAND_DEBUG"):
             self.env.pop(key, None)
-        stack.enter_context(self.common.speech_session(runtime, self.output, self.env))
+        # Keep Speech Dispatcher's high-volume voice discovery logs off mounted drives.
+        service = runtime / "speech-logs"
+        service.mkdir()
+        stack.enter_context(self.common.speech_session(runtime, service, self.env, startup_timeout=120))
+        self.env["CHROVELLEAF_READER_SPEECH"] = str(self.output / "speech.jsonl")
 
     def mark(self, phase):
         staging = self.marker.with_suffix(".next")
