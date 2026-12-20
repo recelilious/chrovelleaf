@@ -5,6 +5,7 @@ use std::{fs, future::poll_fn, path::PathBuf, task::Poll, time::Duration};
 
 mod loading;
 mod presentation;
+mod tab_entry;
 pub use presentation::run_presentation;
 
 struct Trace {
@@ -843,6 +844,9 @@ pub fn run(
             }
             if mode == "--typeahead" {
                 return trace.compare_typeahead();
+            }
+            if mode == "--tab-entry" {
+                return trace.compare_tab_entry();
             }
             for (theme, dark) in [("light", false), ("dark", true)] {
                 trace.theme = theme;

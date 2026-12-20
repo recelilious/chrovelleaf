@@ -52,6 +52,10 @@ export component CollectionsExample inherits Window {
     in property <bool> has-more;
     in property <int> load-generation;
     out property <bool> list-focused: view.focused;
+    out property <bool> before-focused: before.has-focus;
+    out property <bool> after-focused: after.has-focus;
+    in property <bool> list-enabled: true;
+    in property <bool> list-visible: true;
     out property <int> first-realized: view.first-realized;
     out property <int> realized-count: view.realized-count;
     out property <length> scroll-offset: view.scroll-offset;
@@ -62,6 +66,7 @@ export component CollectionsExample inherits Window {
     in property <string> status;
 
     public function focus-before() { before.focus(); }
+    public function focus-after() { after.focus(); }
     public function scroll-to-row(index: int) { view.scroll-to(index); }
     public function focus-list() { view.grab-focus(); }
     public function set-reduced-motion(reduced: bool) { ChrovelleafTheme.reduced-motion = reduced; }
@@ -75,6 +80,8 @@ export component CollectionsExample inherits Window {
         height: 28px;
     }
     view := ListView {
+        enabled: root.list-enabled;
+        visible: root.list-visible;
         x: 0px;
         y: 32px;
         width: root.list-width;
@@ -117,7 +124,7 @@ export component CollectionsExample inherits Window {
             activated => { root.retry(); }
         }
     }
-    FocusMarker {
+    after := FocusMarker {
         label: "After";
         x: 0px;
         y: 200px;

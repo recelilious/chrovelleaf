@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory)][string]$Client,
     [Parameter(Mandatory)][ValidateSet('stock','extended')][string]$Mode,
     [Parameter(Mandatory)][string]$Probe,
+    [switch]$TabEntry,
     [switch]$RowFocus,
     [switch]$RowFocusCompatibility
 )
@@ -23,10 +24,12 @@ public static class GridSelectionEvents
     private static readonly object Gate = new object();
     private static string events = "";
     private static string focused = "";
+    private static string focusTrail = "";
     public static readonly AutomationPropertyChangedEventHandler Handler = OnChanged;
     public static readonly AutomationFocusChangedEventHandler FocusHandler = OnFocus;
 
-    public static void ClearFocusEvent() { lock (Gate) { focused = ""; } }
+    public static void ClearFocusEvent() { lock (Gate) { focused = ""; focusTrail = ""; } }
+    public static string FocusTrail() { lock (Gate) { return focusTrail; } }
     public static bool SawFocus(AutomationElement element)
     {
         lock (Gate) { return focused == string.Join(".", element.GetRuntimeId()); }
@@ -35,7 +38,10 @@ public static class GridSelectionEvents
     private static void OnFocus(object sender, AutomationFocusChangedEventArgs change)
     {
         if (!(sender is AutomationElement element)) return;
-        try { lock (Gate) { focused = string.Join(".", element.GetRuntimeId()); } }
+        try {
+            string id = string.Join(".", element.GetRuntimeId());
+            lock (Gate) { focused = id; focusTrail += id + " "; }
+        }
         catch (ElementNotAvailableException) { }
     }
 
@@ -241,6 +247,37 @@ function Check-RowFocusCompatibility($Grid) {
     Write-Output 'Managed Highlight, legacy and rejected requests, unmanaged retirement and native focus outlines verified.'
 }
 
+function Check-TabEntry($Grid) {
+    Add-Type -AssemblyName System.Windows.Forms
+    foreach ($kind in 'none','single','multiple') {
+        Send 'copy'
+        # Start with a new controller. The ordinary mode switch retains remembered focus.
+        Send 'focus-managed-highlight'
+        Send "focus-$kind"
+        $null = Wait-For 'Copy before reverse traversal' { (Find-Node 'Copy' $types::Button).Equals($ae::FocusedElement) }
+        $null = Wait-For "$kind rows" { Find-Node 'Charlie' $rowType }
+        $first = Grid-Row $Grid 0
+        $last = Grid-Row $Grid 2
+        $target = if ($kind -eq 'single') { $first } else { $last }
+        $keys = switch ($kind) { 'none' { '' } 'single' { 'a' } 'multiple' { 'a,c' } }
+        [GridSelectionEvents]::ClearFocusEvent()
+        Require ([Chrovelleaf.FixtureWindow]::GetForegroundWindow() -eq $testHandle) 'Fixture must own the keyboard'
+        # Copy is the first control. Reverse traversal wraps to the last control, Items.
+        [System.Windows.Forms.SendKeys]::SendWait('+{TAB}')
+        $null = Wait-For "Shift+Tab reaches the expected $kind row" {
+            $target.Equals($ae::FocusedElement) -and [GridSelectionEvents]::SawFocus($target)
+        }
+        $key = if ($kind -eq 'single') { 'a' } else { 'c' }
+        Send 'sample' $keys '0' $key ''
+        $trail = [GridSelectionEvents]::FocusTrail().Trim().Split(' ')
+        $gridEvent = $trail -contains ($Grid.GetRuntimeId() -join '.')
+        "Shift+Tab $kind -> $key, grid focus event $gridEvent, total events $($trail.Count)"
+        Require ($trail.Count -eq 1 -and $trail[0] -ceq ($target.GetRuntimeId() -join '.')) 'One row focus event without intermediate grid focus'
+        Send 'tab' $keys '0' $key ''
+        $null = Wait-For 'Tab returns to Copy' { (Find-Node 'Copy' $types::Button).Equals($ae::FocusedElement) }
+    }
+}
+
 function Check-RowFocus($Grid) {
     $ordinaryFocusability = $plain.Current.IsKeyboardFocusable
     foreach ($kind in 'none','single','multiple') {
@@ -386,11 +423,12 @@ try {
     }
     "WINDOWS UIA $Mode $($gridType.ProgrammaticName) rows=$($rowType.ProgrammaticName) GridPattern=$extended named checkbox=True"
 
-    if ($RowFocus -or $RowFocusCompatibility) {
+    if ($RowFocus -or $RowFocusCompatibility -or $TabEntry) {
         Require $extended 'The row-focus probe uses the prepared Windows grid'
         [Windows.Automation.Automation]::AddAutomationFocusChangedEventHandler([GridSelectionEvents]::FocusHandler)
         $focusRegistered = $true
-        if ($RowFocusCompatibility) { Check-RowFocusCompatibility $grid }
+        if ($TabEntry) { Check-TabEntry $grid }
+        elseif ($RowFocusCompatibility) { Check-RowFocusCompatibility $grid }
         else { Check-RowFocus $grid }
         return
     }

@@ -41,7 +41,8 @@ function Fixture() {
     <div id="subject" style={{width, height: 160, display: params.has('hidden') ? 'none' : 'grid'}}>
       <ListView aria-label="Files" selectionMode={mode} selectionStyle={style}
         overflowMode={wrap ? 'wrap' : 'truncate'}
-        disabledKeys={['b']} loadingState={loadingState}
+        disabledKeys={params.get('disabled')?.split(',') ?? ['b']}
+        defaultSelectedKeys={params.get('selected')?.split(',')} loadingState={loadingState}
         onLoadMore={params.has('load-more') ? () => window.fixtureEvents.push(['load-more', loadingState]) : undefined}
         isQuiet={params.has('quiet')} onSelectionChange={keys => {
           window.fixtureEvents.push(['selection', keys === 'all' ? 'all' : [...keys].sort()]);

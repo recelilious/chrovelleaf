@@ -10,12 +10,13 @@ import {captureRowHeights} from './collections-row-heights.mjs';
 import {captureLoading} from './collections-loading.mjs';
 import {captureGridSemantics} from './collections-grid-semantics.mjs';
 import {captureTypeahead} from './collections-typeahead.mjs';
+import {captureTabEntry} from './collections-tab-entry.mjs';
 import {listenLoopback} from './listen-loopback.mjs';
 
 const [output, scenario] = process.argv.slice(2);
 const windowsGrid = scenario === '--grid-uia';
-assert(output && (!scenario || windowsGrid || ['--row-heights', '--loading', '--grid-semantics', '--typeahead'].includes(scenario)),
-  'Usage: node reference/collections-capture.mjs <output-directory> [--row-heights|--loading|--grid-semantics|--grid-uia|--typeahead]');
+assert(output && (!scenario || windowsGrid || ['--row-heights', '--loading', '--grid-semantics', '--typeahead', '--tab-entry'].includes(scenario)),
+  'Usage: node reference/collections-capture.mjs <output-directory> [--row-heights|--loading|--grid-semantics|--grid-uia|--typeahead|--tab-entry]');
 if (windowsGrid) assert.equal(process.platform, 'win32', 'UI Automation requires Windows');
 const dir = fileURLToPath(new URL('.', import.meta.url));
 const json = async path => JSON.parse(await readFile(join(dir, path), 'utf8'));
@@ -222,6 +223,7 @@ try {
   browser = await chromium.launch({headless: !windowsGrid, args});
   if (scenario === '--row-heights') await captureRowHeights(browser, origin, output);
   else if (scenario === '--typeahead') await captureTypeahead(browser, origin, output);
+  else if (scenario === '--tab-entry') await captureTabEntry(browser, origin, output);
   else if (scenario === '--loading') await captureLoading(browser, origin, output);
   else if (scenario === '--grid-semantics' || windowsGrid) await captureGridSemantics(browser, origin, output, windowsGrid);
   else await captureStates();

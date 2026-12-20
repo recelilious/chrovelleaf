@@ -160,6 +160,7 @@ struct State {
     model: Option<Rows>,
     controller: Controller,
     actions: Vec<String>,
+    focus_trace: Option<Vec<&'static str>>,
     load_requests: usize,
     row_offsets: Option<RowOffsets>,
     geometry_reads: Cell<usize>,
@@ -198,7 +199,10 @@ fn input(event: &CollectionEvent) -> Input<'_> {
 }
 
 fn apply_event(controller: &mut Controller, model: &Rows, event: &CollectionEvent) -> Change {
-    if event.intent == CollectionIntent::EnterView && !event.key.is_empty() {
+    if event.intent == CollectionIntent::EnterView {
+        if event.key.is_empty() {
+            return controller.enter_view(model, event.extend);
+        }
         return Change {
             handled: usize::try_from(event.index)
                 .is_ok_and(|index| controller.focus_row(model, index, &event.key)),
@@ -220,6 +224,14 @@ fn connect(window: &CollectionsExample) -> Rc<RefCell<State>> {
         };
         let (result, focused) = {
             let mut state = write_state.borrow_mut();
+            if let Some(log) = &mut state.focus_trace {
+                match event.intent {
+                    CollectionIntent::EnterView if event.extend => log.push("reverse"),
+                    CollectionIntent::EnterView => log.push("forward"),
+                    CollectionIntent::LeaveView => log.push("leave"),
+                    _ => {}
+                }
+            }
             let State {
                 model,
                 controller,
@@ -358,7 +370,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     window.set_use_meta_key(cfg!(target_os = "macos"));
     let state = connect(&window);
     match mode.as_deref() {
-        Some(mode @ ("--trace" | "--row-heights" | "--loading" | "--typeahead")) => trace::run(
+        Some(
+            mode @ ("--trace" | "--row-heights" | "--loading" | "--typeahead" | "--tab-entry"),
+        ) => trace::run(
             window,
             state,
             std::env::args_os()

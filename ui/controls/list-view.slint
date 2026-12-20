@@ -311,7 +311,7 @@ export component CollectionListView inherits Rectangle {
     callback item-event(CollectionEvent) -> bool;
     callback load-more();
 
-    out property <bool> focused: keys.has-focus;
+    out property <bool> focused: keys.has-focus || trailing.has-focus;
     out property <bool> keyboard-focus-visible: focused && keyboard-focus;
     out property <length> scroll-offset: -view.content-y;
     out property <int> realized-count: measured ? measured-count
@@ -335,6 +335,8 @@ export component CollectionListView inherits Rectangle {
         + (show-append ? CollectionsTokens.load-height : 0px) + bottom-inset);
     private property <bool> keyboard-focus: true;
     private property <bool> pointer-focusing;
+    private property <bool> transferring-focus;
+    private property <bool> leaving-view;
     private property <int> last-load-count: -1;
     private property <int> last-load-generation: -1;
     private property <bool> loading-presented: presented && self.visible;
@@ -442,17 +444,30 @@ export component CollectionListView inherits Rectangle {
         pointer-focusing = false;
     }
 
+    // Slint sends focus-lost before looking for the next Tab stop. Keep the
+    // trailing entry scope out of that walk, including when there are no rows.
+    changed leaving-view => { if (leaving-view) { leaving-view = false; } }
+
+    function enter-view(backwards: bool) {
+        keyboard-focus = true;
+        emit-input(CollectionIntent.enter-view, focused-index, "", "", { shift: backwards });
+        scroll-to(focused-index);
+    }
+
+    function leave-view(reason: FocusReason) {
+        leaving-view = reason == FocusReason.tab-navigation;
+        root.simple(CollectionIntent.leave-view);
+    }
+
     keys := FocusScope {
         enabled: root.enabled;
         focus-on-click: false;
         focus-gained => {
-            if (!root.pointer-focusing) {
-                root.keyboard-focus = true;
-                root.simple(CollectionIntent.enter-view);
-                root.scroll-to(root.focused-index);
+            if (!root.pointer-focusing && !root.transferring-focus) {
+                root.enter-view(false);
             }
         }
-        focus-lost => { root.simple(CollectionIntent.leave-view); }
+        focus-lost(reason) => { root.leave-view(reason); }
         key-pressed(event) => {
             let key = event.text;
             if (key == Key.Tab || key == Key.Backtab || key == Key.Shift || key == Key.Control
@@ -483,6 +498,25 @@ export component CollectionListView inherits Rectangle {
                 return accept;
             }
             return reject;
+        }
+    }
+
+    // Both directions report TabNavigation. Only a walk from the end reaches
+    // this scope first. Publish the row before the platform's first focus
+    // notification, but finish the walk before handing off keyboard input.
+    trailing := FocusScope {
+        accessible-role: none;
+        enabled: root.enabled;
+        focus-on-click: false;
+        focus-on-tab-navigation: !root.leaving-view;
+        focus-gained(reason) => { root.enter-view(reason == FocusReason.tab-navigation); }
+        focus-lost(reason) => { if (!root.transferring-focus) { root.leave-view(reason); } }
+        changed has-focus => {
+            if (self.has-focus) {
+                root.transferring-focus = true;
+                keys.focus();
+                root.transferring-focus = false;
+            }
         }
     }
 
