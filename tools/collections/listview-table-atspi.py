@@ -239,6 +239,32 @@ def focus_requests(grid, document, mode, scenario, target_name, send, pump, wait
     wait("Copy owns focus while active", lambda: any(
         node.get_name() == "Copy" and state(node, Atspi.StateType.FOCUSED)
         for node in atspi.descendants(document)))
+    if target_name is None:
+        # Use real window-system keys, never GrabFocus or the command channel for traversal.
+        rows = [summary(wait(name, lambda name=name: find_row(name))) for name in ("Alpha", "Bravo", "Charlie")]
+        before = sample()
+        if [node["name"] for node in before["focus"]] != ["Copy"]:
+            raise RuntimeError(f"Inconclusive: initial focus was {before['focus']!r}")
+
+        def press(key):
+            backwards = key == "shift-tab"
+            if backwards:
+                rail.send("shift", source=window, down=True)
+                key = "tab"
+            try:
+                rail.send(key, source=window, down=True)
+                rail.send(key, source=window, down=False)
+            finally:
+                if backwards:
+                    rail.send("shift", source=window, down=False)
+
+        arrow = "arrow-down" if scenario == "single" else "arrow-up"
+        steps = []
+        for key in ("shift-tab", arrow, "tab", "shift-tab"):
+            result = observe(lambda: press(key))
+            steps.append({"key": key, "after": result["after"], "events": result["events"]})
+        return {"scenario": scenario, "window": window, "before": before, "rows": rows, "steps": steps}
+
     target = wait(target_name + " row", lambda: find_row(target_name))
     identity = describe(target)
     if scenario == "stale":
@@ -400,8 +426,9 @@ def capture(process, runtime, mode, selection_only, boundaries_only, requested_c
             raise RuntimeError(f"Could not subscribe to {event_name}")
     try:
         if row_focus:
-            output["rowFocus"] = focus_requests(grid, document, mode, *row_focus, send, pump, wait,
-                                                events, rail, window)
+            key = "tabEntry" if row_focus[1] is None else "rowFocus"
+            output[key] = focus_requests(grid, document, mode, *row_focus, send, pump, wait,
+                                         events, rail, window)
             if any(event["type"] == "window:deactivate" for event in events):
                 raise RuntimeError("Inconclusive: fixture deactivated during observation")
             output["pid"] = pid
@@ -467,6 +494,7 @@ if __name__ == "__main__":
     comparison.add_argument("--selection-boundaries", action="store_true")
     comparison.add_argument("--selection-case", action="append", nargs=3, metavar=("METHOD", "INDEX", "SEED"))
     comparison.add_argument("--row-focus", nargs=2, metavar=("SCENARIO", "ROW"))
+    comparison.add_argument("--tab-entry", choices=("none", "single", "multiple"))
     args = parser.parse_args()
     if (args.mode == "browser") == bool(args.client):
         parser.error("Pass --client for stock and extended modes")
@@ -478,6 +506,9 @@ if __name__ == "__main__":
             ("legacy-highlight", "Charlie"), ("stale", "Charlie"))
         if not (basic or native_only) or args.mode == "stock":
             parser.error("Invalid row-focus scenario, target or client mode")
+    if args.tab_entry and args.mode == "stock":
+        parser.error("Tab entry requires the prepared grid provider or Chromium")
+    focus_case = (args.tab_entry, None) if args.tab_entry else args.row_focus
     requested_cases = []
     for method, index, seed in args.selection_case or []:
         bulk = method in ("select_all", "clear_selection")
@@ -501,7 +532,7 @@ if __name__ == "__main__":
         temp = stack.enter_context(tempfile.TemporaryDirectory(prefix="listview-table-atspi-"))
         runtime = Path(temp)
         rail = occupied = None
-        if args.row_focus:
+        if focus_case:
             Rail = import_module("check-numberfield-wslg-input").Rail
             rail_output = args.output.with_suffix(".rail")
             rail_output.mkdir(exist_ok=True)
@@ -511,13 +542,15 @@ if __name__ == "__main__":
             reference = tools.parent / "reference/listview-atspi-table.mjs"
             command = (["node", reference, args.protocol, runtime] if args.mode == "browser"
                        else [args.client.resolve(), "--grid-semantics", runtime])
-            if args.row_focus and args.mode == "browser":
-                command.append(args.row_focus[0])
+            if focus_case and args.mode == "browser":
+                command.append(focus_case[0])
+                if args.tab_entry:
+                    command.append("--tab-entry")
             process = subprocess.Popen(command, env=client_env)
             try:
                 selection_only = args.selection_methods or args.selection_boundaries or bool(requested_cases)
                 result = capture(process, runtime, args.mode, selection_only, args.selection_boundaries,
-                                 requested_cases, args.row_focus, rail, occupied)
+                                 requested_cases, focus_case, rail, occupied)
             finally:
                 atspi.stop(process)
     result.update(protocol=args.protocol, endpoint=str(projected))
