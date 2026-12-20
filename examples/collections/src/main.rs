@@ -160,6 +160,7 @@ struct State {
     model: Option<Rows>,
     controller: Controller,
     actions: Vec<String>,
+    focus_trace: Option<Vec<&'static str>>,
     load_requests: usize,
     row_offsets: Option<RowOffsets>,
     geometry_reads: Cell<usize>,
@@ -220,6 +221,14 @@ fn connect(window: &CollectionsExample) -> Rc<RefCell<State>> {
         };
         let (result, focused) = {
             let mut state = write_state.borrow_mut();
+            if let Some(log) = &mut state.focus_trace {
+                match event.intent {
+                    CollectionIntent::EnterView if event.extend => log.push("reverse"),
+                    CollectionIntent::EnterView => log.push("forward"),
+                    CollectionIntent::LeaveView => log.push("leave"),
+                    _ => {}
+                }
+            }
             let State {
                 model,
                 controller,
@@ -358,7 +367,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     window.set_use_meta_key(cfg!(target_os = "macos"));
     let state = connect(&window);
     match mode.as_deref() {
-        Some(mode @ ("--trace" | "--row-heights" | "--loading" | "--typeahead")) => trace::run(
+        Some(
+            mode @ ("--trace" | "--row-heights" | "--loading" | "--typeahead" | "--tab-entry"),
+        ) => trace::run(
             window,
             state,
             std::env::args_os()
