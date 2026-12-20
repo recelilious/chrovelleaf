@@ -1,12 +1,20 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {access, readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {parseArgs} from 'node:util';
 
 const cases = ['normal', 'direct-disabled', 'direct-reenabled', 'retained-disabled',
   'retained-reenabled', 'draft-reenabled', 'host-focus', 'host-clear'];
 const themes = ['light', 'dark'];
+const profiles = ['stock', 'baseline-extended', 'extended', 'stock-integrated'];
+const browserDigests = {
+  light: '850e9e589cb1d8ab87974880dd655104f72953c9f374680b762cc63e51b2a34e',
+  dark: 'e4afc24fb3f997b03b64ad759daad88beb76825d059e29a70a811f66de631bef',
+};
+const comparedState = ['focus', 'ring', 'border', 'disabled', 'draft', 'value', 'changes'];
 const names = {first: 'First', before: 'Before', editor: 'Amount', after: 'After amount', last: 'Last'};
 const borders = {light: {focused: [19, 19, 19], idle: [218, 218, 218]},
   dark: {focused: [242, 242, 242], idle: [57, 57, 57]}};
@@ -64,7 +72,7 @@ function checkBrowserKeys(events, frame, key, label) {
 }
 
 export function checkTabBlurRows(rows, profile, theme, endpoint = 'win32') {
-  assert(['chromium', 'stock', 'baseline-extended', 'extended'].includes(profile), 'unknown profile');
+  assert(profile === 'chromium' || profiles.includes(profile), 'unknown profile');
   assert(themes.includes(theme), 'unknown theme');
   const frames = tabBlurFrames(endpoint === 'win32');
   const routeLabel = profile + '/' + endpoint + '/' + theme;
@@ -108,28 +116,44 @@ export function checkTabBlurRows(rows, profile, theme, endpoint = 'win32') {
   return {route: routeLabel, frames: frames.length, differences};
 }
 
-function navigationEdges(includeDraft) {
-  const combo = reverse => [...(reverse ? ['Pressed:ShiftLeft'] : []),
-    'Pressed:Tab', 'Released:Tab', ...(reverse ? ['Released:ShiftLeft'] : [])];
-  return tabBlurFrames(includeDraft).flatMap(({direction, phase}) => {
-    if (phase === 'entry') return combo(false);
-    if (phase === 'press') return combo(direction === 'reverse');
-    if (phase === 'return') return combo(direction === 'forward');
-    return [];
+function frameEdges({direction, phase}) {
+  const reverse = phase === 'return' ? direction === 'forward' : phase !== 'entry' && direction === 'reverse';
+  const down = [...(reverse ? ['Pressed:ShiftLeft'] : []), 'Pressed:Tab'];
+  const up = ['Released:Tab', ...(reverse ? ['Released:ShiftLeft'] : [])];
+  if (phase === 'entry' || phase === 'return') return [...down, ...up];
+  if (phase === 'press') return down;
+  if (phase === 'release') return up;
+  return [];
+}
+
+const navigationEdges = includeDraft => tabBlurFrames(includeDraft).flatMap(frameEdges);
+
+function winitNavigationEdges(lines) {
+  return lines.flatMap(line => {
+    const event = line.match(/physical_key: Code\((Tab|ShiftLeft)\).*state: (Pressed|Released), repeat: false.*is_synthetic: false/);
+    return event ? [event[2] + ':' + event[1]] : [];
   });
 }
 
-async function verifyWinit(directory, includeDraft) {
-  const actual = (await readFile(join(directory, 'winit.log'), 'utf8')).split(/\r?\n/)
-    .flatMap(line => {
-      const event = line.match(/physical_key: Code\((Tab|ShiftLeft)\).*state: (Pressed|Released), repeat: false.*is_synthetic: false/);
-      return event ? [event[2] + ':' + event[1]] : [];
-    });
-  assert.deepEqual(actual, navigationEdges(includeDraft), directory + ' delivered native key edges');
+export function checkTabWinit(log, includeDraft, rows) {
+  const lines = log.trimEnd().split(/\r?\n/);
+  assert.deepEqual(winitNavigationEdges(lines), navigationEdges(includeDraft), 'delivered native Tab and Shift key edges');
+  if (!rows) return;
+  let start = 0;
+  for (const [index, frame] of tabBlurFrames(includeDraft).entries()) {
+    const end = rows[index]?.winit_lines;
+    assert(Number.isInteger(end) && end >= start && end <= lines.length, frame.id + ' native trace offset');
+    assert.deepEqual(winitNavigationEdges(lines.slice(start, end)), frameEdges(frame), frame.id + ' native key edges before sample');
+    start = end;
+  }
 }
 
-async function verifyProjectedInput(directory, receipt) {
-  await verifyWinit(directory, false);
+async function verifyWinit(directory, includeDraft, rows) {
+  checkTabWinit(await readFile(join(directory, 'winit.log'), 'utf8'), includeDraft, rows);
+}
+
+async function verifyProjectedInput(directory, receipt, rows) {
+  await verifyWinit(directory, false, rows);
   const actions = (await readFile(join(directory, 'rail-actions.jsonl'), 'utf8')).trim().split(/\r?\n/)
     .map(line => JSON.parse(line)).filter(action => action.operation === 'tab' || action.operation === 'shift');
   assert(Number.isInteger(receipt.projected_hwnd) && receipt.projected_hwnd > 0, 'projected window handle');
@@ -140,6 +164,18 @@ async function verifyProjectedInput(directory, receipt) {
   navigationEdges(false), 'projected key edges');
   if (receipt.protocol === 'wayland') {
     const wire = await readFile(join(directory, 'native-wire.log'), 'utf8');
+    if (rows) {
+      const unique = new Set();
+      const edges = [...wire.matchAll(/wl_keyboard[#@]\d+\.key\((\d+),\s*(\d+),\s*(15|42),\s*(0|1)\)/g)]
+        .flatMap(([, serial, time, code, state]) => {
+          const identity = `${serial}/${time}/${code}/${state}`;
+          if (unique.has(identity)) return [];
+          unique.add(identity);
+          return [`${state === '1' ? 'Pressed' : 'Released'}:${code === '15' ? 'Tab' : 'ShiftLeft'}`];
+        });
+      assert.deepEqual(edges, navigationEdges(false), 'ordered Wayland Tab and Shift edges');
+      return;
+    }
     for (const code of [15, 42]) {
       for (const state of [0, 1]) {
         assert.match(wire, new RegExp(String.raw`wl_keyboard[#@]\d+\.key\(\d+,\s*\d+,\s*${code},\s*${state}\)`));
@@ -152,21 +188,84 @@ async function verifyProjectedInput(directory, receipt) {
   }
 }
 
+export function checkTabOriginReceipt(profile, receipt, projected) {
+  const optIn = projected ? receipt.tab_origin : receipt.tabOrigin;
+  if (profile === 'stock-integrated') {
+    assert.equal(receipt.profile, 'stock', 'Tab-origin receipt identifies the stock fixture');
+    assert(optIn === true && (projected ? receipt.window_input : receipt.windowInput) === true,
+      'stock-integrated receipt records Tab-origin and window input opt-in');
+  } else {
+    assert(optIn !== true, 'use stock-integrated for an opted-in Tab-origin capture');
+  }
+}
+
+export function checkTabOriginMarker(marker, fixturePid, observedPid) {
+  assert(Number.isSafeInteger(fixturePid) && fixturePid > 0 && fixturePid === observedPid, 'stock-integrated live fixture PID');
+  assert(marker?.enabled === true && marker.pid === fixturePid, 'stock-integrated fixture Tab-origin marker and PID');
+}
+
+async function verifyTabOriginFixture(directory, observedPid) {
+  const {pid} = await read(join(directory, 'ready.json'));
+  const marker = await read(join(directory, 'tab-origin.json')).catch(error => {
+    if (error.code === 'ENOENT') throw new Error('Missing stock-integrated fixture Tab-origin marker');
+    throw error;
+  });
+  checkTabOriginMarker(marker, pid, observedPid);
+}
+
+function checkChromiumReceipt(receipt) {
+  assert(receipt.completed === true && receipt.foregroundRestored === true && receipt.tabBlurOnly === true,
+    'complete archived Chromium Tab-after-blur capture');
+}
+
+async function readTabChromium(directory, theme, pinned) {
+  const contents = await readFile(join(directory, 'chromium-' + theme, 'rows.json'));
+  if (pinned) {
+    assert.equal(createHash('sha256').update(contents).digest('hex'), browserDigests[theme],
+      'vetted Chromium ' + theme + ' rows digest');
+  }
+  return JSON.parse(contents);
+}
+
+export function checkIntegratedChromium(nativeRows, browserRows) {
+  const browserStates = new Map(browserRows.map(row => [row.phase, row.state]));
+  const different = [];
+  for (const row of nativeRows) {
+    const browser = browserStates.get(row.phase);
+    assert(browser, row.phase + ' archived Chromium frame');
+    const properties = comparedState.filter(key => JSON.stringify(row.state[key]) !== JSON.stringify(browser[key]));
+    if (!properties.length) continue;
+    assert.match(row.phase, /^host-clear\/(forward|reverse)\/(press|release)$/, 'unexpected Chromium difference');
+    assert.deepEqual(properties, row.phase.includes('/forward/') ? ['focus'] : ['focus', 'ring', 'border'],
+      row.phase + ' established host-clear differences');
+    different.push(row.phase);
+  }
+  assert.deepEqual(different, ['host-clear/forward/press', 'host-clear/forward/release',
+    'host-clear/reverse/press', 'host-clear/reverse/release'], 'four host-clear frames differ from Chromium');
+}
+
 export async function compareTabBlur(profile, output) {
   const receipt = await read(join(output, 'receipt.json'));
   assert(receipt.completed === true && receipt.foregroundRestored === true && receipt.tabBlurOnly === true &&
     receipt.windowInput === true, 'complete foreground lease and winit capture required');
   assert.match(receipt.nativeSha256, /^[0-9a-f]{64}$/, 'native executable hash');
-  assert.equal(receipt.profile, profile === 'stock' ? 'stock' : 'extended');
+  const integrated = profile === 'stock-integrated';
+  checkTabOriginReceipt(profile, receipt, false);
+  assert.equal(receipt.profile, profile === 'stock' || integrated ? 'stock' : 'extended');
+  if (integrated || receipt.reusedChromium) {
+    assert.equal(receipt.reusedChromium, true, 'stock-integrated Win32 capture reuses both archived Chromium themes');
+    checkChromiumReceipt(await read(join(output, 'chromium-receipt.json')));
+  }
   const reports = [];
   for (const theme of themes) {
-    const browser = join(output, 'chromium-' + theme);
     const native = join(output, 'native-' + theme);
-    const browserRows = await read(join(browser, 'rows.json'));
+    const browserRows = await readTabChromium(output, theme, integrated);
     reports.push(checkTabBlurRows(browserRows, 'chromium', theme));
-    await verifyWinit(native, true);
     const nativeRows = await read(join(native, 'rows.json'));
+    if (integrated) await verifyTabOriginFixture(native, nativeRows[0]?.provider?.process);
     reports.push(checkTabBlurRows(nativeRows, profile, theme));
+    await verifyWinit(native, true, integrated ? nativeRows : undefined);
+    if (integrated) checkIntegratedChromium(nativeRows, browserRows);
     if (profile === 'extended') {
       const index = nativeRows.findIndex(row => row.phase === 'retained-reenabled/reverse/press');
       const missingFrame = nativeRows.filter((_, sample) => index !== sample);
@@ -182,9 +281,11 @@ export async function compareTabBlur(profile, output) {
   return {receipt, reports};
 }
 
-async function main([profile, ...paths]) {
-  assert(['stock', 'baseline-extended', 'extended'].includes(profile) && paths.length,
-    'Usage: node reference/compare-numberfield-tab-after-blur.mjs <stock|baseline-extended|extended> <capture directory>...');
+async function main(args) {
+  const {values: {browser}, positionals: [profile, ...paths]} = parseArgs({args, allowPositionals: true,
+    options: {browser: {type: 'string'}}});
+  assert(profiles.includes(profile) && paths.length,
+    'Usage: node reference/compare-numberfield-tab-after-blur.mjs <stock|baseline-extended|extended|stock-integrated> <capture directory>... [--browser <Win32 capture>]');
   const checks = [];
   for (const path of paths) {
     const projected = await access(join(path, 'protocol-input.json')).then(() => true, error => {
@@ -200,8 +301,25 @@ async function main([profile, ...paths]) {
       assert.match(receipt.archive.sha256, /^[0-9a-f]{64}$/);
       assert.match(receipt.executable.sha256, /^[0-9a-f]{64}$/);
       assert(receipt.protocol === 'wayland' ? receipt.wayland_tab_and_shift : receipt.xwayland && receipt.xid);
-      await verifyProjectedInput(path, receipt);
-      const report = checkTabBlurRows(await read(join(path, 'rows.json')), profile, receipt.theme, receipt.protocol);
+      const integrated = profile === 'stock-integrated';
+      checkTabOriginReceipt(profile, receipt, true);
+      const rows = await read(join(path, 'rows.json'));
+      const report = checkTabBlurRows(rows, profile, receipt.theme, receipt.protocol);
+      if (integrated) {
+        assert(browser, 'Pass --browser with a full archived Win32 Tab-after-blur capture');
+        assert.match(receipt.archive.source_revision, /^[0-9a-f]{40}$/, 'native archive source revision');
+        assert.equal(receipt.input_endpoint, 'Windows RAIL input through the projected WSLg server');
+        assert.match(receipt.socket, receipt.protocol === 'wayland' ? /^\/mnt\/wslg\/runtime-dir\/wayland-\d+$/ :
+          /^\/mnt\/wslg\/\.X11-unix\/X\d+$/);
+        const protocol = (await readFile(join(path, 'protocol.txt'), 'utf8')).trim();
+        assert.equal(protocol, receipt.protocol === 'wayland' ? 'wayland' : 'x11 ' + receipt.xid, 'projected fixture protocol');
+        checkChromiumReceipt(await read(join(browser, 'receipt.json')));
+        const chromium = await readTabChromium(browser, receipt.theme, true);
+        checkTabBlurRows(chromium, 'chromium', receipt.theme);
+        await verifyTabOriginFixture(path, receipt.client_pid);
+        checkIntegratedChromium(rows, chromium);
+      }
+      await verifyProjectedInput(path, receipt, integrated ? rows : undefined);
       assert.equal(receipt.frames, report.frames, 'projected software frame count');
       checks.push({receipt, reports: [report]});
     } else {
