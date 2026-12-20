@@ -6,6 +6,8 @@ A stock Slint 1.19.1 host can now keep the NumberField border and keyboard outli
 
 ## Which signal to send
 
+The [Tab traversal adapter](numberfield-stock-tab.md) handles the next keyboard destination separately. Changing an outline alone never moves focus.
+
 When focus moves from a stepper to its editor and the editor becomes disabled, the field can retain its focus styling even after the window has no focused item. Disabling the editor after direct entry provides a control with no retained styling.
 
 | Input after the transfer and blur | Expected result | Integration |

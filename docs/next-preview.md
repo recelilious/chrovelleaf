@@ -53,6 +53,8 @@ Use the reviewed changes in the integrated source. Reuse a passing result when t
 
 ## Track separately
 
+**NumberField keyboard navigation** — In stock Slint, disabling the focused editor can make the next Tab or Shift+Tab start at the window boundary. The [optional host integration](numberfield-stock-tab.md) is available in development builds only. The six frozen clients did not test that sequence.
+
 **After the freeze** — Development builds add [direct ListView focus on Linux](listview-linux-row-focus.md) and [locale-aware typeahead](collections.md#typeahead). These changes are outside the Preview 8 downloads and their six-client acceptance record.
 
 **NumberField on XWayland** — The frozen stepper and window observer match the source that reproduced [a held key restarting after window restoration](numberfield-wslg-hold.md#retaining-focus-on-increase). The reproducer used a later development archive. The six candidate checks did not exercise this sequence. Replay protection requires the updated observer and the new `stepper-key-replayed` binding, both outside Preview 8.
