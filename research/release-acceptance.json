@@ -11,7 +11,8 @@
     "220": "Collection ActionBar clipping, focus and accessibility",
     "221": "NumberField focus and input modality",
     "299": "Match Breadcrumbs inline and overflow items across resize",
-    "340": "Windows Switch redraw latency"
+    "340": "Windows Switch redraw latency",
+    "611": "ListView child checkbox focus and Space timing"
   },
   "availableTargets": [
     "windows-winit",
@@ -525,12 +526,24 @@
         "id": "listview-tab-entry",
         "title": "ListView Tab and Shift+Tab entry",
         "areas": ["input", "accessibility"],
-        "observed": "Stock and extended consumers matched 100 states from 20 Chromium traversals on Windows and both WSLg paths. System Shift+Tab produced one target-row focus event per mode on Windows UI Automation.",
-        "remaining": "Only enabled selections are eligible for native focus. A disabled-only seed and an externally cleared Highlight selection can differ from React Aria. Legacy hosts using Input::EnterView retain forward entry. Linux provider events during reverse traversal and reader speech remain unmeasured.",
+        "observed": "Stock and extended consumers matched 100 owning-row and selection states from 20 Chromium traversals on Windows and both WSLg paths. System Shift+Tab produced one row focus event per mode on Windows UI Automation.",
+        "remaining": "Only enabled selections are eligible for native focus. A disabled-only seed and an externally cleared Highlight selection can differ from React Aria. Legacy hosts using Input::EnterView retain forward entry. A child checkbox can receive browser focus inside a matching row.",
         "check": "Replay both directions between focusable neighbors. Compare first focus, arrow, selection callbacks, exit and reentry. Check for an intermediate grid event on the provider path.",
         "entries": ["ListView"],
         "targets": ["windows-winit", "linux-wslg-wayland", "linux-wslg-xwayland"],
         "source": "docs/collections.md#tab-entry-comparison"
+      },
+      {
+        "id": "listview-atspi-tab-entry",
+        "title": "ListView Shift+Tab targets and Orca speech",
+        "areas": ["input", "accessibility"],
+        "observed": "The extended and browser clients agreed on the target kind for 20 of 24 transitions. Orca followed the exact object reported by each provider in all 48 observations. Chromium reported loss before gain. AccessKit reported gain before loss.",
+        "remaining": "Four times, the browser reached Select Charlie and announced its checkbox state while native focus reached the Charlie row. The muted endpoint recorded accepted speech. Physical playback and other screen readers remain unverified.",
+        "check": "Distinguish the mounted checkbox from the owning row. Check the exact target, event pair, focus outline, Space timing and Orca submissions on entry and return.",
+        "entries": ["ListView"],
+        "issues": [10, 611],
+        "targets": ["linux-wslg-wayland", "linux-wslg-xwayland"],
+        "source": "docs/listview-linux-tab-entry.md"
       },
       {
         "id": "listview-typeahead",
