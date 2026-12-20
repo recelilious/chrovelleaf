@@ -106,7 +106,9 @@ mod input {
             let Some(app) = weak.upgrade() else {
                 return EventResult::Propagate;
             };
-            if let Some(state) = input.observe(window, event) {
+            let update = input.observe(window, event);
+            app.set_stepper_key_replayed(input.stepper_key_replayed());
+            if let Some(state) = update {
                 apply(&app, state, &trace);
             }
             // The application owns this shortcut and its propagation decision.

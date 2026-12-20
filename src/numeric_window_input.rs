@@ -29,14 +29,76 @@ pub struct WindowInputState {
 pub struct WindowInput {
     state: WindowInputState,
     modifiers: ModifiersState,
+    #[cfg(target_os = "linux")]
+    keys: StepperKeys,
+    stepper_key_replayed: bool,
     #[cfg(windows)]
     has_been_active: bool,
+}
+
+// X11 reports the keys already down on focus entry as synthetic presses.
+// WSLg can follow one with a non-repeating press for the same physical hold.
+// Track only the intersection with this window's pre-blur activation keys.
+#[cfg(any(target_os = "linux", test))]
+#[derive(Default)]
+struct StepperKeys {
+    held: u8,
+    awaiting_confirmation: u8,
+    replayed: u8,
+}
+
+#[cfg(any(target_os = "linux", test))]
+impl StepperKeys {
+    fn deactivate(&mut self) {
+        self.awaiting_confirmation = std::mem::take(&mut self.held);
+        self.replayed = 0;
+    }
+
+    fn observe(&mut self, key: PhysicalKey, down: bool, synthetic: bool, active: bool) -> bool {
+        let bit = match key {
+            PhysicalKey::Code(KeyCode::Space) => 1,
+            PhysicalKey::Code(KeyCode::Enter) => 2,
+            PhysicalKey::Code(KeyCode::NumpadEnter) => 4,
+            _ => 0,
+        };
+        if synthetic {
+            // Synthetic releases can precede focus loss. They cancel timers
+            // but do not establish that the user lifted a finger.
+            if active && down && self.awaiting_confirmation & bit != 0 {
+                self.held |= bit;
+                self.replayed |= bit;
+            }
+        } else {
+            if active {
+                // Ordinary input ends the focus-entry inventory. A key released
+                // outside this window may never deliver a real release here.
+                self.awaiting_confirmation = 0;
+            }
+            if !down {
+                self.held &= !bit;
+                self.awaiting_confirmation &= !bit;
+                self.replayed &= !bit;
+            } else if active {
+                self.held |= bit;
+            }
+        }
+        active && down && self.replayed & bit != 0
+    }
 }
 
 impl WindowInput {
     /// Returns the initial or most recently observed state.
     pub fn state(&self) -> WindowInputState {
         self.state
+    }
+
+    /// Whether this event replays a held stepper key on Linux focus re-entry.
+    ///
+    /// Bind this to NumberField's `stepper-key-replayed` after every call to
+    /// [`Self::observe`], even when the state snapshot is unchanged. Continue
+    /// propagating the event so other controls and shortcuts still receive it.
+    pub fn stepper_key_replayed(&self) -> bool {
+        self.stepper_key_replayed
     }
 
     /// Observes an event for the paired window and returns a snapshot if a binding changed.
@@ -48,8 +110,13 @@ impl WindowInput {
         event: &WindowEvent,
     ) -> Option<WindowInputState> {
         let previous = self.state;
+        self.stepper_key_replayed = false;
         match event {
             WindowEvent::Focused(active) => {
+                #[cfg(target_os = "linux")]
+                if self.state.active && !active {
+                    self.keys.deactivate();
+                }
                 #[cfg(windows)]
                 if *active {
                     // Chromium recalculates the pointer target on return. Win32 winit
@@ -77,6 +144,15 @@ impl WindowInput {
                 is_synthetic,
                 ..
             } => {
+                #[cfg(target_os = "linux")]
+                if !event.repeat || event.state == ElementState::Pressed {
+                    self.stepper_key_replayed = self.keys.observe(
+                        event.physical_key,
+                        event.state == ElementState::Pressed,
+                        *is_synthetic,
+                        self.state.active,
+                    );
+                }
                 if is_activation_release(event) {
                     self.state.repeat_generation = self.state.repeat_generation.wrapping_add(1);
                 }
@@ -107,6 +183,71 @@ fn is_activation_release(event: &KeyEvent) -> bool {
             event.logical_key,
             Key::Named(NamedKey::Space | NamedKey::Enter)
         ) || event.physical_key == PhysicalKey::Code(KeyCode::Space))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SPACE: PhysicalKey = PhysicalKey::Code(KeyCode::Space);
+    const ENTER: PhysicalKey = PhysicalKey::Code(KeyCode::Enter);
+    const NUMPAD: PhysicalKey = PhysicalKey::Code(KeyCode::NumpadEnter);
+
+    #[test]
+    fn replay_requires_the_same_held_key_and_ends_at_real_release() {
+        for key in [SPACE, ENTER, NUMPAD] {
+            for synthetic_up in [false, true] {
+                let mut keys = StepperKeys::default();
+                assert!(!keys.observe(key, true, false, true));
+                if synthetic_up {
+                    assert!(!keys.observe(key, false, true, true));
+                }
+                keys.deactivate();
+                assert!(keys.observe(key, true, true, true));
+                // The window can lose focus again before the first real repeat.
+                keys.deactivate();
+                assert!(keys.observe(key, true, true, true));
+                for other in [SPACE, ENTER, NUMPAD, PhysicalKey::Code(KeyCode::Tab)] {
+                    if other != key {
+                        assert!(!keys.observe(other, true, false, true));
+                        assert!(!keys.observe(other, false, false, true));
+                    }
+                    assert!(keys.observe(key, true, false, true));
+                }
+                assert!(!keys.observe(key, false, false, true));
+                assert!(!keys.observe(key, true, false, true));
+            }
+        }
+    }
+
+    #[test]
+    fn absent_confirmation_or_a_release_while_away_allows_a_fresh_press() {
+        let mut keys = StepperKeys::default();
+        assert!(!keys.observe(SPACE, true, false, true));
+        keys.deactivate();
+        assert!(!keys.observe(ENTER, true, true, true));
+        assert!(!keys.observe(SPACE, true, false, true));
+        assert!(!keys.observe(SPACE, true, true, true));
+        keys.deactivate();
+        assert!(!keys.observe(SPACE, false, false, false));
+        assert!(!keys.observe(SPACE, true, true, true));
+        assert!(!keys.observe(SPACE, true, false, true));
+    }
+
+    #[test]
+    fn confirmed_keys_clear_independently() {
+        let mut keys = StepperKeys::default();
+        for key in [SPACE, ENTER] {
+            assert!(!keys.observe(key, true, false, true));
+        }
+        keys.deactivate();
+        for key in [SPACE, ENTER] {
+            assert!(keys.observe(key, true, true, true));
+        }
+        assert!(!keys.observe(ENTER, false, false, true));
+        assert!(keys.observe(SPACE, true, false, true));
+        assert!(!keys.observe(ENTER, true, false, true));
+    }
 }
 
 #[cfg(windows)]

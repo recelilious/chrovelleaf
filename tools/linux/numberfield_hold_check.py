@@ -22,6 +22,8 @@ class Edge:
     active: bool
     generation: int
     sibling: bool
+    increase: bool | None = None
+    replayed: bool | None = None
 
 
 def read_edges(capture):
@@ -29,8 +31,11 @@ def read_edges(capture):
     events = iter(line for line in raw if line.startswith(("Focused(", "KeyboardInput ")))
     edges = []
     for line in (capture / "hold.tsv").read_text().splitlines():
-        us, kind, value, active, generation, sibling = line.split("\t")
-        require(active in ("true", "false") and sibling in ("true", "false"), "invalid binding flags")
+        us, kind, value, active, generation, sibling, *detail = line.split("\t")
+        # Original sibling and Wayland receipts predate per-edge replay details.
+        require(len(detail) in (0, 2) and all(flag in ("true", "false") for flag in (active, sibling, *detail)),
+                "invalid binding flags")
+        require(not (detail and sibling == detail[0] == "true"), "two simultaneous focus owners")
         if kind == "key":
             match = re.fullmatch(
                 r"KeyboardInput .*physical_key: Code\((Space|Enter)\), .*state: (Pressed|Released), "
@@ -49,7 +54,8 @@ def read_edges(capture):
             require(next(events, "").startswith(expected), "mismatched winit focus event")
         else:
             require(kind in ("change", "occluded", "exposed"), "unknown edge")
-        edge = Edge(int(us), kind, int(value), active == "true", int(generation), sibling == "true")
+        edge = Edge(int(us), kind, int(value), active == "true", int(generation), sibling == "true",
+                    *(flag == "true" for flag in detail))
         if edges:
             prev = edges[-1]
             require(prev.us <= edge.us, "reversed time")
@@ -64,7 +70,10 @@ def check_case(rows, edges, receipt):
     key, case = rows[0]["key"], rows[0]["case"]
     phases = [r["phase"] for r in rows]
     holds = phases.count("holding")
-    expected = ["reset", "stepper", "down", "sibling"]
+    retained = receipt.get("retain_stepper", False)
+    owner = "increase" if retained else "before"
+    start = "retained" if retained else "sibling"
+    expected = ["reset", "stepper", "down", start]
     if case != "early":
         require(holds > 0, "missing held observation")
         expected += ["holding"] * holds
@@ -98,17 +107,17 @@ def check_case(rows, edges, receipt):
 
     down = key_edge("down", "down")
     require(down.value == 3 and state["stepper"]["focus"] == "increase", "wrong initial stepper")
-    require(state["sibling"]["focus"] == "before" and state["sibling"]["changes"] == [5],
-            "missing initial step or focus transfer")
+    require(state[start]["focus"] == owner and state[start]["changes"] == [5],
+            "missing initial step or wrong focus owner")
     end = "minimize" if case == "deactivate" else "up"
     held = segment("down", end)
     changes = [e for e in held if e.kind == "change"]
     require(changes and [e.value for e in changes] == list(range(5, 5 + 2 * len(changes), 2)),
             "incorrect callback sequence")
     require(all(e.active and e.generation == down.generation for e in changes), "change after cancellation")
-    require(all(e.sibling for e in changes[1:]), "repeat was not on the sibling")
+    require(all(e.sibling == (not retained) for e in changes[1:]), "wrong repeat focus owner")
     require(all(e.kind in (key + "/repeat", "change", "occluded", "exposed")
-                for e in segment("sibling", "holding" if holds else "sibling")), "interrupted hold")
+                for e in segment(start, "holding" if holds else start)), "interrupted hold")
     value = changes[-1].value
     require(value < 15, "fixture saturated")
     if case == "early":
@@ -137,8 +146,8 @@ def check_case(rows, edges, receipt):
         require(cancel in hidden and cancel.kind in ("inactive", key + "/synthetic-up"),
                 "contaminated deactivation")
         expected = ["down"] + (["synthetic-up"] if cancel.kind != "inactive" else [])
-        # A backend can replay held keys on re-entry. Only the already focused
-        # sibling may receive these. The driver has not yet requested key-up.
+        # The driver has not yet requested key-up. A retained X11 case must
+        # reproduce both the inventory and the ordinary non-repeating press.
         replay = [e.kind.split("/")[1] for e in segment("restore", "still-active")
                   if "/" in e.kind and not e.kind.endswith("/repeat")]
         require(replay in ([], ["synthetic-down"], ["synthetic-down", "down"]),
@@ -146,13 +155,25 @@ def check_case(rows, edges, receipt):
         expected += replay
         ups = [e for e in segment("up", "settled") if e.kind == key + "/up"]
         require(len(ups) <= 1, "duplicate key-up")
+        if retained:
+            require(not any(e.sibling for e in interval), "unexpected sibling focus")
+            if receipt["protocol"] == "x11":
+                require(replay == ["synthetic-down", "down"] and len(ups) == 1,
+                        "missing X11 key replay or release")
+                require(all(e.active and e.value == value and e.increase and e.replayed
+                            for e in segment("restore", "still-active") if "/" in e.kind),
+                        "replay outside focused Increase or missing replay binding")
+                fresh = key_edge("fresh-down", "down")
+                require(all(e.increase and e.replayed is False for e in (down, ups[0], fresh)),
+                        "wrong target or stale replay binding on a real key edge")
         expected += ["up"] * len(ups) + ["down", "up"]
         require(keys == expected, "wrong held-key sequence")
         require(cancel.value == value, "unstable value at cancellation")
         reason = cancel.kind
         quiet("inactive", "still-inactive")
         quiet("active", "still-active")
-        require(state["still-active"]["focus"] == "before", "sibling was not restored")
+        require(state["active"]["focus"] == state["still-active"]["focus"] == owner,
+                "focus owner was not restored")
         require(all(state[p]["value"] == value for p in ("inactive", "active", "released", "refocus")),
                 "repeat restarted across activation")
         require(state["refocus"]["focus"] == "increase", "stepper unavailable after restore")
@@ -166,7 +187,7 @@ def check_case(rows, edges, receipt):
             require(peer and peer["xid"] != receipt["xid"] and state["minimize"]["x11"]["focus"] == peer["xid"],
                     "peer did not receive X focus")
             require(state["restore"]["x11"]["focus"] == receipt["xid"], "wrong restored X focus")
-    require(state["released"]["value"] == value and state["settled"]["focus"] == "before", "wrong release state")
+    require(state["released"]["value"] == value and state["settled"]["focus"] == owner, "wrong release state")
     quiet("released", "settled")
     callbacks = [e.value for e in interval if e.kind == "change"]
     drained = [v for r in rows if r["phase"] not in ("sibling", "stepper", "refocus", "reset")
@@ -219,12 +240,12 @@ def check_driver(rows, actions, hwnd):
     require(actual == expected, "RAIL operations differ from observed key and window edges")
 
 
-def verify(directory, executable_sha, archive_sha):
+def verify(directory, executable_sha, archive_sha, retain_stepper=False):
     root = directory / "capture"
     receipt = json.loads((root / "protocol-input.json").read_text())
     require(receipt["completed"] and receipt["exit_code"] == 0 and receipt["held_stepper"], "incomplete capture")
     require(not receipt["projected_only"], "lone projection is diagnostic only")
-    require(not receipt.get("retain_stepper"), "retained stepper is diagnostic only")
+    require(receipt.get("retain_stepper", False) is retain_stepper, "wrong focus scenario")
     for source, expected in (("executable", executable_sha), ("archive", archive_sha)):
         require(re.fullmatch("[a-f0-9]{64}", expected) and receipt[source]["sha256"] == expected,
                 "unexpected " + source)
@@ -268,8 +289,9 @@ def verify(directory, executable_sha, archive_sha):
         if protocol == "wayland":
             check_wayland(wire, samples)
         results.append(check_case(samples, edges, receipt))
+    cases = ("deactivate",) if retain_stepper else ("early", "late", "deactivate")
     require([(r["key"], r["case"]) for r in results] ==
-            [(k, c) for k in ("space", "enter") for c in ("early", "late", "deactivate")],
+            [(k, c) for k in ("space", "enter") for c in cases],
             "missing or duplicated activation case")
     return results
 
@@ -279,5 +301,6 @@ if __name__ == "__main__":
     parser.add_argument("directory", type=Path)
     parser.add_argument("executable_sha")
     parser.add_argument("archive_sha")
+    parser.add_argument("--retain-stepper", action="store_true")
     args = parser.parse_args()
-    print(json.dumps(verify(args.directory, args.executable_sha, args.archive_sha), indent=2))
+    print(json.dumps(verify(args.directory, args.executable_sha, args.archive_sha, args.retain_stepper), indent=2))

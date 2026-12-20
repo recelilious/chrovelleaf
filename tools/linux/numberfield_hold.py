@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Hold an activation key while focus leaves the stepper in a projected numeric fixture."""
+"""Hold a stepper key through item transfer or projected window deactivation."""
 
 import json
 import os
@@ -92,9 +92,9 @@ def drive_holds(rail, window, request, rows, lines, expect, wire, peer, projecte
         observe("restore" if active else "minimize", change)
 
     expect(r"Focused\(true\) .*")
-    diagnostic = projected_only or retain_stepper
+    activation_only = projected_only or retain_stepper
     for key in (("space",) if projected_only else ("space", "enter")):
-        for case in (("deactivate",) if diagnostic else ("early", "late", "deactivate")):
+        for case in (("deactivate",) if activation_only else ("early", "late", "deactivate")):
             sample("reset", "reset-keyboard")
             sample("stepper", "setup-stepper")
             held = True
@@ -105,12 +105,12 @@ def drive_holds(rail, window, request, rows, lines, expect, wire, peer, projecte
                 else:
                     sample("sibling", "host-before")
                 if case != "early":
-                    # Wait for an actual repeat on the sibling. The field is bounded
+                    # Wait for an actual repeat before interruption. The field is bounded
                     # at 15 so a fixed long sleep could accidentally exhaust it.
                     deadline = time.monotonic() + 1.2
                     while sample("holding")["value"] < 7:
                         if time.monotonic() > deadline:
-                            raise RuntimeError(f"No {key} repeat after transfer to the sibling")
+                            raise RuntimeError(f"No {key} repeat before interruption")
                 if case == "deactivate":
                     activation(False)
                     sample("inactive")
@@ -126,8 +126,9 @@ def drive_holds(rail, window, request, rows, lines, expect, wire, peer, projecte
                 sample("released")
                 time.sleep(.52)
                 sample("settled", "sample")
-                if case == "deactivate" and not diagnostic:
-                    sample("refocus", "setup-stepper")
+                if case == "deactivate" and not projected_only:
+                    # Do not repair a lost focus owner in the retained case.
+                    sample("refocus", "inactive" if retain_stepper else "setup-stepper")
                     held = True
                     edge(True, "fresh-down")
                     edge(False, "fresh-up")

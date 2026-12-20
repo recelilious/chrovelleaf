@@ -19,21 +19,31 @@ type Result = std::result::Result<(), Box<dyn std::error::Error>>;
 struct HoldTrace {
     start: std::time::Instant,
     file: std::cell::RefCell<fs::File>,
+    increase: std::cell::OnceCell<i_slint_core::item_tree::ItemWeak>,
 }
 
 impl HoldTrace {
     fn record(&self, app: &NumericBehavior, event: &str, value: f32) {
         use std::io::Write;
         let input = app.get_window_stepper_repeat();
+        let increase = self.increase.get().and_then(|item| item.upgrade());
+        let on_increase = increase.is_some()
+            && WindowInner::from_pub(app.window())
+                .focus_item
+                .borrow()
+                .upgrade()
+                == increase;
         writeln!(
             self.file.borrow_mut(),
-            "{}\t{}\t{}\t{}\t{}\t{}",
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
             self.start.elapsed().as_micros(),
             event,
             value,
             input.active,
             input.generation,
             app.get_before_focused(),
+            on_increase,
+            app.get_stepper_key_replayed(),
         )
         .expect("write stepper input edge");
     }
@@ -68,6 +78,7 @@ pub fn run(
         Some(std::rc::Rc::new(HoldTrace {
             start: std::time::Instant::now(),
             file: std::cell::RefCell::new(fs::File::create(output.join("hold.tsv"))?),
+            increase: Default::default(),
         }))
     } else {
         None
@@ -111,6 +122,9 @@ pub fn run(
 
     let amount = focus_fixture_item(app.window(), "Amount");
     let increase = focus_fixture_item(app.window(), "Increase Amount");
+    if let Some(log) = &hold {
+        log.increase.get_or_init(|| increase.downgrade());
+    }
     let decrease = focus_fixture_item(app.window(), "Decrease Amount");
     let first = tab_blur.then(|| focus_fixture_item(app.window(), "First"));
     let last = tab_blur.then(|| focus_fixture_item(app.window(), "Last"));
@@ -224,7 +238,9 @@ fn watch_window(
         let Some(app) = weak.upgrade() else {
             return EventResult::Propagate;
         };
-        if let Some(state) = state.observe(window, event) {
+        let update = state.observe(window, event);
+        app.set_stepper_key_replayed(state.stepper_key_replayed());
+        if let Some(state) = update {
             let (modality, repeat) = bindings(state);
             app.set_window_modality(modality);
             app.set_window_stepper_repeat(repeat);

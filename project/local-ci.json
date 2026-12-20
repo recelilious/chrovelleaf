@@ -680,6 +680,17 @@
     ]
   },
   {
+    "name": "NumberField window input and physical key replay",
+    "program": "cargo",
+    "args": ["test", "--locked", "--lib", "--no-default-features", "--features", "numeric-window-input,slint/renderer-software,slint/backend-winit", "numeric_window_input::tests"]
+  },
+  {
+    "name": "NumberField projected keyboard evidence",
+    "platform": "linux",
+    "program": "python3",
+    "args": ["-B", "tools/linux/test_numberfield_hold.py"]
+  },
+  {
     "name": "NumberField focus, provider actions and paint lifecycle evidence",
     "program": "node",
     "args": ["--test", "reference/compare-numberfield-mixed-focus.test.mjs", "reference/numberfield-provider-check.test.mjs"]

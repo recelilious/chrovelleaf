@@ -26,7 +26,9 @@ pub fn watch_example(app: &NumbersExample) {
     let weak = app.as_weak();
     app.window().on_winit_window_event(move |window, event| {
         if let Some(app) = weak.upgrade() {
-            if let Some(state) = input.observe(window, event) {
+            let update = input.observe(window, event);
+            app.set_stepper_key_replayed(input.stepper_key_replayed());
+            if let Some(state) = update {
                 let (modality, repeat) = bindings(state);
                 app.set_window_modality(modality);
                 app.set_window_stepper_repeat(repeat);

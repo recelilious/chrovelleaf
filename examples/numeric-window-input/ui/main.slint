@@ -8,6 +8,7 @@ export component AppWindow inherits Window {
     in property <bool> pointer;
     in property <bool> active;
     in property <int> repeat-generation;
+    in property <bool> stepper-key-replayed;
     in property <int> host-commands;
     in-out property <NumericValue> amount;
     callback amount-changed(float);
@@ -23,6 +24,7 @@ export component AppWindow inherits Window {
         NumberField {
             label: "Amount " + root.marker;
             value <=> root.amount;
+            stepper-key-replayed: root.stepper-key-replayed;
             focus-entry-modality: !root.tracking ? NumericFocusModality.local
                 : root.pointer ? NumericFocusModality.pointer : NumericFocusModality.keyboard;
             stepper-repeat-state: {

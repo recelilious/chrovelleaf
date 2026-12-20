@@ -10,4 +10,12 @@ cargo run --locked --manifest-path examples/numeric-window-input/Cargo.toml --fe
 
 On Linux select one backend with `--no-default-features --features wayland,window-input` or `--no-default-features --features x11,window-input`. Omit `window-input` for the local-only field behavior. Add `-- --smoke` to exit automatically after six seconds. The Windows integration probe uses `--trace <file>` to observe each window's state and host or value callbacks.
 
-For an existing application, enable `numeric-window-input` on its runtime Chrovelleaf dependency and keep its Slint compiler setup. Use the `WindowInput` instance in the existing `WinitWindowAccessor::on_winit_window_event` callback. The example's `apply` function shows how to map the three Rust fields into the existing Slint inputs. [Contract and stock focus reset](../../docs/numbers-contract.md#winit-integration-in-a-downstream-application)
+## Add the observer to your window
+
+Enable `numeric-window-input` on your runtime Chrovelleaf dependency. Keep one `WindowInput` per window. In your existing `on_winit_window_event` callback, update the bindings before Slint handles the event.
+
+1. Call `input.observe(window, event)`. Apply the returned state when present. The [Rust example](src/main.rs) maps the three fields in `apply`.
+2. Set the window's `stepper-key-replayed` input to `input.stepper_key_replayed()` **on every event**, even when the state did not change. Pass it to each [NumberField](ui/main.slint). This keeps a held Space or Enter from restarting on X11 window restoration.
+3. Handle your shortcuts and propagate other events. The stepper itself handles confirmed replays, so other controls can use those keys normally.
+
+See the [contract and stock focus reset](../../docs/numbers-contract.md#winit-integration-in-a-downstream-application).
