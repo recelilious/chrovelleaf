@@ -416,6 +416,11 @@ def capture(process, runtime, mode, selection_only, boundaries_only, requested_c
             raise RuntimeError("Could not activate the projected fixture")
         if reader:
             reader.start(grid, pid)
+            # Reader startup may change the projected foreground. Activate only
+            # the same fixture before recording. Never recover mid-sequence.
+            if projected_window() != window or int(rail.send("focus", hwnd=window)) != window:
+                raise RuntimeError("Inconclusive: could not restore the projected fixture after reader startup")
+            pump()
         event_names += ("object:state-changed:focused", "window:deactivate")
     events = []
 
