@@ -379,7 +379,7 @@ export component NumberField inherits Rectangle {
         if !root.focus-within {
             root.retained-focus-paint = !root.enabled && !root.observing-editor-blur
                 && root.previous-focus-part == NumberFieldFocusPart.editor;
-            root.retained-keyboard-outline = root.keyboard-outline;
+            root.set-retained-focus-outline(root.keyboard-outline);
             root.outline-modality = NumericFocusModality.local;
         } else if root.previous-focus-part == NumberFieldFocusPart.outside {
             root.observing-editor-blur = root.focus-part == NumberFieldFocusPart.editor
@@ -397,6 +397,14 @@ export component NumberField inherits Rectangle {
         if !root.enabled {
             editor.clear-focus();
             root.sync-editor();
+        }
+    }
+
+    // A document input edge changes the retained outline only. It cannot
+    // create retained paint or change a keyboard-focused editor or stepper.
+    public function set-retained-focus-outline(visible: bool) {
+        if root.has-retained-focus-paint && !root.focus-within {
+            root.retained-keyboard-outline = visible;
         }
     }
 

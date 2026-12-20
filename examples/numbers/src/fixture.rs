@@ -1007,6 +1007,12 @@ pub fn verify_editor_key_paint() -> Result {
             Ok(mixed_paint_sample(&frame, editor.y.round() as usize, dark).0)
         };
         assert_eq!(ring()?, 2, "Tab draws the keyboard outline");
+        app.invoke_set_number_outline(false);
+        assert_eq!(
+            ring()?,
+            2,
+            "a retained input cannot restyle the actual editor"
+        );
         key(window, Key::LeftArrow);
         assert_eq!(ring()?, 2, "a caret move preserves the keyboard outline");
         assert!(
@@ -1023,6 +1029,8 @@ pub fn verify_editor_key_paint() -> Result {
         press(window, editor);
         release(window, editor);
         assert_eq!(ring()?, 0, "an actual editor press hides the outline");
+        app.invoke_set_number_outline(true);
+        assert_eq!(ring()?, 0, "a stale key cannot override pointer focus");
         key(window, Key::LeftArrow);
         assert_eq!(
             ring()?,
@@ -1052,8 +1060,16 @@ pub fn verify_numeric_sibling_paint() -> Result {
         (true, "242,242,242", "57,57,57"),
     ] {
         app.set_dark(dark);
-        for sibling in ["Level", "Window Minimum", "Window Maximum"] {
-            let target = focus_fixture_item(window, sibling);
+        for sibling in [
+            "Level",
+            "Window Minimum",
+            "Window Maximum",
+            "Outside",
+            "Disabled fallback",
+        ] {
+            let button = matches!(sibling, "Outside" | "Disabled fallback");
+            app.set_test_button_visible(button);
+            app.set_test_button_enabled(false);
             app.invoke_focus_before();
             inner.set_focus_item(&stepper, true, FocusReason::Programmatic);
             settled_mixed_frame(window, true)?;
@@ -1069,9 +1085,46 @@ pub fn verify_numeric_sibling_paint() -> Result {
                 (2, focused_border.into())
             );
 
-            inner.set_focus_item(&target, true, FocusReason::Programmatic);
+            if button {
+                // Clearing without an accepted destination leaves the paint.
+                inner.set_focus_item(&stepper, false, FocusReason::Programmatic);
+                let unchanged = settled_mixed_frame(window, true)?;
+                assert!(inner.focus_item.borrow().upgrade().is_none());
+                assert!(!app.get_test_button_focused());
+                assert_eq!(
+                    mixed_paint_sample(&unchanged, y, dark),
+                    (2, focused_border.into())
+                );
+                #[cfg(feature = "window-input")]
+                check_outline_routing(window, false);
+                app.invoke_set_number_outline(false);
+                let hidden = settled_mixed_frame(window, true)?;
+                assert_eq!(
+                    mixed_paint_sample(&hidden, y, dark),
+                    (0, focused_border.into())
+                );
+                app.invoke_set_number_outline(true);
+                let shown = settled_mixed_frame(window, true)?;
+                assert_eq!(
+                    mixed_paint_sample(&shown, y, dark),
+                    (2, focused_border.into())
+                );
+                // Slint skips a disabled programmatic target and can deliver
+                // focus to a later tab stop. Check the actual destination.
+                let enabled = sibling == "Outside";
+                app.set_test_button_enabled(enabled);
+                app.invoke_focus_test_button();
+                assert_eq!(app.get_test_button_focused(), enabled);
+                assert!(inner.focus_item.borrow().upgrade().is_some());
+                #[cfg(feature = "window-input")]
+                check_outline_routing(window, true);
+            } else {
+                let target = focus_fixture_item(window, sibling);
+                inner.set_focus_item(&target, true, FocusReason::Programmatic);
+                assert!(inner.focus_item.borrow().upgrade().as_ref() == Some(&target));
+            }
+            app.invoke_set_number_outline(true);
             let cleared = settled_mixed_frame(window, true)?;
-            assert!(inner.focus_item.borrow().upgrade().as_ref() == Some(&target));
             assert_eq!(
                 mixed_paint_sample(&cleared, y, dark),
                 (0, idle_border.into()),
@@ -1081,6 +1134,33 @@ pub fn verify_numeric_sibling_paint() -> Result {
         }
     }
     Ok(())
+}
+
+#[cfg(feature = "window-input")]
+fn check_outline_routing(window: &Window, has_owner: bool) {
+    use chrovelleaf::numeric_window_input::{
+        winit::event::{DeviceId, ElementState, MouseButton, WindowEvent},
+        WindowInput,
+    };
+    let mut input = WindowInput::default();
+    let mut edge = |event, allowed| {
+        input.observe(window, &event);
+        input.observe_retained_outline(window, &event, allowed)
+    };
+    let mouse = |state| WindowEvent::MouseInput {
+        device_id: DeviceId::dummy(),
+        state,
+        button: MouseButton::Left,
+    };
+    assert_eq!(edge(mouse(ElementState::Pressed), true), None);
+    assert_eq!(edge(WindowEvent::Focused(true), true), None);
+    assert_eq!(edge(mouse(ElementState::Pressed), false), None);
+    assert_eq!(edge(mouse(ElementState::Released), true), None);
+    assert_eq!(
+        edge(mouse(ElementState::Pressed), true),
+        (!has_owner).then_some(false)
+    );
+    assert_eq!(edge(mouse(ElementState::Released), true), None);
 }
 
 pub fn reentrant_outside_focus(output: PathBuf, frameless: bool, isolated: bool) -> Result {
@@ -1105,6 +1185,9 @@ pub fn reentrant_outside_focus(output: PathBuf, frameless: bool, isolated: bool)
 }
 
 fn capture_reentrant_outside_focus(app: &NumericBehavior, output: &Path, isolated: bool) -> Result {
+    app.set_retained_outline_integration(
+        std::env::args_os().any(|arg| arg == "--retained-outline"),
+    );
     app.set_focus_fixture(true);
     app.set_window_modality(NumericFocusModality::Keyboard);
     let window = app.window();

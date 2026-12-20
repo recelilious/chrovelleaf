@@ -13,6 +13,7 @@ export component AppWindow inherits Window {
     in property <int> host-commands;
     in-out property <NumericValue> amount;
     callback amount-changed(float);
+    public function set-amount-outline(visible: bool) { field.set-retained-focus-outline(visible); }
 
     title: "Numeric window input " + root.marker;
     no-frame: root.frameless;
@@ -22,7 +23,7 @@ export component AppWindow inherits Window {
         padding: 12px;
         spacing: 8px;
         Button { text: "Before " + root.marker; }
-        NumberField {
+        field := NumberField {
             label: "Amount " + root.marker;
             value <=> root.amount;
             stepper-key-replayed: root.stepper-key-replayed;

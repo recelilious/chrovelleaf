@@ -112,10 +112,14 @@ mod input {
                 app.set_pointer_restore_generation(input.pointer_restore_generation());
                 apply(&app, state, &trace);
             }
-            // The application owns this shortcut and its propagation decision.
-            if matches!(event, WindowEvent::KeyboardInput { event, is_synthetic: false, .. }
-                if !event.repeat && event.state == ElementState::Pressed
-                    && event.logical_key == Key::Named(NamedKey::F6))
+            // Both edges of the application's shortcut belong to the host.
+            let shortcut = matches!(event, WindowEvent::KeyboardInput { event, is_synthetic: false, .. }
+                if event.logical_key == Key::Named(NamedKey::F6));
+            if let Some(visible) = input.observe_retained_outline(window, event, !shortcut) {
+                app.invoke_set_amount_outline(visible);
+            }
+            if shortcut && matches!(event, WindowEvent::KeyboardInput { event, .. }
+                if !event.repeat && event.state == ElementState::Pressed)
             {
                 let count = app.get_host_commands() + 1;
                 app.set_host_commands(count);

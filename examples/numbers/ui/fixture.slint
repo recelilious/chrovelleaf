@@ -1,4 +1,4 @@
-import { ChrovelleafTheme, ControlSize, Dialog, NumberField, NumericCommitBehavior, NumericFocusModality,
+import { Button, ChrovelleafTheme, ControlSize, Dialog, NumberField, NumericCommitBehavior, NumericFocusModality,
     NumericFormatStyle, NumericRange, NumericStepperRepeatState, NumericValue, OverlayFocusBackground, OverlayFocusHost,
     RangeSlider, Slider, SliderThumbStyle, SliderTrackStyle } from "@chrovelleaf";
 
@@ -21,6 +21,10 @@ export component NumericBehavior inherits Window {
     in property <bool> desktop-focus-fixture;
     in property <bool> tab-blur-fixture;
     in property <bool> retained-sibling-fixture;
+    in property <bool> retained-outline-integration;
+    in property <bool> test-button-visible;
+    in property <bool> test-button-enabled;
+    out property <bool> test-button-focused: test-button.has-focus;
     in property <NumericFocusModality> window-modality;
     in property <NumericStepperRepeatState> window-stepper-repeat;
     in property <bool> stepper-key-replayed;
@@ -70,6 +74,8 @@ export component NumericBehavior inherits Window {
     public function edit-number() { amount.focus-editor(); amount.select-all(); }
     public function focus-number() { amount.focus-editor(); }
     public function clear-number-focus-paint() { amount.clear-retained-focus-paint(); }
+    public function set-number-outline(visible: bool) { amount.set-retained-focus-outline(visible); }
+    public function focus-test-button() { test-button.take-focus(); }
     public function request-number-focus() { amount.focus(); }
     public function edit-price() { price.focus-editor(); price.select-all(); }
     public function focus-price() { price.focus-editor(); }
@@ -104,6 +110,11 @@ export component NumericBehavior inherits Window {
         x: 16px; y: 8px; width: 20px; height: 20px;
         accessible-role: button;
         accessible-label: root.desktop-focus-fixture ? "Before" : "";
+        focus-gained(reason) => {
+            if root.retained-outline-integration && reason != FocusReason.window-activation {
+                amount.clear-retained-focus-paint();
+            }
+        }
         key-pressed(event) => {
             if root.focus-number-on-host-key && event.text == Key.Escape { amount.focus(); }
             return reject;
@@ -148,13 +159,23 @@ export component NumericBehavior inherits Window {
                 clicked => { if !root.retained-sibling-fixture { after-amount.focus(); } }
             }
         }
-        focus-gained => {
+        focus-gained(reason) => {
+            if root.retained-outline-integration && reason != FocusReason.window-activation {
+                amount.clear-retained-focus-paint();
+            }
             if root.reentrant-outside-action != "" {
                 root.reentrant-sibling-focused(self.has-focus);
                 if root.reentrant-outside-action == "redirect" { amount.focus-editor(); }
                 else { self.clear-focus(); }
             }
         }
+    }
+
+    test-button := Button {
+        x: 550px; y: 440px; width: 136px;
+        visible: root.test-button-visible;
+        enabled: root.test-button-visible && root.test-button-enabled;
+        text: "Outside";
     }
 
     if root.tab-blur-fixture: FocusScope {

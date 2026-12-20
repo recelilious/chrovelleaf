@@ -144,8 +144,9 @@ export function prepareSources({archive, destination, registry, requirePointer =
     && actionBar.includes('            actions := ActionButtonGroup {');
   assert(supportsActionBarExit || !requireActionBar, 'The actions archive must include collection exit clipping.');
   const numberField = join(chrovelleaf, 'ui/controls/number-field.slint');
-  const supportsRetainedPaint = existsSync(numberField)
-    && readFileSync(numberField, 'utf8').includes('public function clear-retained-focus-paint()');
+  const fieldSource = existsSync(numberField) ? readFileSync(numberField, 'utf8') : '';
+  const supportsRetainedPaint = fieldSource.includes('public function clear-retained-focus-paint()');
+  const hasOutlineSetter = fieldSource.includes('public function set-retained-focus-outline(');
   const dateFields = join(chrovelleaf, 'ui/dates/fields.slint');
   const supportsClockFeedback = existsSync(dateFields)
     && readFileSync(dateFields, 'utf8').includes('in property <bool> expose-field-help;');
@@ -155,7 +156,7 @@ export function prepareSources({archive, destination, registry, requirePointer =
     ...(listView.includes('in property <bool> grid-row;')
       ? listViewGridWidgets(listView.includes('private property <bool> checkbox-focus-visible:')) : []),
     ...(supportsActionBarExit ? actionBarWidgets : []),
-    ...(supportsRetainedPaint ? numberFieldFocusWidgets : []),
+    ...(supportsRetainedPaint ? numberFieldFocusWidgets(hasOutlineSetter) : []),
     ...(supportsClockFeedback ? clockFormValidationWidgets : []),
   ];
   applyChanges(chrovelleaf, controlChanges);

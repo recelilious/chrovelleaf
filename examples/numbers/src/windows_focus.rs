@@ -70,6 +70,11 @@ pub fn run(
     app.set_tab_blur_fixture(tab_blur);
     app.set_dark(dark);
     app.set_frameless(frameless);
+    let retained = std::env::args_os().any(|flag| flag == "--retained-outline");
+    if retained && !window_input {
+        return Err("--retained-outline requires --window-input".into());
+    }
+    app.set_retained_outline_integration(retained);
     if opaque_blank_surface {
         let channel = if dark { 17 } else { 255 };
         app.set_desktop_background(slint::Color::from_rgb_u8(channel, channel, channel).into());
@@ -85,7 +90,7 @@ pub fn run(
     };
     if window_input {
         #[cfg(feature = "window-input")]
-        watch_window(&app, &output, hold.clone())?;
+        watch_window(&app, &output, hold.clone(), retained)?;
         #[cfg(not(feature = "window-input"))]
         return Err("Build the desktop fixture with --features fixture,window-input".into());
     }
@@ -137,6 +142,12 @@ pub fn run(
     };
     let editor = center("Amount");
     let y = editor[1].round() as usize;
+    if retained {
+        atomic_write(
+            &output.join("retained-outline.json"),
+            &format!(r#"{{"pid":{},"enabled":true}}"#, std::process::id()),
+        )?;
+    }
     atomic_write(
         &output.join("ready.json"),
         &format!(
@@ -221,6 +232,7 @@ fn watch_window(
     app: &NumericBehavior,
     output: &Path,
     hold: Option<std::rc::Rc<HoldTrace>>,
+    retained: bool,
 ) -> Result {
     use crate::window_input::bindings;
     use chrovelleaf::numeric_window_input::{
@@ -239,6 +251,12 @@ fn watch_window(
             return EventResult::Propagate;
         };
         let update = state.observe(window, event);
+        if retained {
+            // This standalone window has no host shortcuts or inline overlay.
+            if let Some(visible) = state.observe_retained_outline(window, event, true) {
+                app.invoke_set_number_outline(visible);
+            }
+        }
         app.set_stepper_key_replayed(state.stepper_key_replayed());
         if let Some(snapshot) = update {
             let (modality, repeat) = bindings(snapshot);
