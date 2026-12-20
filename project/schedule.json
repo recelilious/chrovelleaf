@@ -2286,6 +2286,30 @@
       "resume": "PR #649 matched 52 Win32 and 72 WSLg observations against #565 plus 20 fresh Win32 Ctrl+Left observations. Stock and prepared Windows reentrant checks each matched 16 observations. See docs/numberfield-stock-outline.md. Preview 8 remains frozen."
     },
     {
+      "id": "numberfield-tab-replay",
+      "issue": 653,
+      "title": "Verify integrated stock NumberField traversal with archived Chromium frames",
+      "owner": "stepper-rail",
+      "branch": "codex/numberfield-tab-replay",
+      "needs": ["numberfield-stock-replay"],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Verify the opted-in process, trusted reference frames and key edges on Win32 and both WSLg clients. Preserve baseline replay and the explicit host-clear exception. Reject incomplete records.",
+      "resume": "Extend the Tab-after-blur driver and comparator. Root runs the desktop comparisons."
+    },
+    {
+      "id": "numberfield-stock-tab",
+      "issue": 652,
+      "title": "Resume stock NumberField Tab traversal at the implicitly blurred editor",
+      "owner": "root",
+      "branch": "codex/numberfield-stock-tab",
+      "needs": ["numberfield-stock-outline"],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Preserve the editor position across disable and re-enable. Guard ownership, permission and popup changes. Compare real stock traversal on Windows and both WSLg protocols in both themes with #653.",
+      "resume": "Implement the stock Tab contract in docs/numbers-contract.md. Keep the prepared observer and frozen candidate separate."
+    },
+    {
       "id": "numberfield-focus-modality",
       "issue": 221,
       "title": "Match NumberField focus indication across editor and stepper input",
