@@ -149,10 +149,11 @@ export function prepareSources({archive, destination, registry, requirePointer =
   const dateFields = join(chrovelleaf, 'ui/dates/fields.slint');
   const supportsClockFeedback = existsSync(dateFields)
     && readFileSync(dateFields, 'utf8').includes('in property <bool> expose-field-help;');
+  const listView = readFileSync(join(chrovelleaf, 'ui/controls/list-view.slint'), 'utf8');
   const controlChanges = [
     ...widgets,
-    ...(readFileSync(join(chrovelleaf, 'ui/controls/list-view.slint'), 'utf8').includes('in property <bool> grid-row;')
-      ? listViewGridWidgets : []),
+    ...(listView.includes('in property <bool> grid-row;')
+      ? listViewGridWidgets(listView.includes('private property <bool> checkbox-focus-visible:')) : []),
     ...(supportsActionBarExit ? actionBarWidgets : []),
     ...(supportsRetainedPaint ? numberFieldFocusWidgets : []),
     ...(supportsClockFeedback ? clockFormValidationWidgets : []),

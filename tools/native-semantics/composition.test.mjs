@@ -28,6 +28,7 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(core, /^    FormPart,$/m);
   assert.match(core, /^    CompactTabPanel,$/m);
   assert.match(core, /^    TableRole,$/m);
+  assert.match(core, /^    ListViewCheckboxFocus,$/m);
   assert.match(core, /^    TreeLevel,$/m);
   assert.match(core, /^    Modal,$/m);
   assert.match(core, /^    ExposeWhenClipped,$/m);
@@ -52,6 +53,15 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(bridge, /node\.set_column_count\(count\)/);
   assert.match(bridge, /Some\(5\) => Role::Grid/);
   assert.match(bridge, /grid_item_ids\.get\(&key\)/);
+  assert.match(bridge, /focused_node_tracker\s*\.as_ref\(\)\s*\.evaluate\(\|\| \{\s*combo_active_option\(&parent\)[\s\S]*?\.nth\(position\)\?;\s*Some\(Self::list_view_focus_checkbox\(&parent, &row\)\.unwrap_or\(row\)\)/);
+  const checkboxDelegate = bridge.slice(bridge.indexOf('    fn list_view_focus_checkbox('),
+    bridge.indexOf('    fn grid_owner_and_key('));
+  for (const property of ['ListViewGrid', 'ListViewCheckboxFocus']) {
+    assert(checkboxDelegate.includes(`!grid.accessible_string_property(${property})`));
+  }
+  for (const identity of ['row/', 'cell/', 'checkbox/']) {
+    assert(checkboxDelegate.includes(`strip_prefix("${identity}")`));
+  }
   assert.match(bridge, /node\.set_level\(level\)/);
   assert.match(bridge, /"alertdialog" => Some\(Role::AlertDialog\)/);
   assert.match(bridge, /if item\.retain_accessibility_when_clipped\(\)\s*\|\| \(cfg!\(target_os = "linux"\) && Self::grid_owner_and_key\(item\)\.is_some\(\)\s*&& item\.is_visible_or_clipped_by_flickable\(\)\)\s*\{\s*node\.set_offscreen\(\);/);
@@ -60,7 +70,21 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(staged('vendor/accesskit_atspi_common-0.21.1/src/node.rs'), /!state\.data\(\)\.is_offscreen\(\)/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/disclosure.slint'), /accessible-disclosure-part: "title"/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/table-view.slint'), /accessible-column-count: column-count/);
-  assert.match(staged('chrovelleaf-0.1.0/ui/controls/list-view.slint'), /accessible-table-role: 5/);
+  const listViewPath = 'ui/controls/list-view.slint';
+  const listView = staged('chrovelleaf-0.1.0/' + listViewPath);
+  assert.match(listView, /accessible-table-role: 5/);
+  const sourceListView = readFileSync(join(project, listViewPath), 'utf8');
+  if (sourceListView.includes('private property <bool> checkbox-focus-visible:')) {
+    assert.match(listView, /accessible-list-view-checkbox-focus: checkbox-focus-visible;/);
+    assert.match(listView, /&& focused-index == index && is-current-focus-row\(index, key\)\) \{\s*clear-checkbox-focus\(\);\s*clear-provider-focus\(\);/);
+    assert.match(listView, /if \(provider-row-valid\) \{\s*clear-checkbox-focus\(\);\s*if \(focused && !provider-only-focus\)/);
+    assert.match(listView, /public function grab-focus\(\) \{\s*clear-checkbox-focus\(\);\s*if \(provider-only-focus && keys.has-focus\)/);
+    assert.match(listView, /focus-visible: root\.keyboard-focus-visible && !root\.checkbox-focus-visible && root\.provider-focus-index == self\.row-index;/);
+    assert.match(listView, /checkbox-focused: root\.checkbox-focus-visible && root\.focused-index == self\.row-index;/);
+  } else {
+    assert.doesNotMatch(listView, /accessible-list-view-checkbox-focus|clear-checkbox-focus/);
+    assert.match(listView, /focus-visible: root\.keyboard-focus-visible && root\.provider-focus-index == self\.row-index;/);
+  }
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/tree-view.slint'), /accessible-tree-level: max\(1, item\.level\)/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/text-fields.slint'), /accessible-form-invalid: root\.is-invalid/);
   assert.match(staged('chrovelleaf-0.1.0/ui/controls/table-parts.slint'), /accessible-focusable-table-cell: root\.cell-focus-enabled/);
