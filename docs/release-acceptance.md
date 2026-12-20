@@ -780,15 +780,15 @@ Stock hosts must disable all background focus targets during a modal. Four stock
 
 ### NumberField held keys across window activation
 
-**Recorded evidence** All 48 stock and extended sibling-focus cases passed across both themes and protocols. With focus retained on Increase, XWayland replayed the held key and advanced from 9 to 15. Wayland stayed at 9.
+**Recorded evidence** All 48 original sibling-focus cases passed. The updated observer preserved the value at cancellation in eight retained-focus cases and accepted one new step after release. Four detailed XWayland captures confirmed Increase owned the replayed keys. Twelve stock sibling regressions also passed.
 
-A retained stepper can restart on the XWayland replay. Minimizing a lone projection may also leave X11 focus unchanged, with no deactivation visible to the client.
+Minimizing a lone projection can leave X11 focus unchanged. Without a reported deactivation the client can keep repeating. A release and re-press entirely outside the window can also look like a continuous hold.
 
-**Reproduce** Keep Space or Enter held during a verified window loss and return. Check every value edge through release and verify that the next press advances exactly once.
+**Reproduce** Compare the projected window and the X11 focus owner. With a real deactivation, confirm Increase owns the replayed key, the binding clears at release and the first new press steps exactly once.
 
 **Entries** `NumberField`.
 
-**Areas** input. **Targets** WSLg Wayland, WSLg XWayland. [Source and limits](numberfield-wslg-hold.md) · [#625](https://github.com/recelilious/chrovelleaf/issues/625)
+**Areas** input. **Targets** WSLg Wayland, WSLg XWayland. [Source and limits](numberfield-wslg-hold.md) · [#221](https://github.com/recelilious/chrovelleaf/issues/221)
 
 ## Overlays, tooltips and dialogs
 
@@ -1073,7 +1073,6 @@ Check the raster differences with other resolved fonts and during monitor scale 
 - NumberField focus and input modality [#221](https://github.com/recelilious/chrovelleaf/issues/221)
 - Match Breadcrumbs inline and overflow items across resize [#299](https://github.com/recelilious/chrovelleaf/issues/299)
 - Windows Switch redraw latency [#340](https://github.com/recelilious/chrovelleaf/issues/340)
-- NumberField held-key replay on XWayland activation [#625](https://github.com/recelilious/chrovelleaf/issues/625)
 
 Issue links reflect the 2026-12-20 acceptance review. Run `node tools/release-acceptance.mjs --check --github` with an authenticated GitHub CLI to check for changes to scheduled issues.
 

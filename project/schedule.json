@@ -2196,10 +2196,10 @@
       "owner": "root",
       "branch": "codex/numberfield-x11-replay",
       "needs": ["numberfield-held-wslg"],
-      "status": "in-progress",
-      "pr": null,
+      "status": "done",
+      "pr": 628,
       "acceptance": "Retain stepper focus across a real focus loss. Ignore the replay of the held Space or Enter until release, then accept the first fresh press exactly once on both WSLg protocols. Preserve unrelated key input.",
-      "resume": "Reproduce with --retain-stepper in the downstream stock and extended fixtures. Preserve the public import and existing observer state shapes. Keep the projection-only case under #221."
+      "resume": "Merged in #628. Eight retained cases and 12 stock sibling regressions passed. Four XWayland traces confirmed Increase owned each replay. Both Windows probes passed. See docs/numberfield-wslg-hold.md."
     },
     {
       "id": "numberfield-focus-modality",
@@ -2213,7 +2213,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "Merged PR #565 fixes the retained outline on blank pointer input and keyboard recovery in prepared Slint. Win32, WSLg XWayland with XTEST pointer input, and private Weston match. WSLg RAIL mouse hit-testing and the remaining stock, reactivation, and held-stepper cases are documented."
+      "resume": "PR #565 addressed blank pointer recovery. PRs #626 and #628 verified cancellation and suppressed confirmed X11 replays. Keep lone-projection minimization separate from actual X11 focus loss. Continue the WSLg editor restoration, RAIL hit testing and outside-focus paint cases in docs/numbers-verification.md."
     },
     {
       "id": "numeric-window-input-consumer",

@@ -11,8 +11,7 @@
     "220": "Collection ActionBar clipping, focus and accessibility",
     "221": "NumberField focus and input modality",
     "299": "Match Breadcrumbs inline and overflow items across resize",
-    "340": "Windows Switch redraw latency",
-    "625": "NumberField held-key replay on XWayland activation"
+    "340": "Windows Switch redraw latency"
   },
   "availableTargets": [
     "windows-winit",
@@ -831,11 +830,11 @@
         "title": "NumberField held keys across window activation",
         "areas": ["input"],
         "entries": ["NumberField"],
-        "issues": [625],
+        "issues": [221],
         "targets": ["linux-wslg-wayland", "linux-wslg-xwayland"],
-        "observed": "All 48 stock and extended sibling-focus cases passed across both themes and protocols. With focus retained on Increase, XWayland replayed the held key and advanced from 9 to 15. Wayland stayed at 9.",
-        "remaining": "A retained stepper can restart on the XWayland replay. Minimizing a lone projection may also leave X11 focus unchanged, with no deactivation visible to the client.",
-        "check": "Keep Space or Enter held during a verified window loss and return. Check every value edge through release and verify that the next press advances exactly once.",
+        "observed": "All 48 original sibling-focus cases passed. The updated observer preserved the value at cancellation in eight retained-focus cases and accepted one new step after release. Four detailed XWayland captures confirmed Increase owned the replayed keys. Twelve stock sibling regressions also passed.",
+        "remaining": "Minimizing a lone projection can leave X11 focus unchanged. Without a reported deactivation the client can keep repeating. A release and re-press entirely outside the window can also look like a continuous hold.",
+        "check": "Compare the projected window and the X11 focus owner. With a real deactivation, confirm Increase owns the replayed key, the binding clears at release and the first new press steps exactly once.",
         "source": "docs/numberfield-wslg-hold.md"
       }
     ],
