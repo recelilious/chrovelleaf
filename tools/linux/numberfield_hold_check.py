@@ -240,12 +240,8 @@ def check_driver(rows, actions, hwnd):
     require(actual == expected, "RAIL operations differ from observed key and window edges")
 
 
-def verify(directory, executable_sha, archive_sha, retain_stepper=False):
+def verify_identity(directory, receipt, executable_sha, archive_sha):
     root = directory / "capture"
-    receipt = json.loads((root / "protocol-input.json").read_text())
-    require(receipt["completed"] and receipt["exit_code"] == 0 and receipt["held_stepper"], "incomplete capture")
-    require(not receipt["projected_only"], "lone projection is diagnostic only")
-    require(receipt.get("retain_stepper", False) is retain_stepper, "wrong focus scenario")
     for source, expected in (("executable", executable_sha), ("archive", archive_sha)):
         require(re.fullmatch("[a-f0-9]{64}", expected) and receipt[source]["sha256"] == expected,
                 "unexpected " + source)
@@ -261,6 +257,16 @@ def verify(directory, executable_sha, archive_sha, retain_stepper=False):
     if protocol == "x11":
         require(receipt["xwayland"] and (root / "xwayland-window.txt").read_text().strip().endswith(f"= {pid}"),
                 "wrong XWayland client")
+
+
+def verify(directory, executable_sha, archive_sha, retain_stepper=False):
+    root = directory / "capture"
+    receipt = json.loads((root / "protocol-input.json").read_text())
+    require(receipt["completed"] and receipt["exit_code"] == 0 and receipt["held_stepper"], "incomplete capture")
+    require(not receipt["projected_only"], "lone projection is diagnostic only")
+    require(receipt.get("retain_stepper", False) is retain_stepper, "wrong focus scenario")
+    verify_identity(directory, receipt, executable_sha, archive_sha)
+    protocol = receipt["protocol"]
     wire = (root / "native-wire.log").read_bytes()
     edges = read_edges(root)
     rows = json.loads((root / "rows.json").read_text())

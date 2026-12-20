@@ -94,30 +94,34 @@ def archive_identity(path):
 
 
 def exercise(protocol, executable, output, archive, retained=None, tab_blur=None, blank_pointer=None,
-             held_stepper=None, projected_only=False, retain_stepper=False):
+             held_stepper=None, projected_only=False, retain_stepper=False, editor_restore=None):
     environment, endpoint, projected = session(protocol)
     environment.update(SLINT_SCALE_FACTOR="1")
     wire = output / "native-wire.log"
-    desktop_theme = tab_blur or blank_pointer or held_stepper
+    desktop_theme = tab_blur or blank_pointer or held_stepper or editor_restore
     trace = output / ("winit.log" if desktop_theme else "winit-modality.log")
     command = output / "command.txt"
 
     with ExitStack() as stack:
         rail = Rail(stack, output)
+        if editor_restore:
+            rail.send("begin-numeric")
         peer = None
-        if held_stepper and protocol == "x11" and not projected_only:
+        if (held_stepper or editor_restore) and protocol == "x11" and not projected_only:
             from numberfield_hold import x11_peer
 
             peer = x11_peer(stack, rail, wait_for)
         occupied = set(rail.windows())
         diagnostic = stack.enter_context(wire.open("wb"))
         if desktop_theme:
-            arguments = [executable, "--desktop-system-focus", output, "--window-input", "--tab-blur"]
+            arguments = [executable, "--desktop-system-focus", output, "--window-input"]
+            if not editor_restore:
+                arguments.append("--tab-blur")
         else:
             arguments = [executable, "--retained-siblings-winit" if retained else "--mixed-focus-winit", output]
         if protocol == "wayland" or retained or desktop_theme:
             arguments.append("--frameless")
-        if blank_pointer:
+        if blank_pointer or editor_restore:
             arguments.append("--opaque-blank-surface")
         if held_stepper:
             arguments.append("--record-hold")
@@ -187,6 +191,23 @@ def exercise(protocol, executable, output, archive, retained=None, tab_blur=None
             evidence.update(xwayland=True, xid=xid)
         receipt = output / "protocol-input.json"
         receipt.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
+
+        if editor_restore:
+            from numberfield_restore import drive
+
+            request, _, rows = desktop_exchange(output)
+            evidence.update(peer=peer, editor_restore=True, theme=editor_restore, settle_ms=TAB_BLUR_SETTLE_MS)
+            receipt.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
+            try:
+                drive(output, rail, request, rows, lines, expect, wait_for, wire, evidence)
+            finally:
+                # Restore the host cursor while the verified test window is alive.
+                rail.close()
+            count = finish_desktop_capture(output, client, request, rows)
+            evidence.update(completed=True, frames=count, exit_code=client.returncode)
+            receipt.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
+            print(f"Recorded {protocol}/{editor_restore}: {count} editor restoration observations")
+            return
 
         if held_stepper:
             from numberfield_hold import drive_holds
@@ -595,15 +616,19 @@ if __name__ == "__main__":
     mode.add_argument("--tab-blur", choices=("light", "dark"), help="probe held traversal after editor blur")
     mode.add_argument("--blank-pointer", choices=("light", "dark"), help="probe a blank press after editor blur")
     mode.add_argument("--held-stepper", choices=("light", "dark"), help="hold Space and Enter across release and window loss")
+    mode.add_argument("--editor-restore", choices=("light", "dark"), help="restore the editor with a parked cursor")
     parser.add_argument("--projected-only", action="store_true", help="diagnose a lone XWayland projection without an X11 peer")
     parser.add_argument("--retain-stepper", action="store_true", help="restore the focused stepper and test a fresh press")
     args = parser.parse_args()
     if args.held_stepper and not args.archive:
         parser.error("--held-stepper requires the staged consumer's --archive")
+    if args.editor_restore and not args.archive:
+        parser.error("--editor-restore requires the staged consumer's --archive")
     if args.projected_only and (not args.held_stepper or args.protocol != "x11"):
         parser.error("--projected-only requires x11 and --held-stepper")
     if args.retain_stepper and (not args.held_stepper or args.projected_only):
         parser.error("--retain-stepper requires a regular --held-stepper run")
     args.output.mkdir(parents=True)
     exercise(args.protocol, args.executable.resolve(strict=True), args.output.resolve(), args.archive,
-             args.retained, args.tab_blur, args.blank_pointer, args.held_stepper, args.projected_only, args.retain_stepper)
+             args.retained, args.tab_blur, args.blank_pointer, args.held_stepper, args.projected_only, args.retain_stepper,
+             args.editor_restore)
