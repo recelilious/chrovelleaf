@@ -29,7 +29,7 @@ test('the optional GitHub audit distinguishes closed issues, missing work and op
 test('control-specific issues only apply to the control that reproduced them', () => {
   const checks = index.families.flatMap(family => family.gaps);
   for (const [issue, name] of [
-    [220, 'ActionBar'], [221, 'NumberField'], [340, 'Switch'],
+    [220, 'ActionBar'], [221, 'NumberField'], [340, 'Switch'], [625, 'NumberField'],
   ]) {
     assert.deepEqual(checks.filter(check => check.issues.includes(issue)).flatMap(check => check.entries), [name]);
   }
