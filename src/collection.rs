@@ -1,10 +1,19 @@
 //! Keyed collection interaction independent of the consumer's UI and model implementation.
 
 use std::{
+    cell::Cell,
     collections::HashSet,
     ops::Range,
     time::{Duration, Instant},
 };
+
+// Only the default index_of reports a scan. This is a cost hint for choosing
+// between equivalent walks, never a cached result or a source of row identity.
+// Keep the type name so a host's lookup in a different model is not charged
+// to the outer model. No row, key or reference to a model survives a call.
+thread_local! {
+    static LAST_SCAN: Cell<Option<(&'static str, usize)>> = const { Cell::new(None) };
+}
 
 /// The parts of a row needed for navigation.
 pub struct Row {
@@ -26,7 +35,11 @@ pub trait Model {
 
     /// Override when the model can look up a key without scanning.
     fn index_of(&self, key: &str) -> Option<usize> {
-        (0..self.len()).find(|&index| self.row(index).is_some_and(|row| row.key == key))
+        let len = self.len();
+        let found = (0..len).find(|&index| self.row(index).is_some_and(|row| row.key == key));
+        let reads = found.map_or(len, |index| index + 1);
+        LAST_SCAN.set(Some((std::any::type_name::<Self>(), reads)));
+        found
     }
 
     /// A filtered model can provide its complete selection universe for select-all.
@@ -46,6 +59,13 @@ pub trait Model {
         Some("en-US")
     }
 
+    /// Feed an enabled row's search text to the query matcher. Models that
+    /// already own the label can borrow it here and avoid constructing a Row.
+    fn matches_search(&self, index: usize, matches: &mut dyn FnMut(&str) -> bool) -> bool {
+        self.row(index)
+            .is_some_and(|row| !row.disabled && matches(&row.search_text))
+    }
+
     /// Match from the focused row, then wrap. Override for an indexed or custom search.
     /// The default collator compares a prefix with the query's UTF-16 length.
     fn search(&self, prefix: &str, start: usize) -> Option<usize> {
@@ -53,10 +73,8 @@ pub trait Model {
         let start = start.min(len);
         let find = |matches: &mut dyn FnMut(&str) -> bool| {
             (start..len).chain(0..start).find(|&index| {
-                self.row(index).is_some_and(|row| {
-                    !row.disabled
-                        && (prefix.is_empty() || !row.search_text.is_empty())
-                        && matches(&row.search_text)
+                self.matches_search(index, &mut |text| {
+                    (prefix.is_empty() || !text.is_empty()) && matches(text)
                 })
             })
         };
@@ -563,9 +581,15 @@ impl Collection {
         }
     }
 
-    fn selected_endpoint(&self, model: &impl Model, backwards: bool) -> Option<(usize, String)> {
+    fn selected_endpoint<M: Model>(&self, model: &M, backwards: bool) -> Option<(usize, String)> {
         match &self.selected {
-            Selection::Keys(keys) => {
+            Selection::Keys(keys) if keys.len() <= 1 => {
+                let index = model.index_of(keys.iter().next()?)?;
+                enabled(model, index)
+            }
+            // Small selections need no strategy decision. A single distant
+            // lookup must not force a reverse walk over a large empty tail.
+            Selection::Keys(keys) if keys.len() <= 4 => {
                 let selected = keys
                     .iter()
                     .filter_map(|key| model.index_of(key))
@@ -575,6 +599,47 @@ impl Collection {
                 } else {
                     selected.min_by_key(|(index, _)| *index)
                 }
+            }
+            Selection::Keys(keys) => {
+                let mut remaining = keys.iter();
+                let mut best = None;
+                let mut work = 0usize;
+                while let Some(key) = remaining.next() {
+                    LAST_SCAN.set(None);
+                    let index = model.index_of(key);
+                    if let Some((name, reads)) = LAST_SCAN.take() {
+                        if name == std::any::type_name::<M>() {
+                            work = work.saturating_add(reads);
+                        }
+                    }
+                    let candidate = index.filter(|i| match &best {
+                        None => true,
+                        Some((old, _)) if backwards => i > old,
+                        Some((old, _)) => i < old,
+                    });
+                    if let Some(row) = candidate.and_then(|i| enabled(model, i)) {
+                        best = Some(row);
+                    }
+                    // Once repeated linear lookups cost half a pass, search
+                    // only the rows that can still improve the endpoint.
+                    if work != 0 && remaining.len() >= 4 && work >= model.len() / 2 {
+                        let bound = best.as_ref().map(|(i, _)| *i);
+                        let range = if backwards {
+                            bound.map_or(0, |i| i + 1)..model.len()
+                        } else {
+                            0..bound.unwrap_or_else(|| model.len())
+                        };
+                        let mut rows = range.filter_map(|i| enabled(model, i));
+                        let selected = |(_, key): &(usize, String)| keys.contains(key);
+                        return if backwards {
+                            rows.rfind(selected)
+                        } else {
+                            rows.find(selected)
+                        }
+                        .or(best);
+                    }
+                }
+                best
             }
             Selection::AllExcept(keys) => {
                 let mut rows = (0..model.len()).filter_map(|index| enabled(model, index));
@@ -865,6 +930,79 @@ mod tests {
     }
 
     #[test]
+    fn linear_entry_bounds_reads_and_keeps_both_enabled_endpoints() {
+        struct Linear(Cell<usize>);
+        impl Model for Linear {
+            fn len(&self) -> usize {
+                2_000
+            }
+            fn row(&self, i: usize) -> Option<Row> {
+                self.0.set(self.0.get() + 1);
+                (i < self.len()).then(|| Row {
+                    key: i.to_string(),
+                    search_text: String::new(),
+                    disabled: i == 1968 || i == 1999,
+                    has_action: false,
+                })
+            }
+        }
+        let rows = Linear(Cell::new(0));
+        let options = Options {
+            mode: Mode::Multiple,
+            ..Options::default()
+        };
+        let selection = Selection::Keys((1968..=2000).map(|i| i.to_string()).collect());
+        for (reverse, expected) in [(false, 1969), (true, 1998)] {
+            let mut c = Collection::new(options);
+            c.set_selection(&rows, selection.clone());
+            rows.0.set(0);
+            c.enter_view(&rows, reverse);
+            assert_eq!(c.focused_index(), Some(expected));
+            assert_eq!(c.selection(), &selection);
+            assert!(rows.0.get() <= 2 * rows.len() + 1);
+        }
+        let mut single = Collection::new(Options {
+            mode: Mode::Single,
+            ..options
+        });
+        single.set_selection(&rows, Selection::Keys(["17".into()].into()));
+        rows.0.set(0);
+        single.enter_view(&rows, false);
+        assert_eq!(single.focused_index(), Some(17));
+        assert_eq!(rows.0.get(), 19);
+
+        let mut sparse = Collection::new(options);
+        sparse.set_selection(
+            &rows,
+            Selection::Keys(["0", "1", "1000"].map(String::from).into()),
+        );
+        rows.0.set(0);
+        sparse.enter_view(&rows, true);
+        assert_eq!(sparse.focused_index(), Some(1000));
+        assert_eq!(rows.0.get(), 1 + 2 + 1001 + 3);
+    }
+
+    #[test]
+    fn borrowed_search_skips_disabled_and_wraps_without_fetching_rows() {
+        struct Labels;
+        impl Model for Labels {
+            fn len(&self) -> usize {
+                4
+            }
+            fn row(&self, _: usize) -> Option<Row> {
+                panic!("owned row in search")
+            }
+            fn matches_search(&self, i: usize, matches: &mut dyn FnMut(&str) -> bool) -> bool {
+                i != 2 && matches(["Alpha", "Beta", "Also", ""][i])
+            }
+        }
+        assert_eq!(Labels.search("aL", 1), Some(0));
+        assert_eq!(Labels.search("be", 0), Some(1));
+        assert_eq!(Labels.search("", 3), Some(3));
+        assert_eq!(Labels.search("Also", 1), None);
+    }
+
+    #[test]
     fn assistive_focus_preserves_selection_and_skips_stale_rows() {
         let (items, mut collection, now) = fixture();
         let mods = Modifiers::default();
@@ -873,18 +1011,14 @@ mod tests {
         collection.apply(&items, Input::PointerDown(0, "a", mods), now);
         collection.apply(&items, Input::EnterDown(mods), now);
         assert!(collection.focus_row(&items, 0, "a"));
-        assert!(
-            collection
-                .apply(&items, Input::PointerUp("a"), now)
-                .action
-                .is_none()
-        );
-        assert!(
-            collection
-                .apply(&items, Input::EnterUp, now)
-                .action
-                .is_none()
-        );
+        assert!(collection
+            .apply(&items, Input::PointerUp("a"), now)
+            .action
+            .is_none());
+        assert!(collection
+            .apply(&items, Input::EnterUp, now)
+            .action
+            .is_none());
 
         collection.apply(&items, Input::Checkbox(0, "a"), now);
         let before = collection.selection().clone();
@@ -1228,6 +1362,28 @@ mod tests {
 
         fn selectable_len(&self) -> Option<usize> {
             Some(self.len())
+        }
+    }
+
+    #[test]
+    fn sparse_index_keeps_direct_lookups_for_large_selections() {
+        let rows = Million::default();
+        for reverse in [false, true] {
+            let mut c = Collection::new(Options {
+                mode: Mode::Multiple,
+                ..Options::default()
+            });
+            c.set_selection(
+                &rows,
+                Selection::Keys((999968..1000000).map(|i| i.to_string()).collect()),
+            );
+            rows.0.set(0);
+            c.enter_view(&rows, reverse);
+            assert_eq!(
+                c.focused_index(),
+                Some(if reverse { 999999 } else { 999968 })
+            );
+            assert!((1..=32).contains(&rows.0.get()));
         }
     }
 

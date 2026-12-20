@@ -38,6 +38,11 @@ impl Row<'_> {
     fn can_focus(&self) -> bool {
         !self.key.is_empty() && self.enabled && self.kind != Kind::Section
     }
+
+    #[doc(hidden)]
+    pub fn matches_search(&self, matches: &mut dyn FnMut(&str) -> bool) -> bool {
+        self.can_focus() && matches(self.search_text())
+    }
 }
 
 impl From<&Row<'_>> for collection::Row {
@@ -64,6 +69,12 @@ impl Model for MenuRows<'_, '_> {
 
     fn row(&self, index: usize) -> Option<collection::Row> {
         self.0.get(index).map(collection::Row::from)
+    }
+
+    fn matches_search(&self, index: usize, matches: &mut dyn FnMut(&str) -> bool) -> bool {
+        self.0
+            .get(index)
+            .is_some_and(|row| row.matches_search(matches))
     }
 
     fn index_of(&self, key: &str) -> Option<usize> {
@@ -148,11 +159,21 @@ fn contains_matcher(query: &str, _locale: &str) -> impl Fn(&str) -> bool {
 }
 
 #[cfg(feature = "menu-locale")]
-pub(crate) fn prefix_matcher(query: &str, locale: &str) -> impl FnMut(&str) -> bool {
+pub(crate) fn prefix_matcher<'a>(query: &'a str, locale: &str) -> impl FnMut(&str) -> bool + 'a {
     let collator = search_collator(locale);
+    let original = query;
     let query: Vec<_> = query.encode_utf16().collect();
     let mut prefix = Vec::with_capacity(query.len());
     move |text| {
+        // ASCII bytes each occupy one UTF-16 unit. Keep the same ICU
+        // collator for locale-specific case and punctuation rules.
+        let head = &text.as_bytes()[..text.len().min(query.len())];
+        if head.is_ascii() {
+            return collator
+                .as_borrowed()
+                .compare(&text[..head.len()], original)
+                .is_eq();
+        }
         prefix.clear();
         prefix.extend(text.encode_utf16().take(query.len()));
         // A truncated surrogate cannot equal a well-formed Rust query.
@@ -176,7 +197,14 @@ pub(crate) fn prefix_matcher(query: &str, _locale: &str) -> impl FnMut(&str) -> 
 
 pub(crate) fn lowercase_prefix_matcher(query: &str) -> impl Fn(&str) -> bool {
     let query = query.to_lowercase();
-    move |text| text.to_lowercase().starts_with(&query)
+    move |text| {
+        let head = &text.as_bytes()[..text.len().min(query.len())];
+        if head.is_ascii() {
+            head.eq_ignore_ascii_case(query.as_bytes())
+        } else {
+            text.to_lowercase().starts_with(&query)
+        }
+    }
 }
 
 pub fn visible_rows_by(
@@ -406,6 +434,12 @@ macro_rules! install_menu_logic {
                 Some(collection::Row::from(&model_row(&row)))
             }
 
+            fn matches_search(&self, index: usize, matches: &mut dyn FnMut(&str) -> bool) -> bool {
+                self.0.row_data_tracked(index).is_some_and(|item| {
+                    model_row(&item).matches_search(matches)
+                })
+            }
+
             fn index_of(&self, key: &str) -> Option<usize> {
                 model_index(self.0, key)
             }
@@ -607,6 +641,39 @@ macro_rules! install_menu_logic {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ascii_prefix_shortcut_preserves_lowercase_context() {
+        for q in ["", "Ab", "Β", "i", "k", "ος", "É", "🙂"] {
+            for text in ["", "A", "aB", "ABİ", "İstanbul", "K", "ΟΣΑ", "École", "🙂"] {
+                assert_eq!(
+                    lowercase_prefix_matcher(q)(text),
+                    text.to_lowercase().starts_with(&q.to_lowercase()),
+                    "{q:?} / {text:?}"
+                );
+            }
+        }
+    }
+
+    #[cfg(feature = "menu-locale")]
+    #[test]
+    fn borrowed_ascii_prefix_keeps_utf16_collation() {
+        for locale in ["en-US", "tr-TR", "es-ES"] {
+            let collator = search_collator(locale);
+            for q in ["i", "İ", "a", "A-", "é", "abc", "🙂", ""] {
+                let mut matches = prefix_matcher(q, locale);
+                let units: Vec<_> = q.encode_utf16().collect();
+                for text in ["", "I", "Izmir", "a-É", "abcİ", "e", "AB", "🙂"] {
+                    let head: Vec<_> = text.encode_utf16().take(units.len()).collect();
+                    let expected = !head
+                        .last()
+                        .is_some_and(|unit| (0xd800..=0xdbff).contains(unit))
+                        && collator.as_borrowed().compare_utf16(&head, &units).is_eq();
+                    assert_eq!(matches(text), expected, "{locale} / {q:?} / {text:?}");
+                }
+            }
+        }
+    }
 
     fn row(key: &str, enabled: bool, kind: Kind) -> Row<'_> {
         Row {

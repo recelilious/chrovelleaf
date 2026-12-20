@@ -58,6 +58,17 @@ impl Model for Rows {
         Some(&self.locale)
     }
 
+    fn matches_search(&self, index: usize, matches: &mut dyn FnMut(&str) -> bool) -> bool {
+        self.items.row_data(index).is_some_and(|row| {
+            !row.disabled
+                && matches(if row.text_value.is_empty() {
+                    row.label.as_str()
+                } else {
+                    row.text_value.as_str()
+                })
+        })
+    }
+
     fn len(&self) -> usize {
         self.items.row_count()
     }
