@@ -17,9 +17,8 @@ import atspi
 from smoke import session
 
 
-def exercise(app_node):
+def exercise(application):
     Atspi, GLib = atspi.Atspi, atspi.GLib
-    application = app_node.get_application()
     application.set_cache_mask(Atspi.Cache.NONE)
     grids = {node.get_name(): node for node in atspi.descendants(application)
              if node.get_role() == Atspi.Role.TABLE}
