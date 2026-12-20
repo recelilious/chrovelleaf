@@ -4,7 +4,7 @@ import unittest
 from numberfield_hold_check import Edge, check_case, check_driver, check_wayland
 
 
-def hold():
+def hold(retained=False):
     rows = []
     edges = []
 
@@ -21,26 +21,52 @@ def hold():
     observe("stepper", "increase")
     observe("down", event=[Edge(0, "space/down", 3, True, 0, False),
                            Edge(2000, "change", 5, True, 0, False)])
-    observe("sibling", value=5, changes=[5])
-    observe("holding", value=7, changes=[5, 7], event=[Edge(403000, "change", 7, True, 0, True)])
-    observe("minimize", minimized=True, event=[Edge(420000, "inactive", 7, False, 1, True)])
+    owner = "increase" if retained else "before"
+    observe("retained" if retained else "sibling", owner, 5, [5])
+    observe("holding", owner, 7, [7] if retained else [5, 7],
+            event=[Edge(403000, "change", 7, True, 0, not retained)])
+    observe("minimize", minimized=True, x11={"focus": "0x2"},
+            event=[Edge(420000, "inactive", 7, False, 1, not retained)])
     observe("inactive", "other", 7)
     observe("still-inactive", "other", 7)
-    observe("restore", minimized=False, event=[Edge(1020000, "active", 7, True, 1, False)])
-    observe("active", value=7)
-    observe("still-active", value=7)
-    observe("up")
-    observe("released", value=7)
-    observe("settled", value=7)
+    restore = [Edge(1020000, "active", 7, True, 1, False)]
+    if retained:
+        restore.append(Edge(1021000, "space/synthetic-down", 7, True, 1, False))
+    observe("restore", minimized=False, x11={"focus": "0x1"}, event=restore)
+    observe("active", owner, 7)
+    observe("still-active", owner, 7, event=[Edge(1420000, "space/down", 7, True, 1, False)] if retained else [])
+    observe("up", event=[Edge(1600000, "space/up", 7, True, 2, False)] if retained else [])
+    observe("released", owner, 7)
+    observe("settled", owner, 7)
     observe("refocus", "increase", 7)
-    observe("fresh-down", event=[Edge(2240000, "space/down", 7, True, 1, False)])
-    observe("fresh-up", event=[Edge(2300000, "change", 9, True, 1, False),
-                               Edge(2340000, "space/up", 9, True, 2, False)])
+    generation = 2 if retained else 1
+    observe("fresh-down", event=[Edge(2240000, "space/down", 7, True, generation, False)])
+    observe("fresh-up", event=[Edge(2300000, "change", 9, True, generation, False),
+                               Edge(2340000, "space/up", 9, True, generation + 1, False)])
     observe("fresh", "increase", 9, [9])
+    if retained:
+        return rows, edges, {"protocol": "x11", "retain_stepper": True, "peer": {"xid": "0x2"}, "xid": "0x1"}
     return rows, edges, {"protocol": "wayland"}
 
 
 class HeldStepperTest(unittest.TestCase):
+    def test_retained_stepper_needs_a_replay_and_a_fresh_step(self):
+        self.assertEqual(check_case(*hold(True))["callbacks"], [5, 7, 9])
+        for edit in [
+            lambda r, e: r[3]["state"].update(focus="before"),
+            lambda r, e: r[10]["state"].update(focus="before"),
+            lambda r, e: e.__setitem__(5, Edge(1021000, "occluded", 7, True, 1, False)),
+            lambda r, e: e.__setitem__(6, Edge(1420000, "space/repeat", 7, True, 1, False)),
+            lambda r, e: e.__setitem__(6, Edge(1420000, "space/down", 7, True, 1, True)),
+            lambda r, e: e.__setitem__(7, Edge(1600000, "occluded", 7, True, 1, False)),
+            lambda r, e: r[10]["state"].update(value=9, changes=[9]),
+            lambda r, e: r[-1]["state"].update(value=7, changes=[]),
+        ]:
+            rows, edges, receipt = hold(True)
+            edit(rows, edges)
+            with self.assertRaises(ValueError):
+                check_case(rows, edges, receipt)
+
     def test_focus_loss_without_keyup_and_fresh_press(self):
         result = check_case(*hold())
         self.assertEqual(result["stop"], "inactive")

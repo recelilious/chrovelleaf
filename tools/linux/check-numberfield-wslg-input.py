@@ -596,7 +596,7 @@ if __name__ == "__main__":
     mode.add_argument("--blank-pointer", choices=("light", "dark"), help="probe a blank press after editor blur")
     mode.add_argument("--held-stepper", choices=("light", "dark"), help="hold Space and Enter across release and window loss")
     parser.add_argument("--projected-only", action="store_true", help="diagnose a lone XWayland projection without an X11 peer")
-    parser.add_argument("--retain-stepper", action="store_true", help="diagnose restoring the active stepper instead of a sibling")
+    parser.add_argument("--retain-stepper", action="store_true", help="restore the focused stepper and test a fresh press")
     args = parser.parse_args()
     if args.held_stepper and not args.archive:
         parser.error("--held-stepper requires the staged consumer's --archive")
