@@ -199,7 +199,10 @@ fn input(event: &CollectionEvent) -> Input<'_> {
 }
 
 fn apply_event(controller: &mut Controller, model: &Rows, event: &CollectionEvent) -> Change {
-    if event.intent == CollectionIntent::EnterView && !event.key.is_empty() {
+    if event.intent == CollectionIntent::EnterView {
+        if event.key.is_empty() {
+            return controller.enter_view(model, event.extend);
+        }
         return Change {
             handled: usize::try_from(event.index)
                 .is_ok_and(|index| controller.focus_row(model, index, &event.key)),

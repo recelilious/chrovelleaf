@@ -138,6 +138,25 @@ impl Trace {
     }
 
     fn check_tab_paths(&self) {
+        // Moving focus programmatically must not suppress an immediate Backtab.
+        self.reset(6, false, Mode::Multiple, Style::Checkbox);
+        self.window.invoke_focus_list();
+        self.window.invoke_focus_after();
+        self.state.borrow_mut().focus_trace = Some(Vec::new());
+        self.key(Key::Backtab);
+        assert_eq!(
+            self.state.borrow_mut().focus_trace.take().unwrap(),
+            ["reverse"]
+        );
+        assert_eq!(self.window.get_focused_index(), 0);
+        self.key(Key::Backtab);
+        assert!(self.window.get_before_focused());
+        self.reset(6, false, Mode::Multiple, Style::Checkbox);
+        self.window.invoke_focus_after();
+        self.key(Key::Backtab);
+        assert_eq!(self.window.get_focused_index(), 5);
+        self.key(Key::Backtab);
+        assert!(self.window.get_before_focused());
         self.reset(6, true, Mode::Multiple, Style::Checkbox);
         self.window.invoke_focus_after();
         self.tab(true);
