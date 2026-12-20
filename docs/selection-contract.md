@@ -4,6 +4,8 @@ The `@chrovelleaf` entry exports `Checkbox`, `CheckboxGroup`, `Switch`, `Radio`,
 
 ## Public API
 
+Inside a composite that owns keyboard input, a grouped indicator with `group-option: true` and `tab-stop: false` can use `delegated-focus` and `delegated-press` for paint. Both default to false. The press is visible only during delegated focus. These inputs leave event handling and focus traversal with the parent. [ListView example](collections.md#which-part-of-the-row-has-focus)
+
 | Export | Selection properties and operations | Defaults |
 | --- | --- | --- |
 | Checkbox | In-out `checked`, independent input `mixed`, `toggled(bool)`, `focused`, `focus()` | Both false |

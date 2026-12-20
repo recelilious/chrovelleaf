@@ -36,9 +36,29 @@ export function readerSteps({pid, tabEntry, reader}) {
   });
 }
 
+// The en-US fixture uses the same name on both transports. Browser mode cues
+// and key echo are outside this check. State must come from the focused object.
+export function checkCheckboxSpeech(steps, scenario) {
+  assert.equal(steps.length, 4);
+  const index = {none: -1, single: 3, multiple: 0}[scenario];
+  assert(Number.isInteger(index), 'invalid selection scenario');
+  for (const [i, step] of steps.entries()) {
+    assert(step.sameObject, 'Orca locus differs at step ' + (i + 1));
+    assert(step.phrases.some(text => text.trim()), 'missing focus speech at step ' + (i + 1));
+    assert.equal(step.target === 'Select Charlie', i === index, 'unexpected checkbox receiver');
+    if (i === index) {
+      const state = scenario === 'single' ? 'check box not checked.' : 'check box checked.';
+      assert.deepEqual(step.phrases.filter(text => text === 'Select Charlie' || text.startsWith('check box ')),
+        ['Select Charlie', state], 'incorrect checkbox name or state');
+    }
+  }
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [directory, ...extra] = process.argv.slice(2);
-  assert(directory && !extra.length, 'Pass the directory containing --orca receipts');
+  const [directory, profile, ...extra] = process.argv.slice(2);
+  assert(directory && !directory.startsWith('--') && !extra.length &&
+    (profile === undefined || profile === '--checkbox-receiver'),
+    'Usage: node tools/collections/listview-tab-reader.mjs <receipt-directory> [--checkbox-receiver]');
   const reports = [];
   for (const protocol of ['wayland', 'x11']) {
     for (const scenario of ['none', 'single', 'multiple']) {
@@ -48,7 +68,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
         assert.equal(receipt.mode, client, name);
         assert.equal(receipt.protocol, protocol, name);
         assert.equal(receipt.tabEntry.scenario, scenario, name);
-        reports.push({name, steps: readerSteps(receipt)});
+        const steps = readerSteps(receipt);
+        if (profile) checkCheckboxSpeech(steps, scenario);
+        reports.push({name, steps});
       }
     }
   }

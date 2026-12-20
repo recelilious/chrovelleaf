@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {readerSteps} from './listview-tab-reader.mjs';
+import {checkCheckboxSpeech, readerSteps} from './listview-tab-reader.mjs';
 
 function receipt() {
   const frame = {pid: 42, bus: ':1.2', window: '/org/a11y/atspi/accessible/1'};
@@ -31,6 +31,32 @@ test('report preserves a reader disagreement and separates unattributed speech',
   assert.deepEqual(report[1].phrases, []);
   assert.equal(report[1].otherSubmissions, 1);
   assert.deepEqual(report.map(s => s.sameObject), [true, true, false, true]);
+});
+
+test('checkbox profile requires the exact reader locus, name and checked state at the expected input', () => {
+  const rows = ['Charlie', 'Alpha', 'Copy', 'Alpha'].map(target => ({target, sameObject: true, phrases: [target]}));
+  checkCheckboxSpeech(rows, 'none');
+  for (const [scenario, index, expected] of [['single', 3, 'check box not checked.'], ['multiple', 0, 'check box checked.']]) {
+    const steps = structuredClone(rows);
+    const checkbox = steps[index];
+    checkbox.target = 'Select Charlie';
+    checkbox.phrases = ['Items.', 'Select Charlie', expected, 'Focus mode'];
+    checkCheckboxSpeech(steps, scenario);
+    assert.throws(() => checkCheckboxSpeech(rows, scenario), /unexpected checkbox/);
+    assert.throws(() => checkCheckboxSpeech(steps, 'none'), /unexpected checkbox/);
+    for (const change of [
+      s => s[index].sameObject = false,
+      s => s[1].phrases = [],
+      s => s[index].phrases.splice(1, 1),
+      s => s[index].phrases.splice(2, 1),
+      s => s[index].phrases[2] = index ? 'check box checked.' : 'check box not checked.',
+      s => s[index].phrases.push(expected)
+    ]) {
+      const damaged = structuredClone(steps);
+      change(damaged);
+      assert.throws(() => checkCheckboxSpeech(damaged, scenario));
+    }
+  }
 });
 
 test('missing, stale or wrong-window samples cannot establish reader focus', () => {

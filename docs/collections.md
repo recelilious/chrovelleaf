@@ -8,7 +8,7 @@ The reference defaults to selection mode none, checkbox styling and truncate ove
 
 React Aria's keyboard delegate skips fully disabled rows. Tab and Shift+Tab restore remembered focus. With no remembered row, they prefer the first or last selected row in model order and otherwise use the corresponding enabled endpoint. See [entering a list](#entering-a-list-from-either-side). Up/Down and Home/End change focus. Page Up/Down use viewport geometry. Checkbox style toggles. Highlight style replaces selection with ordinary navigation and mouse selection. Shift extends selection in multiple mode and the platform selection modifier toggles an individual item. The platform shortcut+A selects all in multiple mode and Escape clears when empty selection is allowed. The search buffer expires after 1,000 ms. Search starts at the focused row and wraps, using a locale-aware collator. [Keyboard delegate](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria/src/selection/ListKeyboardDelegate.ts) · [Selection keys](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria/src/selection/useSelectableCollection.ts) · [Typeahead](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria/src/selection/useTypeSelect.ts)
 
-For a selectable row with an action, an ordinary mouse click acts in checkbox style while selection is empty. The checkbox changes selection directly. With a selection, an ordinary click toggles the row. Highlight style selects on mouse down and performs a secondary action on double click. Space selects on key down. Enter acts on key up when the applicable action is available, or selects on key down on selectable rows without an action. For the fixture row in checkbox style, Enter while the selection is nonempty leaves both action count and selection unchanged. Actions that commit on release require a matching press and release. Pointer focus suppresses the focus ring until a keyboard interaction. [Item press transitions](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria/src/selection/useSelectableItem.ts) · [Grid row focus and semantics](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria/src/gridlist/useGridListItem.ts)
+For a selectable row with an action, an ordinary mouse click acts in checkbox style while selection is empty. The checkbox changes selection directly. With a selection, an ordinary click toggles the row. Highlight style selects on mouse down and performs a secondary action on double click. With focus on the row, Space selects on key down. On the checkbox, Space toggles on release. Enter acts on key up when the applicable action is available, or selects on key down on selectable rows without an action. For the fixture row in checkbox style, Enter while the selection is nonempty leaves both action count and selection unchanged. Actions that commit on release require a matching press and release. Pointer focus suppresses the focus ring until a keyboard interaction. [Item press transitions](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria/src/selection/useSelectableItem.ts) · [Grid row focus and semantics](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria/src/gridlist/useGridListItem.ts)
 
 ## Native API
 
@@ -64,7 +64,7 @@ The pinned Spectrum 2 ListView renders React Aria GridList. Its items occupy one
 
 In the pinned Chromium 141 capture, a three-row grid named Items exposed First, Second and Third as rows. Each had one gridcell and a checkbox named Select First, Select Second or Select Third. Host-driven selection progressed from empty to First, then First and Third, then empty. Each row's selected state and checkbox's checked state followed that sequence while Copy retained focus. WSLg exposed the Chromium grid as a table with table-row children. PR #549 found that the previous native list-box and list-item provider retained actual Copy focus even when Orca spoke Item 1. Compare provider structure, state and focus independently of reader speech. [Browser and native ActionBar provider comparison](https://github.com/recelilious/chrovelleaf/pull/549)
 
-The stock build uses Slint 1.19.1's List and ListItem roles and exposes the named checkbox and row state. Prepared builds use the existing native semantics distribution to project the public ListView as a grid, with row and cell positions. Keep ordinary lists, standalone ListViewItem, TableView and menus on their existing role paths. Grid navigation stays on the current list focus scope and projects the active realized row while the scope owns focus. Applying a host selection changes state while preserving unrelated focus. User selection and existing row actions continue through the controller. Expose stable row, cell and checkbox identities for realized keys across selection and reorder. A retired provider handle must never act on a recycled row. Keep realization and active identity storage proportional to the realized viewport.
+The stock build uses Slint 1.19.1's List and ListItem roles and exposes the named checkbox and row state. Prepared builds use the existing native semantics distribution to project the public ListView as a grid, with row and cell positions. Keep ordinary lists, standalone ListViewItem, TableView and menus on their existing role paths. Grid navigation stays on the current list focus scope and projects the active mounted row or its focused selection checkbox while the scope owns focus. Applying a host selection changes state while preserving unrelated focus. User selection and existing row actions continue through the controller. Expose stable row, cell and checkbox identities for realized keys across selection and reorder. A retired provider handle must never act on a recycled row. Keep realization and active identity storage proportional to the realized viewport.
 
 The prepared grid has one column. The container reports the logical row count and the provider exposes only realized rows. A realized row uses the existing accessible label and description. Its cell groups the visible text and the optional selection checkbox. Checkbox presentation and disabled rows follow the same conditions as the rendered control. The controller still owns focus, keyboard selection and actions. Clicking or using the native checkbox triggers the same controller input as before. The prepared UIA SelectionItem actions also use that input and ignore a repeated request for the current state.
 
@@ -82,6 +82,21 @@ Treat the whole ListView as one Tab stop. When an `enter-view` event carries an 
 Publish the returned focus and any selection changes immediately. Checkbox entry preserves selection. Highlight entry can select an unselected endpoint. After an arrow move, the next Tab or Shift+Tab leaves the list. Returning from either side restores the moved focus.
 
 [Adobe entry logic](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria/src/selection/useSelectableCollection.ts#L452-L527) · [Selected row order](https://github.com/adobe/react-spectrum/blob/1abc52dd5ad238143f168912963ff3ad932547a4/packages/react-stately/src/selection/SelectionManager.ts#L103-L117)
+
+#### Which part of the row has focus?
+
+With Alpha and Charlie selected and Bravo disabled, press **Shift+Tab** from the next control. The ring surrounds Charlie's checkbox. Press **Up**, then **Down**. Charlie is still the active row, but now the ring surrounds the row.
+
+| Focus ring | Space | Enter |
+| --- | --- | --- |
+| Around the checkbox | Show a press on keydown. Toggle once on release. | Follow the row's selection and action rules. |
+| Inside the row border | Select on keydown unless typeahead consumes Space. | Select on keydown or commit an available action on release. |
+
+On reverse entry, ListView remembers the last enabled checkbox in the mounted rows **before** the host reveals its target. It keeps that checkbox only if its key and index still match the row chosen by the controller. A disabled tail can expose the preceding checkbox. A row newly revealed at the end of a long list receives row focus. Forward entry, Highlight and lists without selection use the row. Moving to another row cancels a held checkbox press. So do leaving the list, changing the receiver or retiring the delegate.
+
+The key handler stays on the list. Pass the existing keyed `checkbox` event to `Input::Checkbox` on release. Keep the key of ordinary `enter-view` events empty. A direct row request with a nonempty key always targets the row. The prepared accessibility adapter checks the row, cell and checkbox keys before reporting the child. Stock Slint keeps its existing list semantics.
+
+When composing a `ListViewItem` yourself, `checkbox-focused` and `checkbox-pressed` default to false. ListView sets them for the active indicator and suppresses the row's `focus-visible` paint while the child owns focus. See [the keyboard comparison](#checkbox-entry-comparison) and [Adobe's selection checkbox](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/ListView.tsx#L983).
 
 ### Direct focus on a row
 
@@ -148,7 +163,7 @@ Local CI includes the library collection tests and the Windows reference trace. 
 
 ### Tab entry comparison
 
-The 100 checks below measure **owning rows**, selection and callbacks. A checkbox can own keyboard focus inside the correct row. [Linux AT-SPI and Orca evidence](https://github.com/recelilious/chrovelleaf/blob/main/docs/listview-linux-tab-entry.md) identified four such differences across 24 paired transitions. See [#611](https://github.com/recelilious/chrovelleaf/issues/611) for the focus outline and Space timing.
+The 100 checks below measure **owning rows**, selection and callbacks. For the exact target inside each row, see [checkbox entry](#checkbox-entry-comparison) and the [AT-SPI and Orca comparison](listview-linux-tab-entry.md).
 
 For a quick check, start after a list with Charlie and Echo selected. Press Shift+Tab to focus Echo. Press Up to reach Delta, then Shift+Tab to leave. Tab should return to Delta without changing either check mark.
 
@@ -180,7 +195,25 @@ The [external consumer source](https://github.com/recelilious/chrovelleaf/tree/6
 
 For Linux, copy `listview-tab-entry.tsv` from the capture directory. Use separate `--no-default-features --features wayland` and `--no-default-features --features x11` builds. Run each executable with `--tab-entry <capture-directory>` via `tools/with-linux.ps1 -Desktop`. Socket traces confirmed Wayland and XWayland. On both extended clients, the [AT-SPI checks](https://github.com/recelilious/chrovelleaf/blob/67583d2cfc646c3e45925da37619bcd9930d7412/docs/listview-linux-row-focus.md) also verified Charlie in single mode and the four legacy, rejection, unpublished and stale-row cases. This checks direct requests separately from keyboard entry. On Shift+Tab the extended Linux client reported gain before loss, while Chromium reported loss before gain. Standalone Linux desktops remain unverified.
 
-For the extended Windows grid, follow the [direct row focus setup](https://github.com/recelilious/chrovelleaf/blob/67583d2cfc646c3e45925da37619bcd9930d7412/docs/listview-windows-row-focus.md) and pass `-TabEntry` in place of `-RowFocus`. This probe sends system Shift+Tab from Copy. UI Automation reported one event on Charlie in no-selection and multiple modes and on Alpha in single mode. An intermediate grid event would fail the check. The test covers the provider event sequence on Windows. Reader speech, physical input latency and macOS remain untested here.
+For the earlier `67583d2c` Windows grid, follow the [direct row focus setup](https://github.com/recelilious/chrovelleaf/blob/67583d2cfc646c3e45925da37619bcd9930d7412/docs/listview-windows-row-focus.md) and pass `-TabEntry` in place of `-RowFocus`. This probe sends system Shift+Tab from Copy. UI Automation reported one event on Charlie in no-selection and multiple modes and on Alpha in single mode. An intermediate grid event would fail the check. The test covers the provider event sequence on Windows. Reader speech, physical input latency and macOS remain untested here.
+
+### Checkbox entry comparison
+
+Use the same browser setup, output directory and executable as in [Tab entry](#tab-entry-comparison). The Windows collection check runs both scenarios.
+
+```powershell
+node reference/collections-capture.mjs $out --checkbox-entry
+if ($LASTEXITCODE) { throw 'Checkbox capture failed' }
+& ./tools/with-desktop.ps1 -Program (Join-Path $target 'debug/chrovelleaf-collections-example.exe') -ArgumentList @('--checkbox-entry', $out) -RequireQuotaGate
+```
+
+The pinned Chromium capture records 32 cases and 139 input steps. It saves the actual focus path, CSS outlines and callbacks in `listview-checkbox-entry.json`. Copy both `listview-checkbox-*.tsv` files together for native replay. Four steps deliberately change the DOM tab order and serve as a browser-only control. The native comparison checks the remaining 135 steps against rendered ring pixels, the focused key, selection, change count and action count. It includes disabled tails, a 10,000-row viewport, light and dark colors, removal, key repeat and blur. Ten native interruption checks also cover direct focus, pointer focus, navigation, recycling, replacement, reorder and disabling a row or the list.
+
+At scale 1 the native sample checks a 2 px Spectrum ring around the 16 px checkbox with a 2 px gap, or a 2 px inset row ring. Reduced motion makes the pressed indicator reach its contracted size immediately. Chromium's extra automatic outline on the hidden input is browser-specific. This sample does not measure every pixel or animation frame.
+
+The [tested source](https://github.com/recelilious/chrovelleaf/tree/cbaa7646ea77bfe117a1b6bfb16480c6b848c2fc/examples/collections) used the audited archive with SHA-256 `6dabc1957d60856f073b34498a3ce36b019e03668436b1896c90c72d81c0d7c7`. On Windows 11, Fedora 44 WSLg/Wayland and WSLg/XWayland, both stock and extended Slint 1.19.1 consumers using winit/software passed all 135 steps and all 100 row-level states. Each extended Linux client also passed the direct request for Charlie and the four legacy, rejection, unpublished and stale-row checks. See [AT-SPI and Orca results](listview-linux-tab-entry.md) for exact targets and speech.
+
+For the [prepared Windows grid](listview-windows-row-focus.md), use `-CheckboxEntry` in place of `-RowFocus`. In all three modes the four steps from Copy produced one UIA focus event each. Asking for Charlie while its checkbox had focus produced one event on Charlie and preserved selection. Use `-TabEntry` only to reproduce the earlier row-only result.
 
 ### Typeahead comparison
 
