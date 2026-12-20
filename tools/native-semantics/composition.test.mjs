@@ -135,6 +135,7 @@ test('standard and specialized fixtures use the same combined native semantics',
     ['menus-consumer', 'tools/native-semantics/prepare.mjs', ['--menus']],
     ['consumer', 'tools/native-semantics/prepare.mjs', ['--overlays']],
     ['actions', 'tools/native-semantics/prepare.mjs', ['--actions']],
+    ['numbers', 'tools/native-semantics/prepare.mjs', ['--numbers']],
     ['disclosure', 'tools/native-semantics/prepare.mjs', ['--disclosure-focus']],
   ]) {
     const alternate = join(scratch, fixture);
@@ -142,6 +143,12 @@ test('standard and specialized fixtures use the same combined native semantics',
     const manifest = readFileSync(join(alternate, 'consumer/Cargo.toml'), 'utf8');
     assert.match(manifest, /\[patch\.crates-io\]/);
     assert.doesNotMatch(manifest, /path = "\.\.\/\.\."/);
+    if (fixture === 'numbers') {
+      for (const file of ['currency-cases.tsv', 'locale-cases.tsv', 'range-track-cases.tsv']) {
+        assert.deepEqual(readFileSync(join(alternate, 'consumer', file)),
+          readFileSync(join(project, 'examples/numbers', file)));
+      }
+    }
     if (fixture === 'disclosure') {
       for (const file of ['main.slint', 'accordion-parts.slint', 'tabs-overflow.slint', 'src/disclosure_focus.rs']) {
         assert.equal(readFileSync(join(alternate, 'consumer', file), 'utf8'),

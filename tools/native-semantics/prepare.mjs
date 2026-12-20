@@ -39,7 +39,9 @@ if (!example && !performance) {
 } else {
   mkdirSync(consumer);
   const ui = disclosureFocus ? ['main.slint', 'accordion-parts.slint', 'tabs-overflow.slint'] : ['ui'];
-  for (const entry of ['Cargo.toml', 'build.rs', 'src', ...ui]) {
+  // The numbers fixture compiles its comparison inputs with include_str!.
+  const cases = numbers ? ['currency-cases.tsv', 'locale-cases.tsv', 'range-track-cases.tsv'] : [];
+  for (const entry of ['Cargo.toml', 'build.rs', 'src', ...ui, ...cases]) {
     cpSync(join(fixture, entry), join(consumer, entry), {recursive: true});
   }
   const examples = join(fixture, 'examples');
