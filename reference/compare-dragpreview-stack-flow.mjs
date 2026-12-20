@@ -84,15 +84,15 @@ for (const {name, dpr, cases, coarse} of report.reports) {
 
     const cardsPixelIdentical = equalPixels(before, after, cardCrop);
     if (!calibrated || !wrapped) assert(cardsPixelIdentical, label + ' front or rear pixels changed');
-    const correction = wrapped && coarse ? 3 : 0;
-    const expectedChange = calibrated ? 0 - correction : rear ? 6 : 0;
+    const priorWrapResidual = wrapped && coarse ? -3 : 0;
+    const expectedChange = calibrated ? priorWrapResidual : rear ? 6 : 0;
     assert.equal(stockPreferred - preferred, expectedChange, label + ' preferred-height adjustment');
     assert.equal(allocated, natural ? preferred : height, label + ' candidate allocation');
     assert.equal(sibling, allocated, label + ' candidate sibling');
     assert.equal(stockSibling, stockHeight, label + ' stock sibling');
     assert.equal(stockSibling - sibling, natural ? expectedChange : 0, label + ' sibling adjustment');
     // The original comparison replays the stack flow change before calibration.
-    const preferredDelta = calibrated ? 0 : 0 - correction;
+    const preferredDelta = calibrated ? 0 : priorWrapResidual;
     assert.equal(preferred - front.height, preferredDelta, label + ' browser-to-native preferred height');
 
     near(candidatePaint.top, front.y * dpr, 'paint top');

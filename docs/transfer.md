@@ -105,9 +105,24 @@ The fixture runs 256 paired cases per backend. It covers short and wrapped descr
 | Wrapped stack | Fine | 100 | 106 | 100 |
 | Wrapped stack | Coarse | 112 | 115 | 109 |
 
-The offsets are logical pixels from the host top. Windows and Fedora 44 clients on both projected WSLg paths each passed 256 archive pairs. Each backend matched 224 browser sibling positions exactly. The remaining 32 cases used natural-height coarse wrapped Arial descriptions, with the native sibling three logical pixels above Chromium in both directions and with either one or two items. The stock renderer had the same text-height difference. The front and rear raster crops are identical between native archives in all cases.
+These logical-pixel offsets record the #577 archive comparison from the host top. Windows and Fedora 44 clients on both projected WSLg paths each passed 256 archive pairs. Each backend matched 224 browser sibling positions exactly. The remaining 32 cases used natural-height coarse wrapped Arial descriptions, with the native sibling three logical pixels above Chromium in both directions and with either one or two items. The stock renderer had the same text-height difference. The front and rear raster crops are identical between native archives in all cases.
 
 The projected X11 witness connected to the WSLg XWayland server on `DISPLAY=:0` through `/tmp/.X11-unix/X0`. The same executable used in the matrix presented a viewable window, reported a software-rendered frame and exited zero. The projected Wayland witness committed a shared-memory buffer, received a compositor frame callback and exited zero. Independent review replayed all three raw matrices and matched each projected executable's digest to its protocol receipt. Browser pointer media and native render scale were set by the fixture. Physical touch and operating system DPI changes were outside this run.
+
+### DragPreview wrapped text advance
+
+The wrapped label and description use the resolved font's natural advance, including leading, to calibrate the renderer's line-height factor. The measurement stays at the actual font size. The hidden measuring elements live in a fixed zero-size container so their amplified measurements stay outside the preview's implicit layout constraints. For the pinned English Arial reference, the label advances are 18 and 22 logical px at fine and coarse density. The description advances are 16 and 18 logical px.
+
+Stage the transfer example twice with the archive procedure above. Use the final #579 archive as stock and an audited #583 archive as the candidate. The example's data includes the repeated Stone text from the independent baseline and Ågyp cases with equal line counts and a two-to-three-line description threshold.
+
+```sh
+node reference/dragpreview-geometry.mjs <new-browser-dir> --multiline
+node reference/capture-dragpreview-native.mjs <stock-executable> <new-stock-dir> --multiline
+node reference/capture-dragpreview-native.mjs <candidate-executable> <new-candidate-dir> --multiline
+node reference/compare-dragpreview-multiline.mjs <browser-dir> <stock-dir> <candidate-dir> <report.json>
+```
+
+The comparison checks preferred heights, the physical marker belonging to the next sibling, and the median painted row within each reference line's slot. Median ink rows keep detached accents and descenders in the line measurement. The report stores absolute ink row offsets and accumulated advance from the first line. It also checks every short single-line front byte for byte against stock. Run the earlier flow comparator with `--calibrated` and the final #579 archive as its baseline to verify the automatic and constrained layout sizes and the rear paint bounds. [Wrapped line-height issue](https://github.com/recelilious/chrovelleaf/issues/583)
 
 ### Paste into a focused DropZone
 
