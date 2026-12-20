@@ -188,7 +188,7 @@ def selection_requests(grid, document, mode, send, pump, wait, events, boundarie
     return result
 
 
-def focus_requests(grid, document, mode, scenario, target_name, send, pump, wait, events, rail, window):
+def focus_requests(grid, document, mode, scenario, target_name, send, pump, wait, events, rail, window, reader):
     def state(node, name):
         node.clear_cache()
         return node.get_state_set().contains(name)
@@ -226,7 +226,7 @@ def focus_requests(grid, document, mode, scenario, target_name, send, pump, wait
         pump()
         start = len(events)
         reply = action()
-        until = time.monotonic() + 0.25
+        until = time.monotonic() + (1.0 if reader else 0.25)
         while time.monotonic() < until:
             pump()
             time.sleep(0.01)
@@ -242,6 +242,7 @@ def focus_requests(grid, document, mode, scenario, target_name, send, pump, wait
     if target_name is None:
         # Use real window-system keys, never GrabFocus or the command channel for traversal.
         rows = [summary(wait(name, lambda name=name: find_row(name))) for name in ("Alpha", "Bravo", "Charlie")]
+        checkboxes = [summary(node) for node in atspi.descendants(grid) if node.get_role() == Atspi.Role.CHECK_BOX]
         before = sample()
         if [node["name"] for node in before["focus"]] != ["Copy"]:
             raise RuntimeError(f"Inconclusive: initial focus was {before['focus']!r}")
@@ -260,10 +261,13 @@ def focus_requests(grid, document, mode, scenario, target_name, send, pump, wait
 
         arrow = "arrow-down" if scenario == "single" else "arrow-up"
         steps = []
-        for key in ("shift-tab", arrow, "tab", "shift-tab"):
+        for index, key in enumerate(("shift-tab", arrow, "tab", "shift-tab")):
+            if reader:
+                reader.mark(str(index))
             result = observe(lambda: press(key))
             steps.append({"key": key, "after": result["after"], "events": result["events"]})
-        return {"scenario": scenario, "window": window, "before": before, "rows": rows, "steps": steps}
+        return {"scenario": scenario, "window": window, "before": before, "rows": rows,
+                "checkboxes": checkboxes, "steps": steps}
 
     target = wait(target_name + " row", lambda: find_row(target_name))
     identity = describe(target)
@@ -288,7 +292,7 @@ def focus_requests(grid, document, mode, scenario, target_name, send, pump, wait
 
 
 def capture(process, runtime, mode, selection_only, boundaries_only, requested_cases,
-            row_focus=None, rail=None, occupied=None):
+            row_focus=None, rail=None, occupied=None, reader=None):
     context = GLib.MainContext.default()
     Atspi.set_timeout(2000, 3000)
 
@@ -410,6 +414,8 @@ def capture(process, runtime, mode, selection_only, boundaries_only, requested_c
         window = wait("new projected fixture window", projected_window)
         if int(rail.send("focus", hwnd=window)) != window:
             raise RuntimeError("Could not activate the projected fixture")
+        if reader:
+            reader.start(grid, pid)
         event_names += ("object:state-changed:focused", "window:deactivate")
     events = []
 
@@ -428,7 +434,9 @@ def capture(process, runtime, mode, selection_only, boundaries_only, requested_c
         if row_focus:
             key = "tabEntry" if row_focus[1] is None else "rowFocus"
             output[key] = focus_requests(grid, document, mode, *row_focus, send, pump, wait,
-                                         events, rail, window)
+                                         events, rail, window, reader)
+            if reader:
+                output["reader"] = reader.report()
             if any(event["type"] == "window:deactivate" for event in events):
                 raise RuntimeError("Inconclusive: fixture deactivated during observation")
             output["pid"] = pid
@@ -495,6 +503,7 @@ if __name__ == "__main__":
     comparison.add_argument("--selection-case", action="append", nargs=3, metavar=("METHOD", "INDEX", "SEED"))
     comparison.add_argument("--row-focus", nargs=2, metavar=("SCENARIO", "ROW"))
     comparison.add_argument("--tab-entry", choices=("none", "single", "multiple"))
+    parser.add_argument("--orca", action="store_true", help="Record reader locus and muted speech for --tab-entry")
     args = parser.parse_args()
     if (args.mode == "browser") == bool(args.client):
         parser.error("Pass --client for stock and extended modes")
@@ -508,6 +517,8 @@ if __name__ == "__main__":
             parser.error("Invalid row-focus scenario, target or client mode")
     if args.tab_entry and args.mode == "stock":
         parser.error("Tab entry requires the prepared grid provider or Chromium")
+    if args.orca and not args.tab_entry:
+        parser.error("--orca requires --tab-entry")
     focus_case = (args.tab_entry, None) if args.tab_entry else args.row_focus
     requested_cases = []
     for method, index, seed in args.selection_case or []:
@@ -538,7 +549,11 @@ if __name__ == "__main__":
             rail_output.mkdir(exist_ok=True)
             rail = Rail(stack, rail_output)
             occupied = set(rail.windows())
-        with atspi.accessibility_session(runtime, env) as client_env:
+        with atspi.accessibility_session(runtime, env) as client_env, ExitStack() as services:
+            reader = None
+            if args.orca:
+                from listview_tab_reader import TabReader
+                reader = TabReader(services, runtime, client_env, args.output.with_suffix(".orca"))
             reference = tools.parent / "reference/listview-atspi-table.mjs"
             command = (["node", reference, args.protocol, runtime] if args.mode == "browser"
                        else [args.client.resolve(), "--grid-semantics", runtime])
@@ -550,7 +565,7 @@ if __name__ == "__main__":
             try:
                 selection_only = args.selection_methods or args.selection_boundaries or bool(requested_cases)
                 result = capture(process, runtime, args.mode, selection_only, args.selection_boundaries,
-                                 requested_cases, focus_case, rail, occupied)
+                                 requested_cases, focus_case, rail, occupied, reader)
             finally:
                 atspi.stop(process)
     result.update(protocol=args.protocol, endpoint=str(projected))

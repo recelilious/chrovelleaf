@@ -93,7 +93,8 @@ try {
         }
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         return {focus: document.activeElement.textContent, scroll: grid.scrollTop,
-          ...(location.search.includes('tab-entry') ? {userChanges: window.gridUserChanges} : {}),
+          ...(location.search.includes('tab-entry') ? {userChanges: window.gridUserChanges,
+            ownerKey: document.activeElement.closest('[role=row]')?.dataset.key ?? ''} : {}),
           ...(location.search.includes('row-focus=') ? {documentFocused: document.hasFocus(),
             focusedKey: document.activeElement.dataset.key ?? '',
             selected: [...grid.querySelectorAll('[aria-selected=true]')].map(row => row.dataset.key)} : {}),
