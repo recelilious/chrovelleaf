@@ -268,11 +268,11 @@
       "title": "Optimize dense redraws and compare GPU and software frame budgets",
       "owner": "root",
       "branch": "codex/dense-redraw",
-      "pr": null,
+      "pr": 663,
       "needs": ["paint-cost"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Check 8192 live Dividers, compare damage tracking, confirm device identity and measure 120 Hz misses.",
-      "resume": "Use matched release windows, fixed software renders and unchanged pixels."
+      "resume": "See docs/performance.md for the opt-in Windows full redraw and identical pixels. Revisit presentation pacing separately. DXGI still saw 7 of 125 color changes over budget."
     },
     {
       "id": "paint-cost",
