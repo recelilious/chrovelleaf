@@ -3,13 +3,15 @@ import assert from 'node:assert/strict';
 import {access, readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {parseArgs} from 'node:util';
-import {checkXtestCapture} from './numberfield-blank-xtest-evidence.mjs';
+import {checkChromiumFrames, checkXtestCapture} from './numberfield-blank-xtest-evidence.mjs';
 import {checkRailCapture} from './numberfield-blank-rail-evidence.mjs';
+import {checkStockOutlineFixture, checkStockOutlineReceipt, checkStockWin32Input} from './numberfield-stock-outline-evidence.mjs';
 
 const {values: {browser}, positionals: [profile, ...outputs]} =
   parseArgs({allowPositionals: true, options: {browser: {type: 'string'}}});
-assert(['stock', 'baseline-extended', 'extended'].includes(profile) && outputs.length,
-  'Usage: node reference/compare-numberfield-blank-pointer.mjs <stock|baseline-extended|extended> <capture directories> [--browser <Win32 capture>]');
+assert(['stock', 'baseline-extended', 'extended', 'stock-integrated'].includes(profile) && outputs.length,
+  'Usage: node reference/compare-numberfield-blank-pointer.mjs <stock|baseline-extended|extended|stock-integrated> <capture directories> [--browser <Win32 capture>]');
+const integrated = profile === 'stock-integrated';
 const read = async path => JSON.parse(await readFile(path, 'utf8'));
 const themes = {light: {focused: 19, idle: 218}, dark: {focused: 242, idle: 57}};
 const projectedPhases = ['entry', 'blur', 'hover', 'press', 'hold', 'release', 'escape', 'before', 'reentry'];
@@ -112,11 +114,15 @@ async function checkMouseTrace(directory, clicks) {
 async function readChromium(theme) {
   assert(browser, 'Pass --browser with a full Win32 Chromium blank-pointer capture for projected replay');
   const browserReceipt = await read(join(browser, 'receipt.json'));
-  assert(browserReceipt.completed && browserReceipt.blankPointerOnly && browserReceipt.foregroundRestored,
-    'complete Chromium foreground capture');
+  checkChromiumReceipt(browserReceipt);
   const chromium = await read(join(browser, 'chromium-' + theme, 'rows.json'));
   checkRows(chromium, 'chromium', theme, 'win32');
   return chromium;
+}
+
+function checkChromiumReceipt(receipt) {
+  assert(receipt.completed === true && receipt.blankPointerOnly === true && receipt.foregroundRestored === true,
+    'complete Chromium foreground capture');
 }
 
 const checks = [];
@@ -131,6 +137,11 @@ for (const output of outputs) {
     assert.match(receipt.archive.sha256, /^[0-9a-f]{64}$/);
     assert.match(receipt.archive.source_revision, /^[0-9a-f]{40}$/);
     assert.match(receipt.executable.sha256, /^[0-9a-f]{64}$/);
+    assert(receipt.retained_outline !== true || integrated, 'use stock-integrated for an opted-in projected capture');
+    if (integrated) {
+      checkStockOutlineReceipt(receipt, true);
+      await checkStockOutlineFixture(output, receipt.client_pid);
+    }
     if (receipt.transport) assert(Object.hasOwn(transportNames, receipt.transport), 'known projected input transport');
     const rows = await read(join(output, 'rows.json'));
     const chromium = await readChromium(receipt.theme);
@@ -138,14 +149,17 @@ for (const output of outputs) {
     if (receipt.transport) {
       await checkXtestCapture(output, receipt, rows, chromium, result.differences);
     } else {
-      await checkRailCapture(output, receipt, rows, chromium, result.differences);
+      await checkRailCapture(output, receipt, rows, chromium, integrated ? [] : result.differences);
     }
     assert.equal(result.frames, receipt.frames, 'projected sampled frames');
     checks.push({receipt, comparisons: [result]});
   } else {
     const receipt = await read(join(output, 'receipt.json'));
     assert(receipt.completed && receipt.foregroundRestored && receipt.blankPointerOnly);
-    assert.equal(receipt.profile, profile === 'stock' ? 'stock' : 'extended');
+    assert.equal(receipt.profile, profile === 'stock' || integrated ? 'stock' : 'extended');
+    assert(receipt.retainedOutline !== true || integrated, 'use stock-integrated for an opted-in Win32 capture');
+    if (integrated) checkStockOutlineReceipt(receipt, false);
+    if (receipt.reusedChromium) checkChromiumReceipt(await read(join(output, 'chromium-receipt.json')));
     assert.match(receipt.nativeSha256, /^[0-9a-f]{64}$/);
     const comparisons = [];
     for (const theme of Object.keys(themes)) {
@@ -153,7 +167,12 @@ for (const output of outputs) {
       const native = join(output, 'native-' + theme);
       const nativeRows = await read(join(native, 'rows.json'));
       comparisons.push(checkRows(browserRows, 'chromium', theme, 'win32'), checkRows(nativeRows, profile, theme, 'win32'));
-      if (receipt.windowInput) await checkMouseTrace(native, 6);
+      if (integrated) {
+        await checkStockOutlineFixture(native, nativeRows[0]?.provider?.process);
+        checkStockWin32Input(await readFile(join(native, 'winit.log'), 'utf8'));
+        checkChromiumFrames(nativeRows, browserRows, []);
+      }
+      if (receipt.windowInput && !integrated) await checkMouseTrace(native, 6);
       if (profile === 'extended') {
         const index = nativeRows.findIndex(row => row.phase === 'retained/press');
         assert.throws(() => checkRows(nativeRows.filter((_, row) => row !== index), profile, theme, 'win32'), /frame order/);

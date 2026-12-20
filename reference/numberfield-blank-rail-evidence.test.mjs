@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {checkRailActions} from './numberfield-blank-rail-evidence.mjs';
 import {checkBlankFrameOrder, checkChromiumFrames} from './numberfield-blank-xtest-evidence.mjs';
+import {checkStockOutlineMarker, checkStockOutlineReceipt, checkStockWin32Input} from './numberfield-stock-outline-evidence.mjs';
 
 const hwnd = 50;
 
@@ -109,4 +110,34 @@ test('RAIL requires native motion and a distinct held frame before the release',
   const chromium = structuredClone(rows);
   chromium.find(row => row.phase === 'retained/press').state.ring = 2;
   assert.throws(() => checkChromiumFrames(rows, chromium, []), /archived Chromium frames/);
+});
+
+test('stock-integrated replay requires an explicit opt-in receipt and a marker from the observed native PID', () => {
+  const windows = {profile: 'stock', windowInput: true, retainedOutline: true};
+  const projected = {profile: 'stock', window_input: true, retained_outline: true};
+  checkStockOutlineReceipt(windows, false);
+  checkStockOutlineReceipt(projected, true);
+  checkStockOutlineMarker({enabled: true, pid: hwnd}, hwnd, hwnd);
+
+  assert.throws(() => checkStockOutlineReceipt({...windows, retainedOutline: undefined}, false), /receipt records/);
+  assert.throws(() => checkStockOutlineReceipt({...projected, profile: 'extended'}, true), /stock fixture/);
+  assert.throws(() => checkStockOutlineReceipt({...projected, transport: 'xwayland-xtest'}, true), /direct RAIL/);
+  assert.throws(() => checkStockOutlineMarker(undefined, hwnd, hwnd), /fixture retained outline marker/);
+  assert.throws(() => checkStockOutlineMarker({enabled: 'true', pid: hwnd}, hwnd, hwnd), /fixture retained outline marker/);
+  assert.throws(() => checkStockOutlineMarker({enabled: true, pid: hwnd + 1}, hwnd, hwnd), /fixture retained outline marker/);
+  assert.throws(() => checkStockOutlineMarker({enabled: true, pid: hwnd}, hwnd, hwnd + 1), /live fixture PID/);
+});
+
+test('stock-integrated Win32 replay requires the modified and unmodified native key edges', () => {
+  const key = (name, state) => `KeyboardInput { logical_key: Named(${name}), state: ${state}, repeat: false, is_synthetic: false }`;
+  const stroke = name => [key(name, 'Pressed'), key(name, 'Released')];
+  const click = ['MouseInput { state: Pressed, button: Left }', 'MouseInput { state: Released, button: Left }'];
+  const sequence = [...stroke('Tab'), ...click, key('Control', 'Pressed'), ...stroke('ArrowLeft'),
+    key('Control', 'Released'), ...stroke('ArrowLeft'), ...click, ...stroke('Escape'), ...stroke('Tab'), ...click];
+  checkStockWin32Input([...sequence, ...sequence].join('\n'));
+  checkStockWin32Input([...click, ...sequence, ...sequence].join('\n'));
+  const wrong = [...sequence, ...sequence];
+  const index = wrong.indexOf(key('Control', 'Released'));
+  wrong[index] = wrong[index].replace('is_synthetic: false', 'is_synthetic: true');
+  assert.throws(() => checkStockWin32Input(wrong.join('\n')), /native mouse and keyboard order/);
 });
