@@ -99,7 +99,7 @@ In React Aria 3.53.1, `dist/private/interactions/useFocusVisible.mjs` updates mo
 
 #### Stock host input after implicit blur
 
-Use these two signals in a stock Slint application that needs to match the outline after disabling an editor. Both are optional. The prepared runtime already observes input and focus acceptance.
+Use these two signals in a stock Slint application that needs to match the outline after disabling an editor. See the [verification guide](numberfield-stock-outline.md) for the observed input sequences and reproduction commands. Both are optional. The prepared runtime already observes input and focus acceptance.
 
 1. Call `NumberField.set-retained-focus-outline(visible)` synchronously for an eligible input edge. It may update only the outline of a currently retained, unfocused group. It must never create retained paint, change the focused border, focus an item or commit a value.
 2. Call `clear-retained-focus-paint()` from an unrelated control's accepted focus callback before any immediate redirect or clear. Ignore window activation and refused requests. Never infer acceptance from a press or an attempted focus change.
