@@ -6,7 +6,7 @@ Build a native window with a **Save** button. You need Git, Rust 1.95 or newer a
 
 ## Platform support
 
-Windows 11 x64 is supported for preview 7. Linux is **Beta**, with runs on Fedora WSLg (Wayland and XWayland) and private Weston and Xvfb displays. macOS is **unsupported**, with Intel and Apple Silicon compile checks only. [Platform details](https://github.com/recelilious/chrovelleaf/blob/main/docs/platform-gaps.md#platform-support-for-preview-7) · [Fedora build dependencies](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
+Windows 11 x64 is supported for Preview 8. Linux is **Beta**, with runs on Fedora 44 under WSLg (Wayland and XWayland). macOS is **unsupported**, with Intel and Apple Silicon compile checks only. [Platform details](https://github.com/recelilious/chrovelleaf/blob/main/docs/platform-gaps.md#platform-support-for-preview-8) · [Fedora build dependencies](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
 
 ## Build the first window
 
@@ -18,7 +18,7 @@ cd spectrum-example
 mkdir ui
 ```
 
-In `Cargo.toml`, keep the generated `[package]` section and replace the empty `[dependencies]` table with these two tables. The pinned revision is the source used for preview 7.
+In `Cargo.toml`, keep the generated `[package]` section and replace the empty `[dependencies]` table with these two tables. The pinned revision is the source used for Preview 8.
 
 ```toml
 [dependencies]
@@ -33,7 +33,7 @@ slint = { version = "=1.19.1", default-features = false, features = [
 ] }
 
 [build-dependencies]
-chrovelleaf = { git = "https://github.com/recelilious/chrovelleaf", rev = "4afdc7c9214517cb6abaaea8842981c584c1fdcb", default-features = false }
+chrovelleaf = { git = "https://github.com/recelilious/chrovelleaf", rev = "3d3ed4f76a6848f28ac4eca8c3fbcc231647761a", default-features = false }
 slint-build = "=1.19.1"
 ```
 
@@ -99,7 +99,7 @@ Click **Save**, or focus the button with Tab and press Space. Its label changes 
 
 ## Use the release archive
 
-Download `chrovelleaf-0.1.0.crate` and the checksum list from the prerelease. Verify the archive against its listed SHA-256, then unpack it with `tar -xf chrovelleaf-0.1.0.crate` beside the application directory. In `[build-dependencies]`, replace the Git dependency with this line. [Preview 7 release assets](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.7)
+Download `chrovelleaf-0.1.0.crate` and the checksum list from the prerelease. Verify the archive against its listed SHA-256, then unpack it with `tar -xf chrovelleaf-0.1.0.crate` beside the application directory. In `[build-dependencies]`, replace the Git dependency with this line. [Preview 8 release assets](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.8)
 
 ```toml
 chrovelleaf = { path = "../chrovelleaf-0.1.0", default-features = false }

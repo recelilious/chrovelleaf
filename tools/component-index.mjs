@@ -180,7 +180,7 @@ export function generateComponentIndex(root) {
     '',
     '| I want to… | Component families |', '| --- | --- |', ...directory,
     '',
-    '**Preview 7 platform support.** Windows is supported. Linux is Beta (WSLg Wayland and XWayland, private Weston and Xvfb). ' +
+    '**Preview 8 platform support.** Windows is supported. Linux is Beta (WSLg Wayland and XWayland). ' +
       'macOS is unsupported (Intel and Apple Silicon compile checks only). ' +
       link('docs/build.md', 'Quick start and platform support'),
     '',

@@ -1,12 +1,14 @@
-# Preview 8 candidate
+# Preview 8 release and verification
 
 [Release tracking](https://github.com/recelilious/chrovelleaf/issues/11) · [Full parity backlog](release-acceptance.md) · [Published Preview 7](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.7)
 
-**All six downstream checks passed** on the [frozen source at `3d3ed4f7`](https://github.com/recelilious/chrovelleaf/commit/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a). The candidate is staged for review. Preview 7 remains the public download.
+**[Download Preview 8](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.8)** · [SHA-256 checksums](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-preview.8/SHA256SUMS)
+
+All six downstream checks passed on the [frozen source at `3d3ed4f7`](https://github.com/recelilious/chrovelleaf/commit/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a). The four public downloads match the files retained for acceptance.
 
 ## Use the candidate
 
-For a Git build, follow the [first-window guide](build.md#build-the-first-window) and replace its Preview 7 line under `[build-dependencies]` with the revision below. Keep Slint and `slint-build` at `=1.19.1`.
+The [first-window guide](build.md#build-the-first-window) pins this revision under `[build-dependencies]`. Keep Slint and `slint-build` at `=1.19.1`.
 
 ```toml
 chrovelleaf = { git = "https://github.com/recelilious/chrovelleaf", rev = "3d3ed4f76a6848f28ac4eca8c3fbcc231647761a", default-features = false }
@@ -63,4 +65,4 @@ Use the reviewed changes in the integrated source. Reuse a passing result when t
 
 The [acceptance index](release-acceptance.md) retains per-control gaps. In particular, keep the [DragPreview ink and sibling offsets](transfer.md#dragpreview-wrapped-text-advance), fractional Divider placement, font differences, [Switch timing under load](https://github.com/recelilious/chrovelleaf/issues/340), extreme workloads and physical presentation latency visible. Further screen-reader combinations and the order of Linux focus events remain open. Native Linux desktops, high-refresh displays, physical touch, mixed-DPI monitor changes and Mac runtime testing still need hardware. [Platform evidence](platform-gaps.md)
 
-An import or startup failure, a wrong keyboard action, unintended selection or missing distribution notice found during acceptance blocks that candidate. The preview does not claim complete visual or behavior parity. Publishing to GitHub or crates.io is a separate decision.
+An import or startup failure, a wrong keyboard action, unintended selection or missing distribution notice found during acceptance blocks that candidate. The preview does not claim complete visual or behavior parity. Preview 8 is available as a GitHub pre-release. There is no crates.io release.
