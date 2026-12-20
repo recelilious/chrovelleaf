@@ -2172,10 +2172,10 @@
       "owner": "stepper-rail",
       "branch": "codex/numberfield-rail-hold",
       "needs": ["numbers"],
-      "status": "in-progress",
-      "pr": null,
+      "status": "done",
+      "pr": 624,
       "acceptance": "Guard Space and Enter edges, release held keys on exit and verify projected fixture minimize and restore.",
-      "resume": "Extend the existing RAIL helper for #622. Root owns live desktop input."
+      "resume": "Merged in #624. The 12 protocol checks and live #622 activation runs passed."
     },
     {
       "id": "numberfield-held-wslg",
@@ -2184,10 +2184,22 @@
       "owner": "root",
       "branch": "codex/numberfield-held-wslg",
       "needs": ["numberfield-rail-hold"],
+      "status": "done",
+      "pr": 626,
+      "acceptance": "Prove an active repeat and its cancellation on release and window loss, observe recovery and distinguish synthetic input on both WSLg paths.",
+      "resume": "Merged in #626. All 48 sibling-focus cases passed. See docs/numberfield-wslg-hold.md for the separate retained-focus failure and the X11 projection limit."
+    },
+    {
+      "id": "numberfield-x11-replay",
+      "issue": 625,
+      "title": "Prevent NumberField from restarting a held step on XWayland activation",
+      "owner": "root",
+      "branch": "codex/numberfield-x11-replay",
+      "needs": ["numberfield-held-wslg"],
       "status": "in-progress",
       "pr": null,
-      "acceptance": "Prove an active repeat and its cancellation on release and window loss, observe recovery and distinguish synthetic input on both WSLg paths.",
-      "resume": "Reuse the pinned browser and Windows captures from #221 and the archived desktop focus fixture. Keep the frozen candidate unchanged."
+      "acceptance": "Retain stepper focus across a real focus loss. Ignore the replay of the held Space or Enter until release, then accept the first fresh press exactly once on both WSLg protocols. Preserve unrelated key input.",
+      "resume": "Reproduce with --retain-stepper in the downstream stock and extended fixtures. Preserve the public import and existing observer state shapes. Keep the projection-only case under #221."
     },
     {
       "id": "numberfield-focus-modality",
@@ -3355,7 +3367,7 @@
       "parent": "root",
       "model": "gpt-6.1-sol",
       "effort": "high",
-      "issues": [221, 622]
+      "issues": [221, 622, 625]
     },
     {
       "alias": "checkbox_input_review",
