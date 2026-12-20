@@ -19,6 +19,8 @@ assert.match(browserReport.chromium, /^141\./, 'reference browser revision');
 assert(typeof browserReport.font === 'string' && browserReport.font.length > 0, 'reference font');
 const caseNames = (await readFile(join(here, '../examples/transfer/ui/preview-multiline.txt'), 'utf8'))
   .trim().split(/\r?\n/).map(line => line.split('|')[0]);
+assert.equal(caseNames.length, 16, 'fixture case count');
+assert.equal(new Set(caseNames).size, caseNames.length, 'unique fixture case names');
 const configurations = [];
 for (const scale of [1, 1.25]) for (const theme of ['light', 'dark']) {
   for (const density of ['fine', 'coarse']) for (const direction of ['ltr', 'rtl']) {
@@ -46,7 +48,12 @@ function checkNativeManifest(manifest, executableSha, label) {
 
 async function nativeManifest(directory, executable, label) {
   const manifest = JSON.parse(await readFile(join(directory, 'native.json'), 'utf8'));
-  const executableSha = hash(await readFile(executable));
+  const executableBytes = await readFile(executable);
+  const magic = executableBytes.subarray(0, 4);
+  const format = magic.subarray(0, 2).toString() === 'MZ' ? 'win32' :
+    magic.equals(Buffer.from([0x7f, 0x45, 0x4c, 0x46])) ? 'linux' : null;
+  assert.equal(format, manifest.platform, label + ' executable platform');
+  const executableSha = hash(executableBytes);
   checkNativeManifest(manifest, executableSha, label);
   if (mode) {
     assert.throws(() => checkNativeManifest({...manifest, font: 'Substituted'}, executableSha, label), /font/);
@@ -255,6 +262,8 @@ for (const {name, dpr, cases, coarse, fineHover} of browserReport.reports) {
   }
 }
 await writeFile(destination, JSON.stringify({reference: browserReport.s2, chromium: browserReport.chromium,
-  font: browserReport.font, browserFrames, stock: stockPhase, candidate: candidatePhase, results}, null, 2) + '\n');
+  font: browserReport.font, browserFrames, stock: stockPhase, candidate: candidatePhase,
+  negativeChecks: mode ? ['configuration', 'case order', 'duplicate raster', 'font', 'executable',
+    'missing ID', 'clipped word', 'thin line'] : [], results}, null, 2) + '\n');
 console.log('Verified ' + results.length + ' multiline geometry and raster cases' +
   (mode ? ' and rejected repeated stages/cases, font or executable substitutions, missing ID, clipped word, and thin-line mutations' : ''));
