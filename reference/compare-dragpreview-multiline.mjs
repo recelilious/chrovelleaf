@@ -27,28 +27,42 @@ async function nativeCapture(directory, base, scale) {
   return {width, height, heights, data};
 }
 
-function inkBands(image, sample, height, scale, dark) {
-  const {front, badge} = sample;
+function inkBands(image, sample, scale, dark) {
+  const {front, badge, textLines, lineHeight} = sample;
   const x = badge && sample.direction === 'rtl' ? badge.x + badge.width + 3 : front.x + 8;
   const end = badge && sample.direction === 'ltr' ? badge.x - 3 : front.x + front.width - 8;
   const firstRow = Math.round(front.y * scale);
-  const groups = [];
-  for (let y = firstRow + 4; y < Math.floor((front.y + height) * scale) - 4; y++) {
-    let ink = 0;
-    for (let xPixel = Math.ceil(x * scale); xPixel < Math.floor(end * scale); xPixel++) {
-      const p = (y * image.width + xPixel) * 4;
-      const [r, g, b] = image.data.subarray(p, p + 3);
-      if (dark ? Math.min(r, g, b) >= 155 : Math.max(r, g, b) <= 140) ink++;
+  // Partition the slot between the reference line centers. The center of
+  // the ink mass remains measurable when a glyph has a detached accent.
+  return textLines.map(({y, height}) => {
+    const start = Math.round((y + (height - lineHeight) / 2) * scale);
+    const stop = Math.round((y + (height + lineHeight) / 2) * scale);
+    const rows = [];
+    for (let row = start; row < stop; row++) {
+      let ink = 0;
+      for (let column = Math.ceil(x * scale); column < Math.floor(end * scale); column++) {
+        const p = (row * image.width + column) * 4;
+        const [r, g, b] = image.data.subarray(p, p + 3);
+        if (dark ? Math.min(r, g, b) >= 155 : Math.max(r, g, b) <= 140) ink++;
+      }
+      if (ink) rows.push({row: row - firstRow, ink});
     }
-    if (ink < 2) continue;
-    const row = y - firstRow;
-    if (groups.at(-1)?.bottom === row - 1) groups.at(-1).bottom = row;
-    else groups.push({top: row, bottom: row});
-  }
-  // The fixed "ID" label precedes each tested description.
-  return sample.description ? groups.slice(1) : groups;
+    if (!rows.length) return null;
+    let remaining = (rows.reduce((sum, row) => sum + row.ink, 0) + 1) / 2;
+    const median = rows.find(row => (remaining -= row.ink) <= 0).row;
+    return {top: rows[0].row, bottom: rows.at(-1).row, median};
+  });
 }
-
+function sameFront(before, after, front, scale) {
+  const left = Math.round(front.x * scale);
+  const right = Math.round((front.x + front.width) * scale);
+  for (let row = Math.round(front.y * scale); row < Math.round((front.y + front.height) * scale); row++) {
+    const start = (row * before.width + left) * 4;
+    const end = (row * before.width + right) * 4;
+    if (!before.data.subarray(start, end).equals(after.data.subarray(start, end))) return false;
+  }
+  return true;
+}
 function siblingRow(image, sample, scale) {
   const {marker, host} = sample;
   for (let y = Math.round(host.y * scale); y < Math.round((host.y + 180) * scale); y++) {
@@ -74,27 +88,29 @@ for (const {name, dpr, cases} of report.reports) {
     const expected = sample.front.height;
     const dark = name.startsWith('dark');
     const beforeHeight = before.heights[i], afterHeight = after.heights[i];
-    const browserBands = inkBands(web, sample, expected, dpr, dark);
-    const stockBands = inkBands(before, sample, beforeHeight, dpr, dark);
-    const candidateBands = inkBands(after, sample, afterHeight, dpr, dark);
+    const browserBands = inkBands(web, sample, dpr, dark);
+    const stockBands = inkBands(before, sample, dpr, dark);
+    const candidateBands = inkBands(after, sample, dpr, dark);
     const browserSibling = siblingRow(web, sample, dpr);
     const stockSibling = siblingRow(before, sample, dpr);
     const candidateSibling = siblingRow(after, sample, dpr);
-    assert(Math.abs(afterHeight - expected) <= 1, label + ' preferred height');
-    assert(Math.abs(candidateSibling - browserSibling) <= 2, label + ' sibling raster');
-    assert.equal(candidateBands.length, sample.textLines.length, label + ' painted line count');
-    assert.equal(browserBands.length, candidateBands.length, label + ' comparable browser ink bands');
+    assert.equal(afterHeight, expected, label + ' preferred height');
+    const singleLineUnchanged = sample.textLines.length === 1 ? sameFront(before, after, sample.front, dpr) : null;
+    if (singleLineUnchanged !== null) assert(singleLineUnchanged, label + ' stock single-line pixels');
+    assert(Math.abs(candidateSibling - browserSibling) <= 1, label + ' sibling raster');
+    assert(candidateBands.every(Boolean), label + ' painted line missing');
+    assert(browserBands.every(Boolean), label + ' browser line missing');
     const lineOffsets = [];
     for (const [line, ink] of candidateBands.entries()) {
       const browserInk = browserBands[line];
-      const anchor = ink.top - browserInk.top;
-      const advance = (ink.top - candidateBands[0].top) - (browserInk.top - browserBands[0].top);
+      const anchor = ink.median - browserInk.median;
+      const advance = (ink.median - candidateBands[0].median) - (browserInk.median - browserBands[0].median);
       assert(Math.abs(anchor) <= 2, label + ' absolute ink row ' + line);
       assert(Math.abs(advance) <= 2, label + ' accumulated advance ' + line);
       lineOffsets.push({anchor, advance});
     }
     results.push({name, dpr, sample, beforeHeight, afterHeight, browserBands, stockBands, candidateBands,
-      browserSibling, stockSibling, candidateSibling, lineOffsets});
+      browserSibling, stockSibling, candidateSibling, lineOffsets, singleLineUnchanged});
   });
 }
 await writeFile(destination, JSON.stringify({reference: report.s2, chromium: report.chromium,

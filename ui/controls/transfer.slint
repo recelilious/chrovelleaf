@@ -55,21 +55,27 @@ export component DragPreview inherits Rectangle {
     preferred-height: card-height;
     accessible-role: none;
 
-    label-line := Text {
+    // A fixed-size parent keeps the amplified metrics out of implicit layout.
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 0px;
+        height: 0px;
         visible: false;
-        accessible-role: none;
-        text: "M";
-        line-height-factor: root.line-measurement-scale;
-        font-family: ChrovelleafTheme.font-family;
-        font-size: root.coarse-input ? T.font-coarse : T.font-fine;
-    }
-    description-line := Text {
-        visible: false;
-        accessible-role: none;
-        text: "M";
-        line-height-factor: root.line-measurement-scale;
-        font-family: ChrovelleafTheme.font-family;
-        font-size: root.coarse-input ? T.small-font-coarse : T.small-font-fine;
+        label-line := Text {
+            accessible-role: none;
+            text: "M";
+            line-height-factor: root.line-measurement-scale;
+            font-family: ChrovelleafTheme.font-family;
+            font-size: root.coarse-input ? T.font-coarse : T.font-fine;
+        }
+        description-line := Text {
+            accessible-role: none;
+            text: "M";
+            line-height-factor: root.line-measurement-scale;
+            font-family: ChrovelleafTheme.font-family;
+            font-size: root.coarse-input ? T.small-font-coarse : T.small-font-fine;
+        }
     }
     if multiple: Rectangle {
         x: T.preview-offset;

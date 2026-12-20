@@ -6,9 +6,10 @@ import {fileURLToPath} from 'node:url';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const {PNG} = createRequire(join(resolve(process.env.TRANSFER_REFERENCE_DIR ?? here), 'package.json'))('pngjs');
-const [browser, stock, candidate, destination] = process.argv.slice(2);
-assert(destination && process.argv.length === 6,
-  'Usage: node reference/compare-dragpreview-stack-flow.mjs browser-dir stock-dir candidate-dir report.json');
+const [browser, stock, candidate, destination, mode] = process.argv.slice(2);
+const calibrated = mode === '--calibrated';
+assert(destination && (process.argv.length === 6 || (process.argv.length === 7 && calibrated)),
+  'Usage: node reference/compare-dragpreview-stack-flow.mjs browser-dir stock-dir candidate-dir report.json [--calibrated]');
 const report = JSON.parse(await readFile(join(browser, 'browser.json'), 'utf8'));
 assert.equal(report.reports.length, 16);
 const results = [];
@@ -81,15 +82,17 @@ for (const {name, dpr, cases, coarse} of report.reports) {
     const [stockPreferred, stockHeight, stockSibling] = numbers(before);
     const [preferred, allocated, sibling] = numbers(after);
 
-    assert(equalPixels(before, after, cardCrop), label + ' front or rear pixels changed');
-    assert.equal(stockPreferred - preferred, rear ? 6 : 0, label + ' preferred-height adjustment');
+    const cardsPixelIdentical = equalPixels(before, after, cardCrop);
+    if (!calibrated || !wrapped) assert(cardsPixelIdentical, label + ' front or rear pixels changed');
+    const correction = wrapped && coarse ? 3 : 0;
+    const expectedChange = calibrated ? 0 - correction : rear ? 6 : 0;
+    assert.equal(stockPreferred - preferred, expectedChange, label + ' preferred-height adjustment');
     assert.equal(allocated, natural ? preferred : height, label + ' candidate allocation');
     assert.equal(sibling, allocated, label + ' candidate sibling');
     assert.equal(stockSibling, stockHeight, label + ' stock sibling');
-    assert.equal(stockSibling - sibling, natural && rear ? 6 : 0, label + ' sibling adjustment');
-    // The coarse Arial wrapped-description fixture preserves the existing
-    // three-logical-pixel height difference between the two text engines.
-    const preferredDelta = wrapped && coarse ? -3 : 0;
+    assert.equal(stockSibling - sibling, natural ? expectedChange : 0, label + ' sibling adjustment');
+    // The original comparison replays the stack flow change before calibration.
+    const preferredDelta = calibrated ? 0 : 0 - correction;
     assert.equal(preferred - front.height, preferredDelta, label + ' browser-to-native preferred height');
 
     near(candidatePaint.top, front.y * dpr, 'paint top');
@@ -105,9 +108,9 @@ for (const {name, dpr, cases, coarse} of report.reports) {
     results.push({name, dpr, sample, cardCrop, markerCrop, browserPaint, stockPaint, candidatePaint,
       browserMarker, stockMarker, candidateMarker, stockPreferred, stockHeight, stockSibling,
       preferred, allocated, sibling, siblingDeltaFromBrowser: sibling - (sample.sibling.y - y),
-      paintBottomDelta: candidatePaint.bottom - browserPaint.bottom, cardsPixelIdentical: true});
+      paintBottomDelta: candidatePaint.bottom - browserPaint.bottom, cardsPixelIdentical});
   }
 }
 await writeFile(destination, JSON.stringify({reference: report.s2, chromium: report.chromium,
   font: report.font, results}, null, 2) + '\n');
-console.log('Verified ' + results.length + ' paired adjacent siblings and unchanged card rasters');
+console.log('Verified ' + results.length + ' paired adjacent siblings and card rasters');
