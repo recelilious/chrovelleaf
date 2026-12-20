@@ -1808,8 +1808,8 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare standalone and collection embedding, last visible count, reselect during exit, focus, input and motion in a packaged consumer.",
-      "resume": "PRs 397, 545, 549, 556, 564 and 578 record the provider, NVDA and Orca evidence. The #569 adapter added the parent event without moving Orca off retained Copy. The next comparison checks the two genuine keyboard inputs after dismissal in each origin lifetime and the host's sequential anchor when the origin is removed. Stock clipped discovery and provider event order remain open.",
-      "pr": 564
+      "resume": "PRs 397, 545, 549, 556, 564 and 578 record the provider, NVDA and Orca evidence. PR 587 checks the two genuine keyboard inputs after dismissal in each origin lifetime and the host's sequential anchor when the origin is removed. Stock clipped discovery and provider event order remain open.",
+      "pr": 587
     },
     {
       "id": "dropzone-clipboard-paste",

@@ -30,6 +30,22 @@ class RestorationReplay(edge.EdgeReplay):
         assert snapshot["orca"] is not None, f"Missing reader sample in {phase}"
         return snapshot
 
+    def late_clip(self, start, phase, held):
+        self.mark(start)
+        self.command("clip")
+
+        def late():
+            state = self.command("snapshot")
+            return state if state["presented"] and not state["shown"] and state["exitMs"] >= 150 * capture.SLOWDOWN else None
+
+        state = common.wait_for(late, "150 ms of the active exit")
+        self.mark(phase)
+        states = sorted(value.value_nick for value in held.get_state_set().get_states())
+        assert "focused" in states and "visible" in states and "showing" not in states, states
+        reader = self.observed_locus()
+        assert reader and reader["path"] == held.path, "Orca did not retain the clipped Copy locus"
+        return {"phase": phase, "app": state, "copy": {"path": held.path, "states": states}, "orca": reader}
+
     def press(self, window, key):
         assert self.foreground(), "No verified fixture frame before keyboard input"
         shift = key == "Shift+Tab"
@@ -56,15 +72,17 @@ class RestorationReplay(edge.EdgeReplay):
         window = common.wait_for(projected, "a unique new projected fixture window")
         if self.args.lifetime == "early":
             self.command("remove-origin")
-        first_clip = self.clip_at_late("first-exit", "first-clipped")
-        self.command("reverse")
+        first_clip = self.late_clip("first-exit", "first-clipped", held)
+        reversed_app = self.command("reverse")
+        restored = any(reversed_app.get(key) for key in ("restoreOrigin", "restoreCollection", "restoreAnchor"))
+        assert not restored, "First exit finished before the reversal"
         def returned():
             copy = capture.describe(held)
             return "showing" in copy["states"] and abs(copy["bounds"]["y"] - before["copy"]["bounds"]["y"]) <= 1
 
         common.wait_for(returned, "Copy returned to its open position")
         reversal = self.sample("reversed")
-        final_clip = self.clip_at_late("last-exit", "last-clipped")
+        final_clip = self.late_clip("last-exit", "last-clipped", held)
         if self.args.lifetime == "late":
             assert self.command("remove-origin")["presented"], "Origin removal missed the active exit"
         assert all(sample["copy"]["path"] == held.path and "focused" in sample["copy"]["states"]

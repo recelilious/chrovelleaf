@@ -9,6 +9,7 @@ if (candidate) args.shift();
 const [referencePath, ...sessions] = args;
 assert(referencePath && sessions.length, 'Pass the pinned Chromium focus JSON and the native session directories');
 const read = path => JSON.parse(readFileSync(path, 'utf8'));
+const readLines = path => readFileSync(path, 'utf8').split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line));
 const reference = read(referencePath);
 assert.equal(reference.browser, '141.0.7390.37');
 assert.equal(reference.commit, '064154814f6de5cd96968947b982431f8e6ff605');
@@ -30,6 +31,30 @@ function nativeTarget(sample) {
   return controls[0]?.name ?? 'No focused child';
 }
 
+function verifyInput(directory, run) {
+  if (run.protocol === 'windows') {
+    const keys = readLines(join(directory, 'input.jsonl'));
+    assert.equal(keys.length, 2);
+    for (const input of keys) {
+      assert.equal(input.key, run.key);
+      assert.equal(input.pid, run.pid);
+      assert.equal(input.hwnd, run.hwnd);
+    }
+    assert(keys[0].ms < keys[1].ms, 'Windows key chords did not arrive in order');
+    return;
+  }
+
+  const key = run.key === 'ArrowDown' ? 'arrow-down' : 'tab';
+  const chord = run.key === 'Shift+Tab' ? [['shift', true], [key, true], [key, false], ['shift', false]]
+    : [[key, true], [key, false]];
+  const inputs = readLines(join(directory, 'rail-actions.jsonl'));
+  assert.deepEqual(inputs.map(input => [input.operation, input.request.down]), [...chord, ...chord]);
+  for (const input of inputs) {
+    assert.equal(input.request.source, run.projectedWindow);
+    assert.equal(input.reply, 'ok');
+  }
+}
+
 const runs = sessions.map(directory => {
   const run = read(join(directory, 'restoration.json'));
   assert(platforms.includes(run.protocol));
@@ -37,6 +62,7 @@ const runs = sessions.map(directory => {
   const id = `${run.protocol}/${key(run)}`;
   assert(!seen.has(id), `Duplicate native case ${id}`);
   seen.add(id);
+  verifyInput(directory, run);
   const copy = run.before.copy;
   assert(copy?.path || copy?.id, 'Missing initial Copy provider identity');
   for (const stage of [run.before, run.firstClip, run.reversal, run.finalClip]) {
@@ -54,8 +80,18 @@ const runs = sessions.map(directory => {
     assert.equal(run.closed.app.restoreAnchor, 1 - expectedOrigin, `Anchor restoration count in ${id}`);
     assert.equal(run.closed.app.restoreCollection, 0, `Unexpected collection restoration in ${id}`);
   }
+  const readerTrace = run.protocol === 'windows' ? null : readLines(join(directory, 'orca-focus.jsonl'));
   const comparisons = phases.map(phase => {
     const sample = run[phase];
+    if (readerTrace) {
+      const observed = readerTrace.find(entry => entry.phase === sample.orca?.phase && entry.ms === sample.orca?.ms);
+      assert(observed, `Missing Orca sample for ${id}/${phase}`);
+      assert.deepEqual(sample.orca, observed, `Orca state differs from the raw sample in ${id}/${phase}`);
+      if (observed.scope === 'fixture') {
+        assert.equal(observed.frame.pid, run.pid);
+        assert.equal(observed.frame.window, run.providerFrame);
+      }
+    }
     const chromium = browserTarget(expected.get(key(run))[phase]);
     const native = nativeTarget(sample);
     const atWrap = chromium === 'Document boundary' && phase === 'second' && run.key !== 'ArrowDown';

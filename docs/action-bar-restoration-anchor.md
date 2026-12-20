@@ -80,10 +80,19 @@ comparator separately reports native window wrapping at the browser's
 document boundary. Omit `--candidate` when reporting the previous host
 behavior. Keep the full provider, keyboard and reader receipts private.
 
-## Windows baseline
+## Windows UI Automation
 
 With either removal point, Win32 UIA focused Item 1 at dismissal.
 Shift+Tab landed on Before and then wrapped to After. ArrowDown moved to
 Item 2 and Item 3. Forward Tab moved to After and then wrapped to Before.
 The three live-origin key sequences kept Select one at dismissal and
 matched Chromium until the native window wrap.
+
+All nine candidate runs matched the corresponding Chromium key sequence
+up to the three native window wraps. With either removal point the
+fixture retained the neutral scope and UIA reported focus on the window.
+Shift+Tab visited Item 1 and Before, ArrowDown twice left focus at the
+window, and Tab visited After and wrapped to Before. With the origin
+retained, the first Shift+Tab visited Before and the second wrapped to
+After. Two foreground losses and an initial provider-focus failure were
+rejected before the corresponding cases were replayed.
