@@ -266,9 +266,10 @@ export const listViewGridWidgets = [
   ['ui/controls/list-view.slint', '    function pointer-focus-row() {',
     `    function pointer-focus-row() {
         clear-provider-focus();`],
-  ['ui/controls/list-view.slint', '            root.leaving-view = reason == FocusReason.tab-navigation;',
-    `            root.leaving-view = reason == FocusReason.tab-navigation;
-            root.clear-provider-focus();`],
+  // Match the leave event in both the original and directional focus-lost handlers.
+  ['ui/controls/list-view.slint', 'root.simple(CollectionIntent.leave-view);',
+    `root.clear-provider-focus();
+        root.simple(CollectionIntent.leave-view);`],
   ['ui/controls/list-view.slint', '        key-pressed(event) => {\n            let key = event.text;',
     `        key-pressed(event) => {
             // Direct-only focus keeps the ordinary Tab stop without dispatching row input.

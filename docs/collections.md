@@ -16,7 +16,7 @@ Import `Collection`, `ListView`, `ListViewRow`, `ListViewItem` and the collectio
 
 The controller owns stable selection and focus keys. Reordering and filtering reconcile focus while retaining selected keys and range endpoints. If the focused key disappears or becomes disabled, focus the nearest enabled row at or after the previous visual index, then search backward. Store only selected keys or select-all exceptions. Repeating Select All preserves an explicit set that already contains all selectable keys and emits no selection change. A filtered model can expose its unfiltered selection universe and supply an indexed selectable count. The reference keeps selection state when switching projections through `withCollection` and checks existing membership in `isSelectAll`. [SelectionManager](https://github.com/adobe/react-spectrum/blob/1abc52dd5ad238143f168912963ff3ad932547a4/packages/react-stately/src/selection/SelectionManager.ts)
 
-Use one Slint focus scope for keyboard entry and exit. Derive delegate indices from the viewport with a small guard band, and scroll keyboard focus into view.
+Use one logical Tab stop for keyboard entry and exit. ListView routes both directions to the same key handler. Derive delegate indices from the viewport with a small guard band, and scroll keyboard focus into view.
 
 ### Typeahead
 
@@ -268,7 +268,7 @@ Windows build 10.0.26200, Rust 1.96.0, Slint 1.19.1, winit/software, 420 × 240 
 
 Windows matched 62 behavioral states and 126 pixel samples. Between 431 and 2,751 pixels differed per full-image comparison out of 51,200. The external consumer built from the generated Cargo archive. The archive contained the collection Rust module and Slint controls, with reference and tooling files excluded.
 
-UI Automation exposed a list named Files and four visible ListItems in the 10,000-row fixture. It reported Bravo disabled and Alpha selected through SelectionItemPattern. Invoking TogglePattern on the nested shared Checkbox named Select Alpha unchecked it and cleared the row selection. The ListItem did not expose InvokePattern. The browser exposed a grid with labeled rows, gridcells and selection checkboxes. The native view uses a single focus scope and updates a logical focus index. Moving that index does not expose a gridcell active descendant.
+Stock UI Automation exposed a list named Files and four visible ListItems in the 10,000-row fixture. It reported Bravo disabled and Alpha selected through SelectionItemPattern. Invoking TogglePattern on the nested shared Checkbox named Select Alpha unchecked it and cleared the row selection. The ListItem did not expose InvokePattern. The browser exposed a grid with labeled rows, gridcells and selection checkboxes. The stock view updates a logical focus index. Moving that index does not expose a gridcell active descendant.
 
 ## WSLg evidence
 

@@ -18,6 +18,7 @@ const env = {
   ...process.env,
   COLLECTIONS_FIXTURE: join(metadata.target_directory, 'debug', 'chrovelleaf-collections-example.exe'),
   COLLECTIONS_NATIVE: native,
+  COLLECTIONS_BROWSER: browser,
   SLINT_SCALE_FACTOR: '1'
 };
 const run = (file, args) => execFileSync(file, args, {cwd: root, env, stdio: 'inherit'});
@@ -34,6 +35,11 @@ gate();
 run(node, ['reference/collections-capture.mjs', browser, '--loading']);
 gate();
 run(node, ['reference/collections-capture.mjs', browser, '--grid-semantics']);
+gate();
+run(node, ['reference/collections-capture.mjs', browser, '--tab-entry']);
+gate();
+run('pwsh', ['-NoProfile', '-Command',
+  '& ./tools/with-desktop.ps1 -Program $env:COLLECTIONS_FIXTURE -ArgumentList @("--tab-entry", $env:COLLECTIONS_BROWSER)']);
 gate();
 run('pwsh', ['-NoProfile', '-Command',
   '& ./tools/with-desktop.ps1 -Program $env:COLLECTIONS_FIXTURE -ArgumentList @("--trace", $env:COLLECTIONS_NATIVE)']);
