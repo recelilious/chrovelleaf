@@ -84,7 +84,7 @@ def snapshot(grid):
     return output
 
 
-def selection_requests(grid, document, mode, send, pump, wait, events, boundaries_only):
+def selection_requests(grid, document, mode, send, pump, wait, events, boundaries_only, requested_cases):
     browser = mode == "browser"
     row_role = Atspi.Role.LIST_ITEM if mode == "stock" else Atspi.Role.TABLE_ROW
     selected = "select" if browser else "two"
@@ -127,6 +127,11 @@ def selection_requests(grid, document, mode, send, pump, wait, events, boundarie
                 "reply": reply, "before": before, "after": after, "events": changes}
 
     size = grid.get_child_count()
+    if requested_cases:
+        requests = [run_case(Atspi.Selection, method, index, selected if seed else "clear")
+                    for method, index, seed in requested_cases]
+        return {"grid": summary(grid), "childCount": size, "requests": requests}
+
     if boundaries_only:
         requests = [
             run_case(Atspi.Selection, method, index, selected)
@@ -181,7 +186,7 @@ def selection_requests(grid, document, mode, send, pump, wait, events, boundarie
     return result
 
 
-def capture(process, runtime, mode, selection_only, boundaries_only):
+def capture(process, runtime, mode, selection_only, boundaries_only, requested_cases):
     context = GLib.MainContext.default()
     Atspi.set_timeout(2000, 3000)
 
@@ -311,7 +316,8 @@ def capture(process, runtime, mode, selection_only, boundaries_only):
             wait("Copy owns provider focus", lambda: any(
                 node.get_name() == "Copy" and node.get_state_set().contains(Atspi.StateType.FOCUSED)
                 for node in atspi.descendants(document)))
-            output["selectionMethods"] = selection_requests(grid, document, mode, send, pump, wait, events, boundaries_only)
+            output["selectionMethods"] = selection_requests(
+                grid, document, mode, send, pump, wait, events, boundaries_only, requested_cases)
         for name in (() if selection_only else ("initial", "select", "reorder", "end", "home", "remove", "clear", "empty")):
             start = len(events)
             model = {} if name == "initial" else send(name if browser else native_commands[name])
@@ -363,9 +369,24 @@ if __name__ == "__main__":
     comparison = parser.add_mutually_exclusive_group()
     comparison.add_argument("--selection-methods", action="store_true")
     comparison.add_argument("--selection-boundaries", action="store_true")
+    comparison.add_argument("--selection-case", action="append", nargs=3, metavar=("METHOD", "INDEX", "SEED"))
     args = parser.parse_args()
     if (args.mode == "browser") == bool(args.client):
         parser.error("Pass --client for stock and extended modes")
+    requested_cases = []
+    for method, index, seed in args.selection_case or []:
+        bulk = method in ("select_all", "clear_selection")
+        indexed = method in ("select_child", "deselect_child", "deselect_selected_child",
+                             "is_child_selected", "get_selected_child")
+        if seed not in ("empty", "selected") or not (bulk or indexed) or (index == "none") != bulk:
+            parser.error("Use a Selection method, an index or none for bulk methods, and empty or selected")
+        try:
+            coordinate = None if bulk else int(index)
+        except ValueError:
+            parser.error("Selection index must be an integer")
+        if args.mode == "browser" and method == "get_selected_child" and coordinate < 0:
+            parser.error("Negative selected-member lookup is supported by the native probe only")
+        requested_cases.append((method, coordinate, seed == "selected"))
     env, _, projected = session(args.protocol)
     env.pop("WAYLAND_DEBUG", None)
     if args.protocol == "wayland":
@@ -379,8 +400,9 @@ if __name__ == "__main__":
                        else [args.client.resolve(), "--grid-semantics", runtime])
             process = subprocess.Popen(command, env=client_env)
             try:
-                result = capture(process, runtime, args.mode,
-                                 args.selection_methods or args.selection_boundaries, args.selection_boundaries)
+                selection_only = args.selection_methods or args.selection_boundaries or bool(requested_cases)
+                result = capture(process, runtime, args.mode, selection_only, args.selection_boundaries,
+                                 requested_cases)
             finally:
                 atspi.stop(process)
     result.update(protocol=args.protocol, endpoint=str(projected))
