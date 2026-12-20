@@ -12,6 +12,7 @@ const small = [{id: 'a', label: 'Alpha'}, {id: 'b', label: 'Bravo', disabled: tr
 function Fixture() {
   const params = new URLSearchParams(location.search);
   const mode = params.get('mode') ?? 'multiple';
+  const searchValues = JSON.parse(params.get('search-values') ?? 'null');
   const style = params.get('style') ?? 'checkbox';
   const count = Number(params.get('count') ?? small.length);
   const action = params.has('action');
@@ -48,7 +49,7 @@ function Fixture() {
           : () => params.has('retry') && loadingState === 'error'
             ? <button onClick={() => setLoadingState('loading')}>Try again</button> : 'No files'}>
         <Collection items={items}>
-          {row => <ListViewItem id={row.id} textValue={row.label}
+          {row => <ListViewItem id={row.id} textValue={searchValues?.[row.id] ?? row.label}
             onAction={action && row.id === 'a' ? () => window.fixtureEvents.push(['action', row.id]) : undefined}>
             <Text slot="label">{row.label}</Text>
             {row.description && <Text slot="description">{row.description}</Text>}
