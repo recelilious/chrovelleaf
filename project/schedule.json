@@ -2259,7 +2259,7 @@
       "status": "done",
       "pr": 643,
       "acceptance": "Verify guarded Windows projection clicks with native blank-surface hits for direct and retained blur, both themes and WSLg protocols. Compare the extended archive with Chromium using #640 before closeout.",
-      "resume": "PR #643 compared 144 observations from 29c7ca89 on both WSLg protocols through RAIL. All 72 extended frames matched. Four stock retained-paint differences per run remain under #221. See docs/numbers-verification.md."
+      "resume": "PR #643 compared 144 observations from 29c7ca89 on both WSLg protocols through RAIL. All 72 extended frames matched. PR #649 resolves the four historical stock differences per run with opt-in host signals."
     },
     {
       "id": "numberfield-stock-replay",
@@ -2268,10 +2268,10 @@
       "owner": "stepper-rail",
       "branch": "codex/numberfield-stock-replay",
       "needs": ["numberfield-blank-evidence"],
-      "status": "in-progress",
-      "pr": null,
+      "status": "done",
+      "pr": 648,
       "acceptance": "Keep baseline replay, require positive opt-in evidence for integrated stock, compare to Chromium on Win32 and RAIL, and reject mislabeled or incomplete records.",
-      "resume": "Add driver and offline replay options for the stock contract. Root runs desktop regressions."
+      "resume": "PR #648 requires the opted-in native process marker and input trace. Historical stock evidence still replays separately. PR #649 verified both live routes and added the modifier release checks."
     },
     {
       "id": "numberfield-stock-outline",
@@ -2280,10 +2280,10 @@
       "owner": "root",
       "branch": "codex/numberfield-stock-outline",
       "needs": ["numberfield-blank-rail", "numberfield-blank-evidence"],
-      "status": "in-progress",
-      "pr": null,
+      "status": "done",
+      "pr": 649,
       "acceptance": "Make retained outline changes and accepted focus signals independent. Guard host and overlay input. Verify direct blur and retained blur in both themes on stock Win32 and both WSLg protocols with #646, and preserve prepared composition.",
-      "resume": "Implement the opt-in contract in docs/numbers-contract.md, then compare the updated external stock client against #565. No changes to Preview 8."
+      "resume": "PR #649 matched 52 Win32 and 72 WSLg observations against #565 plus 20 fresh Win32 Ctrl+Left observations. Stock and prepared Windows reentrant checks each matched 16 observations. See docs/numberfield-stock-outline.md. Preview 8 remains frozen."
     },
     {
       "id": "numberfield-focus-modality",
@@ -2297,7 +2297,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "PRs #626 and #628 covered held keys, #636 and #637 covered parked pointer restoration, and #642 and #643 verified projected blank presses. Follow up on stock retained paint and traversal after implicit blur. Keep lone-projection minimization and late or moved pointer entry separate."
+      "resume": "PRs #648 and #649 resolved retained outlines with the stock host signals on Windows and WSLg. Next isolate stock Tab and Shift+Tab traversal after implicit editor blur. Keep lone-projection minimization and late or moved pointer entry separate. See docs/numberfield-stock-outline.md."
     },
     {
       "id": "numeric-window-input-consumer",

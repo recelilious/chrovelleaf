@@ -47,7 +47,7 @@ test('NumberField scopes held keys, editor restoration and projected blank press
     assert.deepEqual(check.targets, ['linux-wslg-wayland', 'linux-wslg-xwayland']);
   }
   assert.equal(checks[2].source, 'docs/numberfield-wslg-restore.md');
-  assert.equal(checks[3].source, 'docs/numbers-verification.md#blank-presses-through-the-wslg-projection');
+  assert.equal(checks[3].source, 'docs/numberfield-stock-outline.md#wslg-results');
 });
 
 test('wrap follow-up stays scoped to DragPreview after the height correction', () => {

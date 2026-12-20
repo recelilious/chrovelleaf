@@ -804,15 +804,15 @@ A pointer moved during deactivation, an entry later than 100 ms or a quick retur
 
 ### NumberField outline after a blank press on WSLg
 
-**Recorded evidence** The extended clients matched all 72 Chromium frames through the Windows projection. Stock and extended agreed with Chromium on actual focus, draft, value and callbacks across 144 observations.
+**Recorded evidence** Extended and opt-in stock clients each matched all 72 Chromium observations across both themes and both WSLg protocols. The stock host hid only the outline on press, hold and release, then cleared both outline and border when Before accepted focus.
 
-Stock kept its outline through press, hold and release and retained both outline and border when Before gained focus. These four differences recurred in both themes on both protocols.
+Without the stock host signals, four paint differences per run remain. The new integration is outside Preview 8. Stock Tab and Shift+Tab traversal after implicit blur still starts at the window boundary.
 
 **Reproduce** Compare direct blur with blur after a stepper transfer. Check hover, press, hold, release, Escape, sibling focus and Tab reentry. Count a press only after confirming the projected target and native blank position.
 
 **Entries** `NumberField`.
 
-**Areas** input, visual. **Targets** WSLg Wayland, WSLg XWayland. [Source and limits](numbers-verification.md#blank-presses-through-the-wslg-projection) · [#221](https://github.com/recelilious/chrovelleaf/issues/221)
+**Areas** input, visual. **Targets** WSLg Wayland, WSLg XWayland. [Source and limits](numberfield-stock-outline.md#wslg-results) · [#221](https://github.com/recelilious/chrovelleaf/issues/221)
 
 ## Overlays, tooltips and dialogs
 
