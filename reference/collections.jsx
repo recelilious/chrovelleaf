@@ -66,6 +66,7 @@ function GridSemantics() {
   const params = new URLSearchParams(location.search);
   const tableQueries = params.has('table-queries');
   const rowFocus = params.get('row-focus');
+  const tabEntry = params.has('tab-entry');
   const [items, setItems] = React.useState(() => rowFocus ? small.slice(0, 3).map(row => ({
     ...row, name: row.label
   })) : Array.from({length: tableQueries ? 60 : 3}, (_, index) => ({
@@ -77,10 +78,13 @@ function GridSemantics() {
   window.reorderGridItems = () => setItems(([first, second, ...rest]) => [second, first, ...rest]);
   window.removeFirstGridItem = () => setItems(data => data.filter(item => item.id !== '0'));
   window.emptyGridItems = () => setItems([]);
+  window.gridUserChanges ??= 0;
+  const copy = <button id="copy">Copy</button>;
   return <>
-    <button>Copy</button>
+    {!tabEntry && copy}
     <div id="subject" style={{width: 320, height: 176}}>
-      <ListView aria-label="Items" selectionMode={rowFocus ?? 'multiple'} selectedKeys={keys} onSelectionChange={setKeys}
+      <ListView aria-label="Items" selectionMode={rowFocus ?? 'multiple'} selectedKeys={keys}
+        onSelectionChange={selection => { window.gridUserChanges++; setKeys(selection); }}
         disabledKeys={rowFocus ? ['b'] : undefined}
         UNSAFE_style={tableQueries ? {height: '100%'} : undefined}>
         <Collection items={items}>
@@ -90,6 +94,7 @@ function GridSemantics() {
         </Collection>
       </ListView>
     </div>
+    {tabEntry && copy}
   </>;
 }
 

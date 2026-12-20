@@ -70,7 +70,7 @@ def command(argv, env, stdout, stderr=None):
 
 
 @contextmanager
-def speech_session(runtime, output, env):
+def speech_session(runtime, output, env, *, startup_timeout=30):
     conf = runtime / "speech"
     conf.mkdir()
     (conf / "modules").mkdir()
@@ -94,7 +94,7 @@ def speech_session(runtime, output, env):
                 raise RuntimeError(f"Speech Dispatcher exited with status {status}")
             return socket.is_socket()
 
-        wait_for(ready, "the private Speech Dispatcher socket", 30)
+        wait_for(ready, "the private Speech Dispatcher socket", startup_timeout)
         probe = speechd.SSIPClient("chrovelleaf-check", address=env["SPEECHD_ADDRESS"], autospawn=False)
         try:
             modules = probe.list_output_modules()

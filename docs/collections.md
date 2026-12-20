@@ -148,6 +148,8 @@ Local CI includes the library collection tests and the Windows reference trace. 
 
 ### Tab entry comparison
 
+The 100 checks below measure **owning rows**, selection and callbacks. A checkbox can own keyboard focus inside the correct row. [Linux AT-SPI and Orca evidence](https://github.com/recelilious/chrovelleaf/blob/main/docs/listview-linux-tab-entry.md) identified four such differences across 24 paired transitions. See [#611](https://github.com/recelilious/chrovelleaf/issues/611) for the focus outline and Space timing.
+
 For a quick check, start after a list with Charlie and Echo selected. Press Shift+Tab to focus Echo. Press Up to reach Delta, then Shift+Tab to leave. Tab should return to Delta without changing either check mark.
 
 The Windows collection check includes this comparison. To run only the entry cases, use the browser setup above and run the following in PowerShell.
@@ -176,7 +178,7 @@ The [external consumer source](https://github.com/recelilious/chrovelleaf/tree/6
 | Fedora 44 WSLg Wayland | 100/100 | 100/100 |
 | Fedora 44 WSLg XWayland | 100/100 | 100/100 |
 
-For Linux, copy `listview-tab-entry.tsv` from the capture directory. Use separate `--no-default-features --features wayland` and `--no-default-features --features x11` builds. Run each executable with `--tab-entry <capture-directory>` via `tools/with-linux.ps1 -Desktop`. Socket traces confirmed Wayland and XWayland. On both extended clients, the [AT-SPI checks](https://github.com/recelilious/chrovelleaf/blob/67583d2cfc646c3e45925da37619bcd9930d7412/docs/listview-linux-row-focus.md) also verified Charlie in single mode and the four legacy, rejection, unpublished and stale-row cases. This checks direct requests separately from keyboard entry. Linux provider event order during Shift+Tab and standalone Linux desktops remain unverified.
+For Linux, copy `listview-tab-entry.tsv` from the capture directory. Use separate `--no-default-features --features wayland` and `--no-default-features --features x11` builds. Run each executable with `--tab-entry <capture-directory>` via `tools/with-linux.ps1 -Desktop`. Socket traces confirmed Wayland and XWayland. On both extended clients, the [AT-SPI checks](https://github.com/recelilious/chrovelleaf/blob/67583d2cfc646c3e45925da37619bcd9930d7412/docs/listview-linux-row-focus.md) also verified Charlie in single mode and the four legacy, rejection, unpublished and stale-row cases. This checks direct requests separately from keyboard entry. On Shift+Tab the extended Linux client reported gain before loss, while Chromium reported loss before gain. Standalone Linux desktops remain unverified.
 
 For the extended Windows grid, follow the [direct row focus setup](https://github.com/recelilious/chrovelleaf/blob/67583d2cfc646c3e45925da37619bcd9930d7412/docs/listview-windows-row-focus.md) and pass `-TabEntry` in place of `-RowFocus`. This probe sends system Shift+Tab from Copy. UI Automation reported one event on Charlie in no-selection and multiple modes and on Alpha in single mode. An intermediate grid event would fail the check. The test covers the provider event sequence on Windows. Reader speech, physical input latency and macOS remain untested here.
 
