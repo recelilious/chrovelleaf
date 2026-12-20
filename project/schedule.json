@@ -385,8 +385,7 @@
       "issue": 11,
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
-      "branch": "codex/release-coordination-dec20",
-      "pr": 589,
+      "branch": "codex/release-evidence-dec20",
       "needs": [
         "families",
         "linux",
@@ -428,7 +427,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "PR #532 checked both picker clock translation consumers. PR #581 (b8bfe416, codex/collections-package-guide) fixed the ActionBar replay link and verified the packaged guide. At d75442c7 the Windows external consumer passed 31 UIA checks and four DragPreview states. Compare independent Fedora archives and complete signed local checks. Apple checks cover compilation only. Preview 7 remains pinned to 4afdc7c9."
+      "resume": "PR #589 (ab82c55c) synchronized the project and acceptance index. Signed local checks cover 0ccf71ab. The independent Windows and Fedora archives, extended kits and audit reports matched byte for byte at 7944d0b8 and d75442c7. Verify the next integrated revision separately. Preview 7 remains pinned to 4afdc7c9. Apple checks cover compilation only."
     },
     {
       "id": "press",
@@ -742,8 +741,9 @@
       "branch": "codex/listview-windows-row-focus",
       "needs": ["listview-windows-table-pattern"],
       "status": "in-progress",
+      "pr": 590,
       "acceptance": "Match pinned Chromium for direct DataItem focus, disabled rejection and keyboard continuation in all three selection modes. Retain stable keys, state, bounded realization and existing grid contracts.",
-      "resume": "The prepared d75442c7 consumer rejected all six enabled DataItem focus requests in three selection modes. Pinned Chromium accepted all six. Both clients rejected disabled rows."
+      "resume": "Draft PR #590 matched all nine direct requests in the independent consumer. Recheck keyboard continuation after rejected or legacy entry callbacks, empty highlight selection and row replacement before merging."
     },
     {
       "id": "modal-collection-close-focus",
@@ -1043,10 +1043,10 @@
       "owner": "transfer",
       "branch": "codex/dragpreview-wrapped-line-height",
       "needs": ["dragpreview-stack-flow"],
-      "status": "in-progress",
+      "status": "done",
       "pr": 584,
       "acceptance": "Match multiline label and description spacing, ink positions and preferred extents in clean archived external consumers across density, direction, scale and projected backends. Verify preserved flow and drag images.",
-      "resume": "Draft PR #584 records the browser baseline. Verify native line positions, adjacent siblings and drag-image crops using the externally built archive."
+      "resume": "PR #584 (fcfddd83) matched 256 preferred heights and preserved 48 single-line fronts per path on Windows and WSLg Wayland and XWayland. The 880 painted lines per path stayed within two physical pixels of Chromium. Windows verified the stacked rear and OLE drag image. Additional fonts and monitor changes remain under #39."
     },
     {
       "id": "tables",
@@ -3138,6 +3138,15 @@
     }
   ],
   "reviews": [
+    {
+      "alias": "review_windows_rows",
+      "parent": "root",
+      "model": "gpt-6.1-sol",
+      "effort": "medium",
+      "issues": [
+        585
+      ]
+    },
     {
       "alias": "schedule_audit",
       "parent": "root",

@@ -978,15 +978,15 @@ Some projected trials missed the initial press or timed out before transfer. Oth
 
 ### Multiline DragPreview height
 
-**Recorded evidence** After the vertical layout fix, the following sibling matched Chromium in 224 of 256 cases on each measured platform. It started three pixels too early in the 32 coarse wrapped cases on each platform.
+**Recorded evidence** With Arial, Windows and each WSLg path matched Chromium on all 256 preferred heights. All 48 single-line front crops per path were unchanged. In 880 measured lines per path, ink positions and accumulated advances differed by at most two physical pixels. Of the 256 sibling markers, 200 matched exactly and 56 differed by one physical pixel.
 
-Wrapped labels and descriptions accumulate different advances as the line count increases.
+Check the raster differences with other resolved fonts and during monitor scale changes. Physical touch and standalone Linux desktops are unverified.
 
-**Reproduce** Measure individual ink bands, preferred height, sibling position and the drag-image crop across densities, directions and scales. Retain the single-line and constrained-height checks.
+**Reproduce** Repeat both text slots across themes, densities, directions and scales. Compare ink bands, preferred height, sibling position, constrained allocation, rear paint and the system drag-image crop.
 
 **Entries** `DragPreview`.
 
-**Areas** visual. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](transfer.md#dragpreview-height-in-vertical-flow) · [#583](https://github.com/recelilious/chrovelleaf/issues/583)
+**Areas** visual. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](transfer.md#dragpreview-wrapped-text-advance) · [#39](https://github.com/recelilious/chrovelleaf/issues/39)
 
 ## Related issues
 
@@ -1002,7 +1002,6 @@ Wrapped labels and descriptions accumulate different advances as the line count 
 - Match Breadcrumbs inline and overflow items across resize [#299](https://github.com/recelilious/chrovelleaf/issues/299)
 - Windows Switch redraw latency [#340](https://github.com/recelilious/chrovelleaf/issues/340)
 - ListView selection requests on AT-SPI [#580](https://github.com/recelilious/chrovelleaf/issues/580)
-- DragPreview multiline height and spacing [#583](https://github.com/recelilious/chrovelleaf/issues/583)
 - ListView row focus on Windows [#585](https://github.com/recelilious/chrovelleaf/issues/585)
 
 Issue links reflect the 2026-12-20 acceptance review. Run `node tools/release-acceptance.mjs --check --github` with an authenticated GitHub CLI to check for changes to scheduled issues.

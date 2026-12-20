@@ -30,10 +30,17 @@ test('control-specific issues only apply to the control that reproduced them', (
   const checks = index.families.flatMap(family => family.gaps);
   for (const [issue, name] of [
     [220, 'ActionBar'], [221, 'NumberField'], [340, 'Switch'],
-    [580, 'ListView'], [583, 'DragPreview'], [585, 'ListView'],
+    [580, 'ListView'], [585, 'ListView'],
   ]) {
     assert.deepEqual(checks.filter(check => check.issues.includes(issue)).flatMap(check => check.entries), [name]);
   }
+});
+
+test('wrap follow-up stays scoped to DragPreview after the height correction', () => {
+  const gap = index.families.flatMap(family => family.gaps).find(item => item.id === 'dragpreview-wrapped-height');
+  assert.deepEqual(gap.entries, ['DragPreview']);
+  assert.deepEqual(gap.issues, [39]);
+  assert.deepEqual(gap.targets, plan.availableTargets);
 });
 
 test('ListView provider checks only cover the measured transports', () => {
