@@ -56,6 +56,22 @@ $env:CHROVELLEAF_FULL_REDRAW = $null
 
 For a separate desktop run, set `CHROVELLEAF_SAMPLE_DIVIDER=1` and repeat the two software windows at 1×. Inspect `measurement.divider_pixel.Ok` and its capture counters before using the interval summary. The sampler reads one pixel at client (24, 24). Keep the window visible and reject empty or obscured samples.
 
+### Exact bounds and Windows frame pacing
+
+The [single-node variant](divider.md#exact-bounds-in-a-dense-grid) saved 15% of median software paint time in a matched pair. The desktop still missed 120 Hz. Both runs used full redraw on the same Windows host as above, with the window kept on top to prevent occlusion. This pair uses its own baseline because the desktop conditions changed between sessions.
+
+| 8,192 controls | Divider | DividerStroke |
+| --- | ---: | ---: |
+| Update and draw p50 / p95, 48 frames | 4.34 / 4.57 ms | 3.71 / 4.00 ms |
+| Window redraw p95, 6 ms timer | 6.57 ms | 6.68 ms |
+| DXGI color change p95 | 18.10 ms | 18.16 ms |
+| Changes over 8.33 ms | 16/112 | 15/111 |
+| Extra desktop updates accumulated by DXGI | 1 | 2 |
+
+Both theme buffers matched exactly. The isolated release fixture used the derived stroke with stock separator semantics and the software buffer patch. The composition test checked the prepared source and native role separately. To reproduce the geometry change in the extended fixture, import DividerStroke and replace only the type in the population repeater in `consumer/ui/benchmark.slint`. Rebuild before repeating `paint population-full 8192` and the desktop sample. Restrict this comparison to the 12 × 2 grid at 1×.
+
+In exploratory one-second trials on the 165 Hz output, waiting for DXGI vertical blank on the UI thread delayed redraws (12.23 ms p95). A worker posting phase updates after each blank brought redraw p95 to 6.58 ms, but observed color changes still exceeded budget 14/118 times. Adding a nominal 2 ms delay on the worker gave 10/119 with two accumulated desktop updates. Neither strategy justified replacing the timer. Capture can merge updates, so these short samples cannot distinguish compositor drops from sampling losses or demonstrate sustained physical presentation.
+
 ## Bulk theme changes and ListView paint cost
 
 On Windows 11 x64, changing the theme of 8,192 live Dividers took **7.34–7.40 ms** per frame after the change, down from **8.37–8.41 ms**. These medians include property invalidation and software rendering into a reused buffer. The output pixels matched exactly. [Issue #660](https://github.com/recelilious/chrovelleaf/issues/660) follows the [collection optimizations](performance-listview.md#collection-and-viewport-cost-after-preview-8). Both changes are subsequent to Preview 8.
