@@ -692,6 +692,7 @@ name = "chrovelleaf"
 version = "0.1.0"
 dependencies = [
  "i-slint-backend-winit",
+ "i-slint-core",
  "slint",
  "windows-sys 0.61.2",
 ]

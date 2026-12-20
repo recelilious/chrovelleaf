@@ -57,6 +57,9 @@ export component NumericBehavior inherits Window {
     out property <NumericValue> negative-value: negative.value;
 
     callback number-event(NumericValue);
+    callback remember-tab-origin();
+    callback clear-tab-origin();
+    out property <int> focus-generation: amount.focus-generation;
     callback reentrant-sibling-focused(bool);
     callback first-count-event(NumericValue);
     callback second-count-event(NumericValue);
@@ -111,6 +114,7 @@ export component NumericBehavior inherits Window {
         accessible-role: button;
         accessible-label: root.desktop-focus-fixture ? "Before" : "";
         focus-gained(reason) => {
+            if reason != FocusReason.window-activation { root.clear-tab-origin(); }
             if root.retained-outline-integration && reason != FocusReason.window-activation {
                 amount.clear-retained-focus-paint();
             }
@@ -128,6 +132,7 @@ export component NumericBehavior inherits Window {
     }
 
     amount := NumberField {
+        remember-tab-origin => { root.remember-tab-origin(); }
         x: 16px; y: 40px; width: 240px;
         label: "Amount";
         dark: root.dark;
@@ -160,6 +165,7 @@ export component NumericBehavior inherits Window {
             }
         }
         focus-gained(reason) => {
+            if reason != FocusReason.window-activation { root.clear-tab-origin(); }
             if root.retained-outline-integration && reason != FocusReason.window-activation {
                 amount.clear-retained-focus-paint();
             }

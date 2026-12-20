@@ -252,6 +252,9 @@ export component NumberField inherits Rectangle {
 
     forward-focus: editor;
     public function focus-editor() { if root.enabled { editor.focus(); } }
+    // Stock winit hosts can save this editor's position before implicit blur.
+    callback remember-tab-origin();
+    out property <int> focus-generation: NumberFieldFocusPaint.generation;
     public function select-all() {
         if root.enabled {
             root.setting-selection = true;
@@ -395,6 +398,7 @@ export component NumberField inherits Rectangle {
     }
     changed enabled => {
         if !root.enabled {
+            if editor.has-focus { root.remember-tab-origin(); }
             editor.clear-focus();
             root.sync-editor();
         }
