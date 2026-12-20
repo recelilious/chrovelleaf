@@ -314,8 +314,13 @@ impl Probe {
 
     fn fallback(&mut self) -> Result<(), Box<dyn Error>> {
         self.empty();
-        assert!(self.ui.get_collection_focused());
-        expect(&self.events, &["restore:collection"]);
+        assert!(self.ui.get_restoration_anchor_focused());
+        assert!(!self.ui.get_collection_focused());
+        expect(&self.events, &["restore:anchor"]);
+        self.key(Key::DownArrow);
+        assert!(self.ui.get_restoration_anchor_focused());
+        self.key(Key::Tab);
+        assert!(self.ui.get_after_focused());
         self.ui.set_remove_origin(false);
         self.ui.set_reduced_motion(true);
         assert!(self.ui.get_provider_reduced_motion());
@@ -386,6 +391,8 @@ pub fn run_reader(directory: PathBuf, keyboard_probe: bool) -> Result<(), Box<dy
     let window = collection_window()?;
     window.set_accessibility_probe(true);
     window.set_keyboard_probe(keyboard_probe);
+    // Keep the archived reader scenario's explicit collection-focus host policy.
+    window.set_legacy_collection_fallback(!keyboard_probe);
     let events = Events::default();
     let history = events.clone();
     window.on_record(move |event| history.borrow_mut().push(event.to_string()));
@@ -416,10 +423,11 @@ pub fn run_reader(directory: PathBuf, keyboard_probe: bool) -> Result<(), Box<dy
         let count = |name: &str| events.iter().filter(|value| *value == name).count();
         let exit_ms = exit_started.map_or(0, |start| start.elapsed().as_millis());
         let reply = format!(
-            "{{\"presented\":{},\"shown\":{},\"copies\":{},\"origin\":{},\"collection\":{},\"restoreOrigin\":{},\"restoreCollection\":{},\"exitMs\":{},\"after\":{},\"focusedRow\":{}}}",
+            "{{\"presented\":{},\"shown\":{},\"copies\":{},\"origin\":{},\"collection\":{},\"restoreOrigin\":{},\"restoreCollection\":{},\"exitMs\":{},\"after\":{},\"focusedRow\":{},\"anchor\":{},\"restoreAnchor\":{}}}",
             ui.get_presented(), ui.get_shown(), count("copy"), ui.get_origin_focused(),
             ui.get_collection_focused(), count("restore:origin"), count("restore:collection"), exit_ms,
-            ui.get_after_focused(), ui.get_focused_row(),
+            ui.get_after_focused(), ui.get_focused_row(), ui.get_restoration_anchor_focused(),
+            count("restore:anchor"),
         );
         let temporary = directory.join("actionbar-reply.tmp");
         std::fs::write(&temporary, reply).expect("write the reader state");

@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 
-const [referencePath, ...sessions] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const candidate = args[0] === '--candidate';
+if (candidate) args.shift();
+const [referencePath, ...sessions] = args;
 assert(referencePath && sessions.length, 'Pass the pinned Chromium focus JSON and the native session directories');
 const read = path => JSON.parse(readFileSync(path, 'utf8'));
 const reference = read(referencePath);
@@ -41,12 +44,29 @@ const runs = sessions.map(directory => {
     assert.deepEqual(stage.copy.path ?? stage.copy.id, copy.path ?? copy.id, `Copy identity changed in ${id}`);
   }
   assert(!run.closed.copy && !run.closed.app.presented);
+  for (const stage of [run.firstClip, run.finalClip]) {
+    assert(stage.copy.offscreen || !stage.copy.states?.includes('showing') && stage.copy.states?.includes('visible'),
+      `Copy was not clipped in ${id}`);
+  }
+  if (candidate) {
+    const expectedOrigin = run.lifetime === 'live' ? 1 : 0;
+    assert.equal(run.closed.app.restoreOrigin, expectedOrigin, `Origin restoration count in ${id}`);
+    assert.equal(run.closed.app.restoreAnchor, 1 - expectedOrigin, `Anchor restoration count in ${id}`);
+    assert.equal(run.closed.app.restoreCollection, 0, `Unexpected collection restoration in ${id}`);
+  }
   const comparisons = phases.map(phase => {
     const sample = run[phase];
     const chromium = browserTarget(expected.get(key(run))[phase]);
     const native = nativeTarget(sample);
-    const comparable = chromium === 'Document boundary' && native === 'No focused child' ? 'boundary' :
-      chromium === native ? 'matched' : 'different';
+    const atWrap = chromium === 'Document boundary' && phase === 'second' && run.key !== 'ArrowDown';
+    const wrapTarget = run.key === 'Tab' ? 'Before' : 'After';
+    let comparable = chromium === native ? 'matched' : 'different';
+    if (atWrap && native === wrapTarget) comparable = 'native window wrap';
+    if (chromium === 'Document boundary' && native === 'No focused child') comparable = 'boundary';
+    if (candidate && chromium === 'Document boundary' && !atWrap) {
+      assert(sample.app.anchor && !sample.app.collection && !sample.app.after && !sample.app.origin,
+        `The neutral host anchor was not focused in ${id}/${phase}`);
+    }
     return {phase, chromium, native, comparable, reader: sample.orca?.name ?? null};
   });
   return {protocol: run.protocol, lifetime: run.lifetime, key: run.key, comparisons};

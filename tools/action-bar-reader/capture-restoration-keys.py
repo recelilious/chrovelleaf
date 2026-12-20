@@ -58,7 +58,11 @@ class RestorationReplay(edge.EdgeReplay):
             self.command("remove-origin")
         first_clip = self.clip_at_late("first-exit", "first-clipped")
         self.command("reverse")
-        common.wait_for(lambda: capture.Atspi.StateType.SHOWING in held.get_state_set().get_states(), "Copy after reversal")
+        def returned():
+            copy = capture.describe(held)
+            return "showing" in copy["states"] and abs(copy["bounds"]["y"] - before["copy"]["bounds"]["y"]) <= 1
+
+        common.wait_for(returned, "Copy returned to its open position")
         reversal = self.sample("reversed")
         final_clip = self.clip_at_late("last-exit", "last-clipped")
         if self.args.lifetime == "late":
@@ -79,6 +83,7 @@ class RestorationReplay(edge.EdgeReplay):
         assert connection, "The fixture PID did not connect to the expected WSLg socket"
         result = {"protocol": self.args.protocol, "lifetime": self.args.lifetime, "key": self.args.key,
                   "pid": self.pid, "providerFrame": self.window_path, "projectedWindow": window,
+                  "executableSha256": common.executable_identity(self.pid)["sha256"],
                   "socket": str(projected_socket), "connection": connection,
                   "before": before, "firstClip": first_clip, "reversal": reversal, "finalClip": final_clip,
                   "closed": closed, "first": first, "second": second}
