@@ -51,6 +51,26 @@ a Button-specific override. [Native host preferences](preferences.md)
 [Slint 1.19.1](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/common/enums.rs) ·
 [Upstream lock](https://github.com/recelilious/chrovelleaf/blob/main/research/upstreams.json)
 
+## Exact bounds in a dense grid
+
+The extended workspace also exports `DividerStroke`. Use it when the caller
+already knows the exact stroke bounds. For example, a horizontal medium
+separator is 2 logical pixels high.
+
+```slint
+import { DividerStroke } from "@chrovelleaf";
+
+export component GridRule inherits Rectangle {
+    DividerStroke { width: 12px; height: 2px; }
+}
+```
+
+The preparation tool derives its inputs, palette, radius and separator
+semantics from Divider. It paints the entire root, so give it the token
+thickness on the minor axis. Keep Divider for oversized boxes, centered
+strokes, the optional logical snapping experiment and stock Slint. See the
+[Windows timing comparison](performance.md#exact-bounds-and-windows-frame-pacing).
+
 ## Slint example
 
 The [standalone consumer](https://github.com/recelilious/chrovelleaf/blob/main/examples/consumer/ui/main.slint) includes a

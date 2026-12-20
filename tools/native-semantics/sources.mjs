@@ -13,6 +13,29 @@ import {listViewGridWidgets} from './listview-grid-patches.mjs';
 import {accessKitLicenses, applyChanges, isAccessKitPackage, upstream, widgets} from './patches.mjs';
 
 export const chrovelleafDirectory = 'chrovelleaf-0.1.0';
+
+// A tightly sized stroke can paint its root. Derive it after the separator
+// semantics patch so it shares the exact palette, sizing and accessible role.
+// Keep the centering wrapper for every ordinary Divider, including snap mode.
+export function dividerStrokeChanges(root) {
+  const file = 'ui/controls/divider.slint';
+  const source = readFileSync(join(root, file), 'utf8').replaceAll('\r\n', '\n');
+  const header = 'export component Divider inherits Rectangle {';
+  const start = source.indexOf(header);
+  const box = source.indexOf('    Rectangle {\n        width: root.vertical ? root.thickness : parent.width;', start);
+  const paint = source.indexOf('        background: ChrovelleafTheme.forced-colors', box);
+  assert(start >= 0 && box > start && paint > box, 'Review the Divider stroke specialization');
+  const body = source.slice(paint).trimEnd();
+  assert(body.endsWith('\n    }\n}') && !/parent\.|\{/.test(body),
+    'Expected one self-contained Divider paint block');
+  const stroke = source.slice(start, box).replace(header, header.replace('Divider ', 'DividerStroke '))
+    + body.slice(0, -'\n    }\n}'.length).replace(/^    /gm, '') + '\n}\n';
+  return [
+    [file, source, source.trimEnd() + '\n\n/// Exact bounds only. Supply the token thickness on the minor axis.\n' + stroke],
+    ['ui/chrovelleaf.slint', 'export { Divider, DividerOrientation, DividerSize }',
+      'export { Divider, DividerOrientation, DividerSize, DividerStroke }'],
+  ];
+}
 export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 // The full license comes from LICENSES/ at the same Slint revision as i-slint-common.
 export const interFontLicenseSha256 = '8eea8287e5876b539670cadb82e99f9a7afddec6f6730811be1daf25d2e9bcfd';
@@ -160,6 +183,9 @@ export function prepareSources({archive, destination, registry, requirePointer =
     ...(supportsClockFeedback ? clockFormValidationWidgets : []),
   ];
   applyChanges(chrovelleaf, controlChanges);
+  const stroke = dividerStrokeChanges(chrovelleaf);
+  applyChanges(chrovelleaf, stroke);
+  controlChanges.push(...stroke);
   const vcs = join(chrovelleaf, '.cargo_vcs_info.json');
   const revision = existsSync(vcs) ? JSON.parse(readFileSync(vcs, 'utf8')).git.sha1 : 'Unavailable';
   writeNotice(chrovelleaf, revision, controlChanges);
