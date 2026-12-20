@@ -218,13 +218,38 @@ function checkChromiumReceipt(receipt) {
     'complete archived Chromium Tab-after-blur capture');
 }
 
+// Independent runs change PID, timestamps and the generated React Aria ID
+// prefix. Pin all keyboard, focus and paint observations for fresh runs too.
+const evidenceDigests = {
+  light: '344b9a7d53773b278b2b108254d6d882f5c23b4dc07f44eac17a9459fdb7d9cc',
+  dark: 'b1c0ea89108bbc6cbf4d12ca2810bc02e39d65c0658dc5b6b4520b8a18570c8e',
+};
+
+export function tabEvidenceDigest(rows) {
+  let prefix;
+  const content = rows.map(({phase, input, foreground, provider, state}) => {
+    const events = state.browserFocusEvents.map(({type, target, key, trusted}) => {
+      const name = target.replace(/^react-aria\d+-/, id => {
+        prefix ??= id;
+        assert.equal(id, prefix, 'consistent React Aria session across Chromium events');
+        return 'react-aria-';
+      });
+      return [type, name, key, trusted];
+    });
+    return [phase, input, foreground, provider.name, provider.role, provider.enabled, provider.focused,
+      state.focus, state.documentFocused, state.browserFocusVisible, state.draft, state.value, state.disabled,
+      state.changes, state.ring, state.border, events];
+  });
+  return createHash('sha256').update(JSON.stringify(content)).digest('hex');
+}
+
 async function readTabChromium(directory, theme, pinned) {
   const contents = await readFile(join(directory, 'chromium-' + theme, 'rows.json'));
-  if (pinned) {
-    assert.equal(createHash('sha256').update(contents).digest('hex'), browserDigests[theme],
-      'vetted Chromium ' + theme + ' rows digest');
+  const rows = JSON.parse(contents);
+  if (pinned && createHash('sha256').update(contents).digest('hex') !== browserDigests[theme]) {
+    assert.equal(tabEvidenceDigest(rows), evidenceDigests[theme], 'vetted Chromium ' + theme + ' observations');
   }
-  return JSON.parse(contents);
+  return rows;
 }
 
 export function checkIntegratedChromium(nativeRows, browserRows) {

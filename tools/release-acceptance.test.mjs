@@ -39,11 +39,13 @@ test('NumberField scopes held keys, editor restoration and projected blank press
   const checks = index.families.flatMap(family => family.gaps).filter(check => check.issues.includes(221));
   assert.deepEqual(checks.map(check => check.id), [
     'numberfield-provider-focus', 'numberfield-wslg-hold', 'numberfield-wslg-restore',
-    'numberfield-wslg-blank-press',
+    'numberfield-wslg-blank-press', 'numberfield-stock-tab',
   ]);
   for (const check of checks) assert.deepEqual(check.entries, ['NumberField']);
   assert.deepEqual(checks[0].targets, plan.availableTargets);
-  for (const check of checks.slice(1)) {
+  assert.deepEqual(checks[4].targets, plan.availableTargets);
+  assert.equal(checks[4].source, 'docs/numberfield-stock-tab.md');
+  for (const check of checks.slice(1, 4)) {
     assert.deepEqual(check.targets, ['linux-wslg-wayland', 'linux-wslg-xwayland']);
   }
   assert.equal(checks[2].source, 'docs/numberfield-wslg-restore.md');

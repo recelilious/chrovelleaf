@@ -611,26 +611,24 @@ def blank_after_blur(output, client, window, input_driver, lines, expect, input_
 def tab_after_blur(output, client, window, rail, lines, expect, record_edges=False):
     request, sample, rows = desktop_exchange(output, lines if record_edges else None)
 
-    def key_edge(name, down):
+    def key_edge(name, down, releases=None):
         start = len(lines())
         rail.send(name, source=window, down=down)
+        if down:
+            # Register release only after the helper accepted our press. A
+            # rejected foreground check must not send a stray key-up.
+            releases.callback(key_edge, name, False)
         physical = "ShiftLeft" if name == "shift" else "Tab"
         state = "Pressed" if down else "Released"
         expect(rf"KeyboardInput .*physical_key: Code\({physical}\).*state: {state}, repeat: false.*is_synthetic: false.*", start)
 
     def tab(reverse=False, held=None):
-        if reverse:
-            key_edge("shift", True)
-        try:
-            try:
-                key_edge("tab", True)
-                if held:
-                    held()
-            finally:
-                key_edge("tab", False)
-        finally:
+        with ExitStack() as releases:
             if reverse:
-                key_edge("shift", False)
+                key_edge("shift", True, releases)
+            key_edge("tab", True, releases)
+            if held:
+                held()
 
     for case in ("normal", "direct-disabled", "direct-reenabled", "retained-disabled",
                  "retained-reenabled", "host-focus", "host-clear"):

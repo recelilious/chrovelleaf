@@ -1,0 +1,133 @@
+# Tab navigation after disabling a NumberField
+
+When the focused editor becomes disabled, **keep focus off the field**. On the next Tab, move to the following eligible control. On Shift+Tab, move to the preceding one. Re-enabling the editor before the key press does not change that starting position.
+
+The prepared workspace already handles this case. Stock Slint 1.19.1 applications can opt in with the development version of `numeric-window-input`. Preview 7 and the frozen Preview 8 archive predate the adapter.
+
+[Runnable host example](../examples/numeric-window-input) · [Keyboard contract and Chromium sources](numbers-contract.md#stock-tab-traversal-after-implicit-blur) · [Focus outline and border](numberfield-stock-outline.md) · [Historical comparison](numbers-verification.md#sequential-navigation-after-disabling-the-editor)
+
+## Connect the host
+
+Keep a separate `NumberFieldTabOrigin` for each window. Every field in the window can forward its callback to the same handle. In Slint, expose the window's shared focus generation and relay the editor's handoff.
+
+```slint
+callback remember-tab-origin();
+out property <int> focus-generation: field.focus-generation;
+
+field := NumberField {
+    remember-tab-origin => { root.remember-tab-origin(); }
+}
+```
+
+In Rust, register the callback before showing the window. The handle stores a weak reference. The callback runs while the disabled editor is still the actual owner.
+
+```rust
+use chrovelleaf::numeric_window_input::{EventResult, NumberFieldTabOrigin};
+use slint::ComponentHandle;
+
+let origin = NumberFieldTabOrigin::default();
+let pending = origin.clone();
+let owner = app.as_weak();
+app.on_remember_tab_origin(move || {
+    if let Some(app) = owner.upgrade() {
+        pending.remember(app.window(), app.get_focus_generation());
+    }
+});
+```
+
+In the [existing winit event handler](../examples/numeric-window-input/src/main.rs), call `input.observe` first and update the Slint bindings. Set `allowed` to false when the host handles the key or an inline overlay owns input.
+
+```rust
+if input.resume_numberfield_tab(window, event, allowed, &origin, || app.get_focus_generation()) {
+    return EventResult::PreventDefault;
+}
+```
+
+Only a handled key-down suppresses normal dispatch. Forward the release as usual. A host-owned Tab can leave the position available for a later press. On a custom sibling's **accepted focus**, call `origin.clear()` before redirecting or clearing focus. Ignore window activation alone. Chrovelleaf buttons using `PressCore`, Slider, RangeSlider and NumberField publish accepted focus through the shared generation.
+
+## Windows results
+
+The pinned [Adobe S2](https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2) 1.8.2 window in Chromium 141.0.7390.37 uses five stops in order. First and Last expose a mistaken jump to a window boundary.
+
+| Starting state | Tab | Shift+Tab |
+| --- | --- | --- |
+| Editor disabled, with or without retained styling | After amount | Before |
+| Editor disabled and re-enabled | After amount | Before |
+| Opposite navigation after the preceding row | Amount | Amount |
+| After amount accepted focus and the host immediately cleared it | Chromium goes to Last, Slint goes to First | Chromium goes to Amount, Slint goes to Last |
+
+Each row below covers one theme. Both light and dark had identical counts. The comparison checks actual ownership through UI Automation and Slint, native winit events, trusted browser events, the rendered border and outline, draft, value and callbacks. The pressed sample precedes key release. Disabling an editor with draft 6 restored the committed 3 without a change callback.
+
+| External Windows 11 x64 client | Observations per theme | Matched | Different |
+| --- | ---: | ---: | ---: |
+| Stock without the handoff | 84 | 54 | 30 |
+| Stock with the handoff | 84 | 80 | 4 |
+| Prepared, without the stock adapter | 84 | 80 | 4 |
+
+**The four remaining differences** cover the press and release in both directions after the host explicitly cleared its own sibling. The original field's origin is gone. Chromium remembers the sibling's position and Slint starts at the window edge. The verifier rejects a difference in any other frame.
+
+A separate native Win32 regression in both themes changed the tree in the pre-dispatch handler. Inserting a stop moved focus to Inserted. Removing it selected After amount. Hiding the field or opening and closing a popup invalidated the old position. A consumed shortcut left the window unfocused until a fresh Tab reached After amount. These 21 samples per theme use the workspace fixture and do not count toward the browser comparison.
+
+## WSLg results
+
+The opt-in stock client on Fedora 44 under WSLg Wayland matched **66 of 70** light-theme observations. The four differences were the same explicit host clear as on Windows. This sequence omits the draft case. The receipt includes the client identity, software renderer, Wayland socket, keyboard traffic and the application's key events.
+
+Wayland dark lost foreground focus. XWayland light lacked a complete Tab sequence in winit. Neither recording establishes a result for the control. XWayland dark was not run. These three cases remain open in [#652](https://github.com/recelilious/chrovelleaf/issues/652). The older [stock and prepared results](numbers-verification.md#sequential-navigation-after-disabling-the-editor) cover different configurations.
+
+## Reproduce the comparisons
+
+Use a checkout with the [local desktop wrappers](desktop-tests.md), Slint 1.19.1 and the pinned reference dependencies. All captures use winit, software rendering and scale 1. Keep each run in a fresh private directory. Serialize foreground probes.
+
+### Windows
+
+Prepare the [external numbers client](numberfield-stock-outline.md#reproduce-on-windows). Set `$exe` to that executable. Use a complete Windows `-TabBlurOnly` capture in `$browser`. The first command below creates one if needed. Skip it when the reference is already available.
+
+```powershell
+$probe = @('-NoProfile', '-File', 'tools/check-numberfield-windows-focus.ps1',
+    '-Executable', $exe, '-Profile', 'stock', '-TabBlurOnly', '-WindowInput')
+$first = $probe + @('-Output', $browser, '-ReferenceDependencies', (Resolve-Path reference).Path)
+& ./tools/with-desktop.ps1 -RequireQuotaGate -Program pwsh.exe -ArgumentList $first
+
+$run = $probe + @('-Output', $capture, '-TabOrigin', '-ReuseChromium', $browser)
+& ./tools/with-desktop.ps1 -RequireQuotaGate -Program pwsh.exe -ArgumentList $run
+node reference/compare-numberfield-tab-after-blur.mjs stock-integrated $capture
+
+$extra = $probe + @('-Output', $guards, '-TabOrigin', '-TabGuardsOnly')
+& ./tools/with-desktop.ps1 -RequireQuotaGate -Program pwsh.exe -ArgumentList $extra
+```
+
+The verifier checks the original recording's SHA-256 first. For an independent recording it checks a second digest over each phase, input, state, provider identity and ordered browser event sequence. Timestamps, the pointer's incidental location, the process number and the random React Aria prefix are session-specific. The verifier separately requires one positive provider PID per run and a consistent ID prefix. Three independent recordings per theme produced identical observation digests.
+
+### Fedora WSLg
+
+Follow the [stock build for each protocol](numberfield-wslg-hold.md#reproduce-the-comparison). In a `tools/with-linux.ps1 -Desktop` session, set `protocol` to `wayland` or `x11`, and `theme` to `light` or `dark`. Point `browser` to the Windows reference directory above.
+
+```sh
+set -eu
+mkdir -p "$out"
+strace -f -e trace=connect -s 160 -o "$out/socket.connect" \
+  python3 -B tools/linux/check-numberfield-wslg-input.py "$protocol" "$exe" "$out/capture" \
+  --archive "$archive" --tab-blur "$theme" --tab-origin
+node reference/compare-numberfield-tab-after-blur.mjs stock-integrated \
+  "$out/capture" --browser "$browser"
+```
+
+Use the [socket and executable check](numberfield-stock-outline.md#reproduce-on-fedora) with the same binary and archive. The comparator requires a native opt-in marker from the fixture process, the exact RAIL and winit key edges, and the held frame before key-up. Check Wayland keyboard events or the XWayland owner separately from the software pixels.
+
+## Implementation limits
+
+The [adapter](../src/numeric_window_input.rs) depends on the pinned Slint tree and `i-slint-core/window.rs`. At the first eligible press it materializes the current tree, checks ownership and identifies an inert boundary in the field. The body precedes the tab entries and the help text follows the steppers. Slint immediately takes this cursor for native traversal. Both items ignore focus loss and neither receives focus. A changed tree shape, popup generation, accepted owner or hidden field cancels the saved route. Recheck these assumptions when upgrading Slint or restructuring the field.
+
+A field already scrolled wholly outside a Flickable can fall back to the boundary. Slint's exact Flickable-aware visibility predicate is private. Physical input, standalone Linux and macOS remain unverified here.
+
+### Build identity
+
+Development package from [`efaf36ec`](https://github.com/recelilious/chrovelleaf/commit/efaf36eccf00369e9d37607ed875f2d056575bf2). Subsequent changes affect verification and documentation only.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Cargo package | `cda04129573e50568c9f29325c5ff5beddd1df0035eb34198d77f878750aeebf` |
+| Stock Windows | `4bc9d0fb0a36f2709401cf0eb60ada83e9734a0e9bf2e1b4c51813852df80931` |
+| Prepared Windows | `de2f47863e7cea4ecbd2f99a938a20f0e5b01d280948a63efbb384cf8ac26849` |
+| Stock WSLg Wayland | `d760d5e869125911f824a7fdc646bac2f57d694aa501c7c522a831d8835983bd` |
+| Stock WSLg XWayland | `f7e943dd6dff52b9e46f061f7233af5597ed7de0acc42145b025ef584e673e87` |

@@ -71,10 +71,14 @@ pub fn run(
     app.set_dark(dark);
     app.set_frameless(frameless);
     let retained = std::env::args_os().any(|flag| flag == "--retained-outline");
+    let tab_origin = std::env::args_os().any(|flag| flag == "--tab-origin");
+    if tab_origin && (!window_input || !tab_blur || retained) {
+        return Err("--tab-origin requires --window-input --tab-blur alone".into());
+    }
     if retained && !window_input {
         return Err("--retained-outline requires --window-input".into());
     }
-    app.set_retained_outline_integration(retained);
+    app.set_retained_outline_integration(retained || tab_origin);
     if opaque_blank_surface {
         let channel = if dark { 17 } else { 255 };
         app.set_desktop_background(slint::Color::from_rgb_u8(channel, channel, channel).into());
@@ -90,7 +94,7 @@ pub fn run(
     };
     if window_input {
         #[cfg(feature = "window-input")]
-        watch_window(&app, &output, hold.clone(), retained)?;
+        watch_window(&app, &output, hold.clone(), retained, tab_origin)?;
         #[cfg(not(feature = "window-input"))]
         return Err("Build the desktop fixture with --features fixture,window-input".into());
     }
@@ -142,6 +146,12 @@ pub fn run(
     };
     let editor = center("Amount");
     let y = editor[1].round() as usize;
+    if tab_origin {
+        atomic_write(
+            &output.join("tab-origin.json"),
+            &format!(r#"{{"pid":{},"enabled":true}}"#, std::process::id()),
+        )?;
+    }
     if retained {
         atomic_write(
             &output.join("retained-outline.json"),
@@ -179,6 +189,9 @@ pub fn run(
         let action = text.trim();
         match action {
             "reset" | "reset-keyboard" => {
+                app.set_tab_action("".into());
+                app.set_tab_neighbor(false);
+                app.set_tab_hide_field(false);
                 app.set_disabled(false);
                 app.set_number(crate::NumericValue { has_value: true, value: 3. });
                 if !window_input {
@@ -192,6 +205,11 @@ pub fn run(
             }
             "setup-stepper" => { inner.set_focus_item(&increase, true, FocusReason::Programmatic); }
             "setup-editor" => app.invoke_focus_number(),
+            "insert" | "remove" | "hide" | "shortcut" if tab_origin => {
+                app.set_tab_neighbor(action == "remove");
+                app.set_tab_action(action.into());
+            }
+            "popup-cycle" if tab_origin => app.invoke_cycle_tab_popup(),
             "disable" => app.set_disabled(true),
             "enable" => app.set_disabled(false),
             "host-before" => app.invoke_focus_before(),
@@ -233,15 +251,21 @@ fn watch_window(
     output: &Path,
     hold: Option<std::rc::Rc<HoldTrace>>,
     retained: bool,
+    tab_origin: bool,
 ) -> Result {
     use crate::window_input::bindings;
     use chrovelleaf::numeric_window_input::{
-        winit::event::WindowEvent, EventResult, WindowInput, WinitWindowAccessor,
+        winit::{
+            event::{ElementState, WindowEvent},
+            keyboard::{Key, NamedKey},
+        },
+        EventResult, WindowInput, WinitWindowAccessor,
     };
     use std::io::Write;
 
     let mut trace = fs::File::create(output.join("winit.log"))?;
     let mut state = WindowInput::default();
+    let origin = tab_origin.then(|| crate::window_input::install_tab_origin(app));
     let (modality, repeat) = bindings(state.state());
     app.set_window_modality(modality);
     app.set_window_stepper_repeat(repeat);
@@ -251,9 +275,21 @@ fn watch_window(
             return EventResult::Propagate;
         };
         let update = state.observe(window, event);
-        if retained {
-            // This standalone window has no host shortcuts or inline overlay.
-            if let Some(visible) = state.observe_retained_outline(window, event, true) {
+        let mut allowed = true;
+        if tab_origin && matches!(event, WindowEvent::KeyboardInput { event, is_synthetic: false, .. }
+            if event.state == ElementState::Pressed && event.logical_key == Key::Named(NamedKey::Tab)) {
+            // Mutate the tree in the host callback, before Slint dispatch.
+            match app.get_tab_action().as_str() {
+                "insert" => app.set_tab_neighbor(true),
+                "remove" => app.set_tab_neighbor(false),
+                "hide" => app.set_tab_hide_field(true),
+                "shortcut" => allowed = false,
+                _ => {}
+            }
+            app.set_tab_action("".into());
+        }
+        if retained || tab_origin {
+            if let Some(visible) = state.observe_retained_outline(window, event, allowed) {
                 app.invoke_set_number_outline(visible);
             }
         }
@@ -288,6 +324,14 @@ fn watch_window(
         ) {
             writeln!(trace, "{event:?} {:?}", bindings(state.state()).0)
                 .expect("write winit input record");
+        }
+        if let Some(origin) = &origin {
+            if state
+                .resume_numberfield_tab(window, event, allowed, origin, || app.get_focus_generation())
+                || !allowed
+            {
+                return EventResult::PreventDefault;
+            }
         }
         EventResult::Propagate
     });

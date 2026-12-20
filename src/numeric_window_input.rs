@@ -208,7 +208,209 @@ impl StepperKeys {
     }
 }
 
+/// The last NumberField editor disabled while focused in one window.
+///
+/// Clones refer to the same origin. Keep a separate handle per window. No
+/// component or window is kept alive by the saved position.
+#[derive(Clone, Default)]
+pub struct NumberFieldTabOrigin(std::rc::Rc<TabMemory>);
+
+#[derive(Default)]
+struct TabMemory {
+    position: std::cell::RefCell<Option<TabPosition>>,
+    revision: std::cell::Cell<u64>,
+}
+
+struct TabPosition {
+    editor: i_slint_core::item_tree::ItemWeak,
+    generation: i32,
+    popups: u32,
+}
+
+impl NumberFieldTabOrigin {
+    /// Forward the field's `remember-tab-origin` callback synchronously, before
+    /// its disabled TextInput clears focus. Pass its current `focus-generation`.
+    pub fn remember(&self, window: &slint::Window, generation: i32) {
+        use i_slint_core::{items::TextInput, window::WindowInner};
+        let inner = WindowInner::from_pub(window);
+        let Some(editor) = inner.focus_item.borrow().upgrade() else {
+            return;
+        };
+        if !inner.active_popups().is_empty()
+            || !editor
+                .downcast::<TextInput>()
+                .is_some_and(|input| !input.as_pin_ref().enabled())
+        {
+            return;
+        }
+        self.clear();
+        self.0.position.replace(Some(TabPosition {
+            editor: editor.downgrade(),
+            generation,
+            popups: inner.popups_generation(),
+        }));
+    }
+
+    /// Call on an unrelated host control's accepted focus before any redirect
+    /// or clear. Do not call on mere window activation or rejected requests.
+    pub fn clear(&self) {
+        self.0.revision.set(self.0.revision.get().wrapping_add(1));
+        self.0.position.take();
+    }
+
+    fn advance(
+        &self,
+        window: &slint::Window,
+        generation: impl FnOnce() -> i32,
+        reverse: bool,
+    ) -> bool {
+        use i_slint_core::{
+            item_tree::{ItemRc, ParentItemTraversalMode},
+            items::{BasicBorderRectangle, BorderRectangle, ComplexText, SimpleText},
+            window::WindowInner,
+        };
+        use std::ops::ControlFlow;
+
+        if self.0.position.borrow().is_none() {
+            return false;
+        }
+        let inner = WindowInner::from_pub(window);
+        // Like Slint's process_key_input, include conditional siblings changed
+        // during pre-dispatch. Initialization can redirect or clear focus.
+        let revision = self.0.revision.get();
+        inner.ensure_tree_instantiated();
+        if self.0.revision.get() != revision {
+            return false;
+        }
+        let Some(saved) = self.0.position.take() else {
+            return false;
+        };
+        let available = || {
+            self.0.revision.get() == revision
+                && inner.popups_generation() == saved.popups
+                && inner.active_popups().is_empty()
+                && inner.focus_item.borrow().upgrade().is_none()
+        };
+        if !available() {
+            return false;
+        }
+        let Some(editor) = saved.editor.upgrade() else {
+            return false;
+        };
+        let Some(tree) = inner.try_component() else {
+            return false;
+        };
+        let root = ItemRc::new_root(tree);
+        // A removed repeater can still have an external strong reference.
+        if !root.is_root_item_of(editor.item_tree())
+            && root
+                .visit_descendants(|item| {
+                    if item == &editor {
+                        ControlFlow::Break(())
+                    } else {
+                        ControlFlow::Continue(())
+                    }
+                })
+                .is_none()
+        {
+            return false;
+        }
+        let Some(body) = editor.parent_item(ParentItemTraversalMode::StopAtPopups) else {
+            return false;
+        };
+        if (body.downcast::<BasicBorderRectangle>().is_none()
+            && body.downcast::<BorderRectangle>().is_none())
+            || !body.is_visible()
+        {
+            return false;
+        }
+
+        // In the pinned tree the body precedes both tab entries. The help
+        // Text (possibly inside a visibility clip) follows both steppers.
+        // Neither item processes FocusOut. Never use the TextInput as a seed:
+        // a second blur could change the selection or close an IME session.
+        let boundary = if reverse {
+            body
+        } else {
+            let Some(next) = body.next_sibling() else {
+                return false;
+            };
+            let help = next.last_child().unwrap_or(next);
+            if help.downcast::<SimpleText>().is_none() && help.downcast::<ComplexText>().is_none() {
+                return false;
+            }
+            help
+        };
+        if generation() != saved.generation || !available() {
+            return false;
+        }
+        // Slint 1.19.1 window.rs takes this cursor as its first operation,
+        // before visiting any candidate. No FocusIn is sent to the cursor.
+        // Keep this assignment adjacent to the synchronous native walk.
+        inner.focus_item.replace(boundary.downgrade());
+        if reverse {
+            inner.focus_previous_item();
+        } else {
+            inner.focus_next_item();
+        }
+        inner.ensure_tree_instantiated();
+        true
+    }
+}
+
 impl WindowInput {
+    /// Resume sequential navigation after an implicit editor blur.
+    ///
+    /// Call after [`Self::observe`] and updating the Slint bindings. Supply a
+    /// getter for the shared `focus-generation` in this window. Exclude shortcuts
+    /// and inline overlays with `allowed = false`. Return
+    /// [`EventResult::PreventDefault`] only when this returns true.
+    pub fn resume_numberfield_tab(
+        &self,
+        window: &slint::Window,
+        event: &WindowEvent,
+        allowed: bool,
+        origin: &NumberFieldTabOrigin,
+        generation: impl FnOnce() -> i32,
+    ) -> bool {
+        let WindowEvent::KeyboardInput {
+            event,
+            is_synthetic,
+            ..
+        } = event
+        else {
+            return false;
+        };
+        if !self.admits_tab(
+            &event.logical_key,
+            event.state,
+            *is_synthetic,
+            event.repeat,
+            allowed,
+        ) {
+            return false;
+        }
+        origin.advance(window, generation, self.modifiers.shift_key())
+    }
+
+    fn admits_tab(
+        &self,
+        key: &Key,
+        state: ElementState,
+        synthetic: bool,
+        repeat: bool,
+        allowed: bool,
+    ) -> bool {
+        allowed
+            && self.state.active
+            && !synthetic
+            && !repeat
+            && !self.retained.preediting
+            && state == ElementState::Pressed
+            && *key == Key::Named(NamedKey::Tab)
+            && (self.modifiers - ModifiersState::SHIFT).is_empty()
+    }
+
     /// Returns the initial or most recently observed state.
     pub fn state(&self) -> WindowInputState {
         self.state
@@ -256,14 +458,6 @@ impl WindowInput {
                 && inner.focus_item.borrow().upgrade().is_none()
         };
         match event {
-            WindowEvent::Focused(false) => self.retained.reset(),
-            WindowEvent::Ime(Ime::Preedit(text, _)) => {
-                self.retained.preediting = !text.is_empty();
-                if self.retained.preediting {
-                    self.retained.keys.clear();
-                }
-            }
-            WindowEvent::Ime(Ime::Commit(_) | Ime::Disabled) => self.retained.reset(),
             WindowEvent::MouseInput {
                 state: ElementState::Pressed,
                 button: MouseButton::Left,
@@ -304,6 +498,20 @@ impl WindowInput {
         let previous = self.state;
         let generation = self.pointer_restore_generation;
         self.stepper_key_replayed = false;
+        // Both optional adapters need the same composition state even when
+        // only one of them is installed.
+        match event {
+            WindowEvent::Focused(false) | WindowEvent::Ime(Ime::Commit(_) | Ime::Disabled) => {
+                self.retained.reset()
+            }
+            WindowEvent::Ime(Ime::Preedit(text, _)) => {
+                self.retained.preediting = !text.is_empty();
+                if self.retained.preediting {
+                    self.retained.keys.clear();
+                }
+            }
+            _ => {}
+        }
         #[cfg(target_os = "linux")]
         if !self
             .cursor
@@ -406,6 +614,34 @@ fn is_activation_release(event: &KeyEvent) -> bool {
 mod tests {
     use super::*;
     use winit::{dpi::PhysicalPosition, event::DeviceId};
+
+    #[test]
+    fn tab_origin_only_admits_fresh_unmodified_navigation() {
+        let mut input = WindowInput::default();
+        let tab = Key::Named(NamedKey::Tab);
+        let down = ElementState::Pressed;
+        let eligible = |input: &WindowInput| input.admits_tab(&tab, down, false, false, true);
+        assert!(!eligible(&input));
+        input.state.active = true;
+        assert!(eligible(&input));
+        for modifier in [
+            ModifiersState::CONTROL,
+            ModifiersState::ALT,
+            ModifiersState::SUPER,
+        ] {
+            input.modifiers = modifier | ModifiersState::SHIFT;
+            assert!(!eligible(&input));
+        }
+        input.modifiers = ModifiersState::SHIFT;
+        assert!(eligible(&input));
+        assert!(!input.admits_tab(&tab, down, true, false, true));
+        assert!(!input.admits_tab(&tab, down, false, true, true));
+        assert!(!input.admits_tab(&tab, down, false, false, false));
+        assert!(!input.admits_tab(&tab, ElementState::Released, false, false, true));
+        assert!(!input.admits_tab(&Key::Named(NamedKey::Enter), down, false, false, true));
+        input.retained.preediting = true;
+        assert!(!eligible(&input));
+    }
 
     fn enter() -> WindowEvent {
         WindowEvent::CursorEntered {

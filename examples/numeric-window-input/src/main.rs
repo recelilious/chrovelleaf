@@ -65,7 +65,7 @@ mod input {
             event::{ElementState, WindowEvent},
             keyboard::{Key, NamedKey},
         },
-        EventResult, WindowInput, WindowInputState, WinitWindowAccessor,
+        EventResult, NumberFieldTabOrigin, WindowInput, WindowInputState, WinitWindowAccessor,
     };
     use slint::ComponentHandle;
     use std::{cell::RefCell, fmt::Display, fs::File, io::Write, rc::Rc};
@@ -96,6 +96,14 @@ mod input {
 
     pub fn observe(app: &AppWindow, trace: Trace) {
         let mut input = WindowInput::default();
+        let origin = NumberFieldTabOrigin::default();
+        let pending = origin.clone();
+        let owner = app.as_weak();
+        app.on_remember_tab_origin(move || {
+            if let Some(app) = owner.upgrade() {
+                pending.remember(app.window(), app.get_focus_generation());
+            }
+        });
         app.set_tracking(true);
         apply(app, input.state(), &trace);
         let marker = app.get_marker();
@@ -117,6 +125,9 @@ mod input {
                 if event.logical_key == Key::Named(NamedKey::F6));
             if let Some(visible) = input.observe_retained_outline(window, event, !shortcut) {
                 app.invoke_set_amount_outline(visible);
+            }
+            if input.resume_numberfield_tab(window, event, !shortcut, &origin, || app.get_focus_generation()) {
+                return EventResult::PreventDefault;
             }
             if shortcut && matches!(event, WindowEvent::KeyboardInput { event, .. }
                 if !event.repeat && event.state == ElementState::Pressed)

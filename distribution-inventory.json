@@ -2098,6 +2098,7 @@
   "defaultRuntimeFeatures": ["menu-locale"],
   "runtimeFeatures": {
     "numeric-window-input": [
+      {"name": "i-slint-core", "version": "1.19.1", "target": "cfg(any(target_os = \"windows\", target_os = \"macos\", target_os = \"linux\"))", "license": "GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0"},
       {"name": "i-slint-backend-winit", "version": "1.19.1", "target": "cfg(any(target_os = \"windows\", target_os = \"macos\", target_os = \"linux\"))", "license": "GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0"},
       {"name": "slint", "version": "1.19.1", "target": "cfg(any(target_os = \"windows\", target_os = \"macos\", target_os = \"linux\"))", "license": "GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0"},
       {"name": "windows-sys", "version": "0.61.2", "target": "cfg(target_os = \"windows\")", "license": "MIT OR Apache-2.0"}

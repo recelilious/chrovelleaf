@@ -2,7 +2,29 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {checkIntegratedChromium, checkTabOriginMarker, checkTabOriginReceipt, checkTabWinit,
-  tabBlurFrames} from './compare-numberfield-tab-after-blur.mjs';
+  tabBlurFrames, tabEvidenceDigest} from './compare-numberfield-tab-after-blur.mjs';
+
+test('independent browser runs preserve trusted targets, key order and paint', () => {
+  const row = {phase: 'normal/forward/press', sampledAtMs: 123, input: 'SendInput Tab', foreground: true,
+    provider: {name: 'After amount', role: 'ControlType.Button', enabled: true, focused: true, process: 8},
+    state: {focus: 'after', documentFocused: true, browserFocusVisible: false, draft: '3', value: 3,
+      disabled: false, changes: [], ring: 0, border: [218, 218, 218],
+      browserFocusEvents: [{type: 'keydown', target: 'react-aria172-_r_0_', key: 'Tab', trusted: true},
+        {type: 'focus', target: 'after-amount', key: null, trusted: true}]}};
+  const next = structuredClone(row);
+  next.sampledAtMs++;
+  next.provider.process++;
+  next.state.browserFocusEvents[0].target = 'react-aria875-_r_0_';
+  const reference = tabEvidenceDigest([row]);
+  assert.equal(tabEvidenceDigest([next]), reference);
+  assert.throws(() => tabEvidenceDigest([row, next]), /consistent React Aria session/);
+  for (const change of [state => state.ring++, state => state.browserFocusEvents.reverse(),
+    state => state.browserFocusEvents[0].trusted = false, state => state.browserFocusEvents[0].target = 'react-aria172-_r_6_']) {
+    const invalid = structuredClone(row);
+    change(invalid.state);
+    assert.notEqual(tabEvidenceDigest([invalid]), reference);
+  }
+});
 
 test('stock-integrated requires a native opt-in bound to the observed process', () => {
   const windows = {profile: 'stock', windowInput: true, tabOrigin: true};

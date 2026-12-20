@@ -4,6 +4,23 @@ use chrovelleaf::numeric_window_input::{
 };
 use slint::ComponentHandle;
 
+#[cfg(feature = "fixture")]
+pub fn install_tab_origin(
+    app: &crate::NumericBehavior,
+) -> chrovelleaf::numeric_window_input::NumberFieldTabOrigin {
+    let origin = chrovelleaf::numeric_window_input::NumberFieldTabOrigin::default();
+    let owner = app.as_weak();
+    let pending = origin.clone();
+    app.on_remember_tab_origin(move || {
+        if let Some(app) = owner.upgrade() {
+            pending.remember(app.window(), app.get_focus_generation());
+        }
+    });
+    let pending = origin.clone();
+    app.on_clear_tab_origin(move || pending.clear());
+    origin
+}
+
 pub fn bindings(state: WindowInputState) -> (NumericFocusModality, NumericStepperRepeatState) {
     let modality = if state.pointer {
         NumericFocusModality::Pointer
