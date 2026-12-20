@@ -19,7 +19,7 @@ def hold(retained=False):
 
     observe("reset")
     observe("stepper", "increase")
-    observe("down", event=[Edge(0, "space/down", 3, True, 0, False),
+    observe("down", event=[Edge(0, "space/down", 3, True, 0, False, True, False),
                            Edge(2000, "change", 5, True, 0, False)])
     owner = "increase" if retained else "before"
     observe("retained" if retained else "sibling", owner, 5, [5])
@@ -31,16 +31,17 @@ def hold(retained=False):
     observe("still-inactive", "other", 7)
     restore = [Edge(1020000, "active", 7, True, 1, False)]
     if retained:
-        restore.append(Edge(1021000, "space/synthetic-down", 7, True, 1, False))
+        restore.append(Edge(1021000, "space/synthetic-down", 7, True, 1, False, True, True))
     observe("restore", minimized=False, x11={"focus": "0x1"}, event=restore)
     observe("active", owner, 7)
-    observe("still-active", owner, 7, event=[Edge(1420000, "space/down", 7, True, 1, False)] if retained else [])
-    observe("up", event=[Edge(1600000, "space/up", 7, True, 2, False)] if retained else [])
+    observe("still-active", owner, 7,
+            event=[Edge(1420000, "space/down", 7, True, 1, False, True, True)] if retained else [])
+    observe("up", event=[Edge(1600000, "space/up", 7, True, 2, False, True, False)] if retained else [])
     observe("released", owner, 7)
     observe("settled", owner, 7)
     observe("refocus", "increase", 7)
     generation = 2 if retained else 1
-    observe("fresh-down", event=[Edge(2240000, "space/down", 7, True, generation, False)])
+    observe("fresh-down", event=[Edge(2240000, "space/down", 7, True, generation, False, True, False)])
     observe("fresh-up", event=[Edge(2300000, "change", 9, True, generation, False),
                                Edge(2340000, "space/up", 9, True, generation + 1, False)])
     observe("fresh", "increase", 9, [9])
@@ -54,10 +55,15 @@ class HeldStepperTest(unittest.TestCase):
         self.assertEqual(check_case(*hold(True))["callbacks"], [5, 7, 9])
         for edit in [
             lambda r, e: r[3]["state"].update(focus="before"),
+            lambda r, e: r[9]["state"].update(focus="editor"),
             lambda r, e: r[10]["state"].update(focus="before"),
             lambda r, e: e.__setitem__(5, Edge(1021000, "occluded", 7, True, 1, False)),
             lambda r, e: e.__setitem__(6, Edge(1420000, "space/repeat", 7, True, 1, False)),
             lambda r, e: e.__setitem__(6, Edge(1420000, "space/down", 7, True, 1, True)),
+            lambda r, e: e.__setitem__(6, Edge(1420000, "space/down", 7, True, 1, False, False, True)),
+            lambda r, e: e.__setitem__(6, Edge(1420000, "space/down", 7, True, 1, False, True, False)),
+            lambda r, e: e.__setitem__(6, Edge(1420000, "space/down", 7, True, 1, False)),
+            lambda r, e: e.__setitem__(8, Edge(2240000, "space/down", 7, True, 2, False, True, True)),
             lambda r, e: e.__setitem__(7, Edge(1600000, "occluded", 7, True, 1, False)),
             lambda r, e: r[10]["state"].update(value=9, changes=[9]),
             lambda r, e: r[-1]["state"].update(value=7, changes=[]),

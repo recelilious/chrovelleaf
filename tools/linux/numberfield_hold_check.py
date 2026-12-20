@@ -22,6 +22,8 @@ class Edge:
     active: bool
     generation: int
     sibling: bool
+    increase: bool | None = None
+    replayed: bool | None = None
 
 
 def read_edges(capture):
@@ -29,8 +31,11 @@ def read_edges(capture):
     events = iter(line for line in raw if line.startswith(("Focused(", "KeyboardInput ")))
     edges = []
     for line in (capture / "hold.tsv").read_text().splitlines():
-        us, kind, value, active, generation, sibling = line.split("\t")
-        require(active in ("true", "false") and sibling in ("true", "false"), "invalid binding flags")
+        us, kind, value, active, generation, sibling, *detail = line.split("\t")
+        # Original sibling and Wayland receipts predate per-edge replay details.
+        require(len(detail) in (0, 2) and all(flag in ("true", "false") for flag in (active, sibling, *detail)),
+                "invalid binding flags")
+        require(not (detail and sibling == detail[0] == "true"), "two simultaneous focus owners")
         if kind == "key":
             match = re.fullmatch(
                 r"KeyboardInput .*physical_key: Code\((Space|Enter)\), .*state: (Pressed|Released), "
@@ -49,7 +54,8 @@ def read_edges(capture):
             require(next(events, "").startswith(expected), "mismatched winit focus event")
         else:
             require(kind in ("change", "occluded", "exposed"), "unknown edge")
-        edge = Edge(int(us), kind, int(value), active == "true", int(generation), sibling == "true")
+        edge = Edge(int(us), kind, int(value), active == "true", int(generation), sibling == "true",
+                    *(flag == "true" for flag in detail))
         if edges:
             prev = edges[-1]
             require(prev.us <= edge.us, "reversed time")
@@ -154,15 +160,20 @@ def check_case(rows, edges, receipt):
             if receipt["protocol"] == "x11":
                 require(replay == ["synthetic-down", "down"] and len(ups) == 1,
                         "missing X11 key replay or release")
-                require(all(e.active and e.value == value for e in segment("restore", "still-active")
-                            if "/" in e.kind), "replay outside active unchanged stepper")
+                require(all(e.active and e.value == value and e.increase and e.replayed
+                            for e in segment("restore", "still-active") if "/" in e.kind),
+                        "replay outside focused Increase or missing replay binding")
+                fresh = key_edge("fresh-down", "down")
+                require(all(e.increase and e.replayed is False for e in (down, ups[0], fresh)),
+                        "wrong target or stale replay binding on a real key edge")
         expected += ["up"] * len(ups) + ["down", "up"]
         require(keys == expected, "wrong held-key sequence")
         require(cancel.value == value, "unstable value at cancellation")
         reason = cancel.kind
         quiet("inactive", "still-inactive")
         quiet("active", "still-active")
-        require(state["still-active"]["focus"] == owner, "focus owner was not restored")
+        require(state["active"]["focus"] == state["still-active"]["focus"] == owner,
+                "focus owner was not restored")
         require(all(state[p]["value"] == value for p in ("inactive", "active", "released", "refocus")),
                 "repeat restarted across activation")
         require(state["refocus"]["focus"] == "increase", "stepper unavailable after restore")
