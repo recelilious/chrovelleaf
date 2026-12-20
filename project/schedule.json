@@ -740,10 +740,10 @@
       "owner": "atspi-entry-check",
       "branch": "codex/listview-atspi-entry-check",
       "needs": ["listview-atspi-row-focus", "listview-tab-entry"],
-      "status": "in-progress",
-      "pr": null,
+      "status": "done",
+      "pr": 610,
       "acceptance": "Check both display connections, object paths, focus changes in observed order, selection, foreground and model state. Reject corrupt receipts.",
-      "resume": "Implement the paired comparator and targeted corruption tests for #608."
+      "resume": "PR #610 verified the twelve live receipts and 36 comparator tests. Preserve the 67583d2c baseline when checking a later receiver implementation."
     },
     {
       "id": "listview-atspi-entry",
@@ -752,10 +752,22 @@
       "owner": "root",
       "branch": "codex/listview-atspi-entry",
       "needs": ["listview-tab-entry", "listview-atspi-entry-check"],
+      "status": "done",
+      "pr": 612,
+      "acceptance": "Measure Shift+Tab entry, arrow, Tab exit and reentry in three modes with foreground, AT-SPI event and socket receipts for pinned Chromium and extended clients on both WSLg paths.",
+      "resume": "PR #612 measured 24 paired transitions. All owning rows matched, four checkbox receivers differed and all focus event pairs differed in order. Orca tracked 48 of 48 actual objects. See docs/listview-linux-tab-entry.md and #611."
+    },
+    {
+      "id": "listview-checkbox-receiver",
+      "issue": 611,
+      "title": "Match the ListView checkbox receiver, focus outline and Space timing on reverse entry",
+      "owner": "root",
+      "branch": "codex/listview-checkbox-receiver",
+      "needs": ["listview-atspi-entry"],
       "status": "in-progress",
       "pr": null,
-      "acceptance": "Measure Shift+Tab entry, arrow, Tab exit and reentry in three modes with foreground, AT-SPI event and socket receipts for pinned Chromium and extended clients on both WSLg paths.",
-      "resume": "Use the retained 67583d2c clients. Trace the projected windows, compare actual event order and retain provider differences separately from keyboard state."
+      "acceptance": "Distinguish the trailing mounted checkbox from its owning row. Match Space timing, cancellation, ring and provider focus without extra Tab stops, commits or stale actions. Check Windows and both WSLg paths.",
+      "resume": "Headless Chromium confirmed Space on checkbox release and row keydown. Preserve exact DOM receiver, mounting, selection and paint evidence. Exercise disabled tails, recycling, host changes and direct focus before updating the affected consumers."
     },
     {
       "id": "listview-tab-entry",
@@ -767,7 +779,7 @@
       "status": "done",
       "pr": 605,
       "acceptance": "Match first focus, arrow handling, selection and return traversal with pinned Spectrum 2 from both sides on Windows and both WSLg paths. Preserve direct focus and keep a single logical Tab stop.",
-      "resume": "PR #605 (0d35e05f) matched 100 states in stock and extended consumers on Windows and both WSLg protocols. Windows UI Automation confirmed one row focus event in three selection modes. Keep disabled preselection, externally cleared Highlight and Linux reverse provider event order under #10."
+      "resume": "PR #605 (0d35e05f) matched 100 owning-row and selection states in stock and extended consumers on Windows and both WSLg protocols. PR #612 distinguishes rows from child checkboxes. Keep disabled preselection and externally cleared Highlight under #10."
     },
     {
       "id": "listview-atspi-row-focus",
@@ -3270,7 +3282,7 @@
       "parent": "root",
       "model": "gpt-6.1-sol",
       "effort": "high",
-      "issues": [608]
+      "issues": [608, 611]
     },
     {
       "alias": "tab_entry_review",
