@@ -32,8 +32,9 @@ pub fn run(log: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
         let previous_generation = state.state().repeat_generation;
         let update = state.observe(window, event);
         app.set_stepper_key_replayed(state.stepper_key_replayed());
-        if let Some(state) = update {
-            let (modality, repeat) = bindings(state);
+        if let Some(snapshot) = update {
+            let (modality, repeat) = bindings(snapshot);
+            app.set_pointer_restore_generation(state.pointer_restore_generation());
             app.set_window_modality(modality);
             app.set_window_stepper_repeat(repeat);
         }

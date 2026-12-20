@@ -31,9 +31,89 @@ pub struct WindowInput {
     modifiers: ModifiersState,
     #[cfg(target_os = "linux")]
     keys: StepperKeys,
+    #[cfg(target_os = "linux")]
+    cursor: RestoreCursor,
+    pointer_restore_generation: i32,
     stepper_key_replayed: bool,
     #[cfg(windows)]
     has_been_active: bool,
+}
+
+// The X11 focus notification includes a position even when the pointer is
+// outside. Both Linux backends deliver a real entry as Entered then Moved.
+#[cfg(any(target_os = "linux", test))]
+#[derive(Default)]
+struct RestoreCursor {
+    position: Option<winit::dpi::PhysicalPosition<f64>>,
+    parked: Option<winit::dpi::PhysicalPosition<f64>>,
+    entered: Option<winit::event::DeviceId>,
+    activated: Option<std::time::Instant>,
+    focus_motion: bool,
+}
+
+#[cfg(any(target_os = "linux", test))]
+impl RestoreCursor {
+    fn focus(&mut self, active: bool) {
+        self.focus_motion = active && self.position.is_none() && self.entered.is_none();
+        if active {
+            self.activated = self.parked.map(|_| std::time::Instant::now());
+        } else {
+            self.parked = self.position;
+            self.activated = None;
+        }
+    }
+
+    fn cancel(&mut self) {
+        self.parked = None;
+        self.activated = None;
+        self.focus_motion = false;
+    }
+
+    fn observe(&mut self, event: &WindowEvent, generation: &mut i32) -> bool {
+        match event {
+            WindowEvent::CursorEntered { device_id } => {
+                self.entered = Some(*device_id);
+                self.focus_motion = false;
+            }
+            WindowEvent::CursorLeft { .. } => {
+                self.entered = None;
+                self.position = None;
+                if self.activated.is_some() {
+                    self.cancel();
+                }
+            }
+            WindowEvent::CursorMoved {
+                device_id,
+                position,
+            } => {
+                if std::mem::take(&mut self.focus_motion) {
+                    // No matching entry. This can be X11's stale focus point.
+                    return false;
+                }
+                // Reconcile a late stationary enter, never a later hover.
+                // Expire old evidence without a timer or delaying dispatch.
+                if self.entered.take() == Some(*device_id)
+                    && self.parked == Some(*position)
+                    && self.activated.is_some_and(|start| {
+                        start.elapsed() <= std::time::Duration::from_millis(100)
+                    })
+                {
+                    *generation = generation.wrapping_add(1);
+                }
+                self.position = Some(*position);
+                self.cancel();
+            }
+            WindowEvent::KeyboardInput {
+                is_synthetic: false,
+                ..
+            }
+            | WindowEvent::MouseInput { .. }
+            | WindowEvent::MouseWheel { .. }
+            | WindowEvent::Touch(_) => self.cancel(),
+            _ => {}
+        }
+        true
+    }
 }
 
 // X11 reports the keys already down on focus entry as synthetic presses.
@@ -101,6 +181,12 @@ impl WindowInput {
         self.stepper_key_replayed
     }
 
+    /// Bind to NumberField's `pointer-restore-generation` alongside the modality.
+    /// This changes when a stationary pointer returns after Linux keyboard focus.
+    pub fn pointer_restore_generation(&self) -> i32 {
+        self.pointer_restore_generation
+    }
+
     /// Observes an event for the paired window and returns a snapshot if a binding changed.
     ///
     /// Call this from the application's pre-dispatch window event handler.
@@ -110,12 +196,23 @@ impl WindowInput {
         event: &WindowEvent,
     ) -> Option<WindowInputState> {
         let previous = self.state;
+        let generation = self.pointer_restore_generation;
         self.stepper_key_replayed = false;
+        #[cfg(target_os = "linux")]
+        if !self
+            .cursor
+            .observe(event, &mut self.pointer_restore_generation)
+        {
+            return None;
+        }
         match event {
             WindowEvent::Focused(active) => {
                 #[cfg(target_os = "linux")]
-                if self.state.active && !active {
-                    self.keys.deactivate();
+                if self.state.active != *active {
+                    self.cursor.focus(*active);
+                    if !active {
+                        self.keys.deactivate();
+                    }
                 }
                 #[cfg(windows)]
                 if *active {
@@ -162,7 +259,8 @@ impl WindowInput {
             }
             _ => {}
         }
-        (previous != self.state).then_some(self.state)
+        (previous != self.state || generation != self.pointer_restore_generation)
+            .then_some(self.state)
     }
 
     fn is_modality_key(&self, key: &Key) -> bool {
@@ -188,6 +286,91 @@ fn is_activation_release(event: &KeyEvent) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use winit::{dpi::PhysicalPosition, event::DeviceId};
+
+    fn enter() -> WindowEvent {
+        WindowEvent::CursorEntered {
+            device_id: DeviceId::dummy(),
+        }
+    }
+
+    fn point(x: f64) -> WindowEvent {
+        WindowEvent::CursorMoved {
+            device_id: DeviceId::dummy(),
+            position: PhysicalPosition::new(x, 18.),
+        }
+    }
+
+    fn return_to_client() -> RestoreCursor {
+        let mut cursor = RestoreCursor::default();
+        let mut generation = 0;
+        cursor.focus(true);
+        cursor.observe(&enter(), &mut generation);
+        assert!(cursor.observe(&point(26.), &mut generation));
+        cursor.focus(false);
+        cursor.observe(
+            &WindowEvent::CursorLeft {
+                device_id: DeviceId::dummy(),
+            },
+            &mut generation,
+        );
+        cursor.focus(true);
+        assert_eq!(generation, 0);
+        cursor
+    }
+
+    #[test]
+    fn only_a_confirmed_stationary_return_updates_the_current_outline() {
+        for x11 in [false, true] {
+            let mut cursor = return_to_client();
+            let mut generation = i32::MAX;
+            if x11 {
+                assert!(!cursor.observe(&point(26.), &mut generation));
+            }
+            assert_eq!(generation, i32::MAX);
+            cursor.observe(&enter(), &mut generation);
+            assert!(cursor.observe(&point(26.), &mut generation));
+            assert_eq!(generation, i32::MIN);
+            assert!(cursor.observe(&point(26.), &mut generation));
+            assert_eq!(generation, i32::MIN);
+        }
+    }
+
+    #[test]
+    fn hover_and_intervening_input_do_not_repaint_a_restored_editor() {
+        for case in ["different", "late", "input", "outside"] {
+            let mut cursor = return_to_client();
+            let mut generation = 0;
+            match case {
+                "late" => {
+                    cursor.activated =
+                        Some(std::time::Instant::now() - std::time::Duration::from_secs(1))
+                }
+                "input" => {
+                    cursor.observe(
+                        &WindowEvent::MouseInput {
+                            device_id: DeviceId::dummy(),
+                            state: ElementState::Pressed,
+                            button: winit::event::MouseButton::Left,
+                        },
+                        &mut generation,
+                    );
+                }
+                "outside" => {
+                    cursor.focus(false);
+                    cursor.focus(true);
+                    assert!(!cursor.observe(&point(26.), &mut generation));
+                }
+                _ => {}
+            }
+            cursor.observe(&enter(), &mut generation);
+            assert!(cursor.observe(
+                &point(if case == "different" { 27. } else { 26. }),
+                &mut generation
+            ));
+            assert_eq!(generation, 0, "{case}");
+        }
+    }
 
     const SPACE: PhysicalKey = PhysicalKey::Code(KeyCode::Space);
     const ENTER: PhysicalKey = PhysicalKey::Code(KeyCode::Enter);

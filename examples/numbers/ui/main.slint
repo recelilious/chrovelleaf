@@ -13,6 +13,7 @@ export component NumbersExample inherits Window {
     in property <NumericFocusModality> window-modality;
     in property <NumericStepperRepeatState> window-stepper-repeat;
     in property <bool> stepper-key-replayed;
+    in property <int> pointer-restore-generation;
     no-frame: root.frameless;
     preferred-width: 608px;
     preferred-height: 410px;
@@ -32,6 +33,7 @@ export component NumbersExample inherits Window {
                 focus-entry-modality: root.window-modality;
                 stepper-repeat-state: root.window-stepper-repeat;
                 stepper-key-replayed: root.stepper-key-replayed;
+                pointer-restore-generation: root.pointer-restore-generation;
                 value <=> root.copies;
                 minimum: 1;
                 maximum: 15;
@@ -43,6 +45,7 @@ export component NumbersExample inherits Window {
                 focus-entry-modality: root.window-modality;
                 stepper-repeat-state: root.window-stepper-repeat;
                 stepper-key-replayed: root.stepper-key-replayed;
+                pointer-restore-generation: root.pointer-restore-generation;
                 value: { has-value: true, value: 1234.5 };
                 locale: "de-DE";
                 format-options: { style: NumericFormatStyle.currency, currency: "EUR", use-grouping: true,

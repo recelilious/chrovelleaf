@@ -29,6 +29,7 @@ pub fn watch_example(app: &NumbersExample) {
             let update = input.observe(window, event);
             app.set_stepper_key_replayed(input.stepper_key_replayed());
             if let Some(state) = update {
+                app.set_pointer_restore_generation(input.pointer_restore_generation());
                 let (modality, repeat) = bindings(state);
                 app.set_window_modality(modality);
                 app.set_window_stepper_repeat(repeat);
