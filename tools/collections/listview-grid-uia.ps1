@@ -3,7 +3,9 @@
 param(
     [Parameter(Mandatory)][string]$Client,
     [Parameter(Mandatory)][ValidateSet('stock','extended')][string]$Mode,
-    [Parameter(Mandatory)][string]$Probe
+    [Parameter(Mandatory)][string]$Probe,
+    [switch]$RowFocus,
+    [switch]$RowFocusCompatibility
 )
 
 $ErrorActionPreference = 'Stop'
@@ -20,7 +22,22 @@ public static class GridSelectionEvents
 {
     private static readonly object Gate = new object();
     private static string events = "";
+    private static string focused = "";
     public static readonly AutomationPropertyChangedEventHandler Handler = OnChanged;
+    public static readonly AutomationFocusChangedEventHandler FocusHandler = OnFocus;
+
+    public static void ClearFocusEvent() { lock (Gate) { focused = ""; } }
+    public static bool SawFocus(AutomationElement element)
+    {
+        lock (Gate) { return focused == string.Join(".", element.GetRuntimeId()); }
+    }
+
+    private static void OnFocus(object sender, AutomationFocusChangedEventArgs change)
+    {
+        if (!(sender is AutomationElement element)) return;
+        try { lock (Gate) { focused = string.Join(".", element.GetRuntimeId()); } }
+        catch (ElementNotAvailableException) { }
+    }
 
     public static string Read()
     {
@@ -53,7 +70,12 @@ function Wait-For([string]$Label, [scriptblock]$Condition) {
         if ($value) { return $value }
         Start-Sleep -Milliseconds 50
     } while ([DateTime]::UtcNow -lt $deadline)
-    throw "UI Automation did not reach: $Label."
+    $focus = 'outside fixture'
+    try {
+        $actual = $ae::FocusedElement
+        if ($actual -and $actual.Current.ProcessId -eq $fixture.Id) { $focus = $actual.Current.Name }
+    } catch [Windows.Automation.ElementNotAvailableException] { $focus = 'unavailable' }
+    throw "UI Automation did not reach $Label. Actual focus was $focus."
 }
 
 function Find-Node([string]$Name, $Type) {
@@ -129,10 +151,176 @@ function Identity([string]$Name) {
     }
 }
 
+function Focus-Row($Row) {
+    Send 'copy'
+    $null = Wait-For 'Copy focus' { Focused 'Copy' }
+    Require $Row.Current.IsKeyboardFocusable "Enabled row $($Row.Current.Name) advertises focus"
+    [GridSelectionEvents]::ClearFocusEvent()
+    $Row.SetFocus()
+    $null = Wait-For "exact native focus and event for $($Row.Current.Name)" {
+        $Row.Equals($ae::FocusedElement) -and [GridSelectionEvents]::SawFocus($Row)
+    }
+}
+
+function Grid-Row($Grid, [int]$Index) {
+    $pattern = $Grid.GetCurrentPattern([Windows.Automation.GridPattern]::Pattern)
+    return $walker.GetParent($pattern.GetItem($Index, 0))
+}
+
+function Check-RowFocusCompatibility($Grid) {
+    Send 'focus-managed-highlight' '' '0' '' ''
+    $charlie = Grid-Row $Grid 2
+    Focus-Row $charlie
+    Send 'sample' '' '0' 'c' ''
+    Require (!(Is-Selected 'Alpha') -and !(Is-Selected 'Charlie')) 'Direct focus preserves empty Highlight selection'
+    Send 'up' 'a' '1' 'a' ''
+    $alpha = Grid-Row $Grid 0
+    $null = Wait-For 'Highlight navigation from Charlie to Alpha' { $alpha.Equals($ae::FocusedElement) }
+
+    Send 'focus-legacy-highlight' '' '0' '' ''
+    $charlie = Grid-Row $Grid 2
+    Focus-Row $charlie
+    Send 'up' '' '0' '' ''
+    Send 'enter' '' '0' '' ''
+    Require ($charlie.Equals($ae::FocusedElement)) 'Legacy keyboard handling cannot act on a different row'
+    Send 'tab' '' '0' '' ''
+    $null = Wait-For 'Tab leaves the legacy ListView' {
+        $focused = $ae::FocusedElement
+        while ($focused) {
+            if ($Grid.Equals($focused)) { return $false }
+            $focused = $walker.GetParent($focused)
+        }
+        return $true
+    }
+    Send 'copy' '' '0' '' ''
+    $Grid.SetFocus()
+    $alpha = Grid-Row $Grid 0
+    $null = Wait-For 'ordinary legacy Highlight entry' { $alpha.Equals($ae::FocusedElement) }
+    Send 'sample' 'a' '1' 'a' ''
+
+    foreach ($policy in 'reject','unpublished') {
+        Send "focus-$policy-highlight" '' '0' '' ''
+        Send 'copy' '' '0' '' ''
+        $null = Wait-For 'Copy focus' { Focused 'Copy' }
+        (Grid-Row $Grid 2).SetFocus()
+        Send 'up' '' '0' '' ''
+        Send 'enter' '' '0' '' ''
+        Require (Focused 'Copy') "$policy native focus request preserves the actual focus"
+    }
+
+    Send 'focus-unmanaged' '' '0' '' ''
+    $unmanaged = Wait-For 'unmanaged ListView' { Find-Node 'Unmanaged items' $types::DataGrid }
+    $charlie = Grid-Row $unmanaged 2
+    Focus-Row $charlie
+    $alpha = Grid-Row $unmanaged 0
+    $alpha.SetFocus()
+    $null = Wait-For 'direct change between unmanaged rows' { $alpha.Equals($ae::FocusedElement) }
+    $charlie.SetFocus()
+    $null = Wait-For 'return to the unmanaged third row' { $charlie.Equals($ae::FocusedElement) }
+    Send 'up' '' '0' '' ''
+    Send 'enter' '' '0' '' ''
+    Require ($charlie.Equals($ae::FocusedElement)) 'Unmanaged row holds focus without a host keyboard action'
+    $null = Wait-For 'one row outline without the grid outline' {
+        (Send 'sample-outline' '' '0' '' '' -Stats) -ceq 'false,true'
+    }
+    Send 'remove-focus' '' '0' '' ''
+    $null = Wait-For 'the focused unmanaged row to retire' { !(Find-Node 'Charlie' $rowType) }
+    Send 'focus-unmanaged' '' '0' '' ''
+    $newCharlie = Wait-For 'the unmanaged row to return' {
+        try {
+            $row = Grid-Row $unmanaged 2
+            if ($row -and $row.Current.Name -ceq 'Charlie') { return $row }
+        } catch [ArgumentException] {}
+    }
+    Send 'up' '' '0' '' ''
+    Require (!$newCharlie.Equals($ae::FocusedElement)) 'Reinsertion cannot restore retired unmanaged focus'
+    $outline = Send 'sample-outline' '' '0' '' '' -Stats
+    $expectedOutline = if ($unmanaged.Equals($ae::FocusedElement)) { 'true,false' } else { 'false,false' }
+    Require ($outline -ceq $expectedOutline) 'Reinserted row has no phantom outline'
+    Send 'focus-none' '' '0'
+    Write-Output 'Managed Highlight, legacy and rejected requests, unmanaged retirement and native focus outlines verified.'
+}
+
+function Check-RowFocus($Grid) {
+    $ordinaryFocusability = $plain.Current.IsKeyboardFocusable
+    foreach ($kind in 'none','single','multiple') {
+        Send "focus-$kind"
+        $gridPattern = $Grid.GetCurrentPattern([Windows.Automation.GridPattern]::Pattern)
+        $null = Wait-For "$kind rows" { Find-Node 'Alpha' $rowType }
+        # Grid lookup gives the cell. Its raw parent is the actual row provider.
+        $alpha = $walker.GetParent($gridPattern.GetItem(0, 0))
+        $bravo = $walker.GetParent($gridPattern.GetItem(1, 0))
+        $charlie = $walker.GetParent($gridPattern.GetItem(2, 0))
+        Require ($alpha.Current.Name -ceq 'Alpha' -and $bravo.Current.Name -ceq 'Bravo' -and
+            $charlie.Current.Name -ceq 'Charlie') "Actual row identities in $kind mode"
+        $keys = switch ($kind) { 'none' { '' } 'single' { 'a' } 'multiple' { 'a,c' } }
+        Focus-Row $charlie
+        Send 'sample' $keys '0' 'c' ''
+        Send 'up' $keys '0' 'a' ''
+        $null = Wait-For "Up skips Bravo in $kind" { $alpha.Equals($ae::FocusedElement) }
+        Focus-Row $alpha
+        Send 'sample' $keys '0' 'a' ''
+        Send 'down' $keys '0' 'c' ''
+        $null = Wait-For "Down skips Bravo in $kind" { $charlie.Equals($ae::FocusedElement) }
+        if ($kind -ne 'none') {
+            Require ((Is-Selected 'Alpha') -and ((Is-Selected 'Charlie') -eq ($kind -eq 'multiple'))) "Native selection persists in $kind"
+        }
+        Send 'copy'
+        $null = Wait-For 'Copy focus' { Focused 'Copy' }
+        Require (!$bravo.Current.IsEnabled -and !$bravo.Current.IsKeyboardFocusable) "Disabled row in $kind"
+        $rejected = $false
+        try { $bravo.SetFocus() } catch { $rejected = $_.Exception.GetBaseException() -is [InvalidOperationException] -or
+            $_.Exception.GetBaseException() -is [Windows.Automation.ElementNotEnabledException] }
+        Require ($rejected -and (Focused 'Copy')) "Disabled focus rejection in $kind"
+        Write-Output "$kind mode matched two focus identities, two events, keyboard successors and disabled rejection"
+    }
+
+    Send 'reorder-focus'
+    $null = Wait-For 'held row after reorder' {
+        $charlie.Equals($walker.GetParent($gridPattern.GetItem(0, 0)))
+    }
+    Focus-Row $charlie
+    Send 'down' 'c,a' '0' 'a'
+    $null = Wait-For 'keyboard follows reordered Charlie' { $alpha.Equals($ae::FocusedElement) }
+    Send 'remove-focus'
+    $null = Wait-For 'removed Charlie' { !(Find-Node 'Charlie' $rowType) }
+    Send 'copy'
+    $null = Wait-For 'Copy focus after removing Charlie' { Focused 'Copy' }
+    try { $charlie.SetFocus() } catch [Windows.Automation.ElementNotAvailableException] {}
+    Send 'sample'
+    Require (Focused 'Copy') "Removed row must retain Copy focus. Actual focus was $($ae::FocusedElement.Current.Name)."
+
+    Check-RowFocusCompatibility $Grid
+    Send 'million'
+    $Grid.SetFocus()
+    Send 'home'
+    $first = Wait-For 'initial virtualized row' { Find-Node 'Alpha' $rowType }
+    Send 'end' '' '0' 'row-999999'
+    $last = Wait-For 'last virtualized row' { Find-Node 'Row 999999' $rowType }
+    Focus-Row $last
+    Send 'up' '' '0' 'row-999998'
+    $null = Wait-For 'keyboard follows last row' { Focused 'Row 999998' }
+    Send 'copy'
+    $null = Wait-For 'Copy focus after retiring the initial viewport' { Focused 'Copy' }
+    try { $first.SetFocus() } catch [Windows.Automation.ElementNotAvailableException] {}
+    [int]$realized, [int]$reads = (Send 'sample' -Stats).Split(',')
+    Require (Focused 'Copy') "Retired viewport row must retain Copy focus. Actual focus was $($ae::FocusedElement.Current.Name)."
+    Require ($realized -gt 0 -and $realized -le 7 -and $reads -lt 200) "Direct focus and navigation stay bounded at $realized delegates and $reads reads"
+
+    Send 'table-empty'
+    $inventory = Wait-For 'unrelated TableView' { Find-Node 'Inventory' $types::Table }
+    $tableGrid = $inventory.GetCurrentPattern([Windows.Automation.GridPattern]::Pattern)
+    $cell = $tableGrid.GetItem(1, 0)
+    Require (!$walker.GetParent($cell).Current.IsKeyboardFocusable -and $cell.Current.IsKeyboardFocusable) 'TableView retains cell-only focus exposure'
+    Require ($plain.Current.IsKeyboardFocusable -eq $ordinaryFocusability) 'Ordinary standalone list item retains focus exposure'
+    Write-Output "Held-row reorder/removal, virtualized focus and unrelated providers passed. Observed $realized delegates and $reads reads."
+}
+
 $env:SLINT_BACKEND = 'winit-software'
 $env:SLINT_SCALE_FACTOR = '1'
 $extended = $Mode -eq 'extended'
 $types = [Windows.Automation.ControlType]
+$ae = [Windows.Automation.AutomationElement]
 $gridType = if ($extended) { $types::DataGrid } else { $types::List }
 $rowType = if ($extended) { $types::DataItem } else { $types::ListItem }
 $names = @('First', 'Second', 'Third')
@@ -147,6 +335,7 @@ $start.ArgumentList.Add($directory)
 $fixture = [Diagnostics.Process]::Start($start)
 $testHandle = [IntPtr]::Zero
 $registered = $false
+$focusRegistered = $false
 try {
     $testHandle = Wait-For 'the fixture window' {
         $fixture.Refresh()
@@ -154,12 +343,17 @@ try {
     }
     $window = [Windows.Automation.AutomationElement]::FromHandle($testHandle)
     [void][Chrovelleaf.FixtureWindow]::SetForegroundWindow($testHandle)
-    if ([Chrovelleaf.FixtureWindow]::GetForegroundWindow() -ne $testHandle) {
+    $null = Wait-For 'fixture foreground activation' {
+        if ([Chrovelleaf.FixtureWindow]::GetForegroundWindow() -eq $testHandle) { return $true }
         $bounds = $window.Current.BoundingRectangle
-        Require ([Chrovelleaf.FixtureWindow]::ActivateHitPoint($testHandle, [int]($bounds.Left + 4), [int]($bounds.Top + 4))) 'Activate the fixture through its own padding'
+        if (!$bounds.IsEmpty) {
+            [Chrovelleaf.FixtureWindow]::ActivateHitPoint($testHandle,
+                [int]($bounds.Left + $bounds.Width / 2), [int]($bounds.Top + 16))
+        }
     }
     $grid = Wait-For "ListView type $($gridType.ProgrammaticName)" { Find-Node 'Items' $gridType }
-    & (Resolve-Path -LiteralPath $Probe).Path $fixture.Id $Mode --listview-grid-roles
+    $nativeProbe = (Resolve-Path -LiteralPath $Probe).Path
+    & $nativeProbe $fixture.Id $Mode --listview-grid-roles
     Require ($LASTEXITCODE -eq 0) 'Native UIA AriaRole comparison'
     $plain = Find-Node 'Plain item' $types::ListItem
     $ordinary = $walker.GetParent($plain)
@@ -192,6 +386,15 @@ try {
     }
     "WINDOWS UIA $Mode $($gridType.ProgrammaticName) rows=$($rowType.ProgrammaticName) GridPattern=$extended named checkbox=True"
 
+    if ($RowFocus -or $RowFocusCompatibility) {
+        Require $extended 'The row-focus probe uses the prepared Windows grid'
+        [Windows.Automation.Automation]::AddAutomationFocusChangedEventHandler([GridSelectionEvents]::FocusHandler)
+        $focusRegistered = $true
+        if ($RowFocusCompatibility) { Check-RowFocusCompatibility $grid }
+        else { Check-RowFocus $grid }
+        return
+    }
+
     [Windows.Automation.Automation]::AddAutomationPropertyChangedEventHandler(
         $grid, [Windows.Automation.TreeScope]::Descendants, [GridSelectionEvents]::Handler,
         @([Windows.Automation.SelectionItemPattern]::IsSelectedProperty))
@@ -212,11 +415,15 @@ try {
     "Host selection events with Copy focused $([GridSelectionEvents]::Read())"
 
     if ($extended) {
-        $third = (Find-Node 'Third' $rowType).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern)
-        $third.AddToSelection()
-        $third.AddToSelection()
+        & $nativeProbe --listview-grid-selection $fixture.Id 'Third' 'add'
+        Require ($LASTEXITCODE -eq 0) 'Native AddToSelection with client automatic focus disabled'
         Verify-Selection @('Third') 'Copy'
-        $third.RemoveFromSelection()
+        & $nativeProbe --listview-grid-selection $fixture.Id 'Third' 'add'
+        Require ($LASTEXITCODE -eq 0) 'Repeated native AddToSelection'
+        Verify-Selection @('Third') 'Copy'
+        Send 'sample' 'c' '1' 'c' ''
+        & $nativeProbe --listview-grid-selection $fixture.Id 'Third' 'remove'
+        Require ($LASTEXITCODE -eq 0) 'Native RemoveFromSelection with client automatic focus disabled'
         Verify-Selection @() 'Copy'
         $grid.SetFocus()
         Send 'home' '' '2' 'a'
@@ -295,6 +502,9 @@ try {
     Require ($menu -and $menuItem) 'Ordinary menu and menu item retain their provider roles'
     "Ordinary list $($types::List.ProgrammaticName), menu $($menuRole.ProgrammaticName), menu item $($menuItemRole.ProgrammaticName), Copy $($types::Button.ProgrammaticName)."
 } finally {
+    if ($focusRegistered) {
+        [Windows.Automation.Automation]::RemoveAutomationFocusChangedEventHandler([GridSelectionEvents]::FocusHandler)
+    }
     if ($registered) {
         [Windows.Automation.Automation]::RemoveAutomationPropertyChangedEventHandler($grid, [GridSelectionEvents]::Handler)
     }

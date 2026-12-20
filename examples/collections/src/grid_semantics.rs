@@ -10,6 +10,15 @@ struct GridState {
     controller: Controller,
     user_changes: usize,
     actions: Vec<String>,
+    row_focus: RowFocus,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum RowFocus {
+    Managed,
+    Legacy,
+    Reject,
+    Unpublished,
 }
 
 fn item(key: &str, label: &str, disabled: bool) -> ListViewRow {
@@ -49,23 +58,46 @@ impl GridState {
         view.set_selection_revision(view.get_selection_revision().wrapping_add(1));
     }
 
-    fn report(&self, view: &GridSemanticsWindow) -> String {
+    fn report(&self, view: &GridSemanticsWindow, operation: &str) -> String {
         let keys = self
             .items
             .iter()
             .filter(|row| self.controller.selection().contains(&row.key))
             .map(|row| row.key.to_string())
             .collect::<Vec<_>>();
+        let stats = if operation == "sample-outline" {
+            unmanaged_focus_outline(view)
+        } else {
+            format!(
+                "{},{}",
+                view.get_realized_count(),
+                self.lazy.as_ref().map_or(0, |model| model.reads.get()),
+            )
+        };
         format!(
-            "{}\t{}\t{}\t{}\t{},{}\n",
+            "{}\t{}\t{}\t{}\t{}\n",
             keys.join(","),
             self.user_changes,
             self.controller.focused_key().unwrap_or(""),
             self.actions.join(","),
-            view.get_realized_count(),
-            self.lazy.as_ref().map_or(0, |model| model.reads.get())
+            stats,
         )
     }
+}
+
+fn unmanaged_focus_outline(view: &GridSemanticsWindow) -> String {
+    let image = view
+        .window()
+        .take_snapshot()
+        .expect("capture unmanaged ListView");
+    let has_outline = |scan: std::ops::Range<usize>| {
+        scan.into_iter().any(|y| {
+            let pixel = image.as_slice()[y * image.width() as usize + 400];
+            [pixel.r, pixel.g, pixel.b] == [0x4b, 0x75, 0xff]
+        })
+    };
+    // At scale 1 the fixture starts at (336, 108), and the third 40px row starts near y=188.
+    format!("{},{}", has_outline(108..111), has_outline(186..191))
 }
 
 fn press(view: &GridSemanticsWindow, key: Key) {
@@ -81,7 +113,9 @@ fn command(view: &GridSemanticsWindow, state: &RefCell<GridState>, command: &str
         "copy" => view.invoke_focus_copy(),
         "focus" => view.invoke_focus_items(),
         "space" => press(view, Key::Space),
+        "up" => press(view, Key::UpArrow),
         "down" => press(view, Key::DownArrow),
+        "tab" => press(view, Key::Tab),
         "home" => press(view, Key::Home),
         "end" => {
             if let Some(lazy) = &state.borrow().lazy {
@@ -91,6 +125,77 @@ fn command(view: &GridSemanticsWindow, state: &RefCell<GridState>, command: &str
         }
         "enter" => press(view, Key::Return),
         "escape" => press(view, Key::Escape),
+        "focus-none" | "focus-single" | "focus-multiple" => {
+            let mut state = state.borrow_mut();
+            state.replace(vec![
+                item("a", "Alpha", false),
+                item("b", "Bravo", true),
+                item("c", "Charlie", false),
+            ]);
+            let (mode, selection_mode, selected): (_, _, &[_]) = match command {
+                "focus-none" => (Mode::None, CollectionSelectionMode::None, &[]),
+                "focus-single" => (Mode::Single, CollectionSelectionMode::Single, &["a"]),
+                _ => (
+                    Mode::Multiple,
+                    CollectionSelectionMode::Multiple,
+                    &["a", "c"],
+                ),
+            };
+            let GridState {
+                controller,
+                model,
+                row_focus,
+                ..
+            } = &mut *state;
+            *row_focus = RowFocus::Managed;
+            controller.set_options(
+                model,
+                Options {
+                    mode,
+                    ..Options::default()
+                },
+            );
+            state.select(selected);
+            state.user_changes = 0;
+            state.actions.clear();
+            view.set_selection_mode(selection_mode);
+            view.set_selection_style(CollectionSelectionStyle::Checkbox);
+            view.set_handles_native_row_focus(true);
+            view.set_show_unmanaged(false);
+            state.publish(view);
+        }
+        "focus-managed-highlight"
+        | "focus-legacy-highlight"
+        | "focus-reject-highlight"
+        | "focus-unpublished-highlight"
+        | "focus-unmanaged" => {
+            let row_focus = match command {
+                "focus-managed-highlight" => RowFocus::Managed,
+                "focus-reject-highlight" => RowFocus::Reject,
+                "focus-unpublished-highlight" => RowFocus::Unpublished,
+                _ => RowFocus::Legacy,
+            };
+            let mut state = state.borrow_mut();
+            state.row_focus = row_focus;
+            state.controller = Controller::new(Options {
+                mode: Mode::Multiple,
+                style: Style::Highlight,
+                ..Options::default()
+            });
+            state.user_changes = 0;
+            state.actions.clear();
+            state.replace(vec![
+                item("a", "Alpha", false),
+                item("b", "Bravo", true),
+                item("c", "Charlie", false),
+            ]);
+            view.set_show_inventory(false);
+            view.set_show_unmanaged(command == "focus-unmanaged");
+            view.set_selection_mode(CollectionSelectionMode::Multiple);
+            view.set_selection_style(CollectionSelectionStyle::Highlight);
+            view.set_handles_native_row_focus(row_focus != RowFocus::Legacy);
+            state.publish(view);
+        }
         "table-end" => view.invoke_scroll_items_to((state.borrow().model.len() - 1) as i32),
         "table-home" => view.invoke_scroll_items_to(0),
         "table-model" | "table-reorder" | "table-remove" | "table-empty" => {
@@ -150,7 +255,21 @@ fn command(view: &GridSemanticsWindow, state: &RefCell<GridState>, command: &str
             });
             state.publish(view);
         }
-        "sample" => {}
+        "reorder-focus" => {
+            let mut state = state.borrow_mut();
+            state.replace(vec![
+                item("c", "Charlie", false),
+                item("b", "Bravo", true),
+                item("a", "Alpha", false),
+            ]);
+            state.publish(view);
+        }
+        "remove-focus" => {
+            let mut state = state.borrow_mut();
+            state.replace(vec![item("b", "Bravo", true), item("a", "Alpha", false)]);
+            state.publish(view);
+        }
+        "sample" | "sample-outline" => {}
         _ => return false,
     }
     true
@@ -176,6 +295,7 @@ pub fn run(directory: &Path) -> Result<(), Box<dyn Error>> {
         }),
         user_changes: 0,
         actions: Vec::new(),
+        row_focus: RowFocus::Managed,
     }));
     let selected = state.clone();
     view.on_is_selected(move |key, _| selected.borrow().controller.selection().contains(&key));
@@ -187,9 +307,24 @@ pub fn run(directory: &Path) -> Result<(), Box<dyn Error>> {
         };
         let mut state = events.borrow_mut();
         let GridState {
-            model, controller, ..
+            model,
+            controller,
+            row_focus,
+            ..
         } = &mut *state;
-        let change = controller.apply(model, input(&event), Instant::now());
+        let keyed_entry = event.intent == CollectionIntent::EnterView && !event.key.is_empty();
+        if keyed_entry {
+            match row_focus {
+                RowFocus::Reject => return false,
+                RowFocus::Unpublished => return true,
+                _ => {}
+            }
+        }
+        let change = if *row_focus == RowFocus::Legacy {
+            controller.apply(model, input(&event), Instant::now())
+        } else {
+            apply_event(controller, model, &event)
+        };
         if let Some(action) = change.action {
             state.actions.push(action);
         }
@@ -221,7 +356,7 @@ pub fn run(directory: &Path) -> Result<(), Box<dyn Error>> {
         }
         if command(&view, &state, operation) {
             last = next.clone();
-            record(&receipt, serial, &state.borrow().report(&view))
+            record(&receipt, serial, &state.borrow().report(&view, operation))
                 .expect("write grid fixture receipt");
         }
     });

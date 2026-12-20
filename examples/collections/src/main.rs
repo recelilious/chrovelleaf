@@ -1,6 +1,6 @@
 use chrovelleaf::collection::{
-    Collection as Controller, Direction, Input, Mode, Model, Modifiers, Options, Row, RowOffsets,
-    Selection, Style,
+    Change, Collection as Controller, Direction, Input, Mode, Model, Modifiers, Options, Row,
+    RowOffsets, Selection, Style,
 };
 use slint::{Model as SlintModel, ModelRc, VecModel};
 use std::{
@@ -190,6 +190,17 @@ fn input(event: &CollectionEvent) -> Input<'_> {
     }
 }
 
+fn apply_event(controller: &mut Controller, model: &Rows, event: &CollectionEvent) -> Change {
+    if event.intent == CollectionIntent::EnterView && !event.key.is_empty() {
+        return Change {
+            handled: usize::try_from(event.index)
+                .is_ok_and(|index| controller.focus_row(model, index, &event.key)),
+            ..Change::default()
+        };
+    }
+    controller.apply(model, input(event), Instant::now())
+}
+
 fn connect(window: &CollectionsExample) -> Rc<RefCell<State>> {
     let state = Rc::new(RefCell::new(State::default()));
     let read_state = state.clone();
@@ -211,7 +222,7 @@ fn connect(window: &CollectionsExample) -> Rc<RefCell<State>> {
             let Some(model) = model.as_ref() else {
                 return false;
             };
-            let result = controller.apply(model, input(&event), Instant::now());
+            let result = apply_event(controller, model, &event);
             if let Some(key) = &result.action {
                 actions.push(key.clone());
             }
