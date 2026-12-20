@@ -13,7 +13,6 @@
     "299": "Match Breadcrumbs inline and overflow items across resize",
     "340": "Windows Switch redraw latency",
     "580": "ListView selection requests on AT-SPI",
-    "583": "DragPreview multiline height and spacing",
     "585": "ListView row focus on Windows"
   },
   "availableTargets": [
@@ -956,9 +955,9 @@
         "areas": [
           "visual"
         ],
-        "observed": "After the vertical layout fix, the following sibling matched Chromium in 224 of 256 cases on each measured platform. It started three pixels too early in the 32 coarse wrapped cases on each platform.",
-        "remaining": "Wrapped labels and descriptions accumulate different advances as the line count increases.",
-        "check": "Measure individual ink bands, preferred height, sibling position and the drag-image crop across densities, directions and scales. Retain the single-line and constrained-height checks.",
+        "observed": "With Arial, Windows and each WSLg path matched Chromium on all 256 preferred heights. All 48 single-line front crops per path were unchanged. In 880 measured lines per path, ink positions and accumulated advances differed by at most two physical pixels. Of the 256 sibling markers, 200 matched exactly and 56 differed by one physical pixel.",
+        "remaining": "Check the raster differences with other resolved fonts and during monitor scale changes. Physical touch and standalone Linux desktops are unverified.",
+        "check": "Repeat both text slots across themes, densities, directions and scales. Compare ink bands, preferred height, sibling position, constrained allocation, rear paint and the system drag-image crop.",
         "entries": [
           "DragPreview"
         ],
@@ -968,9 +967,9 @@
           "linux-wslg-xwayland"
         ],
         "issues": [
-          583
+          39
         ],
-        "source": "docs/transfer.md#dragpreview-height-in-vertical-flow"
+        "source": "docs/transfer.md#dragpreview-wrapped-text-advance"
       }
     ],
     "tables": [
