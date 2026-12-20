@@ -397,8 +397,8 @@
       "issue": 11,
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
-      "branch": "codex/next-preview-gates",
-      "pr": 592,
+      "branch": "codex/preview-closeout",
+      "pr": 593,
       "needs": [
         "families",
         "linux",
@@ -440,7 +440,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "PR #591 (f25165e9) recorded the DragPreview fix. Follow docs/next-preview.md for the three bounded fixes. Freeze the integrated source after these pass, then run one clean downstream acceptance against the retained artifacts. Previous signed local checks cover 0ccf71ab. Preview 7 remains pinned to 4afdc7c9."
+      "resume": "PR #592 set the scope. All three changes merged. The first packaging check found a broken relative link in the ActionBar guide. Retain the corrected source archive, audit and extended bundle under #11, then verify the six clean clients described in docs/next-preview.md. Keep Preview 7 pinned to 4afdc7c9."
     },
     {
       "id": "press",
@@ -717,10 +717,10 @@
       "owner": "collections",
       "branch": "codex/listview-atspi-selection-methods",
       "needs": ["listview-atspi-table", "listview-parent-selection-events"],
-      "status": "in-progress",
+      "status": "done",
       "pr": 582,
       "acceptance": "Match direct AT-SPI Selection method replies, row state, focus and events in pinned Chromium and archived native WSLg clients on Wayland and XWayland. Preserve ordinary containers.",
-      "resume": "Draft PR #582 matched the original eleven requests on each WSLg path. On both paths the prepared grid realized six rows with 53 model reads at End in a million-row model. Verify method coverage, cross-provider isolation and both child-count boundaries on the final archive."
+      "resume": "PR #582 (c39f51ef) scoped Selection handling to the prepared ListView. Each protocol passed ten focused requests and the independent grid changed real membership from one to two and back to one. The earlier XWayland boundary replay covered indices 2, 3, 6 and 7. Track Linux direct focus separately under #10."
     },
     {
       "id": "listview-parent-selection-events",
@@ -753,10 +753,10 @@
       "owner": "tables",
       "branch": "codex/listview-windows-row-focus",
       "needs": ["listview-windows-table-pattern"],
-      "status": "in-progress",
+      "status": "done",
       "pr": 590,
       "acceptance": "Match pinned Chromium for direct DataItem focus, disabled rejection and keyboard continuation in all three selection modes. Retain stable keys, state, bounded realization and existing grid contracts.",
-      "resume": "Draft PR #590 matched all nine direct requests in the independent consumer. Recheck keyboard continuation after rejected or legacy entry callbacks, empty highlight selection and row replacement before merging."
+      "resume": "PR #590 (946799d3) verified six enabled focus requests and three disabled rejections across the three Windows selection modes. Opted-in hosts navigate from the current key. The legacy Tab, rejection, retirement, reinsertion and outline checks passed. Screen-reader speech remains under #10."
     },
     {
       "id": "modal-collection-close-focus",
@@ -1856,7 +1856,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare standalone and collection embedding, last visible count, reselect during exit, focus, input and motion in a packaged consumer.",
-      "resume": "PR #564 (b5d8ff4c) measured Orca on both WSLg paths. PR #578 (d75442c7) subsequently verified the prepared grid parent selection events. Compare Tab, Shift+Tab and ArrowDown with pinned Chromium after removal of the origin during ActionBar exit. Stock clipped discovery remains open.",
+      "resume": "PR #587 (74f37814) verified 27 keyboard combinations after ActionBar dismissal on Windows and both WSLg paths. A surviving trigger regains focus. A removed trigger leaves a neutral traversal point. Keep stock clipped discovery, stale actions and reader differences under #220.",
       "pr": 587
     },
     {

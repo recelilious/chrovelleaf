@@ -131,15 +131,15 @@ ActionBar delegates an announcement and restoration policy to the host. Multiple
 
 ### ActionBar accessibility during exit
 
-**Recorded evidence** At 150 ms of the 200 ms exit, the extended runtime kept Copy, Clear selection and the count discoverable as offscreen nodes on Windows UI Automation and both WSLg AT-SPI paths. Copy retained provider focus and its original identity through reversal. A held action worked while clipped and stopped after removal. Both modal close orders passed. Real WSLg Orca followed extended Copy through clipping and returned to Select one on both protocols. Reselection in the earlier native list moved Orca's locus to Item 1 while AT-SPI maintained Copy focus; an independent GTK list reproduced the reader rule. In a repeated comparison the prepared native grid and Chromium retained Orca on Copy through reversal and the held action. When the origin was removed, the previous list restored Items, the prepared grid restored the Item 1 row, and Chromium restored DOM BODY while the sampled Orca locus still referred to the removed Copy.
+**Recorded evidence** The extended runtime kept clipped actions discoverable and Copy focused through reversal. Both modal close orders passed. In the collection example, 27 Windows and WSLg keyboard cases verified return to a live trigger or neutral traversal after its removal. Nine of 81 comparisons wrapped within the native window where Chromium returned to its document. The two WSLg paths recorded provider and Orca focus separately.
 
-Stock Slint omits the clipped buttons from fresh queries, and its WSLg held request delivers zero callbacks. Earlier XWayland attempts lost the host's foreground focus. The native stale action result differs from Chromium on UIA and AT-SPI. The first prepared grid lacked the parent selection signal. The #569 archive matches Chromium's parent signal count and empty membership while retaining Orca on Copy. The order of state and parent events and the removed-origin restoration still differ. Physical Linux desktops and audible playback remain unverified.
+Stock Slint omits clipped buttons from fresh queries. Its WSLg held request produced no callback. Stale actions, selection event order and some reader announcements differ. Physical Linux desktops and audible playback remain unverified.
 
 **Reproduce** Compare fresh and held providers before clipping, during exit, after reversal and after removal. Verify offscreen state, focus restoration, pointer rejection and modal isolation. Keep reader locus and muted speech separate from provider focus.
 
 **Entries** `ActionBar`.
 
-**Areas** accessibility, motion, input. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](action-bar-offscreen.md#provider-observations) · [#220](https://github.com/recelilious/chrovelleaf/issues/220)
+**Areas** accessibility, motion, input. **Targets** Windows, WSLg Wayland, WSLg XWayland. [Source and limits](action-bar-restoration-anchor.md) · [#220](https://github.com/recelilious/chrovelleaf/issues/220)
 
 ## Button
 
@@ -235,27 +235,27 @@ The mixed-window benchmark also covers a fixed-height ListView during edits and 
 
 ### ListView selection requests on AT-SPI
 
-**Recorded evidence** The prepared grid exposes per-row selection and parent notifications. A separate probe found seven direct Selection requests with different replies from Chromium on each WSLg path. Four Table mutations already matched.
+**Recorded evidence** Ten targeted Selection requests per WSLg path retained Copy focus. Nine matched Chromium and the native invalid member lookup returned null. Neither rows nor checkboxes changed. A separate grid retained real member objects as its selection count changed from one to two and back to one.
 
-The action and query paths must agree with Chromium across different numbers of realized children without changing unrelated lists.
+Direct row focus on Linux and screen-reader behavior on physical desktops need separate evidence.
 
-**Reproduce** Compare replies, errors, focus, row and checkbox state and parent events on both sides of each child-count boundary. Replay reorder and million-row navigation.
+**Reproduce** Keep the Selection replies and child-count boundaries separate from direct row focus. Compare the actual focused object after an AT-SPI focus request on enabled and disabled rows.
 
 **Entries** `ListView`.
 
-**Areas** accessibility. **Targets** WSLg Wayland, WSLg XWayland. [Source and limits](collections.md#at-spi-table-query-contract) · [#580](https://github.com/recelilious/chrovelleaf/issues/580)
+**Areas** accessibility. **Targets** WSLg Wayland, WSLg XWayland. [Source and limits](collections.md#table-interface-comparison) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ### ListView row focus on Windows
 
-**Recorded evidence** In all three selection modes, Chromium accepted focus on two enabled rows. The prepared d75442c7 client rejected all six calls. Both clients rejected each disabled row and kept focus on the external button.
+**Recorded evidence** The Windows provider focused all six enabled targets and rejected three disabled requests across the selection modes. The opted-in host continued navigation from the requested key. Legacy Tab, refused requests, outlines, reorder, removal and virtualized rows passed the targeted checks.
 
-An assistive client cannot focus an enabled DataItem directly in the measured prepared build.
+Screen-reader speech for direct focus remains unverified. A host must opt into keyed row focus to continue keyboard navigation from the requested row.
 
-**Reproduce** Request focus from the same external button before each row. Check the focused provider, keyboard continuation, selection and disabled behavior after reorder, removal and scrolling.
+**Reproduce** Compare spoken focus and the live provider key after a direct row request with a screen reader. Keep host selection separate from client-side automatic focus.
 
 **Entries** `ListView`.
 
-**Areas** accessibility, input. **Targets** Windows. [Source and limits](collections.md#read-windows-selection-through-ui-automation) · [#585](https://github.com/recelilious/chrovelleaf/issues/585)
+**Areas** accessibility, input. **Targets** Windows. [Source and limits](listview-windows-row-focus.md#windows-verification) · [#10](https://github.com/recelilious/chrovelleaf/issues/10)
 
 ## Color fields and swatches
 
@@ -1001,8 +1001,6 @@ Check the raster differences with other resolved fonts and during monitor scale 
 - NumberField focus and input modality [#221](https://github.com/recelilious/chrovelleaf/issues/221)
 - Match Breadcrumbs inline and overflow items across resize [#299](https://github.com/recelilious/chrovelleaf/issues/299)
 - Windows Switch redraw latency [#340](https://github.com/recelilious/chrovelleaf/issues/340)
-- ListView selection requests on AT-SPI [#580](https://github.com/recelilious/chrovelleaf/issues/580)
-- ListView row focus on Windows [#585](https://github.com/recelilious/chrovelleaf/issues/585)
 
 Issue links reflect the 2026-12-20 acceptance review. Run `node tools/release-acceptance.mjs --check --github` with an authenticated GitHub CLI to check for changes to scheduled issues.
 
