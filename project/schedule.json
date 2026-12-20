@@ -493,7 +493,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "Preview 8 passed the #592 plan on the frozen #593 source at 3d3ed4f7. The GitHub draft holds the four verified files. Keep these bytes and the six downstream results for the maintainer's publication decision. Preview 7 stays pinned to 4afdc7c9. Track remaining coverage in docs/release-acceptance.md."
+      "resume": "GitHub pre-release v0.1.0-preview.8 published at 3d3ed4f7 after the six downstream checks in #11. The public tag and four downloaded files match the frozen candidate. No crates.io upload. Keep the evidence in docs/next-preview.md and track remaining coverage in docs/release-acceptance.md."
     },
     {
       "id": "press",

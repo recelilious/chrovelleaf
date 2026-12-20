@@ -1,5 +1,17 @@
 # Platform support and test results
 
+## Platform support for Preview 8
+
+Both the [stock archive and extended kit](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.8) passed the [six downstream checks](next-preview.md#downstream-results) at `3d3ed4f7`. Each application used winit and the software renderer to display 136 controls across 20 pages and verify the Collection binding.
+
+| Platform | Release status | Evidence |
+| --- | --- | --- |
+| Windows | **Supported** | Windows 11 x64. In the stock starter, Tab focused Save and Space changed its label to Saved without losing focus. |
+| Linux | **Beta** | Fedora 44 under WSLg on Wayland and XWayland. The Weston and Xvfb runs below used earlier builds. Physical desktop testing remains open. |
+| macOS | **Unsupported** | Earlier Intel and Apple Silicon compile checks only. No runtime tests on a Mac. |
+
+See the [known keyboard limitations](next-preview.md#track-separately) before integrating NumberField.
+
 ## Platform support for preview 7
 
 | Platform | Release status | Evidence at `4afdc7c` |

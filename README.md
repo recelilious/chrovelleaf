@@ -2,7 +2,7 @@
 
 Native controls based on [Adobe's Spectrum 2](#adobe-spectrum-2-sources) for **Rust and Slint**. Import buttons, menus, tables and date pickers into your own Slint UI. Your application owns the window and state, and runs on winit without a browser or JavaScript runtime.
 
-**[Build your first window](docs/build.md#build-the-first-window)** · [Browse the components](docs/components.md) · [Download preview 7](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.7)
+**[Build your first window](docs/build.md#build-the-first-window)** · [Browse the components](docs/components.md) · [Download Preview 8](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.8)
 
 <img src="https://raw.githubusercontent.com/recelilious/chrovelleaf/main/docs/media/preview.png" width="800" alt="Export settings in a native Slint app. PDF is selected, project metadata is checked and the progress bar shows the preview is complete.">
 
@@ -22,17 +22,17 @@ export component SaveButton inherits Button {
 }
 ```
 
-For preview 7, use the pinned Git dependency or unpack the Cargo source archive beside your application. The quick start shows both options. [Git setup](docs/build.md#build-the-first-window) · [Archive setup](docs/build.md#use-the-release-archive)
+For Preview 8, use the pinned Git dependency or unpack the Cargo source archive beside your application. The quick start shows both options. [Git setup](docs/build.md#build-the-first-window) · [Archive setup](docs/build.md#use-the-release-archive)
 
-## Platform support for preview 7
+## Platform support for Preview 8
 
 | Platform | Status | Tested environment |
 | --- | --- | --- |
 | Windows | **Supported** | Windows 11 x64, winit and the software renderer. |
-| Linux | **Beta** | Fedora 44 under WSLg (Wayland and XWayland), plus private Weston and Xvfb displays. Physical desktop testing is pending. |
+| Linux | **Beta** | Fedora 44 under WSLg on Wayland and XWayland. Physical desktop testing is pending. |
 | macOS | **Unsupported** | Intel and Apple Silicon compile checks only. |
 
-[See the platform test conditions and known gaps](https://github.com/recelilious/chrovelleaf/blob/main/docs/platform-gaps.md#platform-support-for-preview-7)
+[See the platform test conditions and known gaps](https://github.com/recelilious/chrovelleaf/blob/main/docs/platform-gaps.md#platform-support-for-preview-8)
 
 ## Explore the library
 
@@ -47,7 +47,7 @@ For preview 7, use the pinned Git dependency or unpack the Cargo source archive 
 
 ## Adobe Spectrum 2 sources
 
-Chrovelleaf is an independent implementation of Adobe's Spectrum 2 design system. Preview 7 uses the following official Adobe sources.
+Chrovelleaf is an independent implementation of Adobe's Spectrum 2 design system. Preview 8 uses the following official Adobe sources.
 
 | Official repository | How Chrovelleaf uses it | Pinned source |
 | --- | --- | --- |
@@ -61,7 +61,7 @@ The respective authors hold copyright in original Chrovelleaf code and documenta
 
 Adobe design data, derived styles and the six workflow icons carry upstream copyright and attribution. Unicode locale data has its own notices. If you distribute an application, choose a Slint license for your use and retain the notices for the dependencies and assets you ship. [Third-party credits](docs/distribution.md#cargo-source-package) · [Application licensing](docs/distribution.md#application-binaries)
 
-**Redistributing the extended source tree?** Preparing the optional kit extracts Slint’s copy of the Inter font, © 2020 The Inter Project Authors. Include its copyright notice and the full SIL Open Font License 1.1 in your distribution. For preview 7, download the pinned license text separately. [Preview 7 instructions and checksum](https://github.com/recelilious/chrovelleaf/blob/baa4fcafef357c8c2e64933133a0378730fb7710/docs/extended-workspace.md#inter-font-notices-in-prepared-sources)
+**Redistributing the extended source tree?** Preparing the optional kit extracts Slint’s copy of the Inter font, © 2020 The Inter Project Authors. Include its copyright notice and the full SIL Open Font License 1.1 in your distribution. The [Preview 8 kit](https://github.com/recelilious/chrovelleaf/blob/v0.1.0-preview.8/docs/extended-workspace.md#inter-font-notices-in-prepared-sources) includes both. Preview 7 requires a separate license download. [Preview 7 instructions and checksum](https://github.com/recelilious/chrovelleaf/blob/baa4fcafef357c8c2e64933133a0378730fb7710/docs/extended-workspace.md#inter-font-notices-in-prepared-sources)
 
 ## AI participation
 
