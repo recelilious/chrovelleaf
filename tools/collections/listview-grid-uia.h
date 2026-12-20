@@ -22,7 +22,13 @@ void change_listview_grid_selection(IUIAutomation2* uia, DWORD pid, const wchar_
     check(uia->put_AutoSetFocus(FALSE), "disable automatic focus for selection");
     const auto window = wait_for_tree(uia, pid, L"Collection Grid Semantics", L"Items");
     const auto grid = named(uia, window.Get(), UIA_NamePropertyId, L"Items");
-    const auto row = named(uia, grid.Get(), UIA_NamePropertyId, name);
+    const auto label = text_condition(uia, UIA_NamePropertyId, name);
+    const auto role = text_condition(uia, UIA_AriaRolePropertyId, L"row");
+    ComPtr<IUIAutomationCondition> query;
+    check(uia->CreateAndCondition(label.Get(), role.Get(), &query), "identify the named ListView row");
+    ComPtr<IUIAutomationElement> row;
+    check(grid->FindFirst(TreeScope_Descendants, query.Get(), &row), "find the ListView selection row");
+    require(row.Get() != nullptr, "missing ListView selection row");
     require(get_int(row.Get(), UIA_ControlTypePropertyId) == UIA_DataItemControlTypeId, "ListView selection row type");
     ComPtr<IUIAutomationSelectionItemPattern> selection;
     check(row->GetCurrentPatternAs(UIA_SelectionItemPatternId, IID_PPV_ARGS(&selection)), "get UIA row selection pattern");
