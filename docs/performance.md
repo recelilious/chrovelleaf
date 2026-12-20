@@ -6,6 +6,56 @@ See the [packaged mixed-window benchmark](performance-mixed-window.md) for simul
 
 The fixture builds a separate Rust application and selects Slint 1.19.1 winit with the software renderer. It imports `Divider` from `@chrovelleaf` using `chrovelleaf::library_paths()`. The workload uses the public horizontal, medium Divider with regular theme colors. The pinned Spectrum 2 1.8.2 implementation defines those defaults and the 2 px thickness. The benchmark uses system fonts for its synthetic row labels. [Pinned Divider source](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Divider.tsx) · [Upstream lock](../research/upstreams.json)
 
+## Can 8,192 live Dividers sustain 120 Hz?
+
+**The software renderer met the 8.33 ms budget in the window loop with full redraw enabled. The composed desktop still missed it.** This post-Preview 8 [experiment](https://github.com/recelilious/chrovelleaf/issues/662) switches every Divider between light and dark. It does not predict the cost of 8,192 text fields or buttons.
+
+Windows 11 x64, i7-13700KF, 165 Hz display, 1,000 × 640 physical pixels at 1×, Slint 1.19.1, release build. The isolated fixture retained the benchmark windows and applied only the software buffer-age patch to stock winit. Each window warmed up for two seconds and measured one second with a 6 ms timer. The GL rendering notifier identified an NVIDIA GeForce RTX 4070 Ti SUPER.
+
+| Window path | Redraw interval p50 | p95 | Intervals over 8.33 ms |
+| --- | ---: | ---: | ---: |
+| Software, normal damage tracking | 7.77 ms | 8.36 ms | 7/126 |
+| Software, full redraw | 6.23 ms | 6.60 ms | 0/159 |
+| Skia OpenGL, default swap policy | 11.47 ms | 12.62 ms | 83/83 |
+
+**Desktop visibility.** In a separate DXGI run, the first Divider's center strip changed color at intervals of 6.78 ms median and 60.59 ms p95 with normal tracking (24/48 over budget). Full redraw gave 6.05 ms median and 12.10 ms p95 (7/125 over, worst 36.03 ms). Both captures had zero unreadable pixels, visibility mismatches or accumulated extra frames. Sampling costs time and can miss a pair of toggles that returns to the same color. These are changes in a desktop image, without a physical scanout measurement. A blocking DwmFlush trial with a 1 ms timer increased median redraw spacing to 12.10 ms. We left it out.
+
+### Where the time goes
+
+The [offscreen probe](../tools/performance/src/paint.rs) measured invalidation plus drawing over 48 updates after eight warmups. The reported damage covered 76.26% of the buffer. In this case, skipping partial rendering saved more time than the extra fill cost. Both theme buffers matched byte for byte across all four cases.
+
+| Same grid, software | Reused buffer p50 / p95 | Full redraw p50 / p95 |
+| --- | ---: | ---: |
+| Public Divider | 7.82 / 8.32 ms | 4.56 / 4.78 ms |
+| Bare rounded Rectangle | 4.99 / 7.00 ms | 3.35 / 3.85 ms |
+
+For the control case, replace only the population repeater's Divider with a Rectangle, keep its geometry and set `border-radius: 1px;` and `background: root.phase ? #323232 : #e1e1e1;`. The remaining 1.21 ms median gap with full redraw includes the Divider's additional item and bindings. On Skia even the bare grid took 9.08 ms between redraws (100/100 over budget). These intervals include scene work, draw submission and swap pacing. They cannot isolate GPU execution or attribute the whole gap to Slint.
+
+Full redraw stayed optional. At 128 Dividers (0.89% damage), medians were 0.112 ms with tracking and 0.113 ms without. A million-row ListView scrolling one row per update went from 0.516 to 0.461 ms with only 16 rows mounted.
+
+### Try the dense scene
+
+For a Windows process dominated by dense updates, set `CHROVELLEAF_FULL_REDRAW=1` before launching the **extended workspace's winit software renderer**. It treats every frame as a new buffer in all windows. Leave it unset for normal damage tracking. Stock Slint, the published Preview 8 package alone, GPU renderers and other platforms ignore this switch.
+
+Use the [desktop test wrapper](desktop-tests.md) for each visible case. Set `$archive` to the locally packaged crate and `$stage` to a new directory. This exercises the combined overlay, which includes additional changes beyond the isolated timing run.
+
+```powershell
+node tools/native-semantics/prepare.mjs extended $archive $stage --performance
+cargo build --release --offline --manifest-path "$stage/consumer/Cargo.toml" --features skia-probe --target-dir "$stage/target"
+$exe = "$stage/target/release/chrovelleaf-performance.exe"
+& $exe paint population 8192
+& $exe paint population-full 8192
+$env:SLINT_SCALE_FACTOR = '1'
+$env:CHROVELLEAF_FULL_REDRAW = $null
+& ./tools/with-desktop.ps1 -Program $exe -ArgumentList @('population','8192','1','6')
+$env:CHROVELLEAF_FULL_REDRAW = '1'
+& ./tools/with-desktop.ps1 -Program $exe -ArgumentList @('population','8192','1','6')
+$env:CHROVELLEAF_FULL_REDRAW = $null
+& ./tools/with-desktop.ps1 -Program $exe -ArgumentList @('population-skia','8192','1','6')
+```
+
+For a separate desktop run, set `CHROVELLEAF_SAMPLE_DIVIDER=1` and repeat the two software windows at 1×. Inspect `measurement.divider_pixel.Ok` and its capture counters before using the interval summary. The sampler reads one pixel at client (24, 24). Keep the window visible and reject empty or obscured samples.
+
 ## Bulk theme changes and ListView paint cost
 
 On Windows 11 x64, changing the theme of 8,192 live Dividers took **7.34–7.40 ms** per frame after the change, down from **8.37–8.41 ms**. These medians include property invalidation and software rendering into a reused buffer. The output pixels matched exactly. [Issue #660](https://github.com/recelilious/chrovelleaf/issues/660) follows the [collection optimizations](performance-listview.md#collection-and-viewport-cost-after-preview-8). Both changes are subsequent to Preview 8.
