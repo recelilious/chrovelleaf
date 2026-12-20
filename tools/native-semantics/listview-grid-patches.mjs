@@ -37,7 +37,10 @@ export const listViewGridExtensions = {
             node.set_multiselectable();
         }`],
     ['accesskit.rs', '        if supported.contains(SupportedAccessibilityAction::Default) {',
-      `        if supported.contains(SupportedAccessibilityAction::FocusGrid) && !node.is_disabled() {
+      `        if supported.contains(SupportedAccessibilityAction::FocusGrid)
+            && !node.is_disabled()
+            && (role != Role::Row || cfg!(target_os = "windows"))
+        {
             node.add_action(Action::Focus);
         }
         if supported.contains(SupportedAccessibilityAction::Default) {`],
@@ -47,6 +50,13 @@ export const listViewGridExtensions = {
                     .map(DeferredAccessKitAction::SetFocus);`,
       `                let item = self.nodes.item_rc_for_node_id(request.target_node)?;
                 if item.supported_accessibility_actions().contains(SupportedAccessibilityAction::FocusGrid) {
+                    if item.accessible_string_property(AccessibleStringProperty::TableRole)
+                        .is_some_and(|role| role == "1")
+                        && (!cfg!(target_os = "windows") || item.accessible_string_property(AccessibleStringProperty::Enabled)
+                            .is_some_and(|enabled| enabled == "false"))
+                    {
+                        return None;
+                    }
                     return Some(DeferredAccessKitAction::InvokeAccessibleAction(item, AccessibilityAction::FocusGrid));
                 }
                 return Some(DeferredAccessKitAction::SetFocus(item));`],
@@ -176,11 +186,44 @@ export const listViewGridWidgets = [
     accessible-row-count: count;
     accessible-column-count: 1;
     accessible-grid-multiselectable: selection-mode == CollectionSelectionMode.multiple;
-    accessible-delegate-focus: focused ? focused-index : -1;
+    accessible-delegate-focus: focused ? provider-focus-index : -1;
     accessible-action-focus-grid => { if (enabled) { grab-focus(); } }
     accessible-label: accessible-name;`],
+  ['ui/controls/list-view.slint', '    private property <bool> pointer-focusing;',
+    `    private property <bool> pointer-focusing;
+    private property <int> provider-row-index: -1;
+    private property <string> provider-row-key;
+    private property <int> provider-focus-index: provider-row-index >= 0 && provider-row-index < count
+        && collection.rows[provider-row-index].key == provider-row-key
+        && !collection.rows[provider-row-index].disabled ? provider-row-index : focused-index;
+
+    function focus-provider-row(index: int, key: string) {
+        emit-input(CollectionIntent.enter-view, index, key, "", {});
+        provider-row-index = focused-index == index ? -1 : index;
+        provider-row-key = key;
+        keyboard-focus = true;
+        pointer-focusing = true;
+        keys.focus();
+        pointer-focusing = false;
+        scroll-to(index);
+    }`],
+  ['ui/controls/list-view.slint', '    changed focused-index => { scroll-to(focused-index); }',
+    `    changed focused-index => {
+        provider-row-index = -1;
+        scroll-to(focused-index);
+    }`],
+  ['ui/controls/list-view.slint', '        focus-lost => { root.simple(CollectionIntent.leave-view); }',
+    `        focus-lost => {
+            root.provider-row-index = -1;
+            root.simple(CollectionIntent.leave-view);
+        }`],
   ['ui/controls/list-view.slint', '            grid-row: true;',
     `            grid-row: true;
+            accessible-action-focus-grid => {
+                if (root.enabled && !self.row-data.disabled) {
+                    root.focus-provider-row(self.row-index, self.row-data.key);
+                }
+            }
             accessible-action-select-row => { self.set-native-selection(true); }
             accessible-action-deselect-row => { self.set-native-selection(false); }
             function set-native-selection(selected: bool) {
@@ -188,4 +231,6 @@ export const listViewGridWidgets = [
                     root.emit-input(CollectionIntent.checkbox, self.row-index, self.row-data.key, "", {});
                 }
             }`],
+  ['ui/controls/list-view.slint', '            focus-visible: root.keyboard-focus-visible && root.focused-index == self.row-index;',
+    '            focus-visible: root.keyboard-focus-visible && root.provider-focus-index == self.row-index;'],
 ];

@@ -81,6 +81,7 @@ fn command(view: &GridSemanticsWindow, state: &RefCell<GridState>, command: &str
         "copy" => view.invoke_focus_copy(),
         "focus" => view.invoke_focus_items(),
         "space" => press(view, Key::Space),
+        "up" => press(view, Key::UpArrow),
         "down" => press(view, Key::DownArrow),
         "home" => press(view, Key::Home),
         "end" => {
@@ -91,6 +92,36 @@ fn command(view: &GridSemanticsWindow, state: &RefCell<GridState>, command: &str
         }
         "enter" => press(view, Key::Return),
         "escape" => press(view, Key::Escape),
+        "focus-none" | "focus-single" | "focus-multiple" => {
+            let mut state = state.borrow_mut();
+            state.replace(vec![
+                item("a", "Alpha", false),
+                item("b", "Bravo", true),
+                item("c", "Charlie", false),
+            ]);
+            let (mode, selection_mode, selected): (_, _, &[_]) = match command {
+                "focus-none" => (Mode::None, CollectionSelectionMode::None, &[]),
+                "focus-single" => (Mode::Single, CollectionSelectionMode::Single, &["a"]),
+                _ => (
+                    Mode::Multiple,
+                    CollectionSelectionMode::Multiple,
+                    &["a", "c"],
+                ),
+            };
+            let GridState {
+                controller, model, ..
+            } = &mut *state;
+            controller.set_options(
+                model,
+                Options {
+                    mode,
+                    ..Options::default()
+                },
+            );
+            state.select(selected);
+            view.set_selection_mode(selection_mode);
+            state.publish(view);
+        }
         "table-end" => view.invoke_scroll_items_to((state.borrow().model.len() - 1) as i32),
         "table-home" => view.invoke_scroll_items_to(0),
         "table-model" | "table-reorder" | "table-remove" | "table-empty" => {
@@ -148,6 +179,20 @@ fn command(view: &GridSemanticsWindow, state: &RefCell<GridState>, command: &str
             view.set_collection(Collection {
                 rows: state.model.items.clone(),
             });
+            state.publish(view);
+        }
+        "reorder-focus" => {
+            let mut state = state.borrow_mut();
+            state.replace(vec![
+                item("c", "Charlie", false),
+                item("b", "Bravo", true),
+                item("a", "Alpha", false),
+            ]);
+            state.publish(view);
+        }
+        "remove-focus" => {
+            let mut state = state.borrow_mut();
+            state.replace(vec![item("b", "Bravo", true), item("a", "Alpha", false)]);
             state.publish(view);
         }
         "sample" => {}

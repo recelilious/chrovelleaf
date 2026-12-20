@@ -167,6 +167,7 @@ fn input(event: &CollectionEvent) -> Input<'_> {
     let page = event.page_size.max(0) as usize;
     let index = event.index.try_into().unwrap_or(usize::MAX);
     match event.intent {
+        EnterView if !event.key.is_empty() => Input::FocusRow(index, &event.key),
         EnterView => Input::EnterView,
         LeaveView => Input::LeaveView,
         Previous => Input::Navigate(Direction::Previous, mods),

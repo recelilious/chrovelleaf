@@ -8,6 +8,7 @@ export component GridSemanticsWindow inherits Window {
     in property <int> focused-index: -1;
     in property <int> selection-revision;
     in property <bool> show-inventory;
+    in property <CollectionSelectionMode> selection-mode: CollectionSelectionMode.multiple;
     out property <int> realized-count: items.realized-count;
     pure callback is-selected(string, int) -> bool;
     callback dispatch(CollectionEvent) -> bool;
@@ -41,7 +42,7 @@ export component GridSemanticsWindow inherits Window {
         height: 176px;
         accessible-name: "Items";
         collection: root.collection;
-        selection-mode: CollectionSelectionMode.multiple;
+        selection-mode: root.selection-mode;
         focused-index: root.focused-index;
         selection-revision: root.selection-revision;
         is-selected(key, revision) => { return root.is-selected(key, revision); }
