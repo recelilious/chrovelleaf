@@ -2262,6 +2262,30 @@
       "resume": "PR #643 compared 144 observations from 29c7ca89 on both WSLg protocols through RAIL. All 72 extended frames matched. Four stock retained-paint differences per run remain under #221. See docs/numbers-verification.md."
     },
     {
+      "id": "numberfield-stock-replay",
+      "issue": 646,
+      "title": "Distinguish integrated stock NumberField input from historical blank-press baselines",
+      "owner": "stepper-rail",
+      "branch": "codex/numberfield-stock-replay",
+      "needs": ["numberfield-blank-evidence"],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Keep baseline replay, require positive opt-in evidence for integrated stock, compare to Chromium on Win32 and RAIL, and reject mislabeled or incomplete records.",
+      "resume": "Add driver and offline replay options for the stock contract. Root runs desktop regressions."
+    },
+    {
+      "id": "numberfield-stock-outline",
+      "issue": 645,
+      "title": "Restore stock NumberField outline behavior after implicit editor blur",
+      "owner": "root",
+      "branch": "codex/numberfield-stock-outline",
+      "needs": ["numberfield-blank-rail", "numberfield-blank-evidence"],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Make retained outline changes and accepted focus signals independent. Guard host and overlay input. Verify direct blur and retained blur in both themes on stock Win32 and both WSLg protocols with #646, and preserve prepared composition.",
+      "resume": "Implement the opt-in contract in docs/numbers-contract.md, then compare the updated external stock client against #565. No changes to Preview 8."
+    },
+    {
       "id": "numberfield-focus-modality",
       "issue": 221,
       "title": "Match NumberField focus indication across editor and stepper input",

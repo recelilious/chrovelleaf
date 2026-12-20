@@ -97,6 +97,17 @@ When the editor has already lost focus and its group retains paint, hovering ove
 
 In React Aria 3.53.1, `dist/private/interactions/useFocusVisible.mjs` updates modality on pointer motion, press and release, and publishes the pointer change to listeners on press. It also publishes valid keyboard events. `dist/private/focus/useFocusRing.mjs` consumes those notifications while its logical focus state remains set. The `useFocusWithin.mjs` disabled-editor observer determines when that logical state ends. The actual focus owner, retained focused border and sequential traversal position are independent of the outline updates.
 
+#### Stock host input after implicit blur
+
+The [#645 integration](https://github.com/recelilious/chrovelleaf/issues/645) adds two distinct signals for applications using stock Slint. It is opt-in. The prepared runtime already observes input and focus acceptance.
+
+1. Call `NumberField.set-retained-focus-outline(visible)` synchronously for an eligible input edge. It may update only the outline of a currently retained, unfocused group. It must never create retained paint, change the focused border, focus an item or commit a value.
+2. Call `clear-retained-focus-paint()` from an unrelated control's accepted focus callback before any immediate redirect or clear. Ignore window activation and refused requests. Never infer acceptance from a press or an attempted focus change.
+
+For winit, call `WindowInput::observe_retained_outline(window, event, allowed)` after `observe` and before dispatch. Forward each `Some(visible)` to the setter. Pass all events, including blocked ones. The host admits background input for its own window and excludes shortcuts it handles, unrelated surfaces and inline overlays. The observer also requires an active window with no focused Slint item or open popup. Motion, button release, synthetic keys and modifier-only input leave the outline unchanged. A valid keyboard release must belong to an admitted press. An Escape release after dismissal cannot start a new background action.
+
+The source rules are React Aria 3.53.1 `dist/private/interactions/useFocusVisible.mjs` (keyboard validity, down and up, pointer down) and `dist/private/focus/useFocusRing.mjs` (focus within). The acceptance sequence is the retained and direct disable matrix recorded in [#565](https://github.com/recelilious/chrovelleaf/pull/565). Preserve both historical stock and prepared comparisons. The integrated stock fixture uses `--window-input --retained-outline`, records its opt-in, and must match the actual browser frames, including accepted sibling focus. Check modifier combinations, popup dismissal and reentrant focus separately.
+
 #### Winit integration in a downstream application
 
 The optional `numeric-window-input` Cargo feature exposes `chrovelleaf::numeric_window_input::WindowInput` for the desktop winit backend in Slint 1.19.1. The module re-exports the pinned `winit`, `WinitWindowAccessor`, and `EventResult`, allowing a host to use the same event types as Slint without adding a direct backend dependency. Enable it on the runtime `chrovelleaf` dependency. The build dependency can use `default-features = false` for `library_paths()`. Select the Slint renderer and winit backend in the application's runtime dependencies, including the required Linux display protocol.
