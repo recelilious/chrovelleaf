@@ -10,7 +10,7 @@ The reference and prepared fixtures contain Copy and a 320 × 176 logical-pixel 
 
 On Fedora 44 under WSLg, Chromium gave these results on both its Wayland and XWayland clients, in all three selection modes.
 
-| Requested row | Initially focusable | GrabFocus reply | Focus and event outcome | Next physical key and target |
+| Requested row | Initially focusable | GrabFocus reply | Focus and event outcome | Next simulated key and target |
 | --- | --- | --- | --- | --- |
 | Alpha | Yes | `true` | Copy loses focus and the exact Alpha row gains it | Down reaches Charlie |
 | Bravo | No | `true` | Copy keeps focus, with no focus event | Down keeps Copy focused |
@@ -55,6 +55,6 @@ done
 node tools/collections/compare-listview-row-focus.mjs "$receipts"
 ```
 
-The receipt keeps the provider's process ID, requested AT-SPI object path, initial states, direct reply, actual focused path at each step, raw focus events and selection. The comparator verifies a successful display socket connection by the same PID. The trace uses `/mnt/wslg/runtime-dir/wayland-0` or `/tmp/.X11-unix/X0`, according to the client. The keyboard event comes from Windows through the WSLg-projected window. The reference also records the active DOM element and document focus, and the prepared fixture records the controller key, selection, user change count and row actions.
+The receipt keeps the provider's process ID, requested AT-SPI object path, initial states, direct reply, actual focused path at each step, raw focus events and selection. The comparator verifies a successful display socket connection by the same PID. The trace uses `/mnt/wslg/runtime-dir/wayland-0` or `/tmp/.X11-unix/X0`, according to the client. The Windows input helper sends a simulated arrow key through the foreground WSLg window. The reference also records the active DOM element and document focus, and the prepared fixture records the controller key, selection, user change count and row actions.
 
 To check the original divergence, call `record before` with the corresponding Preview 8 executable for each of the nine cases per protocol and add `--before` to the comparator command.
