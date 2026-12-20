@@ -45,14 +45,15 @@ test('wrap follow-up stays scoped to DragPreview after the height correction', (
 test('ListView input and provider checks only cover the measured transports', () => {
   const checks = index.families.flatMap(family => family.gaps);
   const linux = ['listview-atspi-requests', 'listview-linux-row-focus', 'listview-atspi-tab-entry'];
-  for (const id of [...linux, 'listview-windows-row-focus', 'listview-typeahead', 'listview-tab-entry']) {
+  const native = ['listview-typeahead', 'listview-tab-entry', 'listview-checkbox-entry'];
+  for (const id of [...linux, 'listview-windows-row-focus', ...native]) {
     assert.deepEqual(checks.find(gap => gap.id === id).entries, ['ListView']);
   }
   for (const id of linux) {
     assert.deepEqual(checks.find(gap => gap.id === id).targets, ['linux-wslg-wayland', 'linux-wslg-xwayland']);
   }
   assert.deepEqual(checks.find(gap => gap.id === 'listview-windows-row-focus').targets, ['windows-winit']);
-  for (const id of ['listview-typeahead', 'listview-tab-entry']) {
+  for (const id of native) {
     assert.deepEqual(checks.find(gap => gap.id === id).targets,
       ['windows-winit', 'linux-wslg-wayland', 'linux-wslg-xwayland']);
   }

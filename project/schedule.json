@@ -776,10 +776,10 @@
       "owner": "checkbox-reference",
       "branch": "codex/listview-checkbox-reference",
       "needs": ["listview-atspi-entry"],
-      "status": "in-progress",
-      "pr": null,
+      "status": "done",
+      "pr": 618,
       "acceptance": "Capture pinned receiver and row identities, focus changes, outlines, Space edges, disabled and virtual cases.",
-      "resume": "Turn the headless proof from #608 into a reproducible fixture for #611."
+      "resume": "PR #618 recorded 32 pinned Chromium cases. The two TSV files drive 135 native states and preserve four additional browser-only control steps. See docs/collections.md#checkbox-entry-comparison."
     },
     {
       "id": "listview-checkbox-provider",
@@ -788,10 +788,10 @@
       "owner": "checkbox-provider",
       "branch": "codex/listview-checkbox-provider",
       "needs": ["listview-atspi-entry"],
-      "status": "in-progress",
-      "pr": null,
+      "status": "done",
+      "pr": 617,
       "acceptance": "Map the child receiver without changing unrelated grids, legacy entry, old archives or direct provider guards.",
-      "resume": "Use the current row identity and opt-in ListView child state, then verify composition. Root owns downstream builds."
+      "resume": "PR #617 retained the earlier archive path and checked row, cell and checkbox keys in prepared builds. PR #619 verified direct requests, compatibility and keyboard targets on UIA and both WSLg transports."
     },
     {
       "id": "listview-checkbox-receiver",
@@ -800,10 +800,10 @@
       "owner": "root",
       "branch": "codex/listview-checkbox-receiver",
       "needs": ["listview-atspi-entry", "listview-checkbox-reference", "listview-checkbox-provider"],
-      "status": "in-progress",
-      "pr": null,
+      "status": "done",
+      "pr": 619,
       "acceptance": "Distinguish the trailing mounted checkbox from its owning row. Match Space timing, cancellation, ring and provider focus without extra Tab stops, commits or stale actions. Check Windows and both WSLg paths.",
-      "resume": "Headless Chromium confirmed Space on checkbox release and row keydown. Preserve exact DOM receiver, mounting, selection and paint evidence. Exercise disabled tails, recycling, host changes and direct focus before updating the affected consumers."
+      "resume": "PR #619 tested archive cbaa7646 across six clients. Each matched 135 receiver states and 100 owning-row states and passed ten cancellation cases. All 24 paired AT-SPI targets and 48 Orca loci matched. Track event order and transient Enter paint under #10. See docs/listview-linux-tab-entry.md."
     },
     {
       "id": "listview-tab-entry",
