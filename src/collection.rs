@@ -162,8 +162,6 @@ pub enum Direction {
 
 pub enum Input<'a> {
     EnterView,
-    /// Move focus to a live row, preserving selection and requiring its current key.
-    FocusRow(usize, &'a str),
     LeaveView,
     Navigate(Direction, Modifiers),
     Search(&'a str),
@@ -227,6 +225,19 @@ impl Collection {
         };
         self.focused = Some(target);
         self.enter_action = None;
+        true
+    }
+
+    /// Move logical focus when the current row is enabled and still has the given key.
+    /// A successful request preserves selection and cancels pending activation.
+    pub fn focus_row(&mut self, model: &impl Model, index: usize, key: &str) -> bool {
+        let Some(target) = enabled(model, index).filter(|(_, actual)| actual == key) else {
+            return false;
+        };
+        self.focused = Some(target);
+        self.enter_action = None;
+        self.pointer_action = None;
+        self.search.clear();
         true
     }
 
@@ -341,16 +352,6 @@ impl Collection {
                     if let Some((index, key)) = self.focused.clone() {
                         result.selection_changed = self.replace(index, &key);
                     }
-                }
-            }
-            Input::FocusRow(index, key) => {
-                let target = enabled(model, index).filter(|(_, actual)| actual == key);
-                result.handled = target.is_some();
-                if let Some(target) = target {
-                    self.focused = Some(target);
-                    self.enter_action = None;
-                    self.pointer_action = None;
-                    self.search.clear();
                 }
             }
             Input::LeaveView => {
@@ -795,27 +796,33 @@ mod tests {
     #[test]
     fn assistive_focus_preserves_selection_and_skips_stale_rows() {
         let (items, mut collection, now) = fixture();
+        let mods = Modifiers::default();
+        collection.apply(&items, Input::EnterView, now);
+        assert_eq!(collection.focused_key(), Some("a"));
+        collection.apply(&items, Input::PointerDown(0, "a", mods), now);
+        collection.apply(&items, Input::EnterDown(mods), now);
+        assert!(collection.focus_row(&items, 0, "a"));
+        assert!(
+            collection
+                .apply(&items, Input::PointerUp("a"), now)
+                .action
+                .is_none()
+        );
+        assert!(
+            collection
+                .apply(&items, Input::EnterUp, now)
+                .action
+                .is_none()
+        );
+
         collection.apply(&items, Input::Checkbox(0, "a"), now);
         let before = collection.selection().clone();
-        let moved = collection.apply(&items, Input::FocusRow(2, "c"), now);
-        assert!(moved.handled && !moved.selection_changed && moved.action.is_none());
+        assert!(collection.focus_row(&items, 2, "c"));
         assert_eq!(collection.focused_key(), Some("c"));
-        assert!(
-            !collection
-                .apply(&items, Input::FocusRow(1, "b"), now)
-                .handled
-        );
-        assert!(
-            !collection
-                .apply(&items, Input::FocusRow(2, "a"), now)
-                .handled
-        );
+        assert!(!collection.focus_row(&items, 1, "b"));
+        assert!(!collection.focus_row(&items, 2, "a"));
         assert_eq!(collection.focused_key(), Some("c"));
-        collection.apply(
-            &items,
-            Input::Navigate(Direction::Previous, Modifiers::default()),
-            now,
-        );
+        collection.apply(&items, Input::Navigate(Direction::Previous, mods), now);
         assert_eq!(collection.focused_key(), Some("a"));
         assert_eq!(collection.selection(), &before);
     }

@@ -234,7 +234,7 @@ pub fn run(directory: &Path) -> Result<(), Box<dyn Error>> {
         let GridState {
             model, controller, ..
         } = &mut *state;
-        let change = controller.apply(model, input(&event), Instant::now());
+        let change = apply_event(controller, model, &event);
         if let Some(action) = change.action {
             state.actions.push(action);
         }
