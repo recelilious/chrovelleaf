@@ -518,8 +518,19 @@
           "visual",
           "input"
         ],
-        "remaining": "Host-measured rows need fresh geometry after a font or width change. The native model covers one primary action and has known reverse Tab and touch limits.",
-        "check": "Drive keyed reorder and filter, change width and fonts, and compare visible rows, focus, range selection and append loading. Cover reverse Tab and touch behavior."
+        "remaining": "Host-measured rows need fresh geometry after a font or width change. The native model covers one primary action. Touch selection-mode switching and long press are still open.",
+        "check": "Drive keyed reorder and filter, change width and fonts, and compare visible rows, focus, range selection and append loading. Check touch selection and long press."
+      },
+      {
+        "id": "listview-tab-entry",
+        "title": "ListView Tab and Shift+Tab entry",
+        "areas": ["input", "accessibility"],
+        "observed": "Stock and extended consumers matched 100 states from 20 Chromium traversals on Windows and both WSLg paths. System Shift+Tab produced one target-row focus event per mode on Windows UI Automation.",
+        "remaining": "Only enabled selections are eligible for native focus. A disabled-only seed and an externally cleared Highlight selection can differ from React Aria. Legacy hosts using Input::EnterView retain forward entry. Linux provider events during reverse traversal and reader speech remain unmeasured.",
+        "check": "Replay both directions between focusable neighbors. Compare first focus, arrow, selection callbacks, exit and reentry. Check for an intermediate grid event on the provider path.",
+        "entries": ["ListView"],
+        "targets": ["windows-winit", "linux-wslg-wayland", "linux-wslg-xwayland"],
+        "source": "docs/collections.md#tab-entry-comparison"
       },
       {
         "id": "listview-typeahead",

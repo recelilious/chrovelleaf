@@ -722,10 +722,10 @@
       "owner": "collection-entry",
       "branch": "codex/collection-entry-direction",
       "needs": ["collections"],
-      "status": "in-progress",
-      "pr": null,
+      "status": "done",
+      "pr": 604,
       "acceptance": "Resolve remembered focus, selected keys and eligible endpoints in either direction. Preserve existing input matches, highlight selection and bounded model reads.",
-      "resume": "Implement Collection::enter_view with the direction parameter from the #601 contract. Test both default and minimal Rust feature sets."
+      "resume": "PR #604 (e92a046e) added Collection::enter_view. The default and minimal library suites passed 49 and 46 tests. The indexed million-row fixture read one row for a simple endpoint and two for the sparse and complement cases."
     },
     {
       "id": "listview-tab-entry",
@@ -734,10 +734,10 @@
       "owner": "root",
       "branch": "codex/listview-tab-entry",
       "needs": ["collection-entry-direction", "listview-atspi-row-focus", "listview-windows-row-focus"],
-      "status": "in-progress",
-      "pr": null,
+      "status": "done",
+      "pr": 605,
       "acceptance": "Match first focus, arrow handling, selection and return traversal with pinned Spectrum 2 from both sides on Windows and both WSLg paths. Preserve direct focus and keep a single logical Tab stop.",
-      "resume": "Compare the pinned ListView with a clean consumer. Distinguish directional unkeyed entry from keyed provider focus and programmatic focus."
+      "resume": "PR #605 (0d35e05f) matched 100 states in stock and extended consumers on Windows and both WSLg protocols. Windows UI Automation confirmed one row focus event in three selection modes. Keep disabled preselection, externally cleared Highlight and Linux reverse provider event order under #10."
     },
     {
       "id": "listview-atspi-row-focus",
