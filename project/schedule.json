@@ -2208,10 +2208,10 @@
       "owner": "stepper-rail",
       "branch": "codex/numberfield-restore-rail",
       "needs": ["numberfield-rail-hold"],
-      "status": "in-progress",
-      "pr": null,
+      "status": "done",
+      "pr": 633,
       "acceptance": "Inspect and park the host pointer with guarded numeric window ownership, verify the exact click point and deliver Left only with fixture focus. Test helper rejection and cleanup.",
-      "resume": "Add opt-in operations to the shared RAIL input helper. Root owns live use under #631."
+      "resume": "Merged in #633. Guarded coordinate and foreground checks exercise the projected editor under #631."
     },
     {
       "id": "numberfield-editor-restore",
@@ -2223,7 +2223,19 @@
       "status": "in-progress",
       "pr": null,
       "acceptance": "Check pointer and keyboard entry, inside and outside cursor, editor focus and paint on actual restore, plus subsequent input in both themes and both WSLg profiles. Record transport and parity limits separately.",
-      "resume": "Reuse the #546 Chromium restore trace and the audited #628 downstream fixtures. Verify winit, projection, actual Slint item and rendered state."
+      "resume": "The stock light comparison found two different restoration errors. Use #634 for the correction, then finish the four-route replay on the updated stock and extended clients."
+    },
+    {
+      "id": "numberfield-linux-restore",
+      "issue": 634,
+      "title": "Restore the NumberField editor outline from confirmed Linux cursor entry",
+      "owner": "root",
+      "branch": "codex/numberfield-linux-restore",
+      "needs": ["numberfield-x11-replay", "numberfield-restore-rail"],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Preserve a keyboard outline when X11 supplies a stale position outside. Hide it when the pointer returns over the Wayland window after focus. Keep ordinary hover, editor input, stepper and callback behavior.",
+      "resume": "Use actual Focused, CursorEntered and CursorMoved ordering from #631 with the same archived browser evidence and focused regressions."
     },
     {
       "id": "numberfield-focus-modality",
@@ -3391,7 +3403,7 @@
       "parent": "root",
       "model": "gpt-6.1-sol",
       "effort": "high",
-      "issues": [221, 622, 625, 631]
+      "issues": [221, 622, 625, 631, 634]
     },
     {
       "alias": "checkbox_input_review",
