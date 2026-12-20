@@ -46,7 +46,7 @@ export const listViewGridExtensions = {
     ['accesskit.rs', '        if supported.contains(SupportedAccessibilityAction::Default) {',
       `        if supported.contains(SupportedAccessibilityAction::FocusGrid)
             && !node.is_disabled()
-            && (role != Role::Row || cfg!(target_os = "windows"))
+            && (role != Role::Row || cfg!(any(target_os = "windows", target_os = "linux")))
         {
             node.add_action(Action::Focus);
         }
@@ -59,8 +59,9 @@ export const listViewGridExtensions = {
                 if item.supported_accessibility_actions().contains(SupportedAccessibilityAction::FocusGrid) {
                     if item.accessible_string_property(AccessibleStringProperty::TableRole)
                         .is_some_and(|role| role == "1")
-                        && (!cfg!(target_os = "windows") || item.accessible_string_property(AccessibleStringProperty::Enabled)
-                            .is_some_and(|enabled| enabled == "false"))
+                        && (!cfg!(any(target_os = "windows", target_os = "linux"))
+                            || item.accessible_string_property(AccessibleStringProperty::Enabled)
+                                .is_some_and(|enabled| enabled == "false"))
                     {
                         return None;
                     }

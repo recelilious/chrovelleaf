@@ -61,11 +61,16 @@ function Fixture() {
 }
 
 function GridSemantics() {
-  const tableQueries = new URLSearchParams(location.search).has('table-queries');
-  const [items, setItems] = React.useState(() => Array.from({length: tableQueries ? 60 : 3}, (_, index) => ({
+  const params = new URLSearchParams(location.search);
+  const tableQueries = params.has('table-queries');
+  const rowFocus = params.get('row-focus');
+  const [items, setItems] = React.useState(() => rowFocus ? small.slice(0, 3).map(row => ({
+    ...row, name: row.label
+  })) : Array.from({length: tableQueries ? 60 : 3}, (_, index) => ({
     id: String(index), name: ['First', 'Second', 'Third'][index] ?? 'Item ' + index
   })));
-  const [keys, setKeys] = React.useState(new Set());
+  const [keys, setKeys] = React.useState(() => new Set(
+    rowFocus === 'single' ? ['a'] : rowFocus === 'multiple' ? ['a', 'c'] : []));
   window.setFixtureSelection = ids => setKeys(new Set(ids));
   window.reorderGridItems = () => setItems(([first, second, ...rest]) => [second, first, ...rest]);
   window.removeFirstGridItem = () => setItems(data => data.filter(item => item.id !== '0'));
@@ -73,7 +78,8 @@ function GridSemantics() {
   return <>
     <button>Copy</button>
     <div id="subject" style={{width: 320, height: 176}}>
-      <ListView aria-label="Items" selectionMode="multiple" selectedKeys={keys} onSelectionChange={setKeys}
+      <ListView aria-label="Items" selectionMode={rowFocus ?? 'multiple'} selectedKeys={keys} onSelectionChange={setKeys}
+        disabledKeys={rowFocus ? ['b'] : undefined}
         UNSAFE_style={tableQueries ? {height: '100%'} : undefined}>
         <Collection items={items}>
           {({id, name}) => <ListViewItem id={id} textValue={name}>
