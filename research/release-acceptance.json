@@ -11,7 +11,9 @@
     "220": "Collection ActionBar clipping, focus and accessibility",
     "221": "NumberField focus and input modality",
     "299": "Match Breadcrumbs inline and overflow items across resize",
-    "340": "Windows Switch redraw latency"
+    "340": "Windows Switch redraw latency",
+    "630": "RAIL cursor placement and keyboard input for NumberField",
+    "631": "NumberField editor focus across projected window restoration"
   },
   "availableTargets": [
     "windows-winit",
@@ -836,6 +838,18 @@
         "remaining": "Minimizing a lone projection can leave X11 focus unchanged. Without a reported deactivation the client can keep repeating. A release and re-press entirely outside the window can also look like a continuous hold.",
         "check": "Compare the projected window and the X11 focus owner. With a real deactivation, confirm Increase owns the replayed key, the binding clears at release and the first new press steps exactly once.",
         "source": "docs/numberfield-wslg-hold.md"
+      },
+      {
+        "id": "numberfield-wslg-restore",
+        "title": "NumberField editor focus after projected window restoration",
+        "areas": ["input", "visual"],
+        "entries": ["NumberField"],
+        "issues": [630, 631],
+        "targets": ["linux-wslg-wayland", "linux-wslg-xwayland"],
+        "observed": "With the window observer, stock and extended Win32 clients matched the 74 Chromium restore checkpoints for keyboard and pointer entry.",
+        "remaining": "A projected window can have keyboard focus while a different window owns the pointer hit. The actual Linux event order and resulting editor outline need verification.",
+        "check": "Confirm the cursor target and delivered coordinates. Record window loss, restoration, subsequent Left and Tab navigation, click, Escape and Up. Compare the focus item, outline, border, draft and callbacks.",
+        "source": "docs/numbers-verification.md#window-modality-and-blur-follow-up"
       }
     ],
     "colors": [
