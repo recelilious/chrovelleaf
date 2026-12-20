@@ -2,7 +2,7 @@
 use super::*;
 
 impl Trace {
-    fn tab(&self, reverse: bool) {
+    pub(super) fn tab(&self, reverse: bool) {
         if reverse {
             self.modified(Key::Shift, Key::Tab);
         } else {

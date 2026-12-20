@@ -229,6 +229,7 @@ fn connect(window: &CollectionsExample) -> Rc<RefCell<State>> {
                     CollectionIntent::EnterView if event.extend => log.push("reverse"),
                     CollectionIntent::EnterView => log.push("forward"),
                     CollectionIntent::LeaveView => log.push("leave"),
+                    CollectionIntent::Checkbox => log.push("checkbox"),
                     _ => {}
                 }
             }
@@ -371,7 +372,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     let state = connect(&window);
     match mode.as_deref() {
         Some(
-            mode @ ("--trace" | "--row-heights" | "--loading" | "--typeahead" | "--tab-entry"),
+            mode @ ("--trace" | "--row-heights" | "--loading" | "--typeahead" | "--tab-entry"
+            | "--checkbox-entry"),
         ) => trace::run(
             window,
             state,
