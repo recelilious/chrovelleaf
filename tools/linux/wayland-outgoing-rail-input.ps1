@@ -192,7 +192,7 @@ public static class TransferRailInput {
     public static void NavigationKey(long source, bool down, byte key) {
         if (down && GetForegroundWindow() != Window(source))
             throw new InvalidOperationException("Navigation requires the verified test window in the foreground");
-        uint flags = (key == 0x28 ? 1u : 0u) | (down ? 0u : 2u);
+        uint flags = (key == 0x26 || key == 0x28 ? 1u : 0u) | (down ? 0u : 2u);
         keybd_event(key, 0, flags, UIntPtr.Zero);
     }
 }
@@ -202,6 +202,7 @@ public static class TransferRailInput {
 $held = $false
 $tabHeld = $false
 $shiftHeld = $false
+$upHeld = $false
 $downHeld = $false
 try {
     while ($null -ne ($line = [Console]::ReadLine())) {
@@ -231,6 +232,10 @@ try {
                     [TransferRailInput]::NavigationKey($message.source, [bool]$message.down, 0x28)
                     $downHeld = [bool]$message.down
                 }
+                'arrow-up' {
+                    [TransferRailInput]::NavigationKey($message.source, [bool]$message.down, 0x26)
+                    $upHeld = [bool]$message.down
+                }
                 default { throw 'Unknown projected input operation' }
             }
             [Console]::WriteLine($reply)
@@ -242,5 +247,6 @@ try {
     if ($held) { [void][TransferRailInput]::Button($false, 0) }
     if ($tabHeld) { [TransferRailInput]::NavigationKey(0, $false, 0x09) }
     if ($shiftHeld) { [TransferRailInput]::NavigationKey(0, $false, 0xa0) }
+    if ($upHeld) { [TransferRailInput]::NavigationKey(0, $false, 0x26) }
     if ($downHeld) { [TransferRailInput]::NavigationKey(0, $false, 0x28) }
 }
