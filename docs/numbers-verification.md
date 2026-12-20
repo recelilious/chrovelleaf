@@ -454,21 +454,41 @@ node reference/compare-numberfield-blank-pointer.mjs extended \
 
 Each capture records the loaded executable and archive SHA-256, raw input commands, winit events and the trace position at each software sample. Replay requires all 18 frames in order and checks the pressed and held frames before the button release. It compares the field state against the actual archived Chromium frames for the same theme. XWayland replay verifies the XWayland server extension, XID owner and Windows RAIL key target. Nested Weston replay verifies the Wayland pointer and keyboard wire order and requires a configured toplevel presenting a shared-memory software buffer with a frame callback.
 
-The separate RAIL mouse diagnostic uses the opaque blank surface in the current fixture. It runs through `tools/with-linux.ps1 -Desktop` and requires that the fixture itself own the pointer hit before a press.
-
-```sh
-python3 -B tools/linux/check-numberfield-wslg-input.py "$protocol" "$exe" "$capture" \
-  --archive "$archive" --blank-pointer light
-node reference/compare-numberfield-blank-pointer.mjs extended "$capture"
-```
-
-On Fedora WSLg, both protocol-specific clients built from the same audited archive. The projected Windows mouse hit checks landed on another window even after raising the foreground fixture. The guards stopped before injecting a button. A repeat build of the opaque test surface was blocked with 9.5 MiB available on the Fedora filesystem.
-
-The XWayland follow-up verified the same prepared executable on `/mnt/wslg/.X11-unix/X0`, SHA-256 `8d4fb4a83169145d9b3e000183b2d231d0db78b9a1a6aa175e67b5563d59321d`. It checked the XID and its owning PID. The test sent left-button edges through XTEST after verifying pointer ownership on that X server. Tab and Escape still used Win32 RAIL input. Native winit logs confirmed both input routes. All 18 sampled frames per theme matched the pinned Chromium state, and both client processes exited successfully. This run verifies XWayland delivery with XTEST mouse injection. The original Win32 RAIL mouse route into WSLg remains unverified.
+The earlier XWayland comparison used XTEST mouse input and Win32 RAIL keys. The test verified the prepared executable on `/mnt/wslg/.X11-unix/X0`, SHA-256 `8d4fb4a83169145d9b3e000183b2d231d0db78b9a1a6aa175e67b5563d59321d`. It checked the XID, owning PID and pointer target on that server. Native winit logs confirmed delivery. All 18 sampled frames per theme matched Chromium and both client processes exited successfully.
 
 A second Wayland test ran executable SHA-256 `1a96784976a3316e5cc7bc3393b3bd3c0a2b012a8baacc3dbb4cb51d5b07c067` on a private Fedora Weston compositor with the X11 backend and Pixman. The native client received XTEST-originated events on the private Wayland socket. The raw wire contains left-button, Tab and Escape press and release edges. Both themes matched Chromium at all 18 frames and both clients exited successfully. The private compositor and the WSLg Wayland window are separate test environments.
 
 Regression runs also passed the existing 84-frame-per-theme Win32 traversal comparison, the 36-checkpoint Win32 mouse/focus comparison and the 32 external UI Automation disabled-stepper comparisons. The packaged isolated and numeric fixtures, the reentrant outside-focus fixture and prepared composition passed locally.
+
+#### Blank presses through the WSLg projection
+
+**Extended matched all 72 frames. Stock differed on 16 of 72 frames.** These runs sent both mouse and keyboard input through the Windows projection (RAIL). Each client ran both routes in both themes on Fedora 44 WSLg Wayland and XWayland. They reused the [development archive and four binaries](numberfield-wslg-restore.md#reproduce-the-comparison) with winit and software rendering at scale 1.
+
+The difference appeared only after the stepper transferred focus to the editor and disabling the editor left the field's focus styling visible. The host did not explicitly clear that styling. All eight runs agreed on the actual focus owner, draft and value of 3, and zero change callbacks.
+
+| Checkpoint after blur | Chromium and extended | Stock |
+| --- | --- | --- |
+| Hover over the blank host | 2 px outline and focused border | Same |
+| Press, hold and release | Outline hidden, focused border | 2 px outline and focused border |
+| Escape | 2 px outline and focused border | Same |
+| Move focus to Before | No outline, idle border | 2 px outline and focused border |
+| Tab back to Amount | Editor focused with a 2 px outline | Same |
+
+In a stock application, call `clear-retained-focus-paint()` when an unrelated control **accepts focus**. Clearing both the outline and the border on a blank press would lose the focused border too early. The extended runtime handles these events separately. Direct editor disable without a prior stepper transfer matched Chromium throughout.
+
+For a repeat run, use the [driver and comparator](https://github.com/recelilious/chrovelleaf/tree/1816f8b93a0f8af88baa356a359cfbd91be9dae6) and the Win32 `-BlankPointerOnly` recording above. Set `mode` to `stock` or `extended`, `protocol` to `wayland` or `x11`, and `theme` to `light` or `dark`. Use a fresh private output directory under [the desktop lock](desktop-tests.md). Keep the display awake and the test window unobscured.
+
+```sh
+mkdir -p "$out"
+strace -f -e trace=connect -s 160 -o "$out/socket.connect" \
+  python3 -B tools/linux/check-numberfield-wslg-input.py "$protocol" "$exe" "$out/capture" \
+  --archive "$archive" --blank-pointer "$theme"
+node reference/compare-numberfield-blank-pointer.mjs "$mode" "$out/capture" --browser "$win32_capture"
+```
+
+Check the reported archive and executable digests and the client PID's socket connection. The comparator checks the guarded screen point, native motion, ordered input and raw samples against the corresponding Chromium frames. Both the pressed and held observations precede release. The stock comparison expects the four differences above per run.
+
+XWayland used an owned peer window during startup. Its projected client included margins, so the driver chose two blank points near the centre and checked native delivery within 4 px on each axis. Some setup attempts failed to acquire foreground or hit another window even when the projection appeared active. The guard stopped before a press. Those attempts are excluded. The stock runs requested an awake display for setup. Physical input, standalone compositors and macOS remain untested here.
 
 The original NumberField focus acceptance still has these limits.
 
