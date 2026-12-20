@@ -9,8 +9,8 @@ import {fileURLToPath} from 'node:url';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const deps = resolve(process.env.ACTIONBAR_REFERENCE_DIR ?? here);
 const [directory, flag, ...rest] = process.argv.slice(2);
-assert((!flag || ['--uia', '--reader'].includes(flag)) && !rest.length,
-  'Usage: node reference/action-bar-lifecycle.mjs [OUTPUT_DIRECTORY [--uia|--reader]]');
+assert((!flag || ['--uia', '--reader', '--restoration-keys'].includes(flag)) && !rest.length,
+  'Usage: node reference/action-bar-lifecycle.mjs [OUTPUT_DIRECTORY [--uia|--reader|--restoration-keys]]');
 const native = flag === '--uia';
 const reader = flag === '--reader';
 const headed = native || reader;
@@ -94,7 +94,7 @@ async function readFullAX(page) {
   }
 }
 
-async function run(mode, reducedMotion, focus = 'inside') {
+async function run(mode, reducedMotion, focus = 'inside', traversal) {
   const page = await browser.newPage({viewport, deviceScaleFactor: 1, reducedMotion});
   await page.route('**/*', route => {
     const request = new URL(route.request().url());
@@ -291,6 +291,53 @@ async function run(mode, reducedMotion, focus = 'inside') {
     return {mediaReduced, open, frame, fullAX, names, openNodes, original, lateNodes,
       heldAction, afterInvoke, afterPointer, removed, staleAction, closed};
   }
+  if (traversal) {
+    const {lifetime, key} = traversal;
+    assert.equal(await page.evaluate(() => document.compatMode), 'CSS1Compat');
+    const sampleFocus = () => page.evaluate(() => {
+      const active = document.activeElement;
+      return {
+        tag: active.tagName,
+        id: active.id,
+        role: active.getAttribute('role'),
+        name: active.getAttribute('aria-label'),
+        text: active.tagName === 'BODY' ? null : active.textContent.slice(0, 80),
+        row: active.closest('[role=row]')?.textContent ?? null,
+      };
+    });
+    const clip = async () => {
+      await page.keyboard.press('Escape');
+      const frame = await step(150, true);
+      assert.equal(frame.active, 'copy');
+      assert(frame.retained && frame.copyTopFromHostBottom > 0 && frame.hit === null);
+    };
+    const frames = () => page.evaluate(() => window.frames());
+    const removeOrigin = () => page.evaluate(() => window.removeOrigin());
+    const press = async () => {
+      await page.keyboard.press(key);
+      await frames();
+      return sampleFocus();
+    };
+    await page.locator('#copy').focus();
+    const before = await sampleFocus();
+    if (lifetime === 'early') await removeOrigin();
+    await clip();
+    await set(['0']);
+    await finish();
+    await frames();
+    assert.equal((await sampleFocus()).id, 'copy');
+    await clip();
+    if (lifetime === 'late') await removeOrigin();
+    await finish();
+    await page.locator('#bar').waitFor({state: 'detached'});
+    await frames();
+    const closed = await sampleFocus();
+    const first = await press();
+    const second = await press();
+    await page.close();
+    return {lifetime, key, before, closed, first, second};
+  }
+
   await set(['0', '1']);
   const two = await read();
   await set('all');
@@ -418,6 +465,15 @@ try {
     evidence.provider = 'Chromium Windows UI Automation';
     for (const motion of ['no-preference', 'reduce']) evidence.profiles[motion] = await run('collection', motion);
     await writeFile(join(out, 'browser-uia.json'), JSON.stringify(evidence, null, 2) + '\n');
+  } else if (flag === '--restoration-keys') {
+    assert.equal(browser.version(), '141.0.7390.37');
+    const results = [];
+    for (const lifetime of ['live', 'early', 'late']) {
+      for (const key of ['Tab', 'Shift+Tab', 'ArrowDown']) {
+        results.push(await run('collection', 'no-preference', 'inside', {lifetime, key}));
+      }
+    }
+    await writeFile(join(out, 'focus.json'), JSON.stringify({browser: browser.version(), commit: s2.commit, results}, null, 2) + '\n');
   } else {
     await runLifecycle();
   }

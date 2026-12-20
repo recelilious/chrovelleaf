@@ -94,6 +94,16 @@ class RestorationReplay(edge.EdgeReplay):
         first = self.sample("first-key")
         self.press(window, self.args.key)
         second = self.sample("second-key")
+        delivery = None
+        if self.args.key == "ArrowDown":
+            entry_key = None
+            entry = second
+            if not second["app"]["collection"]:
+                entry_key = "Shift+Tab" if second["app"].get("anchor") else "Tab"
+                self.press(window, entry_key)
+                entry = self.sample("delivery-entry")
+            self.press(window, "ArrowDown")
+            delivery = {"entryKey": entry_key, "entry": entry, "after": self.sample("delivery-arrow")}
         socket, projected_socket = self.args.socket, self.args.projected_socket
         trace = (self.output / "client.connect").read_text()
         connection = next((line for line in trace.splitlines() if line.startswith(f"{self.pid} ")
@@ -105,7 +115,7 @@ class RestorationReplay(edge.EdgeReplay):
                   "executableSha256": common.executable_identity(self.pid)["sha256"],
                   "socket": str(projected_socket), "connection": connection,
                   "before": before, "firstClip": first_clip, "reversal": reversal, "finalClip": final_clip,
-                  "closed": closed, "first": first, "second": second}
+                  "closed": closed, "first": first, "second": second, "delivery": delivery}
         (self.output / "restoration.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         self.command("quit")
 

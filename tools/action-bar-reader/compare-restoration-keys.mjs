@@ -2,12 +2,15 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {compareTarget} from './restoration-key-expectations.mjs';
 
 const args = process.argv.slice(2);
 const candidate = args[0] === '--candidate';
 if (candidate) args.shift();
+const manifestPath = args[0] === '--manifest' ? args.splice(0, 2)[1] : null;
 const [referencePath, ...sessions] = args;
 assert(referencePath && sessions.length, 'Pass the pinned Chromium focus JSON and the native session directories');
+assert(!candidate || manifestPath, 'Pass --manifest for the archived candidate executables');
 const read = path => JSON.parse(readFileSync(path, 'utf8'));
 const readLines = path => readFileSync(path, 'utf8').split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line));
 const reference = read(referencePath);
@@ -18,6 +21,13 @@ const phases = ['closed', 'first', 'second'];
 const expected = new Map(reference.results.map(result => [key(result), result]));
 assert.equal(expected.size, 9);
 const platforms = ['windows', 'wayland', 'x11'];
+const manifest = manifestPath ? read(manifestPath) : null;
+if (manifest) {
+  assert.match(manifest.archiveRevision, /^[a-f0-9]{40}$/);
+  assert.match(manifest.archiveSha256, /^[a-f0-9]{64}$/);
+  assert.match(manifest.bundleSha256, /^[a-f0-9]{64}$/);
+  for (const platform of platforms) assert.match(manifest.executables[platform], /^[a-f0-9]{64}$/);
+}
 const seen = new Set();
 
 function browserTarget(node) {
@@ -31,24 +41,57 @@ function nativeTarget(sample) {
   return controls[0]?.name ?? 'No focused child';
 }
 
+function verifyReader(directory, run) {
+  if (run.protocol === 'windows') return;
+
+  const trace = readLines(join(directory, 'orca-focus.jsonl'));
+  const connectionTrace = readFileSync(join(directory, 'client.connect'), 'utf8').split(/\r?\n/);
+  assert(run.connection?.startsWith(`${run.pid} connect(`) && connectionTrace.includes(run.connection),
+    'Missing actual fixture socket connection');
+  const beforeRemoval = [
+    ['before', 'before'], ['firstClip', 'first-clipped'], ['reversal', 'reversed'], ['finalClip', 'last-clipped'],
+  ];
+  const afterRemoval = [['closed', 'closed'], ['first', 'first-key'], ['second', 'second-key']];
+  for (const [sample, marker] of [...beforeRemoval, ...afterRemoval]) {
+    const reader = run[sample].orca;
+    assert.equal(reader?.phase, marker, `Wrong Orca phase in ${run.protocol}/${key(run)}/${sample}`);
+    const observed = trace.find(entry => entry.phase === marker && entry.ms === reader.ms);
+    assert.deepEqual(reader, observed, `Missing or different Orca sample for ${run.protocol}/${key(run)}/${sample}`);
+    if (observed.scope === 'fixture') {
+      assert.equal(observed.frame.pid, run.pid);
+      assert.equal(observed.frame.window, run.providerFrame);
+    }
+  }
+  for (const [sample] of beforeRemoval) {
+    assert.equal(run[sample].orca.scope, 'fixture');
+    assert.equal(run[sample].orca.path, run.before.copy.path, `Orca left Copy before removal in ${run.protocol}/${key(run)}`);
+  }
+}
+
 function verifyInput(directory, run) {
+  const expectedKeys = [run.key, run.key];
+  if (run.delivery) {
+    if (run.delivery.entryKey) expectedKeys.push(run.delivery.entryKey);
+    expectedKeys.push('ArrowDown');
+  }
   if (run.protocol === 'windows') {
     const keys = readLines(join(directory, 'input.jsonl'));
-    assert.equal(keys.length, 2);
-    for (const input of keys) {
-      assert.equal(input.key, run.key);
+    assert.deepEqual(keys.map(input => input.key), expectedKeys);
+    for (const [index, input] of keys.entries()) {
       assert.equal(input.pid, run.pid);
       assert.equal(input.hwnd, run.hwnd);
+      if (index) assert(keys[index - 1].ms < input.ms, 'Windows key chords did not arrive in order');
     }
-    assert(keys[0].ms < keys[1].ms, 'Windows key chords did not arrive in order');
     return;
   }
 
-  const key = run.key === 'ArrowDown' ? 'arrow-down' : 'tab';
-  const chord = run.key === 'Shift+Tab' ? [['shift', true], [key, true], [key, false], ['shift', false]]
-    : [[key, true], [key, false]];
+  const expected = expectedKeys.flatMap(input => {
+    const key = input === 'ArrowDown' ? 'arrow-down' : 'tab';
+    return input === 'Shift+Tab' ? [['shift', true], [key, true], [key, false], ['shift', false]]
+      : [[key, true], [key, false]];
+  });
   const inputs = readLines(join(directory, 'rail-actions.jsonl'));
-  assert.deepEqual(inputs.map(input => [input.operation, input.request.down]), [...chord, ...chord]);
+  assert.deepEqual(inputs.map(input => [input.operation, input.request.down]), expected);
   for (const input of inputs) {
     assert.equal(input.request.source, run.projectedWindow);
     assert.equal(input.reply, 'ok');
@@ -58,6 +101,10 @@ function verifyInput(directory, run) {
 const runs = sessions.map(directory => {
   const run = read(join(directory, 'restoration.json'));
   assert(platforms.includes(run.protocol));
+  if (manifest) {
+    assert.equal(run.executableSha256, manifest.executables[run.protocol],
+      `Executable digest differs from the archive manifest for ${run.protocol}/${key(run)}`);
+  }
   assert(expected.has(key(run)), 'The native key sequence is missing from the pinned reference');
   const id = `${run.protocol}/${key(run)}`;
   assert(!seen.has(id), `Duplicate native case ${id}`);
@@ -74,34 +121,33 @@ const runs = sessions.map(directory => {
     assert(stage.copy.offscreen || !stage.copy.states?.includes('showing') && stage.copy.states?.includes('visible'),
       `Copy was not clipped in ${id}`);
   }
+  verifyReader(directory, run);
   if (candidate) {
     const expectedOrigin = run.lifetime === 'live' ? 1 : 0;
     assert.equal(run.closed.app.restoreOrigin, expectedOrigin, `Origin restoration count in ${id}`);
     assert.equal(run.closed.app.restoreAnchor, 1 - expectedOrigin, `Anchor restoration count in ${id}`);
     assert.equal(run.closed.app.restoreCollection, 0, `Unexpected collection restoration in ${id}`);
+    if (run.key === 'ArrowDown') assert(run.delivery, `Missing same-window ArrowDown delivery control in ${id}`);
   }
-  const readerTrace = run.protocol === 'windows' ? null : readLines(join(directory, 'orca-focus.jsonl'));
+  if (run.delivery) {
+    const {entry, after} = run.delivery;
+    assert(entry.app.collection && after.app.collection, `Delivery control did not focus Items in ${id}`);
+    assert.equal(after.app.focusedRow, entry.app.focusedRow + 1, `ArrowDown did not reach the focused collection in ${id}`);
+    assert.equal(nativeTarget(after), `Item ${after.app.focusedRow + 1}`, `The provider did not follow the delivered arrow in ${id}`);
+  }
   const comparisons = phases.map(phase => {
     const sample = run[phase];
-    if (readerTrace) {
-      const observed = readerTrace.find(entry => entry.phase === sample.orca?.phase && entry.ms === sample.orca?.ms);
-      assert(observed, `Missing Orca sample for ${id}/${phase}`);
-      assert.deepEqual(sample.orca, observed, `Orca state differs from the raw sample in ${id}/${phase}`);
-      if (observed.scope === 'fixture') {
-        assert.equal(observed.frame.pid, run.pid);
-        assert.equal(observed.frame.window, run.providerFrame);
-      }
-    }
     const chromium = browserTarget(expected.get(key(run))[phase]);
     const native = nativeTarget(sample);
     const atWrap = chromium === 'Document boundary' && phase === 'second' && run.key !== 'ArrowDown';
-    const wrapTarget = run.key === 'Tab' ? 'Before' : 'After';
-    let comparable = chromium === native ? 'matched' : 'different';
-    if (atWrap && native === wrapTarget) comparable = 'native window wrap';
-    if (chromium === 'Document boundary' && native === 'No focused child') comparable = 'boundary';
+    const comparable = compareTarget(phase, run.key, chromium, native);
     if (candidate && chromium === 'Document boundary' && !atWrap) {
       assert(sample.app.anchor && !sample.app.collection && !sample.app.after && !sample.app.origin,
         `The neutral host anchor was not focused in ${id}/${phase}`);
+      if (run.protocol === 'windows') {
+        assert.equal(sample.focus?.role, 'ControlType.Window', `The fixture window did not have UIA focus in ${id}/${phase}`);
+        assert(sample.focus.focused, `The fixture window lost UIA focus in ${id}/${phase}`);
+      }
     }
     return {phase, chromium, native, comparable, reader: sample.orca?.name ?? null};
   });

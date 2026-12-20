@@ -52,7 +52,10 @@ SHA-256 is `e748eeeae12a77d1e8987a69c98f5670cd0556c0408f1ea67bcce5e3300697b3`.
 The extended bundle SHA-256 is
 `9c78d283673ed5fbe0c328e08ce73ee18397bedfc9bf00139596ecdeef11b154`.
 Each executable is built as an external Actions consumer of the extracted
-archive. The two builds change the host example and test fixture code.
+archive. Use the Actions fixture from `94f41c34` for the baseline and
+`6523d36b` for the anchor. The archived crate and overlay are identical
+across both builds. See [consumer verification](distribution.md) for
+staging the extracted package and preparing the extended workspace.
 
 Run the native UIA driver through `tools/with-desktop.ps1`. It checks the
 fixture process and its foreground HWND before submitting each key chord.
@@ -63,6 +66,16 @@ Both drivers sample the first active exit near 150 ms, wait until Copy
 returns to its open position, and sample the next exit before either
 test key. Slint's 36× animation slowdown gives room for provider queries.
 
+Regenerate the Chromium focus matrix with the locked reference packages.
+Set `ACTIONBAR_REFERENCE_DIR` if those packages were installed in a
+separate checkout.
+
+```sh
+node reference/action-bar-lifecycle.mjs "$output" --restoration-keys
+```
+
+Use the resulting `focus.json` for the native comparison.
+
 ```powershell
 & ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @(
   '-NoProfile', '-File', './tools/action-bar-reader/check-restoration-keys.ps1',
@@ -72,13 +85,30 @@ test key. Slint's 36× animation slowdown gives room for provider queries.
 
 ```sh
 python3 -B tools/action-bar-reader/capture-restoration-keys.py wayland "$archived_actions" "$output" early Shift+Tab
-node tools/action-bar-reader/compare-restoration-keys.mjs --candidate "$chromium_focus_json" "$@"
+node tools/action-bar-reader/compare-restoration-keys.mjs --candidate --manifest "$candidate_archive_manifest" "$chromium_focus_json" "$@"
 ```
 
-Pass the complete native case directory list in place of `"$@"`. The
-comparator separately reports native window wrapping at the browser's
-document boundary. Omit `--candidate` when reporting the previous host
-behavior. Keep the full provider, keyboard and reader receipts private.
+Repeat for `wayland` and `x11`, each origin lifetime (`live`, `early`,
+`late`), and each key (`Tab`, `Shift+Tab`, `ArrowDown`). Pass all 27
+fresh native case directories in place of `"$@"`. The manifest records
+`archiveRevision`, `archiveSha256`, `bundleSha256` and the SHA-256 of
+each prepared executable under `executables.windows`,
+`executables.wayland` and `executables.x11`. Compute the digests from
+the archive and binaries before replay. The comparator checks each
+runtime receipt against the corresponding binary digest. Omit
+`--candidate` when reporting the previous host behavior.
+
+The comparator requires the expected destination at a native window wrap.
+The second forward Tab lands on Before and the second backward Tab lands
+on After in the cases where Chromium's focus moves to the document. A
+missing native target fails the comparison. Each ArrowDown case also
+enters Items with focus and sends a further ArrowDown through the same
+window. A change in both the Slint row index and the focused provider row
+confirms that the sender can deliver ArrowDown in that session. Report the
+first two inputs separately from the positive control.
+
+Keep the full provider, keyboard and reader receipts private. The reader
+trace reports the observed Orca locus and uses a muted synthesizer.
 
 ## Windows UI Automation
 
@@ -94,5 +124,9 @@ fixture retained the neutral scope and UIA reported focus on the window.
 Shift+Tab visited Item 1 and Before, ArrowDown twice left focus at the
 window, and Tab visited After and wrapped to Before. With the origin
 retained, the first Shift+Tab visited Before and the second wrapped to
-After. Two foreground losses and an initial provider-focus failure were
+After. The three same-window ArrowDown controls advanced Item 1 to Item 2.
+Removing the second UIA focus sample from the captured early-Tab case
+changed its result from a native wrap at Before to a failed comparison.
+A separate replay with a stale executable digest failed the manifest
+check. Two foreground losses and an initial provider-focus failure were
 rejected before the corresponding cases were replayed.

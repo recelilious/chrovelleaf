@@ -205,10 +205,22 @@ foreach ($life in $Lifetime) {
             $first = Read-Focus (Send-Command 'snapshot')
             Press-Key $inputKey
             $second = Read-Focus (Send-Command 'snapshot')
+            $delivery = $null
+            if ($inputKey -eq 'ArrowDown') {
+                $entryKey = $null
+                $entry = $second
+                if (!$second.app.collection) {
+                    $entryKey = if ($second.app.anchor) { 'Shift+Tab' } else { 'Tab' }
+                    Press-Key $entryKey
+                    $entry = Read-Focus (Send-Command 'snapshot')
+                }
+                Press-Key 'ArrowDown'
+                $delivery = @{ entryKey = $entryKey; entry = $entry; after = Read-Focus (Send-Command 'snapshot') }
+            }
             $result = [ordered]@{
                 protocol='windows'; pid=$fixture.Id; hwnd=$hwnd; executableSha256=$hash
                 lifetime=$life; key=$inputKey; before=$before; firstClip=$firstClip; reversal=$reversed; finalClip=$finalClip
-                closed=$closed; first=$first; second=$second
+                closed=$closed; first=$first; second=$second; delivery=$delivery
             }
             $result | ConvertTo-Json -Depth 16 | Set-Content -LiteralPath (Join-Path $session 'restoration.json')
             Send-Command 'quit'

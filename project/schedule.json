@@ -1801,15 +1801,15 @@
       "issue": 220,
       "title": "Match the collection ActionBar entrance, retained count and interrupted exit",
       "owner": "actions",
-      "branch": "codex/actionbar-restoration-anchor",
+      "branch": "codex/actionbar-grid-orca",
       "needs": [
         "actions",
         "collections"
       ],
       "status": "in-progress",
       "acceptance": "Compare standalone and collection embedding, last visible count, reselect during exit, focus, input and motion in a packaged consumer.",
-      "resume": "PRs 397, 545, 549, 556, 564 and 578 record the provider, NVDA and Orca evidence. PR 587 checks the two genuine keyboard inputs after dismissal in each origin lifetime and the host's sequential anchor when the origin is removed. Stock clipped discovery and provider event order remain open.",
-      "pr": 587
+      "resume": "PRs 397, 545, 549 and 556 record the extended provider, NVDA and Orca results. PR 564 compares the prepared ListView grid from PR 557 with the previous list archive and pinned Chromium on both WSLg transports. Grid and Chromium retained Orca on Copy through reversal and the held action in repeated captures. The grid matches Chromium's empty selected-member query and lacks its AT-SPI parent selection signals. Stock clipped discovery and removed-origin reference differences remain open. Follow the ListView provider surface in #560.",
+      "pr": 564
     },
     {
       "id": "dropzone-clipboard-paste",
