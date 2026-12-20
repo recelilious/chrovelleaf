@@ -153,6 +153,12 @@
       "effort": "high"
     },
     {
+      "alias": "collection-entry",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
       "alias": "row-focus-linux",
       "parent": "root",
       "model": "gpt-6.2-sol",
@@ -708,6 +714,30 @@
       "status": "implemented-with-gaps",
       "pr": 425,
       "resume": "PR #425 verified retained Popover exit timing in release builds on both WSLg protocols at both scales. Replayed 36 measured cycles and rejected 44 altered records. Distinguish software samples from physical presentation. Decorated Wayland, system setting changes and hardware tests remain open."
+    },
+    {
+      "id": "collection-entry-direction",
+      "issue": 601,
+      "title": "Resolve Collection keyboard entry from either end of the model",
+      "owner": "collection-entry",
+      "branch": "codex/collection-entry-direction",
+      "needs": ["collections"],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Resolve remembered focus, selected keys and eligible endpoints in either direction. Preserve existing input matches, highlight selection and bounded model reads.",
+      "resume": "Implement Collection::enter_view with the direction parameter from the #601 contract. Test both default and minimal Rust feature sets."
+    },
+    {
+      "id": "listview-tab-entry",
+      "issue": 602,
+      "title": "Match Shift+Tab entry and remembered focus in ListView",
+      "owner": "root",
+      "branch": "codex/listview-tab-entry",
+      "needs": ["collection-entry-direction", "listview-atspi-row-focus", "listview-windows-row-focus"],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Match first focus, arrow handling, selection and return traversal with pinned Spectrum 2 from both sides on Windows and both WSLg paths. Preserve direct focus and keep a single logical Tab stop.",
+      "resume": "Compare the pinned ListView with a clean consumer. Distinguish directional unkeyed entry from keyed provider focus and programmatic focus."
     },
     {
       "id": "listview-atspi-row-focus",
@@ -3198,6 +3228,20 @@
     }
   ],
   "reviews": [
+    {
+      "alias": "tab_source_review",
+      "parent": "root",
+      "model": "gpt-6.1-sol",
+      "effort": "medium",
+      "issues": [601, 602]
+    },
+    {
+      "alias": "tab_entry_review",
+      "parent": "root",
+      "model": "gpt-6.1-sol",
+      "effort": "high",
+      "issues": [602]
+    },
     {
       "alias": "search_review",
       "parent": "root",
