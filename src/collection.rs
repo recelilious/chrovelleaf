@@ -329,16 +329,70 @@ impl Collection {
                 if matches!(&self.selected, Selection::Keys(keys) if keys.len() <= 1) {
                     return;
                 }
-                let key = self.first_selected(model).map(|(_, key)| key).or_else(|| {
-                    match &self.selected {
+                let key = self
+                    .selected_endpoint(model, false)
+                    .map(|(_, key)| key)
+                    .or_else(|| match &self.selected {
                         Selection::Keys(keys) => keys.iter().min().cloned(),
                         Selection::AllExcept(_) => None,
-                    }
-                });
+                    });
                 self.selected = Selection::Keys(key.into_iter().collect());
             }
             Mode::Multiple => {}
         }
+    }
+
+    /// Enter the collection. Forward entry starts at the leading end, and backward entry
+    /// starts at the trailing end. A remembered enabled row takes priority over an enabled
+    /// selected row and then over the nearest enabled endpoint.
+    ///
+    /// As with [`Input::EnterView`], Highlight can select an entry row when selection is
+    /// empty, including on remembered focus. Explicit host selection survives when all of
+    /// its keys are filtered or disabled. [React Aria] only selects on newly assigned
+    /// focus and can replace selection when a fallback row is newly focused. Checkbox
+    /// entry preserves selection. Entry never reports a row action.
+    ///
+    /// [React Aria]: https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria/src/selection/useSelectableCollection.ts#L452-L517
+    pub fn enter_view(&mut self, model: &impl Model, backwards: bool) -> Change {
+        let remembered = self
+            .focused
+            .take()
+            .and_then(|(index, key)| match model.row(index) {
+                Some(row) if row.key == key => (!row.disabled).then_some((index, key)),
+                _ => model.index_of(&key).and_then(|index| enabled(model, index)),
+            });
+        let restoring = remembered.is_some();
+        self.focused = remembered.or_else(|| {
+            self.selected_endpoint(model, backwards).or_else(|| {
+                let direction = if backwards {
+                    Direction::Last
+                } else {
+                    Direction::First
+                };
+                self.destination(model, direction)
+            })
+        });
+        let mut result = Change {
+            handled: true,
+            ..Change::default()
+        };
+        if self.options.style == Style::Highlight {
+            if let Some((index, key)) = self.focused.as_ref() {
+                let has_selection = match &self.selected {
+                    // A host selection can survive filtering even when it cannot receive focus.
+                    Selection::Keys(keys) => !keys.is_empty(),
+                    Selection::AllExcept(keys) => {
+                        // Fresh entry already searched for a selected row.
+                        !keys.contains(key)
+                            || (restoring && self.selected_endpoint(model, backwards).is_some())
+                    }
+                };
+                if !has_selection {
+                    result.selection_changed = self.replace(*index, &key.clone());
+                }
+            }
+        }
+        result
     }
 
     pub fn apply(&mut self, model: &impl Model, input: Input<'_>, now: Instant) -> Change {
@@ -359,18 +413,7 @@ impl Collection {
             ..Change::default()
         };
         match input {
-            Input::EnterView => {
-                if self.focused.is_none() {
-                    self.focused = self
-                        .first_selected(model)
-                        .or_else(|| seek(model, 0..model.len()));
-                }
-                if self.options.style == Style::Highlight && !self.any_selected(model) {
-                    if let Some((index, key)) = self.focused.clone() {
-                        result.selection_changed = self.replace(index, &key);
-                    }
-                }
-            }
+            Input::EnterView => return self.enter_view(model, false),
             Input::LeaveView => {
                 self.enter_action = None;
                 self.pointer_action = None;
@@ -516,20 +559,31 @@ impl Collection {
         match &self.selected {
             Selection::Keys(keys) => !keys.is_empty(),
             Selection::AllExcept(exceptions) if exceptions.is_empty() => true,
-            Selection::AllExcept(_) => self.first_selected(model).is_some(),
+            Selection::AllExcept(_) => self.selected_endpoint(model, false).is_some(),
         }
     }
 
-    fn first_selected(&self, model: &impl Model) -> Option<(usize, String)> {
+    fn selected_endpoint(&self, model: &impl Model, backwards: bool) -> Option<(usize, String)> {
         match &self.selected {
-            Selection::Keys(keys) => keys
-                .iter()
-                .filter_map(|key| model.index_of(key))
-                .filter_map(|index| enabled(model, index))
-                .min_by_key(|(index, _)| *index),
-            Selection::AllExcept(keys) => (0..model.len())
-                .filter_map(|index| enabled(model, index))
-                .find(|(_, key)| !keys.contains(key)),
+            Selection::Keys(keys) => {
+                let selected = keys
+                    .iter()
+                    .filter_map(|key| model.index_of(key))
+                    .filter_map(|index| enabled(model, index));
+                if backwards {
+                    selected.max_by_key(|(index, _)| *index)
+                } else {
+                    selected.min_by_key(|(index, _)| *index)
+                }
+            }
+            Selection::AllExcept(keys) => {
+                let mut rows = (0..model.len()).filter_map(|index| enabled(model, index));
+                if backwards {
+                    rows.rfind(|(_, key)| !keys.contains(key))
+                } else {
+                    rows.find(|(_, key)| !keys.contains(key))
+                }
+            }
         }
     }
 
@@ -869,6 +923,170 @@ mod tests {
     }
 
     #[test]
+    fn entry_uses_enabled_selected_rows_in_model_order() {
+        let (mut items, _, now) = fixture();
+        items.0.swap(2, 3);
+        let selection = Selection::Keys(["c", "b", "d", "filtered"].map(str::to_owned).into());
+        let options = Options {
+            mode: Mode::Multiple,
+            style: Style::Highlight,
+            ..Options::default()
+        };
+        let unchanged = Change {
+            handled: true,
+            ..Change::default()
+        };
+        let mut forward = Collection::new(options);
+        forward.set_selection(&items, selection.clone());
+        assert_eq!(forward.apply(&items, Input::EnterView, now), unchanged);
+        assert_eq!(forward.focused_key(), Some("d"));
+        assert_eq!(forward.selection(), &selection);
+
+        let mut reverse = Collection::new(options);
+        reverse.set_selection(&items, selection.clone());
+        assert_eq!(reverse.enter_view(&items, true), unchanged);
+        assert_eq!(reverse.focused_key(), Some("c"));
+        assert_eq!(reverse.selection(), &selection);
+    }
+
+    #[test]
+    fn entry_restores_remembered_focus_before_considering_selection() {
+        let (mut items, mut collection, now) = fixture();
+        let selection = Selection::Keys(["a", "e"].map(str::to_owned).into());
+        collection.set_selection(&items, selection.clone());
+        assert!(collection.focus_row(&items, 2, "c"));
+        items.0.swap(0, 2);
+        let unchanged = Change {
+            handled: true,
+            ..Change::default()
+        };
+        for backwards in [true, false] {
+            collection.apply(&items, Input::LeaveView, now);
+            assert_eq!(collection.enter_view(&items, backwards), unchanged);
+            assert_eq!(collection.focused_index(), Some(0));
+            assert_eq!(collection.focused_key(), Some("c"));
+            assert_eq!(collection.selection(), &selection);
+        }
+        items.0[0].2 = true;
+        collection.apply(&items, Input::LeaveView, now);
+        assert_eq!(collection.enter_view(&items, true), unchanged);
+        assert_eq!(collection.focused_key(), Some("e"));
+        assert_eq!(collection.selection(), &selection);
+    }
+
+    #[test]
+    fn entry_falls_back_to_eligible_endpoints_and_only_selects_in_highlight_mode() {
+        let (mut items, _, _) = fixture();
+        items.0[4].2 = true;
+        for (backwards, expected) in [(false, "a"), (true, "d")] {
+            for style in [Style::Checkbox, Style::Highlight] {
+                let mut collection = Collection::new(Options {
+                    mode: Mode::Multiple,
+                    style,
+                    ..Options::default()
+                });
+                let highlight = style == Style::Highlight;
+                assert_eq!(
+                    collection.enter_view(&items, backwards),
+                    Change {
+                        handled: true,
+                        selection_changed: highlight,
+                        action: None,
+                    }
+                );
+                assert_eq!(collection.focused_key(), Some(expected));
+                if highlight {
+                    keys(&collection, &[expected]);
+                } else {
+                    keys(&collection, &[]);
+                }
+                assert!(!collection.enter_view(&items, backwards).selection_changed);
+            }
+
+            let mut collection = Collection::new(Options {
+                mode: Mode::Multiple,
+                style: Style::Highlight,
+                ..Options::default()
+            });
+            let selection = Selection::Keys(["b", "filtered"].map(str::to_owned).into());
+            collection.set_selection(&items, selection.clone());
+            assert!(!collection.enter_view(&items, backwards).selection_changed);
+            assert_eq!(collection.focused_key(), Some(expected));
+            assert_eq!(collection.selection(), &selection);
+        }
+    }
+
+    #[test]
+    fn entry_into_empty_highlight_selection_selects_the_remembered_row() {
+        let (items, _, now) = fixture();
+        let mut collection = Collection::new(Options {
+            mode: Mode::Single,
+            style: Style::Highlight,
+            ..Options::default()
+        });
+        assert!(collection.focus_row(&items, 2, "c"));
+        assert!(
+            collection
+                .apply(&items, Input::EnterView, now)
+                .selection_changed
+        );
+        keys(&collection, &["c"]);
+        collection.apply(&items, Input::LeaveView, now);
+        collection.set_selection(&items, Selection::default());
+        assert!(collection.enter_view(&items, true).selection_changed);
+        assert_eq!(collection.focused_key(), Some("c"));
+        keys(&collection, &["c"]);
+    }
+
+    #[test]
+    fn entry_handles_empty_and_fully_disabled_projections() {
+        let empty = Items(vec![]);
+        let disabled = Items(vec![("a", "Alpha", true, true)]);
+        for items in [&empty, &disabled] {
+            let mut collection = Collection::new(Options {
+                mode: Mode::Single,
+                style: Style::Highlight,
+                ..Options::default()
+            });
+            for backwards in [false, true] {
+                assert_eq!(
+                    collection.enter_view(items, backwards),
+                    Change {
+                        handled: true,
+                        ..Change::default()
+                    }
+                );
+                assert_eq!(collection.focused_key(), None);
+                keys(&collection, &[]);
+            }
+        }
+    }
+
+    #[test]
+    fn entry_preserves_complement_selection_on_new_and_remembered_focus() {
+        let (mut items, _, now) = fixture();
+        items.0[3].2 = true;
+        let selection = Selection::AllExcept(["a", "e", "filtered"].map(str::to_owned).into());
+        for backwards in [false, true] {
+            let mut collection = Collection::new(Options {
+                mode: Mode::Multiple,
+                style: Style::Highlight,
+                ..Options::default()
+            });
+            collection.set_selection(&items, selection.clone());
+            assert!(!collection.enter_view(&items, backwards).selection_changed);
+            assert_eq!(collection.focused_key(), Some("c"));
+            assert_eq!(collection.selection(), &selection);
+
+            assert!(collection.focus_row(&items, 4, "e"));
+            collection.apply(&items, Input::LeaveView, now);
+            assert!(!collection.enter_view(&items, backwards).selection_changed);
+            assert_eq!(collection.focused_key(), Some("e"));
+            assert_eq!(collection.selection(), &selection);
+        }
+    }
+
+    #[test]
     fn keeps_keys_on_reorder_and_moves_focus_after_removal() {
         let (mut items, mut collection, now) = fixture();
         collection.set_selection(&items, Selection::Keys(["a".into(), "c".into()].into()));
@@ -984,27 +1202,69 @@ mod tests {
         keys(&collection, &["a", "b"]);
     }
 
+    #[derive(Default)]
+    struct Million(Cell<usize>);
+
+    impl Model for Million {
+        fn len(&self) -> usize {
+            1_000_000
+        }
+
+        fn row(&self, index: usize) -> Option<Row> {
+            self.0.set(self.0.get() + 1);
+            (index < self.len()).then(|| Row {
+                key: index.to_string(),
+                search_text: String::new(),
+                disabled: false,
+                has_action: false,
+            })
+        }
+
+        fn index_of(&self, key: &str) -> Option<usize> {
+            key.parse::<usize>()
+                .ok()
+                .filter(|&index| index < self.len())
+        }
+
+        fn selectable_len(&self) -> Option<usize> {
+            Some(self.len())
+        }
+    }
+
     #[test]
-    fn million_indexed_rows_keep_select_all_and_unchanged_focus_bounded() {
-        #[derive(Default)]
-        struct Million(Cell<usize>);
-        impl Model for Million {
-            fn len(&self) -> usize {
-                1_000_000
-            }
-            fn row(&self, index: usize) -> Option<Row> {
-                self.0.set(self.0.get() + 1);
-                (index < self.len()).then(|| Row {
-                    key: index.to_string(),
-                    search_text: String::new(),
-                    disabled: false,
-                    has_action: false,
-                })
-            }
-            fn selectable_len(&self) -> Option<usize> {
-                Some(self.len())
+    fn million_indexed_rows_keep_directional_entry_bounded() {
+        let rows = Million::default();
+        let options = Options {
+            mode: Mode::Multiple,
+            style: Style::Highlight,
+            ..Options::default()
+        };
+        let sparse = Selection::Keys(["203000", "743000", "filtered"].map(str::to_owned).into());
+        let all_except = Selection::AllExcept(["0", "999999"].map(str::to_owned).into());
+        for (backwards, endpoint, sparse_index, complement_index) in
+            [(false, 0, 203_000, 1), (true, 999_999, 743_000, 999_998)]
+        {
+            let mut collection = Collection::new(options);
+            rows.0.set(0);
+            assert!(collection.enter_view(&rows, backwards).selection_changed);
+            assert_eq!(collection.focused_index(), Some(endpoint));
+            assert_eq!(rows.0.get(), 1);
+
+            for (selection, expected) in [(&sparse, sparse_index), (&all_except, complement_index)]
+            {
+                let mut collection = Collection::new(options);
+                collection.set_selection(&rows, selection.clone());
+                rows.0.set(0);
+                assert!(!collection.enter_view(&rows, backwards).selection_changed);
+                assert_eq!(collection.focused_index(), Some(expected));
+                assert_eq!(collection.selection(), selection);
+                assert_eq!(rows.0.get(), 2);
             }
         }
+    }
+
+    #[test]
+    fn million_indexed_rows_keep_select_all_and_unchanged_focus_bounded() {
         let rows = Million::default();
         let now = Instant::now();
         let mut collection = Collection::new(Options {
