@@ -254,9 +254,13 @@ try {
     }
     $window = [Windows.Automation.AutomationElement]::FromHandle($testHandle)
     [void][Chrovelleaf.FixtureWindow]::SetForegroundWindow($testHandle)
-    if ([Chrovelleaf.FixtureWindow]::GetForegroundWindow() -ne $testHandle) {
+    $null = Wait-For 'fixture foreground activation' {
+        if ([Chrovelleaf.FixtureWindow]::GetForegroundWindow() -eq $testHandle) { return $true }
         $bounds = $window.Current.BoundingRectangle
-        Require ([Chrovelleaf.FixtureWindow]::ActivateHitPoint($testHandle, [int]($bounds.Left + 4), [int]($bounds.Top + 4))) 'Activate the fixture through its own padding'
+        if (!$bounds.IsEmpty) {
+            [Chrovelleaf.FixtureWindow]::ActivateHitPoint($testHandle,
+                [int]($bounds.Left + $bounds.Width / 2), [int]($bounds.Top + 16))
+        }
     }
     $grid = Wait-For "ListView type $($gridType.ProgrammaticName)" { Find-Node 'Items' $gridType }
     $nativeProbe = (Resolve-Path -LiteralPath $Probe).Path
