@@ -8,7 +8,17 @@ The implementation uses the existing pinned Windows provider and named imports. 
 
 ## Windows verification
 
-Build the archived collections consumers and native probe as described in the [grid accessibility comparison](collections.md#grid-accessibility-comparison). Run the standard probe against each consumer. For the direct row-focus checks, run the following from the checkout with the paths to the extended consumer and probe.
+Prepare the archived collections consumers and compile the native probe as described in the [grid accessibility comparison](collections.md#grid-accessibility-comparison). Build stock with the prepared example lockfile. In the extended project, start with the lockfile copied by `prepare.mjs` and resolve the path overrides in place. Pass the extended consumer's `Cargo.toml` as `$extendedManifest`.
+
+```powershell
+cargo tree --offline --manifest-path $extendedManifest -i accesskit_windows
+cargo tree --offline --locked --manifest-path $extendedManifest -i accesskit_consumer
+cargo build --offline --locked --manifest-path $extendedManifest
+```
+
+Check that the two trees resolve to the prepared vendor paths for `accesskit_windows 0.35.2` and `accesskit_consumer 0.39.2`. Generating a new lockfile from scratch selected registry versions 0.35.3 and 0.39.3 on the test host. That build exposed the row roles and lacked the patched Windows Grid pattern.
+
+Run the standard probe against each consumer. For the direct row-focus checks, run the following from the checkout with the paths to the extended consumer and probe.
 
 ```powershell
 & ./tools/with-desktop.ps1 -Program (Get-Command pwsh).Source -RequireQuotaGate -ArgumentList @(
