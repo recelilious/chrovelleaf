@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -332,7 +332,13 @@ test('outages alone create no recovery event and completed root work receives no
   assert.equal(await readJson(join(recovery, 'root-inbox.json')), null);
 });
 
-test('a Windows project has one monitor writer', { skip: process.platform !== 'win32', timeout: 10_000 }, async t => {
+test('the Windows monitor task definition is valid and retries indefinitely', { skip: process.platform !== 'win32' }, () => {
+  const script = fileURLToPath(new URL('./scheduled-task.test.ps1', import.meta.url));
+  execFileSync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script],
+    { windowsHide: true, timeout: 20_000 });
+});
+
+test('a Windows project rejects overlapping monitor starts and accepts a replacement', { skip: process.platform !== 'win32', timeout: 15_000 }, async t => {
   const project = await fixture(t);
   const local = join(project, '.project-local');
   const quota = fileURLToPath(new URL('./quota.mjs', import.meta.url));
@@ -343,7 +349,7 @@ test('a Windows project has one monitor writer', { skip: process.platform !== 'w
     child.stderr.setEncoding('utf8').on('data', chunk => { error += chunk; });
     const closed = new Promise(resolve => child.on('close', code => resolve({ code, error })));
     t.after(async () => {
-      if (child.exitCode === null) child.kill();
+      if (child.exitCode === null && child.signalCode === null) child.kill();
       await closed;
     });
     return { child, closed };
@@ -352,11 +358,25 @@ test('a Windows project has one monitor writer', { skip: process.platform !== 'w
   const first = startMonitor();
   const gate = join(local, 'quota', 'gate.json');
   for (let attempt = 0; attempt < 200 && !await readJson(gate); attempt++) await delay(20);
-  assert.equal((await readJson(gate))?.reason, 'unavailable');
+  const initial = await readJson(gate);
+  assert.equal(initial?.reason, 'unavailable');
+  const alerts = join(local, 'quota', 'alerts.json');
+  const receipts = { delivered: { fixture: null }, pending: {}, held: {} };
+  await writeJson(alerts, receipts);
   const second = await startMonitor().closed;
   assert.equal(second.code, 1);
   assert.match(second.error, /EADDRINUSE/);
   assert.equal(first.child.exitCode, null);
   first.child.kill();
   await first.closed;
+
+  const replacement = startMonitor();
+  for (let attempt = 0; attempt < 200 && (await readJson(gate)).checkedAt === initial.checkedAt; attempt++) await delay(20);
+  const refreshed = await readJson(gate);
+  assert.equal(refreshed.reason, 'unavailable');
+  assert.ok(Date.parse(refreshed.checkedAt) > Date.parse(initial.checkedAt));
+  assert.deepEqual(await readJson(alerts), receipts);
+  assert.equal(replacement.child.exitCode, null);
+  replacement.child.kill();
+  await replacement.closed;
 });

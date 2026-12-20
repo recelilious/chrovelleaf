@@ -1,6 +1,7 @@
 param([Parameter(Mandatory)][string] $ProjectRoot)
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'scheduled-task.ps1')
 $root = (Resolve-Path -LiteralPath $ProjectRoot).ProviderPath
 $local = Join-Path $root '.project-local\quota'
 $hostScripts = Join-Path $local 'host'
@@ -13,6 +14,7 @@ $existing = Get-ScheduledTask -TaskName $taskName -TaskPath '\' -ErrorAction Sil
 if ($existing -and $existing.Actions.WorkingDirectory -ne $root) {
     throw 'The existing quota task belongs to a different project root.'
 }
+$definition = New-QuotaMonitorTask -ProjectRoot $root -NodePath $nodePath -CodexPath $codexPath -User $user
 if ($existing -and $existing.State -eq 'Running') {
     Stop-ScheduledTask -InputObject $existing
     $deadline = [DateTime]::UtcNow.AddSeconds(10)
@@ -40,14 +42,5 @@ $shortcut.Save()
 Add-Type -Path (Join-Path $PSScriptRoot 'shortcut.cs')
 [QuotaShortcut]::SetAppId($shortcutPath, 'Chrovelleaf.Quota')
 
-$entry = Join-Path $hostScripts 'quota.mjs'
-# Run the worker as the task action so Task Scheduler owns its lifetime directly.
-$arguments = "`"$entry`" monitor `"$root`" `"$codexPath`""
-$action = New-ScheduledTaskAction -Execute $nodePath -Argument $arguments -WorkingDirectory $root
-$trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
-$principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
-$settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero) `
-    -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
-$null = Register-ScheduledTask -TaskName $taskName -TaskPath '\' -Action $action -Trigger $trigger `
-    -Principal $principal -Settings $settings -Description 'Read local Codex quota windows and update the Chrovelleaf dispatch gate.' -Force
+$null = Register-ScheduledTask -TaskName $taskName -TaskPath '\' -InputObject $definition -Force
 Start-ScheduledTask -TaskName $taskName -TaskPath '\'
