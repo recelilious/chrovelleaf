@@ -848,6 +848,18 @@
         "remaining": "A pointer moved during deactivation, an entry later than 100 ms or a quick return to the identical pixel can still differ. The development binding is outside Preview 8.",
         "check": "Trace the keyboard and pointer entry order, device, physical position and focus owner. Check restoration, a delayed hover and the first key or click against the saved parked-pointer baseline.",
         "source": "docs/numberfield-wslg-restore.md"
+      },
+      {
+        "id": "numberfield-wslg-blank-press",
+        "title": "NumberField outline after a blank press on WSLg",
+        "areas": ["input", "visual"],
+        "entries": ["NumberField"],
+        "issues": [221],
+        "targets": ["linux-wslg-wayland", "linux-wslg-xwayland"],
+        "observed": "The extended clients matched all 72 Chromium frames through the Windows projection. Stock and extended agreed with Chromium on actual focus, draft, value and callbacks across 144 observations.",
+        "remaining": "Stock kept its outline through press, hold and release and retained both outline and border when Before gained focus. These four differences recurred in both themes on both protocols.",
+        "check": "Compare direct blur with blur after a stepper transfer. Check hover, press, hold, release, Escape, sibling focus and Tab reentry. Count a press only after confirming the projected target and native blank position.",
+        "source": "docs/numbers-verification.md#blank-presses-through-the-wslg-projection"
       }
     ],
     "colors": [
