@@ -60,13 +60,23 @@ In Chromium `141.0.7390.37`, with Arial and device scale factor 1, the bordered 
 
 ### Grid accessibility contract
 
-The pinned Spectrum 2 ListView renders React Aria GridList. Its items occupy one logical column. The grid publishes its supplied name, row count and multiple-selection state when multiple selection is enabled. Each row has a single grid cell containing the row content and, in checkbox selection style, a separately named selection checkbox. Use the row's explicit accessible label when supplied, with the visible label as the fallback. Keep the description, disabled state, selected state, checkbox state and any available row or descendant action. [Pinned ListView composition](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/ListView.tsx#L845) · [Pinned row and cell semantics](https://github.com/adobe/react-spectrum/blob/740c6c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria/src/gridlist/useGridListItem.ts)
+The pinned Spectrum 2 ListView renders React Aria GridList. Its items occupy one logical column. The grid publishes its supplied name, row count and multiple-selection state when multiple selection is enabled. Each row has a single grid cell containing the row content and, in checkbox selection style, a separately named selection checkbox. Use the row's explicit accessible label when supplied, with the visible label as the fallback. Keep the description, disabled state, selected state, checkbox state and any available row or descendant action. [Pinned ListView composition](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/ListView.tsx#L845) · [Pinned row and cell semantics](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria/src/gridlist/useGridListItem.ts)
 
 In the pinned Chromium 141 capture, a three-row grid named Items exposed First, Second and Third as rows. Each had one gridcell and a checkbox named Select First, Select Second or Select Third. Host-driven selection progressed from empty to First, then First and Third, then empty. Each row's selected state and checkbox's checked state followed that sequence while Copy retained focus. WSLg exposed the Chromium grid as a table with table-row children. PR #549 found that the previous native list-box and list-item provider retained actual Copy focus even when Orca spoke Item 1. Compare provider structure, state and focus independently of reader speech. [Browser and native ActionBar provider comparison](https://github.com/recelilious/chrovelleaf/pull/549)
 
 The stock build uses Slint 1.19.1's List and ListItem roles and exposes the named checkbox and row state. Prepared builds use the existing native semantics distribution to project the public ListView as a grid, with row and cell positions. Keep ordinary lists, standalone ListViewItem, TableView and menus on their existing role paths. Grid navigation stays on the current list focus scope and projects the active realized row while the scope owns focus. Applying a host selection changes state while preserving unrelated focus. User selection and existing row actions continue through the controller. Expose stable row, cell and checkbox identities for realized keys across selection and reorder. A retired provider handle must never act on a recycled row. Keep realization and active identity storage proportional to the realized viewport.
 
 The prepared grid has one column. The container reports the logical row count and the provider exposes only realized rows. A realized row uses the existing accessible label and description. Its cell groups the visible text and the optional selection checkbox. Checkbox presentation and disabled rows follow the same conditions as the rendered control. The controller still owns focus, keyboard selection and actions. Clicking or using the native checkbox triggers the same controller input as before. The prepared UIA SelectionItem actions also use that input and ignore a repeated request for the current state.
+
+### Direct focus on a row
+
+In an extended build, set `handles-native-row-focus: true` on ListView to continue keyboard navigation from a row focused by assistive technology. In the `enter-view` handler, distinguish ordinary entry (empty key) from a direct row request (nonempty key).
+
+1. For a direct request, pass the current model, index and key to `Collection::focus_row`. Reject a negative index before converting to `usize`.
+2. If it succeeds, publish the controller's focused index before returning `true`. Leave selection unchanged. Return `false` on rejection.
+3. Keep the normal `Input::EnterView` handler for ordinary entry.
+
+Without the opt-in, a direct request can focus a live provider row while leaving the host's keyboard position unchanged. On Linux, even a disabled row can return `true` from AT-SPI `GrabFocus`. Check the actual focused object. [Rust example](https://github.com/recelilious/chrovelleaf/blob/c283d4ffef6aba23eee1175caa27c38ab0f0b625/examples/collections/src/main.rs) · [Windows UI Automation](https://github.com/recelilious/chrovelleaf/blob/c283d4ffef6aba23eee1175caa27c38ab0f0b625/docs/listview-windows-row-focus.md) · [Linux AT-SPI](https://github.com/recelilious/chrovelleaf/blob/c283d4ffef6aba23eee1175caa27c38ab0f0b625/docs/listview-linux-row-focus.md)
 
 ### AT-SPI table query contract
 
@@ -135,9 +145,17 @@ $target = (cargo metadata --no-deps --format-version 1 --manifest-path examples/
 & ./tools/with-desktop.ps1 -Program (Join-Path $target 'debug/chrovelleaf-collections-example.exe') -ArgumentList @('--typeahead', $out)
 ```
 
-On Windows 11 x64, headless Chromium 141.0.7390.37 and the external Slint 1.19.1 winit/software example matched all 25 focus steps in 13 cases. Both used a 420 × 240 window at scale 1. The comparison covers English, French, German, Spanish, Swedish and Turkish. It includes an explicit text value distinct from the label, a disabled match, wraparound, a failed query, decomposed accents and a supplementary character. The example uses Slint window events. This does not exercise the OS keyboard layout or IME.
+The external Slint 1.19.1 winit/software example matched all 25 focus steps in 13 cases from headless Chromium 141.0.7390.37 on Windows. The comparison used a 420 × 240 window at scale 1. It covers English, French, German, Spanish, Swedish and Turkish, a text value distinct from the label, a disabled match, wraparound, a failed query, decomposed accents and a supplementary character.
 
-With the old lowercase matcher, typing **cafe** failed on the final letter of **Café** and Space selected another row. Both clients now keep the original selection through **cafe**, Space and **n**, then focus **Café noir**. Each case ends with Escape, Home and Enter to verify that the action callback is live and fires once.
+| Stock consumer | Source archive revision | Result |
+| --- | --- | --- |
+| Windows 11 x64 | `a4946e8d` | 13 passed |
+| Fedora 44 under WSLg Wayland | `738e0a29` | 13 passed, Wayland connection verified |
+| Fedora 44 under WSLg XWayland | `738e0a29` | 13 passed, X11 connection verified |
+
+The later archive also preserves the public model's direct lookup with an empty prefix. Keyboard typeahead discards empty input. To repeat the Linux checks, use the same captured TSV, build the example separately with `--no-default-features --features wayland` and `--no-default-features --features x11` and run each with `--typeahead <capture-directory>`. The feature switches select the example's window backend. The library keeps its default collation feature. These checks use Slint window events. They do not exercise OS keyboard layouts or IME composition.
+
+With the old lowercase matcher, typing **cafe** failed on the final letter of **Café** and Space selected another row. Chromium and all three native clients now keep the original selection through **cafe**, Space and **n**, then focus **Café noir**. Each case ends with Escape, Home and Enter to verify that the action callback is live and fires once.
 
 ### Loading comparison
 

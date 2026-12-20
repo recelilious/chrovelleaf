@@ -716,10 +716,10 @@
       "owner": "row-focus-linux",
       "branch": "codex/listview-atspi-row-focus",
       "needs": ["listview-atspi-selection-methods", "listview-windows-row-focus"],
-      "status": "in-progress",
-      "pr": null,
+      "status": "done",
+      "pr": 598,
       "acceptance": "Compare exact row focus, events, selection and keyboard continuation with pinned Chromium for enabled and disabled rows across selection modes on both WSLg paths. Keep stock and unrelated grids intact.",
-      "resume": "Measure GrabFocus independently of its return value. Reuse the frozen extended clients to establish the baseline, then change and retest only affected paths."
+      "resume": "PR #598 (d1e10664) verified the exact enabled row, disabled rejection, preserved selection and next arrow target in all 18 WSLg comparisons. The eight additional guard cases passed. Keep AT-SPI focus event ordering and reader speech under #10."
     },
     {
       "id": "listview-prefix-search",
@@ -728,10 +728,10 @@
       "owner": "root",
       "branch": "codex/listview-prefix-search",
       "needs": ["collections"],
-      "status": "in-progress",
-      "pr": null,
+      "status": "done",
+      "pr": 599,
       "acceptance": "Compare UTF-16 prefix matching, focus and selection against pinned ListView with multiple locales, wrap and disabled rows. Preserve host search overrides and the build-only path.",
-      "resume": "Use the pinned React Aria grid delegate and the shipped search data. Verify the public controller with an independent consumer."
+      "resume": "PR #599 (c283d4ff) matched the pinned ListView in 13 cases across six locales on Windows and both WSLg paths. The default and dependency-free builds passed their focused tests. See docs/collections.md#typeahead-comparison for scope."
     },
     {
       "id": "listview-grid-semantics",
@@ -767,7 +767,7 @@
       "status": "done",
       "pr": 582,
       "acceptance": "Match direct AT-SPI Selection method replies, row state, focus and events in pinned Chromium and archived native WSLg clients on Wayland and XWayland. Preserve ordinary containers.",
-      "resume": "PR #582 (c39f51ef) scoped Selection handling to the prepared ListView. Each protocol passed ten focused requests and the independent grid changed real membership from one to two and back to one. The earlier XWayland boundary replay covered indices 2, 3, 6 and 7. Track Linux direct focus separately under #10."
+      "resume": "PR #582 (c39f51ef) scoped Selection handling to the prepared ListView. Each protocol passed ten focused requests and the independent grid changed real membership from one to two and back to one. The earlier XWayland boundary replay covered indices 2, 3, 6 and 7. PR #598 covers direct focus separately."
     },
     {
       "id": "listview-parent-selection-events",
@@ -3198,6 +3198,13 @@
     }
   ],
   "reviews": [
+    {
+      "alias": "search_review",
+      "parent": "root",
+      "model": "gpt-6.1-sol",
+      "effort": "medium",
+      "issues": [596]
+    },
     {
       "alias": "row_focus_review",
       "parent": "root",
