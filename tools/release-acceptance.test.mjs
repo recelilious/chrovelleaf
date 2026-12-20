@@ -30,7 +30,6 @@ test('control-specific issues only apply to the control that reproduced them', (
   const checks = index.families.flatMap(family => family.gaps);
   for (const [issue, name] of [
     [220, 'ActionBar'], [221, 'NumberField'], [340, 'Switch'],
-    [580, 'ListView'], [585, 'ListView'],
   ]) {
     assert.deepEqual(checks.filter(check => check.issues.includes(issue)).flatMap(check => check.entries), [name]);
   }
@@ -45,6 +44,9 @@ test('wrap follow-up stays scoped to DragPreview after the height correction', (
 
 test('ListView provider checks only cover the measured transports', () => {
   const checks = index.families.flatMap(family => family.gaps);
+  for (const id of ['listview-atspi-requests', 'listview-windows-row-focus']) {
+    assert.deepEqual(checks.find(gap => gap.id === id).entries, ['ListView']);
+  }
   assert.deepEqual(checks.find(gap => gap.id === 'listview-atspi-requests').targets,
     ['linux-wslg-wayland', 'linux-wslg-xwayland']);
   assert.deepEqual(checks.find(gap => gap.id === 'listview-windows-row-focus').targets, ['windows-winit']);

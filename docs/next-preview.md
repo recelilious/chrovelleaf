@@ -4,7 +4,9 @@
 
 Windows is supported. Linux is in beta on the tested WSLg paths. macOS remains unsupported. This plan covers the next source preview. The published Preview 7 tag and downloads stay fixed.
 
-## Fix before freezing
+## Pre-freeze fixes
+
+All three changes passed their targeted checks and merged. The [release record](https://github.com/recelilious/chrovelleaf/issues/11#issuecomment-7881262928) identifies the merge commits. The archive audit and clean downstream runs determine whether the integrated build is ready.
 
 | Risk | Passing result |
 | --- | --- |
