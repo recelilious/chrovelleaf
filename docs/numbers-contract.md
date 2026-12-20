@@ -97,6 +97,17 @@ When the editor has already lost focus and its group retains paint, hovering ove
 
 In React Aria 3.53.1, `dist/private/interactions/useFocusVisible.mjs` updates modality on pointer motion, press and release, and publishes the pointer change to listeners on press. It also publishes valid keyboard events. `dist/private/focus/useFocusRing.mjs` consumes those notifications while its logical focus state remains set. The `useFocusWithin.mjs` disabled-editor observer determines when that logical state ends. The actual focus owner, retained focused border and sequential traversal position are independent of the outline updates.
 
+#### Stock Tab traversal after implicit blur
+
+An opt-in stock winit host can preserve the position of a disabled editor without moving focus back to it. The [sequential navigation comparison](https://github.com/recelilious/chrovelleaf/blob/8ef379971f35e12201daa0ad4c71e2c83ba1f913/docs/numbers-verification.md#sequential-navigation-after-disabling-the-editor) uses ordinary siblings between the field and both window boundaries. Keep the existing prepared observer and the unbound stock behavior.
+
+1. Forward `NumberField.remember-tab-origin()` synchronously to one `NumberFieldTabOrigin` per window. The field emits this callback only when disabling its focused editor, immediately before clearing it. Record the current `NumberField.focus-generation` and a weak reference to the editor. Disabling a stepper or a different field must leave the origin alone.
+2. Call `clear()` on this handle when a custom sibling accepts focus, before it can redirect or clear focus. Ignore window activation alone. Chrovelleaf numeric siblings and buttons using `PressCore` publish the shared focus generation. An actual new owner supersedes the saved position. An attempted, rejected acquisition does not.
+3. After updating the window input state, pass eligible events to `WindowInput::resume_numberfield_tab` with the same handle, current generation and host permission. Only an ordinary Tab or Shift+Tab press may consume the position. Exclude host shortcuts, inline overlays, synthetic keys, modified chords, IME composition and inactive windows. Leave key-up and subsequent traversal to normal dispatch. Prevent a second move by suppressing normal dispatch only on a handled press.
+4. Use stock Slint 1.19.1 traversal, including its handling of disabled destinations, reverse order and wrap. Accept no stale, removed, hidden, foreign-window or popup origin. Preserve actual blur and the committed value. Never give the old editor temporary focus. Keyboard navigation from a field that was re-enabled must still start outside its own editor entries.
+
+Verify direct and stepper-assisted blur in both directions and themes. Compare key-down and release separately. A typed draft of 6 must return to the committed 3 without a change event. After a host sibling acquires and explicitly clears focus, the original field position must be gone. Keep Slint's separate host-clear boundary behavior visible in the results.
+
 #### Stock host input after implicit blur
 
 Use these two signals in a stock Slint application that needs to match the outline after disabling an editor. See the [verification guide](https://github.com/recelilious/chrovelleaf/blob/61f0acfb80014387695e7c8874fabeb96a98c3b9/docs/numberfield-stock-outline.md) for the observed input sequences and reproduction commands. Both are optional. The prepared runtime already observes input and focus acceptance.
