@@ -504,6 +504,8 @@ if __name__ == "__main__":
     comparison.add_argument("--row-focus", nargs=2, metavar=("SCENARIO", "ROW"))
     comparison.add_argument("--tab-entry", choices=("none", "single", "multiple"))
     parser.add_argument("--orca", action="store_true", help="Record reader locus and muted speech for --tab-entry")
+    parser.add_argument("--trace-client", action="store_true",
+                        help="Trace only client connections in the sibling .connect file")
     args = parser.parse_args()
     if (args.mode == "browser") == bool(args.client):
         parser.error("Pass --client for stock and extended modes")
@@ -561,6 +563,10 @@ if __name__ == "__main__":
                 command.append(focus_case[0])
                 if args.tab_entry:
                     command.append("--tab-entry")
+            if args.trace_client:
+                # Keep the caller's child PID while excluding Speech Dispatcher and the input helper.
+                command = ["strace", "-D", "-f", "-qq", "-s", "180", "-e", "trace=connect",
+                           "-o", args.output.with_suffix(".connect"), "--", *command]
             process = subprocess.Popen(command, env=client_env)
             try:
                 selection_only = args.selection_methods or args.selection_boundaries or bool(requested_cases)
