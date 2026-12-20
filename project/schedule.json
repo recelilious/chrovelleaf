@@ -386,7 +386,7 @@
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
       "branch": "codex/release-coordination-dec20",
-      "pr": 581,
+      "pr": 589,
       "needs": [
         "families",
         "linux",
