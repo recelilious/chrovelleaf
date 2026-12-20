@@ -297,7 +297,7 @@ pub struct Rectangle {`],
 };
 
 const field = 'ui/controls/number-field.slint';
-export const numberFieldFocusWidgets = [
+export const numberFieldFocusWidgets = hasOutlineSetter => [
   [field, '            editor.clear-focus();',
     `            if editor.has-focus { outside-focus-observer.remember-tab-origin(); }
             editor.clear-focus();`],
@@ -305,8 +305,11 @@ export const numberFieldFocusWidgets = [
     `    private property <int> focus-paint-generation;
     private property <int> outside-focus-paint-generation;`],
   [field, '    private property <bool> retained-keyboard-outline;\n', ''],
-  [field, '            root.retained-keyboard-outline = root.keyboard-outline;',
-    '            outside-focus-observer.retained-outline = root.keyboard-outline;'],
+  hasOutlineSetter
+    ? [field, '            root.retained-keyboard-outline = visible;',
+      '            outside-focus-observer.retained-outline = visible;']
+    : [field, '            root.retained-keyboard-outline = root.keyboard-outline;',
+      '            outside-focus-observer.retained-outline = root.keyboard-outline;'],
   [field, 'root.has-retained-focus-paint && root.retained-keyboard-outline',
     'root.has-retained-focus-paint && outside-focus-observer.retained-outline'],
   [field, '        && root.focus-paint-generation == NumberFieldFocusPaint.generation;',

@@ -16,6 +16,9 @@ Enable `numeric-window-input` on your runtime Chrovelleaf dependency. Keep one `
 
 1. Call `input.observe(window, event)`. When it returns a snapshot, apply its three fields and set `pointer-restore-generation` from `input.pointer_restore_generation()`. The [Rust example](src/main.rs) shows both steps. On Linux this lets the editor distinguish a parked pointer returning with the window from a later hover.
 2. Set the window's `stepper-key-replayed` input to `input.stepper_key_replayed()` **on every event**, even when the state did not change. Pass it to each [NumberField](ui/main.slint). This keeps a held Space or Enter from restarting on X11 window restoration.
-3. Handle your shortcuts and propagate other events. The stepper itself handles confirmed replays, so other controls can use those keys normally.
+3. For retained outlines after editor blur, call `input.observe_retained_outline(window, event, allowed)` on every event. Pass `false` for your shortcuts and inline overlays. This example excludes both edges of F6. Forward each `Some(visible)` synchronously to `field.set-retained-focus-outline(visible)`.
+4. Handle your shortcuts and propagate other events. The stepper itself handles confirmed replays, so other controls can use those keys normally.
+
+The surrounding buttons clear retained paint on actual focus acquisition. If you use a custom sibling, call `field.clear-retained-focus-paint()` from its [accepted focus callback](../../docs/numbers-contract.md#stock-host-input-after-implicit-blur). A blank mouse press should hide only the outline and leave the border alone.
 
 See the [contract and stock focus reset](../../docs/numbers-contract.md#winit-integration-in-a-downstream-application).

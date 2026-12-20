@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { NumberFieldFocusPaint } from "numeric-focus-paint.slint";
 
 // An explicit Rectangle base makes controls outside layouts fill their parent.
 // Keep the original Pressable root sizing so intrinsic Button dimensions survive.
@@ -128,6 +129,8 @@ export component PressCore {
 
         focus-gained(reason) => {
             if (reason != FocusReason.window-activation) {
+                // Publish acceptance before a host callback can redirect focus.
+                NumberFieldFocusPaint.generation += 1;
                 root.keyboard-focus = reason != FocusReason.pointer-click;
             }
             root.focus-updated(true);

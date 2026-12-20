@@ -7,7 +7,7 @@
 
 pub use i_slint_backend_winit::{winit, EventResult, WinitWindowAccessor};
 use winit::{
-    event::{ElementState, KeyEvent, WindowEvent},
+    event::{ElementState, Ime, KeyEvent, MouseButton, WindowEvent},
     keyboard::{Key, KeyCode, ModifiersState, NamedKey, PhysicalKey},
 };
 
@@ -29,6 +29,7 @@ pub struct WindowInputState {
 pub struct WindowInput {
     state: WindowInputState,
     modifiers: ModifiersState,
+    retained: RetainedInput,
     #[cfg(target_os = "linux")]
     keys: StepperKeys,
     #[cfg(target_os = "linux")]
@@ -37,6 +38,47 @@ pub struct WindowInput {
     stepper_key_replayed: bool,
     #[cfg(windows)]
     has_been_active: bool,
+}
+
+// Key-up is also a focus-visibility notification in React Aria. Remember its
+// origin so dismissing a popup cannot deliver a stray release to the host.
+#[derive(Default)]
+struct RetainedInput {
+    keys: Vec<PhysicalKey>,
+    preediting: bool,
+}
+
+impl RetainedInput {
+    fn key(
+        &mut self,
+        key: PhysicalKey,
+        down: bool,
+        repeat: bool,
+        allowed: bool,
+        valid: bool,
+    ) -> Option<bool> {
+        let allowed = allowed && !self.preediting;
+        let prior = self.keys.iter().position(|held| *held == key);
+        if down && !repeat {
+            if let Some(index) = prior {
+                self.keys.swap_remove(index);
+            }
+            if allowed {
+                self.keys.push(key);
+            }
+            return (allowed && valid).then_some(true);
+        }
+        let index = prior?;
+        if !down || !allowed {
+            self.keys.swap_remove(index);
+        }
+        (allowed && valid).then_some(true)
+    }
+
+    fn reset(&mut self) {
+        self.keys.clear();
+        self.preediting = false;
+    }
 }
 
 // The X11 focus notification includes a position even when the pointer is
@@ -187,6 +229,70 @@ impl WindowInput {
         self.pointer_restore_generation
     }
 
+    /// An optional pre-dispatch adapter for an unfocused NumberField with
+    /// retained paint. Call once per event, immediately after [`Self::observe`].
+    ///
+    /// Set `allowed` only for ordinary host input. Pass false for consumed
+    /// shortcuts, inline overlays and other input owned by the application.
+    /// Slint focus owners and active popups are checked here. Forward each
+    /// result synchronously to `set-retained-focus-outline(visible)` in the
+    /// same window. An unrelated accepted focus acquisition uses the separate
+    /// `clear-retained-focus-paint()` signal.
+    pub fn observe_retained_outline(
+        &mut self,
+        window: &slint::Window,
+        event: &WindowEvent,
+        allowed: bool,
+    ) -> Option<bool> {
+        use slint::private_unstable_api::re_exports::WindowInner;
+
+        // Match the prepared observer at the same pinned Slint revision.
+        // Read the owner only on candidate input edges, never on motion.
+        let background = || {
+            let inner = WindowInner::from_pub(window);
+            allowed
+                && self.state.active
+                && inner.active_popups().is_empty()
+                && inner.focus_item.borrow().upgrade().is_none()
+        };
+        match event {
+            WindowEvent::Focused(false) => self.retained.reset(),
+            WindowEvent::Ime(Ime::Preedit(text, _)) => {
+                self.retained.preediting = !text.is_empty();
+                if self.retained.preediting {
+                    self.retained.keys.clear();
+                }
+            }
+            WindowEvent::Ime(Ime::Commit(_) | Ime::Disabled) => self.retained.reset(),
+            WindowEvent::MouseInput {
+                state: ElementState::Pressed,
+                button: MouseButton::Left,
+                ..
+            } => {
+                return background().then_some(false);
+            }
+            WindowEvent::KeyboardInput {
+                event,
+                is_synthetic,
+                ..
+            } => {
+                // Origin belongs to the whole press. React Aria checks the
+                // current modifiers independently at both down and up.
+                let origin = !is_synthetic && background();
+                let valid = self.is_retained_key(&event.logical_key, *is_synthetic);
+                return self.retained.key(
+                    event.physical_key,
+                    event.state == ElementState::Pressed,
+                    event.repeat,
+                    origin,
+                    valid,
+                );
+            }
+            _ => {}
+        }
+        None
+    }
+
     /// Observes an event for the paired window and returns a snapshot if a binding changed.
     ///
     /// Call this from the application's pre-dispatch window event handler.
@@ -261,6 +367,19 @@ impl WindowInput {
         }
         (previous != self.state || generation != self.pointer_restore_generation)
             .then_some(self.state)
+    }
+
+    fn is_retained_key(&self, key: &Key, synthetic: bool) -> bool {
+        !synthetic
+            && self.is_modality_key(key)
+            && !matches!(
+                key,
+                Key::Unidentified(_)
+                    | Key::Dead(_)
+                    | Key::Named(
+                        NamedKey::Alt | NamedKey::AltGraph | NamedKey::Fn | NamedKey::Hyper
+                    )
+            )
     }
 
     fn is_modality_key(&self, key: &Key) -> bool {
@@ -375,6 +494,84 @@ mod tests {
     const SPACE: PhysicalKey = PhysicalKey::Code(KeyCode::Space);
     const ENTER: PhysicalKey = PhysicalKey::Code(KeyCode::Enter);
     const NUMPAD: PhysicalKey = PhysicalKey::Code(KeyCode::NumpadEnter);
+
+    #[test]
+    fn retained_outline_ignores_dismissal_releases_and_repeats_without_a_host_press() {
+        let key = PhysicalKey::Code(KeyCode::Escape);
+        let mut input = RetainedInput::default();
+        assert_eq!(input.key(key, true, false, false, true), None);
+        assert_eq!(input.key(key, true, true, true, true), None);
+        assert_eq!(input.key(key, false, false, true, true), None);
+        assert_eq!(input.key(key, true, false, true, true), Some(true));
+        assert_eq!(input.key(key, true, true, true, true), Some(true));
+        assert_eq!(input.key(key, false, false, true, true), Some(true));
+        assert_eq!(input.key(key, false, false, true, true), None);
+    }
+
+    #[test]
+    fn retained_keys_are_scoped_to_a_window_and_its_active_session() {
+        let mut input = RetainedInput::default();
+        let mut other = RetainedInput::default();
+        assert_eq!(input.key(SPACE, true, false, true, true), Some(true));
+        assert_eq!(input.key(ENTER, true, false, true, true), Some(true));
+        assert_eq!(other.key(SPACE, false, false, true, true), None);
+        assert_eq!(input.key(ENTER, false, false, false, true), None);
+        assert_eq!(input.key(SPACE, false, false, true, true), Some(true));
+        input.key(SPACE, true, false, true, true);
+        input.reset();
+        assert_eq!(input.key(SPACE, false, false, true, true), None);
+        input.preediting = true;
+        assert_eq!(input.key(ENTER, true, false, true, true), None);
+    }
+
+    #[test]
+    fn modifier_release_order_is_independent_of_the_background_origin() {
+        let left = PhysicalKey::Code(KeyCode::ArrowLeft);
+        let key = Key::Named(NamedKey::ArrowLeft);
+        for ctrl_up_first in [false, true] {
+            let mut observer = WindowInput::default();
+            observer.modifiers = ModifiersState::CONTROL;
+            let valid = observer.is_retained_key(&key, false);
+            assert_eq!(observer.retained.key(left, true, false, true, valid), None);
+            if ctrl_up_first {
+                observer.modifiers = ModifiersState::empty();
+            }
+            let valid = observer.is_retained_key(&key, false);
+            assert_eq!(
+                observer.retained.key(left, false, false, true, valid),
+                ctrl_up_first.then_some(true)
+            );
+            assert!(observer.retained.keys.is_empty());
+        }
+    }
+
+    #[test]
+    fn retained_outline_distinguishes_arrow_keys_from_shortcuts_and_modifiers() {
+        let mut observer = WindowInput::default();
+        let left = Key::Named(NamedKey::ArrowLeft);
+        assert!(observer.is_retained_key(&left, false));
+        assert!(!observer.is_retained_key(&left, true));
+        for key in [
+            NamedKey::Control,
+            NamedKey::Shift,
+            NamedKey::Super,
+            NamedKey::Alt,
+            NamedKey::AltGraph,
+        ] {
+            assert!(!observer.is_retained_key(&Key::Named(key), false));
+        }
+        for modifier in [ModifiersState::CONTROL, ModifiersState::SUPER] {
+            observer.modifiers = modifier;
+            assert!(!observer.is_retained_key(&left, false));
+        }
+        observer.modifiers = ModifiersState::ALT;
+        assert_eq!(
+            observer.is_retained_key(&left, false),
+            cfg!(target_os = "macos")
+        );
+        observer.modifiers = ModifiersState::SHIFT;
+        assert!(observer.is_retained_key(&left, false));
+    }
 
     #[test]
     fn replay_requires_the_same_held_key_and_ends_at_real_release() {

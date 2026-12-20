@@ -462,6 +462,8 @@ Regression runs also passed the existing 84-frame-per-theme Win32 traversal comp
 
 #### Blank presses through the WSLg projection
 
+The [stock host guide](numberfield-stock-outline.md) covers the current opt-in integration. The results below describe the historical baseline without those host signals.
+
 **Extended matched all 72 frames. Stock differed on 16 of 72 frames.** These runs sent both mouse and keyboard input through the Windows projection (RAIL). Each client ran both routes in both themes on Fedora 44 WSLg Wayland and XWayland. They reused the [development archive and four binaries](numberfield-wslg-restore.md#reproduce-the-comparison) with winit and software rendering at scale 1.
 
 The difference appeared only after the stepper transferred focus to the editor and disabling the editor left the field's focus styling visible. The host did not explicitly clear that styling. All eight runs agreed on the actual focus owner, draft and value of 3, and zero change callbacks.
@@ -493,8 +495,8 @@ XWayland used an owned peer window during startup. Its projected client included
 The original NumberField focus acceptance still has these limits.
 
 - On stock Slint 1.19.1, the first Tab or Shift+Tab after implicit editor blur still starts from the window boundary. In `i-slint-core/window.rs`, `take_focus_item` clears the old owner, and `focus_next_item` and `focus_previous_item` start at the window or popup root when no live owner exists. The public window input observer sees key events and activation. The prepared runtime retains the field's position until navigation or an accepted focus move. It defers to stock traversal when the field disappears or a popup owns navigation.
-- The stock NumberField retains its outline after a blank-host press while already unfocused. Stock hosts can still use the explicit paint reset on an unrelated accepted focus acquisition. The prepared observer handles blank input automatically.
-- An unrelated accepted focus acquisition still requires the stock host reset. The prepared observer and the stock numeric sibling path have real-window evidence in both WSLg client protocols.
+- Stock hosts that omit the [background input observer](numberfield-stock-outline.md) still retain the outline on a blank press after implicit blur. The prepared observer handles that input automatically.
+- Custom host controls still need to clear retained paint on accepted focus. A stock Chrovelleaf button using `PressCore` now publishes acceptance before its host callback, as do the existing numeric siblings.
 - The WSLg runs exercise pointer and Tab ordering, and the earlier Win32 run exercises window reactivation and held-stepper cancellation. The [WSLg held-key comparison](numberfield-wslg-hold.md) covers release and reactivation both with sibling focus and with a focused stepper, including the XWayland replay and the next fresh press. The [WSLg editor comparison](numberfield-wslg-restore.md) checks restoration with the pointer inside and outside the window, followed by keyboard navigation, hover and click. This comparison uses injected system input, and native macOS and physical device input remain untested.
 
 ## Known differences

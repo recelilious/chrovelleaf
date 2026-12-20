@@ -136,6 +136,14 @@ test('stock-integrated Win32 replay requires the modified and unmodified native 
     key('Control', 'Released'), ...stroke('ArrowLeft'), ...click, ...stroke('Escape'), ...stroke('Tab'), ...click];
   checkStockWin32Input([...sequence, ...sequence].join('\n'));
   checkStockWin32Input([...click, ...sequence, ...sequence].join('\n'));
+  const held = [...stroke('Tab'), ...click, key('Control', 'Pressed'), key('ArrowLeft', 'Pressed')];
+  const arrowFirst = [...held, key('ArrowLeft', 'Released'), key('Control', 'Released')];
+  const controlFirst = [...held, key('Control', 'Released'), key('ArrowLeft', 'Released')];
+  checkStockWin32Input([...arrowFirst, ...controlFirst].join('\n'), true);
+  for (const other of [arrowFirst, controlFirst.slice(0, -1)]) {
+    assert.throws(() => checkStockWin32Input([...arrowFirst, ...other].join('\n'), true),
+      /native mouse and keyboard order/);
+  }
   const wrong = [...sequence, ...sequence];
   const index = wrong.indexOf(key('Control', 'Released'));
   wrong[index] = wrong[index].replace('is_synthetic: false', 'is_synthetic: true');

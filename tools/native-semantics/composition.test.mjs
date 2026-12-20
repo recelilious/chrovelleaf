@@ -108,6 +108,8 @@ test('standard and specialized fixtures use the same combined native semantics',
     assert.match(window, /self\.update_retained_numberfield_outlines\(true\)/);
     assert.match(staged('chrovelleaf-0.1.0/ui/controls/number-field.slint'),
       /root\.has-retained-focus-paint && outside-focus-observer\.retained-outline/);
+    assert.match(staged('chrovelleaf-0.1.0/ui/controls/number-field.slint'),
+      /outside-focus-observer\.retained-outline = visible;/);
   assert.doesNotMatch(staged('vendor/i-slint-core-1.19.1/input.rs'), /\r\n/,
     'Prepared pointer sources should have the same bytes with Windows checkout settings');
   const optedIn = join(scratch, 'divider-placement');
