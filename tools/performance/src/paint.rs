@@ -31,56 +31,67 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     if args.next().is_some() {
         return Err("unexpected argument".into());
     }
-    let adapter = MinimalSoftwareWindow::new(RepaintBufferType::ReusedBuffer);
+    let full = mode == "population-full" || mode == "listview-full";
+    let adapter = MinimalSoftwareWindow::new(if full {
+        RepaintBufferType::NewBuffer
+    } else {
+        RepaintBufferType::ReusedBuffer
+    });
     slint::platform::set_platform(Box::new(PlatformWindow(adapter.clone())))?;
     let mut reads = None;
     let mut mounted = None;
     let mut start = None;
     let mut end = None;
     // Run one workload per process since the Slint platform is installed once.
-    let (width, update): (usize, Box<dyn Fn(usize)>) =
-        if mode == "population" && matches!(count, 128 | 1024 | 8192) {
-            let ui = BenchmarkWindow::new()?;
-            ui.set_population_count(count as i32);
-            ui.show()?;
-            ui.window().set_size(PhysicalSize::new(1000, 640));
-            (1000, Box::new(move |i| ui.set_phase(i % 2 == 1)))
-        } else if mode == "listview" && matches!(count, 128 | 1_000_000) {
-            let ui = ListViewProbeWindow::new()?;
-            let rows = Rc::new(Rows::new(count));
-            ui.set_collection(Collection {
-                rows: rows.clone().into(),
-            });
-            ui.on_is_selected(|_, _| false);
-            ui.show()?;
-            ui.window().set_size(PhysicalSize::new(800, 640));
-            let weak = ui.as_weak();
-            reads = Some(rows);
-            mounted = Some(move || {
-                let ui = weak.unwrap();
-                (ui.get_first_realized(), ui.get_realized_count())
-            });
-            // Start near the middle. Each successive reveal advances by
-            // one logical row, even for the 128-row materialized fixture.
-            (
-                800,
-                Box::new(move |i| ui.invoke_prepare_scroll((count / 2 + i - 26) as i32)),
-            )
-        } else {
-            return Err("paint population 128|1024|8192 or paint listview 128|1000000".into());
-        };
+    let (width, update): (usize, Box<dyn Fn(usize)>) = if (mode == "population"
+        || mode == "population-full")
+        && matches!(count, 128 | 1024 | 8192)
+    {
+        let ui = BenchmarkWindow::new()?;
+        ui.set_population_count(count as i32);
+        ui.show()?;
+        ui.window().set_size(PhysicalSize::new(1000, 640));
+        (1000, Box::new(move |i| ui.set_phase(i % 2 == 1)))
+    } else if (mode == "listview" || mode == "listview-full") && matches!(count, 128 | 1_000_000) {
+        let ui = ListViewProbeWindow::new()?;
+        let rows = Rc::new(Rows::new(count));
+        ui.set_collection(Collection {
+            rows: rows.clone().into(),
+        });
+        ui.on_is_selected(|_, _| false);
+        ui.show()?;
+        ui.window().set_size(PhysicalSize::new(800, 640));
+        let weak = ui.as_weak();
+        reads = Some(rows);
+        mounted = Some(move || {
+            let ui = weak.unwrap();
+            (ui.get_first_realized(), ui.get_realized_count())
+        });
+        // Start near the middle. Each successive reveal advances by
+        // one logical row, even for the 128-row materialized fixture.
+        (
+            800,
+            Box::new(move |i| ui.invoke_prepare_scroll((count / 2 + i - 26) as i32)),
+        )
+    } else {
+        return Err(
+            "paint population[-full] 128|1024|8192 or paint listview[-full] 128|1000000".into(),
+        );
+    };
     let mut buffer = vec![PremultipliedRgbaColor::default(); width * 640];
     let mut invalidation = Vec::with_capacity(48);
     let mut render = Vec::with_capacity(48);
     let mut total = Vec::with_capacity(48);
     let mut row_reads = 0;
+    let mut damage = Vec::with_capacity(48);
     for i in 0..56 {
         let before = reads.as_ref().map_or(0, |rows| rows.reads());
         let now = Instant::now();
         update(i);
         let draw = Instant::now();
+        let mut region = None;
         assert!(adapter.draw_if_needed(|renderer| {
-            renderer.render(&mut buffer, width);
+            region = Some(renderer.render(&mut buffer, width));
         }));
         let done = Instant::now();
         if i < 8 {
@@ -89,6 +100,12 @@ pub fn run() -> Result<(), Box<dyn Error>> {
         invalidation.push((draw - now).as_secs_f64() * 1000.);
         render.push((done - draw).as_secs_f64() * 1000.);
         total.push((done - now).as_secs_f64() * 1000.);
+        let pixels: u64 = region
+            .unwrap()
+            .iter()
+            .map(|(_, size)| u64::from(size.width) * u64::from(size.height))
+            .sum();
+        damage.push(pixels as f64 * 100.0 / (width * 640) as f64);
         if let Some(viewport) = &mounted {
             let (first, count) = viewport();
             assert_eq!(count, 16);
@@ -116,6 +133,8 @@ pub fn run() -> Result<(), Box<dyn Error>> {
             "row_reads": row_reads,
             "first": start,
             "last": end,
+            "over_120hz_budget": total.iter().filter(|&&ms| ms > 1000. / 120.).count(),
+            "damage_percent": summary(damage.into_iter()),
             "update_ms": summary(invalidation.into_iter()),
             "render_ms": summary(render.into_iter()),
             "total_ms": summary(total.into_iter()),

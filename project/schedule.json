@@ -263,6 +263,18 @@
   ],
   "tasks": [
     {
+      "id": "dense-redraw",
+      "issue": 662,
+      "title": "Optimize dense redraws and compare GPU and software frame budgets",
+      "owner": "root",
+      "branch": "codex/dense-redraw",
+      "pr": 663,
+      "needs": ["paint-cost"],
+      "status": "done",
+      "acceptance": "Check 8192 live Dividers, compare damage tracking, confirm device identity and measure 120 Hz misses.",
+      "resume": "See docs/performance.md for the opt-in Windows full redraw and identical pixels. Revisit presentation pacing separately. DXGI still saw 7 of 125 color changes over budget."
+    },
+    {
       "id": "paint-cost",
       "issue": 660,
       "title": "Reduce bulk theme update cost and separate ListView drawing from cadence",

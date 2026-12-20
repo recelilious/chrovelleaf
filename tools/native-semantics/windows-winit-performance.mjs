@@ -3,6 +3,17 @@
 // Pinned Slint 1.19.1 Winit backend. The regular native request remains in use
 // for native damage, embedded event loops, and windows with event filters.
 export const windowsWinitPerformance = [
+  ['renderer/sw.rs', '        let age = target_buffer.age();',
+    `        // Opt in only for windows with sustained, dense changes. Sparse damage
+        // and every other platform keep the buffer's actual age.
+        let age = if cfg!(target_os = "windows")
+            && std::env::var_os("CHROVELLEAF_FULL_REDRAW").as_deref()
+                == Some(std::ffi::OsStr::new("1"))
+        {
+            0
+        } else {
+            target_buffer.age()
+        };`],
   ['accesskit.rs', `        let win = self.window_adapter_weak.clone();
         i_slint_core::timers::Timer::single_shot(Default::default(), move || {
             WinitWindowAdapter::with_access_kit_adapter_from_weak_window_adapter(

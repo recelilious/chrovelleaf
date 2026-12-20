@@ -33,6 +33,9 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(core, /^    Modal,$/m);
   assert.match(core, /^    ExposeWhenClipped,$/m);
   const bridge = staged('vendor/i-slint-backend-winit-1.19.1/accesskit.rs');
+  const software = staged('vendor/i-slint-backend-winit-1.19.1/renderer/sw.rs');
+  assert.match(software, /cfg!\(target_os = "windows"\)\s*&& std::env::var_os\("CHROVELLEAF_FULL_REDRAW"\)/);
+  assert.match(software, /OsStr::new\("1"\)\)\s*\{\s*0\s*\} else \{\s*target_buffer.age\(\)/);
   assert.match(bridge, /node\.set_labelled_by\(vec!\[title_id\]\)/);
   assert.match(bridge, /node\.set_described_by\(vec!\[id\]\)/);
   assert.match(bridge, /#\[cfg\(target_os = "windows"\)\]\n        if self\.global_property_tracker\.is_dirty\(\) \{\n            self\.rebuild_tree_of_dirty_nodes\(\);\n            return;/);

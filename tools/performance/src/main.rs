@@ -86,6 +86,7 @@ impl Workload {
 
 struct Config {
     workload: Workload,
+    skia: bool,
     count: u64,
     duration: Duration,
     tick: Duration,
@@ -94,7 +95,14 @@ struct Config {
 impl Config {
     fn parse() -> Result<Self, Box<dyn Error>> {
         let mut args = std::env::args().skip(1);
-        let workload = match args.next().as_deref() {
+        let name = args.next();
+        let skia = name.as_deref() == Some("population-skia");
+        if skia && !cfg!(all(windows, feature = "skia-probe")) {
+            return Err("population-skia requires Windows and --features skia-probe".into());
+        }
+        let workload = match name.as_deref() {
+            #[cfg(windows)]
+            Some("population-skia") => Workload::Population,
             Some("population") => Workload::Population,
             Some("divider-placement") => Workload::DividerPlacement,
             Some("scroll") => Workload::Scroll,
@@ -118,6 +126,7 @@ impl Config {
         }
         Ok(Self {
             workload,
+            skia,
             count,
             duration: Duration::from_secs(seconds),
             tick: Duration::from_millis(tick_ms),
@@ -165,6 +174,8 @@ struct Measurement {
     resources: io::Result<windows::ProcessSnapshot>,
     #[cfg(windows)]
     desktop: Option<windows::DesktopSampler>,
+    #[cfg(windows)]
+    pixel: Option<std::thread::JoinHandle<Result<Value, String>>>,
 }
 
 impl Measurement {
@@ -195,6 +206,10 @@ impl Measurement {
             #[cfg(windows)]
             desktop: (!matches!(config.workload, Workload::Idle))
                 .then(|| windows::DesktopSampler::start(start)),
+            #[cfg(windows)]
+            pixel: (matches!(config.workload, Workload::Population)
+                && std::env::var("CHROVELLEAF_SAMPLE_DIVIDER").as_deref() == Ok("1"))
+            .then(|| windows::sample_divider(window, start + config.duration)),
         }
     }
 
@@ -207,6 +222,14 @@ impl Measurement {
         };
         #[cfg(windows)]
         let desktop = self.desktop.map(|sampler| sampler.finish(elapsed));
+        #[cfg(windows)]
+        let pixel = self.pixel.map(|worker| {
+            worker
+                .join()
+                .unwrap_or_else(|_| Err("pixel sampler panicked".into()))
+        });
+        #[cfg(not(windows))]
+        let pixel = Value::Null;
         #[cfg(not(windows))]
         let (resources, desktop) = (
             json!({ "status": "unavailable on this platform" }),
@@ -214,6 +237,7 @@ impl Measurement {
         );
         let intervals = self.redraws_ms.windows(2).map(|pair| pair[1] - pair[0]);
         json!({
+            "redraw_intervals_over_120hz_budget": intervals.clone().filter(|&ms| ms > 1000. / 120.).count(),
             "elapsed_seconds": elapsed.as_secs_f64(),
             "window": self.window,
             "workload_updates": self.updates,
@@ -221,13 +245,63 @@ impl Measurement {
             "winit_redraw_interval_ms": metrics::summary(intervals),
             "process_resources": resources,
             "windows_desktop": desktop,
+            "divider_pixel": pixel,
         })
     }
 }
 
+fn observe_gl(window: &slint::Window) -> Result<Rc<RefCell<Option<String>>>, Box<dyn Error>> {
+    let renderer = Rc::new(RefCell::new(None));
+    let observed = renderer.clone();
+    window
+        .set_rendering_notifier(move |state, api| {
+            if !matches!(state, slint::RenderingState::AfterRendering)
+                || observed.borrow().is_some()
+            {
+                return;
+            }
+            if let slint::GraphicsAPI::NativeOpenGL {
+                get_proc_address, ..
+            } = api
+            {
+                let address = get_proc_address(c"glGetString");
+                if !address.is_null() {
+                    // SAFETY: the notifier runs with the GL context current. Use the GL
+                    // calling convention and copy the driver-owned string before returning.
+                    unsafe {
+                        let get_string: unsafe extern "system" fn(u32) -> *const std::ffi::c_char =
+                            std::mem::transmute(address);
+                        let ptr = get_string(0x1F01); // GL_RENDERER
+                        if !ptr.is_null() {
+                            *observed.borrow_mut() =
+                                Some(std::ffi::CStr::from_ptr(ptr).to_string_lossy().into_owned());
+                        }
+                    }
+                }
+            }
+        })
+        .map_err(|err| format!("install rendering notifier: {err:?}"))?;
+    Ok(renderer)
+}
+
 fn run(config: Rc<Config>) -> Result<Value, Box<dyn Error>> {
-    select_winit(|attributes| attributes.with_resizable(false).with_active(false))?;
+    let attrs = |a: winit::window::WindowAttributes| a.with_resizable(false).with_active(false);
+    if config.skia {
+        #[cfg(windows)]
+        slint::BackendSelector::new()
+            .backend_name("winit".into())
+            .renderer_name("skia".into())
+            .require_opengl()
+            .with_winit_window_attributes_hook(attrs)
+            .select()?;
+    } else {
+        select_winit(attrs)?;
+    }
     let window = BenchmarkWindow::new()?;
+    let gl = config
+        .skia
+        .then(|| observe_gl(window.window()))
+        .transpose()?;
     window.set_move_population(matches!(config.workload, Workload::DividerPlacement));
     let active = !matches!(config.workload, Workload::Idle);
     if matches!(config.workload, Workload::Scroll) {
@@ -292,6 +366,9 @@ fn run(config: Rc<Config>) -> Result<Value, Box<dyn Error>> {
     });
 
     window.run()?;
+    let device = gl
+        .map(|v| v.take().ok_or("no GL renderer observed"))
+        .transpose()?;
     let report = result
         .take()
         .ok_or("the window closed before the measurement completed")?;
@@ -303,7 +380,8 @@ fn run(config: Rc<Config>) -> Result<Value, Box<dyn Error>> {
         } else {
             config.count
         },
-        "backend": "winit-software",
+        "backend": if config.skia { "winit-skia-opengl" } else { "winit-software" },
+        "gl_renderer": device,
         "warmup_seconds": WARMUP.as_secs(),
         "requested_measurement_seconds": config.duration.as_secs(),
         "requested_tick_ms": active.then(|| config.tick.as_millis() as u64),

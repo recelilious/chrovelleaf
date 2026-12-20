@@ -245,11 +245,23 @@ impl Surface {
 
 impl Capture {
     pub fn collect(&self, deadline: Instant) -> Result<Report, Error> {
+        self.collect_matching(deadline, |prev, next| next > prev)
+    }
+
+    pub fn collect_changes(&self, deadline: Instant) -> Result<Report, Error> {
+        self.collect_matching(deadline, |prev, next| next != prev)
+    }
+
+    fn collect_matching(
+        &self,
+        deadline: Instant,
+        accept: fn(u16, u16) -> bool,
+    ) -> Result<Report, Error> {
         let mut report = Report::default();
         self.surface.collect(
             deadline,
             || false,
-            |info, resource| self.collect_frame(&mut report, info, resource),
+            |info, resource| self.collect_frame(&mut report, info, resource, accept),
         )?;
         Ok(report)
     }
@@ -259,6 +271,7 @@ impl Capture {
         report: &mut Report,
         info: &DXGI_OUTDUPL_FRAME_INFO,
         resource: Option<IDXGIResource>,
+        accept: fn(u16, u16) -> bool,
     ) -> Result<(), Error> {
         if info.LastPresentTime == 0 {
             report.pointer_only_updates += 1;
@@ -280,7 +293,7 @@ impl Capture {
             if report
                 .markers
                 .last()
-                .is_none_or(|last| sequence > last.sequence)
+                .is_none_or(|last| accept(last.sequence, sequence))
             {
                 report.markers.push(MarkerFrame {
                     sequence,
