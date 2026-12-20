@@ -14,6 +14,31 @@ use std::{
 
 type Result = std::result::Result<(), Box<dyn std::error::Error>>;
 
+// The callback queue is normally sampled after the driver's round trip.
+// For a held key we also need the value at the exact pre-dispatch edge.
+struct HoldTrace {
+    start: std::time::Instant,
+    file: std::cell::RefCell<fs::File>,
+}
+
+impl HoldTrace {
+    fn record(&self, app: &NumericBehavior, event: &str, value: f32) {
+        use std::io::Write;
+        let input = app.get_window_stepper_repeat();
+        writeln!(
+            self.file.borrow_mut(),
+            "{}\t{}\t{}\t{}\t{}\t{}",
+            self.start.elapsed().as_micros(),
+            event,
+            value,
+            input.active,
+            input.generation,
+            app.get_before_focused(),
+        )
+        .expect("write stepper input edge");
+    }
+}
+
 fn atomic_write(path: &Path, text: &str) -> std::io::Result<()> {
     let temporary = path.with_extension("writing");
     fs::write(&temporary, text)?;
@@ -39,9 +64,17 @@ pub fn run(
         let channel = if dark { 17 } else { 255 };
         app.set_desktop_background(slint::Color::from_rgb_u8(channel, channel, channel).into());
     }
+    let hold = if window_input && std::env::args_os().any(|flag| flag == "--record-hold") {
+        Some(std::rc::Rc::new(HoldTrace {
+            start: std::time::Instant::now(),
+            file: std::cell::RefCell::new(fs::File::create(output.join("hold.tsv"))?),
+        }))
+    } else {
+        None
+    };
     if window_input {
         #[cfg(feature = "window-input")]
-        watch_window(&app, &output)?;
+        watch_window(&app, &output, hold.clone())?;
         #[cfg(not(feature = "window-input"))]
         return Err("Build the desktop fixture with --features fixture,window-input".into());
     }
@@ -103,7 +136,13 @@ pub fn run(
 
     let pending = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
     let callback = pending.clone();
-    app.on_number_event(move |value| callback.borrow_mut().push(value.value));
+    let weak = app.as_weak();
+    app.on_number_event(move |value| {
+        if let Some(log) = &hold {
+            log.record(&weak.unwrap(), "change", value.value);
+        }
+        callback.borrow_mut().push(value.value);
+    });
     let timer = Timer::default();
     let weak = app.as_weak();
     let mut next = 0;
@@ -164,7 +203,11 @@ pub fn run(
 }
 
 #[cfg(feature = "window-input")]
-fn watch_window(app: &NumericBehavior, output: &Path) -> Result {
+fn watch_window(
+    app: &NumericBehavior,
+    output: &Path,
+    hold: Option<std::rc::Rc<HoldTrace>>,
+) -> Result {
     use crate::window_input::bindings;
     use chrovelleaf::numeric_window_input::{
         winit::event::WindowEvent, EventResult, WindowInput, WinitWindowAccessor,
@@ -185,6 +228,19 @@ fn watch_window(app: &NumericBehavior, output: &Path) -> Result {
             let (modality, repeat) = bindings(state);
             app.set_window_modality(modality);
             app.set_window_stepper_repeat(repeat);
+        }
+        if let Some(log) = &hold {
+            let edge = match event {
+                WindowEvent::Focused(true) => Some("active"),
+                WindowEvent::Focused(false) => Some("inactive"),
+                WindowEvent::Occluded(true) => Some("occluded"),
+                WindowEvent::Occluded(false) => Some("exposed"),
+                WindowEvent::KeyboardInput { .. } => Some("key"),
+                _ => None,
+            };
+            if let Some(edge) = edge {
+                log.record(&app, edge, app.get_number().value);
+            }
         }
         if matches!(
             event,
