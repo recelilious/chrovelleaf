@@ -2292,10 +2292,10 @@
       "owner": "stepper-rail",
       "branch": "codex/numberfield-tab-replay",
       "needs": ["numberfield-stock-replay"],
-      "status": "in-progress",
-      "pr": null,
+      "status": "done",
+      "pr": 655,
       "acceptance": "Verify the opted-in process, trusted reference frames and key edges on Win32 and both WSLg clients. Preserve baseline replay and the explicit host-clear exception. Reject incomplete records.",
-      "resume": "Extend the Tab-after-blur driver and comparator. Root runs the desktop comparisons."
+      "resume": "PR #655 added the integrated replay and rejection tests. PR #656 pins equivalent independent Chromium recordings. Live comparison status is tracked separately in #652."
     },
     {
       "id": "numberfield-stock-tab",
@@ -2304,10 +2304,10 @@
       "owner": "root",
       "branch": "codex/numberfield-stock-tab",
       "needs": ["numberfield-stock-outline"],
-      "status": "in-progress",
-      "pr": null,
+      "status": "implemented-with-gaps",
+      "pr": 656,
       "acceptance": "Preserve the editor position across disable and re-enable. Guard ownership, permission and popup changes. Compare real stock traversal on Windows and both WSLg protocols in both themes with #653.",
-      "resume": "Implement the stock Tab contract in docs/numbers-contract.md. Keep the prepared observer and frozen candidate separate."
+      "resume": "PR #656 matched 80/84 observations per Windows theme and 66/70 on WSLg Wayland light. Follow up only on Wayland dark and both XWayland themes when needed. Require complete native key delivery. Reuse the retained reference and matching binaries in docs/numberfield-stock-tab.md. Outside Preview 8."
     },
     {
       "id": "numberfield-focus-modality",
@@ -2321,7 +2321,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "PRs #648 and #649 resolved retained outlines with the stock host signals on Windows and WSLg. Next isolate stock Tab and Shift+Tab traversal after implicit editor blur. Keep lone-projection minimization and late or moved pointer entry separate. See docs/numberfield-stock-outline.md."
+      "resume": "PRs #648 and #649 resolved retained outlines with the stock host signals. PR #656 added optional Tab traversal after implicit blur. Keep the explicit sibling clear, lone-projection minimization and late or moved pointer entry separate from the remaining #652 checks. See docs/numberfield-stock-tab.md."
     },
     {
       "id": "numeric-window-input-consumer",
