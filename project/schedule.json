@@ -263,6 +263,18 @@
   ],
   "tasks": [
     {
+      "id": "divider-pacing",
+      "issue": 664,
+      "title": "Reduce dense Divider nodes and measure Windows vblank pacing",
+      "owner": "root",
+      "branch": "codex/divider-pacing",
+      "pr": null,
+      "needs": ["dense-redraw"],
+      "status": "in-progress",
+      "acceptance": "Preserve both theme frames and compare visible changes with a monitor-paced update.",
+      "resume": "Check fixed geometry and pixel cadence."
+    },
+    {
       "id": "dense-redraw",
       "issue": 662,
       "title": "Optimize dense redraws and compare GPU and software frame budgets",

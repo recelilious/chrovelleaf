@@ -122,6 +122,15 @@ test('standard and specialized fixtures use the same combined native semantics',
   const divider = 'chrovelleaf-0.1.0/ui/controls/divider.slint';
   const geometry = 'vendor/i-slint-compiler-1.19.1/passes/default_geometry.rs';
   assert.match(staged(divider), /component Divider inherits Rectangle/);
+  const stroke = staged(divider).split('export component DividerStroke inherits Rectangle {')[1];
+  assert.ok(stroke);
+  assert.doesNotMatch(stroke, /Rectangle\s*\{|LogicalSnapRectangle|parent\./);
+  assert.match(stroke, /accessible-role: separator;/);
+  assert.match(stroke, /accessible-orientation: vertical/);
+  assert.match(stroke, /background: ChrovelleafTheme.forced-colors/);
+  assert.match(stroke, /border-radius: min\(self.width, self.height\)/);
+  assert.match(staged('chrovelleaf-0.1.0/ui/chrovelleaf.slint'), /DividerStroke/);
+  assert.ok(prepared(divider).endsWith(stroke));
   assert.match(staged(divider), /private property <bool> chrovelleaf-intrinsic-minor-size: true;/);
   assert.match(staged(geometry), /binding_reference\(elem, "chrovelleaf-intrinsic-minor-size"\)\.is_some\(\)/);
   assert.equal(prepared(geometry), staged(geometry));
