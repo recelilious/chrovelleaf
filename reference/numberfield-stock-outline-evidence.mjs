@@ -34,7 +34,7 @@ const left = keyEdges('ArrowLeft');
 const route = [...tab, ...mouse, 'Control:Pressed', ...left, 'Control:Released', ...left,
   ...mouse, ...keyEdges('Escape'), ...tab, ...mouse];
 
-export function checkStockWin32Input(log) {
+export function checkStockWin32Input(log, modifierRelease = false) {
   const edges = log.split(/\r?\n/).flatMap(line => {
     const click = line.match(/^MouseInput .*state: (Pressed|Released), button: Left/);
     if (click) return [`Left:${click[1]}`];
@@ -44,5 +44,9 @@ export function checkStockWin32Input(log) {
   });
   // The driver may click the owned fixture to bring it forward before the first scenario.
   const start = edges[0] === mouse[0] && edges[1] === mouse[1] ? 2 : 0;
-  assert.deepEqual(edges.slice(start), [...route, ...route], 'stock-integrated Win32 native mouse and keyboard order');
+  const chord = [...tab, ...mouse, 'Control:Pressed', 'ArrowLeft:Pressed'];
+  const expected = modifierRelease
+    ? [...chord, 'ArrowLeft:Released', 'Control:Released', ...chord, 'Control:Released', 'ArrowLeft:Released']
+    : [...route, ...route];
+  assert.deepEqual(edges.slice(start), expected, 'stock-integrated Win32 native mouse and keyboard order');
 }

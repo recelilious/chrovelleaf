@@ -121,6 +121,7 @@ async function readChromium(theme) {
 }
 
 function checkChromiumReceipt(receipt) {
+  assert(!receipt.modifierReleaseOnly, 'a modifier release probe cannot replace the full blank-pointer route');
   assert(receipt.completed === true && receipt.blankPointerOnly === true && receipt.foregroundRestored === true,
     'complete Chromium foreground capture');
 }
@@ -155,6 +156,7 @@ for (const output of outputs) {
     checks.push({receipt, comparisons: [result]});
   } else {
     const receipt = await read(join(output, 'receipt.json'));
+    assert(!receipt.modifierReleaseOnly, 'use compare-numberfield-modifier-release.mjs for release order');
     assert(receipt.completed && receipt.foregroundRestored && receipt.blankPointerOnly);
     assert.equal(receipt.profile, profile === 'stock' || integrated ? 'stock' : 'extended');
     assert(receipt.retainedOutline !== true || integrated, 'use stock-integrated for an opted-in Win32 capture');

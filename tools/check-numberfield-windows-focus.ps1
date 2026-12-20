@@ -11,6 +11,7 @@ param(
     [switch]$BlankPointerOnly,
     [switch]$WindowInput,
     [switch]$RetainedOutline,
+    [switch]$ModifierReleaseOnly,
     [string]$ReuseChromium
 )
 $ErrorActionPreference = 'Stop'
@@ -18,6 +19,9 @@ if ($RetainedOutline -and ($Profile -ne 'stock' -or !$BlankPointerOnly -or !$Win
     throw '-RetainedOutline requires -Profile stock, -BlankPointerOnly and -WindowInput.'
 }
 if ($ReuseChromium -and !$BlankPointerOnly) { throw '-ReuseChromium requires -BlankPointerOnly.' }
+if ($ModifierReleaseOnly -and (!$RetainedOutline -or $ReuseChromium -or $TabBlurOnly -or $RestoreOnly)) {
+    throw 'Modifier release needs a fresh browser comparison and the integrated stock blank-pointer profile.'
+}
 if (!$ReuseChromium -and !$ReferenceDependencies) { throw 'Pass -ReferenceDependencies or reuse an archived Chromium capture.' }
 $checkout = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'fixture-window.ps1')
@@ -199,6 +203,39 @@ function Check-BlankPointer {
         Sample "$route/reentry" 'SendInput Tab'
         Click-Target 'editor'
         Sample "$route/editor-click" 'SendInput mouse'
+    }
+}
+
+function Check-ModifierRelease {
+    foreach ($route in 'arrow-first','control-first') {
+        $null = Command 'reset'
+        Move-To-Target 'before'
+        Tab $false
+        $null = Command 'setup-stepper'
+        $null = Command 'setup-editor'
+        $null = Command 'disable'
+        $null = Command 'enable'
+        Sample "$route/blur"
+        Click-Target 'blank'
+        Sample "$route/click" 'SendInput mouse'
+        $processId = [uint32]$ready.pid
+        $first, $second = if ($route -eq 'arrow-first') { 37,17 } else { 17,37 }
+        $held = [Collections.Generic.List[int]]::new()
+        try {
+            foreach ($key in 17,37) {
+                [PacketInput]::KeyEdge($hwnd, $processId, $key, $true)
+                $held.Add($key)
+            }
+            Sample "$route/down" 'SendInput Ctrl+Left down'
+            [PacketInput]::KeyEdge($hwnd, $processId, $first, $false)
+            [void]$held.Remove($first)
+            Sample "$route/first-up" "SendInput release $first"
+            [PacketInput]::KeyEdge($hwnd, $processId, $second, $false)
+            [void]$held.Remove($second)
+        } finally {
+            foreach ($key in $held) { [PacketInput]::KeyEdge($hwnd, $processId, $key, $false) }
+        }
+        Sample "$route/last-up" "SendInput release $second"
     }
 }
 
@@ -458,7 +495,18 @@ function Test-Window([string]$Endpoint, [string]$Theme) {
                 ConvertTo-Json | Set-Content -Encoding utf8NoBOM $target
         }
         if ($RestoreOnly -or $TabBlurOnly -or $BlankPointerOnly) {
-            if ($BlankPointerOnly) { Check-BlankPointer }
+            if ($ModifierReleaseOnly) {
+                if ($fw::GetForegroundWindow() -ne $hwnd -or !$fw::SetFixtureTopmost($hwnd, $true)) {
+                    throw 'Cannot raise the owned modifier fixture.'
+                }
+                try { Check-ModifierRelease }
+                finally {
+                    if ([PacketInput]::Owner($hwnd) -eq $ready.pid) {
+                        [void]$fw::SetFixtureTopmost($hwnd, $false)
+                    }
+                }
+            }
+            elseif ($BlankPointerOnly) { Check-BlankPointer }
             elseif ($TabBlurOnly) { Check-TabBlur } else { Check-Restore }
             $null = Command 'quit'
             if (!$client.WaitForExit(7000) -or $client.ExitCode -ne 0) { throw 'Fixture failed to exit cleanly.' }
@@ -562,6 +610,7 @@ try {
     if ($original -ne [IntPtr]::Zero) { [void]$fw::SetForegroundWindow($original) }
     [ordered]@{ completed = $completed; profile = $Profile; restoreOnly = $RestoreOnly.IsPresent; tabBlurOnly = $TabBlurOnly.IsPresent; blankPointerOnly = $BlankPointerOnly.IsPresent; windowInput = $WindowInput.IsPresent
         retainedOutline = $RetainedOutline.IsPresent; reusedChromium = [bool]$ReuseChromium
+        modifierReleaseOnly = $ModifierReleaseOnly.IsPresent
         nativeSha256 = (Get-FileHash $Executable).Hash.ToLowerInvariant()
         foregroundRestored = $fw::GetForegroundWindow() -eq $original } |
         ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $Output 'receipt.json')
