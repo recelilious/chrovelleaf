@@ -4,6 +4,7 @@ import {access, readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {parseArgs} from 'node:util';
 import {checkXtestCapture} from './numberfield-blank-xtest-evidence.mjs';
+import {checkRailCapture} from './numberfield-blank-rail-evidence.mjs';
 
 const {values: {browser}, positionals: [profile, ...outputs]} =
   parseArgs({allowPositionals: true, options: {browser: {type: 'string'}}});
@@ -106,7 +107,16 @@ async function checkMouseTrace(directory, clicks) {
   const edges = [...log.matchAll(/MouseInput .*state: (Pressed|Released), button: Left/g)].map(m => m[1]);
   assert.deepEqual(edges.slice(-2 * clicks), Array.from({length: clicks}, () => ['Pressed', 'Released']).flat(),
     directory + ' native mouse button delivery');
-  return log;
+}
+
+async function readChromium(theme) {
+  assert(browser, 'Pass --browser with a full Win32 Chromium blank-pointer capture for projected replay');
+  const browserReceipt = await read(join(browser, 'receipt.json'));
+  assert(browserReceipt.completed && browserReceipt.blankPointerOnly && browserReceipt.foregroundRestored,
+    'complete Chromium foreground capture');
+  const chromium = await read(join(browser, 'chromium-' + theme, 'rows.json'));
+  checkRows(chromium, 'chromium', theme, 'win32');
+  return chromium;
 }
 
 const checks = [];
@@ -121,46 +131,15 @@ for (const output of outputs) {
     assert.match(receipt.archive.sha256, /^[0-9a-f]{64}$/);
     assert.match(receipt.archive.source_revision, /^[0-9a-f]{40}$/);
     assert.match(receipt.executable.sha256, /^[0-9a-f]{64}$/);
+    if (receipt.transport) assert(Object.hasOwn(transportNames, receipt.transport), 'known projected input transport');
     const rows = await read(join(output, 'rows.json'));
+    const chromium = await readChromium(receipt.theme);
+    const result = checkRows(rows, profile, receipt.theme, receipt.transport ?? receipt.protocol);
     if (receipt.transport) {
-      assert(browser, 'Pass --browser with a full Win32 Chromium blank-pointer capture for XTEST replay');
-      assert(Object.hasOwn(transportNames, receipt.transport), 'known projected input transport');
-      const browserReceipt = await read(join(browser, 'receipt.json'));
-      assert(browserReceipt.completed && browserReceipt.blankPointerOnly && browserReceipt.foregroundRestored,
-        'complete Chromium foreground capture');
-      const chromium = await read(join(browser, 'chromium-' + receipt.theme, 'rows.json'));
-      checkRows(chromium, 'chromium', receipt.theme, 'win32');
-      const result = checkRows(rows, profile, receipt.theme, receipt.transport);
       await checkXtestCapture(output, receipt, rows, chromium, result.differences);
-      assert.equal(result.frames, receipt.frames, 'sampled frames');
-      checks.push({receipt, comparisons: [result]});
-      continue;
-    }
-    assert.equal(receipt.blank_pointer_edges, true, 'RAIL blank-pointer input receipt');
-    const log = await checkMouseTrace(output, 2);
-    assert.equal([...log.matchAll(/MouseInput .*state: (?:Pressed|Released), button: Left/g)].length, 4,
-      'exact projected mouse sequence');
-    for (const key of ['Tab', 'Escape']) {
-      assert.equal([...log.matchAll(new RegExp('logical_key: Named\\(' + key + '\\).*state: (?:Pressed|Released), repeat: false.*is_synthetic: false', 'g'))].length,
-        key === 'Tab' ? 8 : 4, 'projected key delivery for ' + key);
-    }
-    const rail = (await readFile(join(output, 'rail-actions.jsonl'), 'utf8')).trim().split(/\r?\n/).map(JSON.parse);
-    const buttonActions = rail.filter(action => action.operation === 'button');
-    assert.deepEqual(buttonActions.map(action => action.request.down), [true, false, true, false], 'projected held edges');
-    assert(buttonActions.every(action => {
-      const hit = JSON.parse(action.reply);
-      return hit.foreground === receipt.projected_hwnd && hit.hit === receipt.projected_hwnd;
-    }), 'projected pointer endpoint');
-    if (receipt.protocol === 'wayland') {
-      assert.equal(receipt.wayland_pointer_tab_and_escape, true);
-      const wire = await readFile(join(output, 'native-wire.log'), 'utf8');
-      for (const state of [0, 1]) assert.match(wire, new RegExp(String.raw`wl_pointer[#@]\d+\.button\(\d+,\s*\d+,\s*272,\s*${state}\)`));
     } else {
-      assert(receipt.protocol === 'x11' && receipt.xwayland && /^0x[0-9a-f]+$/.test(receipt.xid));
-      const owner = await readFile(join(output, 'xwayland-window.txt'), 'utf8');
-      assert.equal(Number(owner.split('=').at(-1)), receipt.client_pid, 'XWayland window owner');
+      await checkRailCapture(output, receipt, rows, chromium, result.differences);
     }
-    const result = checkRows(rows, profile, receipt.theme, receipt.protocol);
     assert.equal(result.frames, receipt.frames, 'projected sampled frames');
     checks.push({receipt, comparisons: [result]});
   } else {
