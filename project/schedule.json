@@ -268,11 +268,11 @@
       "title": "Reduce dense Divider nodes and measure Windows vblank pacing",
       "owner": "root",
       "branch": "codex/divider-pacing",
-      "pr": null,
+      "pr": 665,
       "needs": ["dense-redraw"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Preserve both theme frames and compare visible changes with a monitor-paced update.",
-      "resume": "Check fixed geometry and pixel cadence."
+      "resume": "Exact-bounds DividerStroke saved 15% offscreen. DXGI still saw 15/111 over budget. See docs/performance.md before revisiting presentation."
     },
     {
       "id": "dense-redraw",
