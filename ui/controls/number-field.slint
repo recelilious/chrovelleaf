@@ -30,6 +30,7 @@ component NumberStepper inherits FocusScope {
     in property <string> name;
     in property <length> radius;
     in property <NumericStepperRepeatState> repeat-state;
+    in property <bool> key-replayed;
     callback activate();
     callback press-started();
     callback pointer-pressed();
@@ -59,6 +60,7 @@ component NumberStepper inherits FocusScope {
         root.key-used(event);
         if !root.can-step || event.modifiers.alt || event.modifiers.control || event.modifiers.meta
             || (event.text != " " && event.text != Key.Return) { return reject; }
+        if root.key-replayed { return accept; }
         if !root.pressed-key.is-empty && !root.keyboard-repeat-live { root.stop-repeat(); }
         if !event.repeat && root.pressed-key.is-empty {
             root.stop-repeat();
@@ -230,6 +232,7 @@ export component NumberField inherits Rectangle {
     in property <bool> wheel-disabled;
     in property <NumericFocusModality> focus-entry-modality;
     in property <NumericStepperRepeatState> stepper-repeat-state;
+    in property <bool> stepper-key-replayed;
     in property <bool> dark: ChrovelleafTheme.dark;
     in property <string> font-family: ChrovelleafTheme.font-family;
     in property <bool> rtl;
@@ -730,6 +733,7 @@ export component NumberField inherits Rectangle {
             field-enabled: root.enabled;
             can-step: root.can-step(-1);
             repeat-state: root.stepper-repeat-state;
+            key-replayed: root.stepper-key-replayed;
             press-started => { increment-button.stop-repeat(); }
             pointer-pressed => { root.note-pointer(); }
             focus-stepper(touch, virtual-activation) => { root.should-focus-stepper(touch, virtual-activation) }
@@ -751,6 +755,7 @@ export component NumberField inherits Rectangle {
             field-enabled: root.enabled;
             can-step: root.can-step(1);
             repeat-state: root.stepper-repeat-state;
+            key-replayed: root.stepper-key-replayed;
             press-started => { decrement.stop-repeat(); }
             pointer-pressed => { root.note-pointer(); }
             focus-stepper(touch, virtual-activation) => { root.should-focus-stepper(touch, virtual-activation) }
