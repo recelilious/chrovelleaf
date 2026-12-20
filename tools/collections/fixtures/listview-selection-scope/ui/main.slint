@@ -36,7 +36,8 @@ export component ScopeWindow inherits Window {
             height: 40px;
             accessible-role: list-item;
             accessible-label: label;
-            accessible-selected: self.selected;
+            accessible-item-selectable: true;
+            accessible-item-selected: self.selected;
             accessible-action-default => { self.selected = !self.selected; }
             Text { text: label; }
         }
