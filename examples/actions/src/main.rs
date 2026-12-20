@@ -441,7 +441,10 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     if let [flag, directory] = args.as_slice() {
         if flag == "--collection-reader" {
-            return collection_lifecycle::run_reader(directory.into());
+            return collection_lifecycle::run_reader(directory.into(), false);
+        }
+        if flag == "--collection-restoration-keys" {
+            return collection_lifecycle::run_reader(directory.into(), true);
         }
     }
     let self_test = args == ["--self-test"];

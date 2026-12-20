@@ -17,6 +17,8 @@ export component CollectionActionBarWindow inherits Window {
     in property <bool> system-reduced-motion;
     in property <bool> standalone;
     in property <bool> accessibility-probe;
+    in property <bool> keyboard-probe;
+    in property <bool> legacy-collection-fallback;
     in-out property <int> selected-count;
     in-out property <bool> select-all;
     out property <bool> shown: bar.shown;
@@ -27,6 +29,8 @@ export component CollectionActionBarWindow inherits Window {
     out property <bool> origin-focused: origin.focused;
     out property <bool> collection-focused: list.focused;
     out property <bool> after-focused: after.focused;
+    out property <bool> restoration-anchor-focused: restoration-anchor.has-focus;
+    out property <int> focused-row: root.focused-index;
     out property <bool> provider-reduced-motion: viewport.settings.reduced-motion;
     private property <int> focused-index: -1;
     private property <int> copy-callbacks;
@@ -50,6 +54,11 @@ export component CollectionActionBarWindow inherits Window {
     public function scroll-first() { list.scroll-to(0); }
     public function scroll-last() { list.scroll-to(rows.length - 1); }
 
+    if root.keyboard-probe: ActionButton {
+        x: 146px;
+        y: 16px;
+        text: "Before";
+    }
     origin := ActionButton {
         x: 20px;
         y: 16px;
@@ -87,6 +96,9 @@ export component CollectionActionBarWindow inherits Window {
                     if (event.intent == CollectionIntent.enter-view && root.focused-index < 0) {
                         root.focused-index = 0;
                     }
+                    if (root.keyboard-probe && event.intent == CollectionIntent.next) {
+                        root.focused-index = min(root.focused-index + 1, root.rows.length - 1);
+                    }
                     if (event.intent == CollectionIntent.checkbox) { root.selected-count = 1; }
                     if (event.intent == CollectionIntent.pointer-up) { root.record("row-hit"); }
                     return true;
@@ -118,16 +130,26 @@ export component CollectionActionBarWindow inherits Window {
                     root.select-all = false;
                 }
                 restore-focus => {
-                    if (root.remove-origin) {
+                    if (!root.remove-origin) {
+                        origin.focus();
+                        root.record("restore:origin");
+                    } else if (root.legacy-collection-fallback) {
                         list.grab-focus();
                         root.record("restore:collection");
                     } else {
-                        origin.focus();
-                        root.record("restore:origin");
+                        restoration-anchor.focus();
+                        root.record("restore:anchor");
                     }
                 }
             }
         }
+    }
+    // Keep the post-dismissal traversal position after Items without entering a row.
+    restoration-anchor := FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        width: 0px;
+        height: 0px;
     }
     after := ActionButton {
         x: 20px;

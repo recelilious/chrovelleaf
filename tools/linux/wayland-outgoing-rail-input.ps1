@@ -189,10 +189,11 @@ public static class TransferRailInput {
         keybd_event(0x1b, 0, 2, UIntPtr.Zero);
     }
 
-    public static void NavigationKey(long source, bool down, bool shift) {
+    public static void NavigationKey(long source, bool down, byte key) {
         if (down && GetForegroundWindow() != Window(source))
             throw new InvalidOperationException("Navigation requires the verified test window in the foreground");
-        keybd_event(shift ? (byte)0xa0 : (byte)0x09, 0, down ? 0u : 2u, UIntPtr.Zero);
+        uint flags = (key == 0x28 ? 1u : 0u) | (down ? 0u : 2u);
+        keybd_event(key, 0, flags, UIntPtr.Zero);
     }
 }
 '@
@@ -201,6 +202,7 @@ public static class TransferRailInput {
 $held = $false
 $tabHeld = $false
 $shiftHeld = $false
+$downHeld = $false
 try {
     while ($null -ne ($line = [Console]::ReadLine())) {
         try {
@@ -218,12 +220,16 @@ try {
                 }
                 'escape' { [TransferRailInput]::Escape($message.source, $message.peer) }
                 'tab' {
-                    [TransferRailInput]::NavigationKey($message.source, [bool]$message.down, $false)
+                    [TransferRailInput]::NavigationKey($message.source, [bool]$message.down, 0x09)
                     $tabHeld = [bool]$message.down
                 }
                 'shift' {
-                    [TransferRailInput]::NavigationKey($message.source, [bool]$message.down, $true)
+                    [TransferRailInput]::NavigationKey($message.source, [bool]$message.down, 0xa0)
                     $shiftHeld = [bool]$message.down
+                }
+                'arrow-down' {
+                    [TransferRailInput]::NavigationKey($message.source, [bool]$message.down, 0x28)
+                    $downHeld = [bool]$message.down
                 }
                 default { throw 'Unknown projected input operation' }
             }
@@ -234,6 +240,7 @@ try {
     }
 } finally {
     if ($held) { [void][TransferRailInput]::Button($false, 0) }
-    if ($tabHeld) { [TransferRailInput]::NavigationKey(0, $false, $false) }
-    if ($shiftHeld) { [TransferRailInput]::NavigationKey(0, $false, $true) }
+    if ($tabHeld) { [TransferRailInput]::NavigationKey(0, $false, 0x09) }
+    if ($shiftHeld) { [TransferRailInput]::NavigationKey(0, $false, 0xa0) }
+    if ($downHeld) { [TransferRailInput]::NavigationKey(0, $false, 0x28) }
 }

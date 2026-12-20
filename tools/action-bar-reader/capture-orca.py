@@ -256,10 +256,10 @@ def run(args, runtime, replay=Replay, extra_events=()):
         env.update(CHROVELLEAF_READER_OZONE=args.protocol, DEBUG="pw:browser")
         fixture = ["node", "reference/action-bar-lifecycle.mjs", str(output), "--reader"]
     else:
-        env["SLINT_SLOW_ANIMATIONS"] = str(SLOWDOWN)
+        env["SLINT_SLOW_ANIMATIONS"] = str(getattr(args, "fixture_animation_slowdown", SLOWDOWN))
         executable = str(args.executable.resolve())
         fixture = ([executable, str(output), "--frameless"] if args.profile == "extended"
-                   else [executable, "--collection-reader", str(output)])
+                   else [executable, getattr(args, "fixture_flag", "--collection-reader"), str(output)])
     traced = ["strace", "-D", "-f", "-qq", "-s", "256", "-e", "trace=connect", "-o", str(trace), "--", *fixture]
     with (atspi.accessibility_session(runtime, env), common.speech_session(runtime, output, env),
           ExitStack() as clients):
