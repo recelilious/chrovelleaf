@@ -153,6 +153,12 @@
       "effort": "high"
     },
     {
+      "alias": "row-focus-linux",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
       "alias": "collections",
       "parent": "root",
       "model": "gpt-6.2-sol",
@@ -702,6 +708,30 @@
       "status": "implemented-with-gaps",
       "pr": 425,
       "resume": "PR #425 verified retained Popover exit timing in release builds on both WSLg protocols at both scales. Replayed 36 measured cycles and rejected 44 altered records. Distinguish software samples from physical presentation. Decorated Wayland, system setting changes and hardware tests remain open."
+    },
+    {
+      "id": "listview-atspi-row-focus",
+      "issue": 595,
+      "title": "Match direct ListView row focus on Linux AT-SPI",
+      "owner": "row-focus-linux",
+      "branch": "codex/listview-atspi-row-focus",
+      "needs": ["listview-atspi-selection-methods", "listview-windows-row-focus"],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Compare exact row focus, events, selection and keyboard continuation with pinned Chromium for enabled and disabled rows across selection modes on both WSLg paths. Keep stock and unrelated grids intact.",
+      "resume": "Measure GrabFocus independently of its return value. Reuse the frozen extended clients to establish the baseline, then change and retest only affected paths."
+    },
+    {
+      "id": "listview-prefix-search",
+      "issue": 596,
+      "title": "Match locale-aware ListView typeahead to Spectrum 2",
+      "owner": "root",
+      "branch": "codex/listview-prefix-search",
+      "needs": ["collections"],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Compare UTF-16 prefix matching, focus and selection against pinned ListView with multiple locales, wrap and disabled rows. Preserve host search overrides and the build-only path.",
+      "resume": "Use the pinned React Aria grid delegate and the shipped search data. Verify the public controller with an independent consumer."
     },
     {
       "id": "listview-grid-semantics",
@@ -3168,6 +3198,13 @@
     }
   ],
   "reviews": [
+    {
+      "alias": "row_focus_review",
+      "parent": "root",
+      "model": "gpt-6.1-sol",
+      "effort": "medium",
+      "issues": [595]
+    },
     {
       "alias": "preview8_assets",
       "parent": "root",
