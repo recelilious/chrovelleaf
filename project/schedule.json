@@ -263,6 +263,18 @@
   ],
   "tasks": [
     {
+      "id": "paint-cost",
+      "issue": 660,
+      "title": "Reduce bulk theme update cost and separate ListView drawing from cadence",
+      "owner": "root",
+      "branch": "codex/paint-cost",
+      "pr": null,
+      "needs": ["collection-hot-paths", "performance"],
+      "status": "in-progress",
+      "acceptance": "Compare fixed-size populations, pixel output, invalidation and software drawing. Explain viewport work and scheduling with the matched ListView fixture.",
+      "resume": "Measure release builds at 286d809e and the preceding ListView source."
+    },
+    {
       "id": "collection-hot-paths",
       "issue": 658,
       "title": "Bound selection entry, typeahead and ListView row work",
