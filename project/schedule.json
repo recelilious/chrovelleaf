@@ -153,6 +153,12 @@
       "effort": "high"
     },
     {
+      "alias": "atspi-entry-check",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
       "alias": "collection-entry",
       "parent": "root",
       "model": "gpt-6.2-sol",
@@ -726,6 +732,30 @@
       "pr": 604,
       "acceptance": "Resolve remembered focus, selected keys and eligible endpoints in either direction. Preserve existing input matches, highlight selection and bounded model reads.",
       "resume": "PR #604 (e92a046e) added Collection::enter_view. The default and minimal library suites passed 49 and 46 tests. The indexed million-row fixture read one row for a simple endpoint and two for the sparse and complement cases."
+    },
+    {
+      "id": "listview-atspi-entry-check",
+      "issue": 607,
+      "title": "Verify ListView reverse-entry focus receipts on Linux",
+      "owner": "atspi-entry-check",
+      "branch": "codex/listview-atspi-entry-check",
+      "needs": ["listview-atspi-row-focus", "listview-tab-entry"],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Check both display connections, object paths, focus changes in observed order, selection, foreground and model state. Reject corrupt receipts.",
+      "resume": "Implement the paired comparator and targeted corruption tests for #608."
+    },
+    {
+      "id": "listview-atspi-entry",
+      "issue": 608,
+      "title": "Trace ListView reverse traversal through Linux AT-SPI",
+      "owner": "root",
+      "branch": "codex/listview-atspi-entry",
+      "needs": ["listview-tab-entry", "listview-atspi-entry-check"],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Measure Shift+Tab entry, arrow, Tab exit and reentry in three modes with foreground, AT-SPI event and socket receipts for pinned Chromium and extended clients on both WSLg paths.",
+      "resume": "Use the retained 67583d2c clients. Trace the projected windows, compare actual event order and retain provider differences separately from keyboard state."
     },
     {
       "id": "listview-tab-entry",
@@ -3234,6 +3264,13 @@
       "model": "gpt-6.1-sol",
       "effort": "medium",
       "issues": [601, 602]
+    },
+    {
+      "alias": "atspi_order_review",
+      "parent": "root",
+      "model": "gpt-6.1-sol",
+      "effort": "high",
+      "issues": [608]
     },
     {
       "alias": "tab_entry_review",
