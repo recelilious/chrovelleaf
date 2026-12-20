@@ -93,16 +93,22 @@ def archive_identity(path):
     return {"path": str(path), "sha256": digest, "source_revision": revision}
 
 
-def exercise(protocol, executable, output, archive, retained=None, tab_blur=None, blank_pointer=None):
+def exercise(protocol, executable, output, archive, retained=None, tab_blur=None, blank_pointer=None,
+             held_stepper=None, projected_only=False, retain_stepper=False):
     environment, endpoint, projected = session(protocol)
     environment.update(SLINT_SCALE_FACTOR="1")
     wire = output / "native-wire.log"
-    desktop_theme = tab_blur or blank_pointer
+    desktop_theme = tab_blur or blank_pointer or held_stepper
     trace = output / ("winit.log" if desktop_theme else "winit-modality.log")
     command = output / "command.txt"
 
     with ExitStack() as stack:
         rail = Rail(stack, output)
+        peer = None
+        if held_stepper and protocol == "x11" and not projected_only:
+            from numberfield_hold import x11_peer
+
+            peer = x11_peer(stack, rail, wait_for)
         occupied = set(rail.windows())
         diagnostic = stack.enter_context(wire.open("wb"))
         if desktop_theme:
@@ -113,6 +119,8 @@ def exercise(protocol, executable, output, archive, retained=None, tab_blur=None
             arguments.append("--frameless")
         if blank_pointer:
             arguments.append("--opaque-blank-surface")
+        if held_stepper:
+            arguments.append("--record-hold")
         if retained == "dark" or desktop_theme == "dark":
             arguments.append("--dark")
         client = subprocess.Popen(
@@ -179,6 +187,21 @@ def exercise(protocol, executable, output, archive, retained=None, tab_blur=None
             evidence.update(xwayland=True, xid=xid)
         receipt = output / "protocol-input.json"
         receipt.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
+
+        if held_stepper:
+            from numberfield_hold import drive_holds
+
+            request, _, rows = desktop_exchange(output)
+            evidence.update(peer=peer, projected_only=projected_only, retain_stepper=retain_stepper)
+            receipt.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
+            drive_holds(rail, window, request, rows, lines, expect, wire, peer, projected_only,
+                        evidence.get("xid"), retain_stepper)
+            count = finish_desktop_capture(output, client, request, rows)
+            evidence.update(completed=True, theme=held_stepper, held_stepper=True, frames=count,
+                            exit_code=client.returncode)
+            receipt.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
+            print(f"Recorded {protocol}/{held_stepper}: {count} held-stepper observations through {endpoint}")
+            return
 
         if blank_pointer:
             count = blank_after_blur(output, client, window, rail, lines, expect)
@@ -571,7 +594,16 @@ if __name__ == "__main__":
     mode.add_argument("--retained", choices=("light", "dark"), help="probe retained paint on outside focus")
     mode.add_argument("--tab-blur", choices=("light", "dark"), help="probe held traversal after editor blur")
     mode.add_argument("--blank-pointer", choices=("light", "dark"), help="probe a blank press after editor blur")
+    mode.add_argument("--held-stepper", choices=("light", "dark"), help="hold Space and Enter across release and window loss")
+    parser.add_argument("--projected-only", action="store_true", help="diagnose a lone XWayland projection without an X11 peer")
+    parser.add_argument("--retain-stepper", action="store_true", help="diagnose restoring the active stepper instead of a sibling")
     args = parser.parse_args()
+    if args.held_stepper and not args.archive:
+        parser.error("--held-stepper requires the staged consumer's --archive")
+    if args.projected_only and (not args.held_stepper or args.protocol != "x11"):
+        parser.error("--projected-only requires x11 and --held-stepper")
+    if args.retain_stepper and (not args.held_stepper or args.projected_only):
+        parser.error("--retain-stepper requires a regular --held-stepper run")
     args.output.mkdir(parents=True)
     exercise(args.protocol, args.executable.resolve(strict=True), args.output.resolve(), args.archive,
-             args.retained, args.tab_blur, args.blank_pointer)
+             args.retained, args.tab_blur, args.blank_pointer, args.held_stepper, args.projected_only, args.retain_stepper)
