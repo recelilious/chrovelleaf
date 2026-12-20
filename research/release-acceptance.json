@@ -1,5 +1,5 @@
 {
-  "reviewedOn": "2026-12-15",
+  "reviewedOn": "2026-12-20",
   "openIssues": {
     "9": "Divider release acceptance",
     "10": "Control parity and performance",
@@ -11,7 +11,10 @@
     "220": "Collection ActionBar clipping, focus and accessibility",
     "221": "NumberField focus and input modality",
     "299": "Match Breadcrumbs inline and overflow items across resize",
-    "340": "Windows Switch redraw latency"
+    "340": "Windows Switch redraw latency",
+    "580": "ListView selection requests on AT-SPI",
+    "583": "DragPreview multiline height and spacing",
+    "585": "ListView row focus on Windows"
   },
   "availableTargets": [
     "windows-winit",
@@ -535,6 +538,48 @@
           "ListViewItem"
         ],
         "source": "docs/performance-listview.md#measurement-endpoints"
+      },
+      {
+        "id": "listview-atspi-requests",
+        "title": "ListView selection requests on AT-SPI",
+        "areas": [
+          "accessibility"
+        ],
+        "observed": "The prepared grid exposes per-row selection and parent notifications. A separate probe found seven direct Selection requests with different replies from Chromium on each WSLg path. Four Table mutations already matched.",
+        "remaining": "The action and query paths must agree with Chromium across different numbers of realized children without changing unrelated lists.",
+        "check": "Compare replies, errors, focus, row and checkbox state and parent events on both sides of each child-count boundary. Replay reorder and million-row navigation.",
+        "entries": [
+          "ListView"
+        ],
+        "targets": [
+          "linux-wslg-wayland",
+          "linux-wslg-xwayland"
+        ],
+        "issues": [
+          580
+        ],
+        "source": "docs/collections.md#at-spi-table-query-contract"
+      },
+      {
+        "id": "listview-windows-row-focus",
+        "title": "ListView row focus on Windows",
+        "areas": [
+          "accessibility",
+          "input"
+        ],
+        "observed": "In all three selection modes, Chromium accepted focus on two enabled rows. The prepared d75442c7 client rejected all six calls. Both clients rejected each disabled row and kept focus on the external button.",
+        "remaining": "An assistive client cannot focus an enabled DataItem directly in the measured prepared build.",
+        "check": "Request focus from the same external button before each row. Check the focused provider, keyboard continuation, selection and disabled behavior after reorder, removal and scrolling.",
+        "entries": [
+          "ListView"
+        ],
+        "targets": [
+          "windows-winit"
+        ],
+        "issues": [
+          585
+        ],
+        "source": "docs/collections.md#read-windows-selection-through-ui-automation"
       }
     ],
     "menus": [
@@ -904,6 +949,28 @@
         ],
         "source": "docs/transfer.md#local-platform-evidence",
         "observed": "Thunar 4.20.9 completed Copy, Move and Link on WSLg XWayland and private Xvfb. Copy retained the originals, Move preserved the inodes and bytes, and both symbolic links resolved to the intact sources. The source also passed the cancellation and cleanup checks."
+      },
+      {
+        "id": "dragpreview-wrapped-height",
+        "title": "Multiline DragPreview height",
+        "areas": [
+          "visual"
+        ],
+        "observed": "After the vertical layout fix, the following sibling matched Chromium in 224 of 256 cases on each measured platform. It started three pixels too early in the 32 coarse wrapped cases on each platform.",
+        "remaining": "Wrapped labels and descriptions accumulate different advances as the line count increases.",
+        "check": "Measure individual ink bands, preferred height, sibling position and the drag-image crop across densities, directions and scales. Retain the single-line and constrained-height checks.",
+        "entries": [
+          "DragPreview"
+        ],
+        "targets": [
+          "windows-winit",
+          "linux-wslg-wayland",
+          "linux-wslg-xwayland"
+        ],
+        "issues": [
+          583
+        ],
+        "source": "docs/transfer.md#dragpreview-height-in-vertical-flow"
       }
     ],
     "tables": [
