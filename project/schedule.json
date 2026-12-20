@@ -263,6 +263,18 @@
   ],
   "tasks": [
     {
+      "id": "dense-redraw",
+      "issue": 662,
+      "title": "Optimize dense redraws and compare GPU and software frame budgets",
+      "owner": "root",
+      "branch": "codex/dense-redraw",
+      "pr": null,
+      "needs": ["paint-cost"],
+      "status": "in-progress",
+      "acceptance": "Check 8192 live Dividers, compare damage tracking, confirm device identity and measure 120 Hz misses.",
+      "resume": "Use matched release windows, fixed software renders and unchanged pixels."
+    },
+    {
       "id": "paint-cost",
       "issue": 660,
       "title": "Reduce bulk theme update cost and separate ListView drawing from cadence",

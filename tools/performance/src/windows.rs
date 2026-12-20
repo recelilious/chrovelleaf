@@ -18,6 +18,53 @@ use windows_sys::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes};
 
 use crate::metrics::summary;
 
+/// Observe the first Divider's interior on the composed desktop at 1x.
+/// A repeated color cannot establish whether any intermediate updates were shown.
+pub fn sample_divider(
+    window: &slint::Window,
+    deadline: Instant,
+) -> JoinHandle<Result<Value, String>> {
+    use crate::input_probe::duplication::Capture;
+    use ::windows::Win32::Foundation::HWND;
+    use ::windows::Win32::System::Performance::QueryPerformanceFrequency;
+    use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    use slint::winit_030::WinitWindowAccessor;
+
+    let handle = window
+        .with_winit_window(|native| {
+            let RawWindowHandle::Win32(win) = native.window_handle().ok()?.as_raw() else {
+                return None;
+            };
+            (window.scale_factor() == 1.).then_some(win.hwnd.get())
+        })
+        .flatten();
+    thread::spawn(move || {
+        let hwnd = handle.ok_or("pixel sampling requires a Win32 window at Slint scale 1")?;
+        let mut frequency = 0;
+        // SAFETY: the out parameter points to live, writable storage.
+        unsafe { QueryPerformanceFrequency(&mut frequency) }.map_err(|e| e.to_string())?;
+        let capture = Capture::open_with_decoder(HWND(hwnd as *mut _), 24, |rgb| match rgb {
+            [225, 225, 225] => Some(0),
+            [50, 50, 50] => Some(1),
+            _ => None,
+        })
+        .map_err(|e| e.to_string())?;
+        let report = capture
+            .collect_changes(deadline)
+            .map_err(|e| e.to_string())?;
+        let intervals = report.markers.windows(2).map(|pair| {
+            (pair[1].desktop_image_qpc - pair[0].desktop_image_qpc) as f64 * 1000.
+                / frequency as f64
+        });
+        Ok(json!({
+            "over_120hz_budget": intervals.clone().filter(|&ms| ms > 1000. / 120.).count(),
+            "change_interval_ms": summary(intervals),
+            "qpc_frequency": frequency,
+            "capture": report,
+        }))
+    })
+}
+
 #[derive(Serialize)]
 pub struct ProcessSnapshot {
     cpu_100ns: u64,
