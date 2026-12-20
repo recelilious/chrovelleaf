@@ -5,3 +5,18 @@ The pinned Spectrum 2 ListView uses React Aria GridList. On Windows 11 at scale 
 Prepared Windows ListView resolves the current realized row through its existing keyed provider identity. A direct row request emits the existing `enter-view` intent with the current index and nonempty row key. A host using the Rust collection controller can handle this as `Input::FocusRow(index, key)` and publish the new focused index. That input changes focus without toggling selection, arming pointer activation or firing an action. Unkeyed `enter-view` retains the existing entry behavior. The same table keyboard scope handles the subsequent key. A minimal ListView without a host controller still exposes the requested live row as the native focus target. Reordered rows resolve at their current indices, and removed or unrealized providers cannot focus a recycled slot.
 
 The implementation uses the existing pinned Windows provider and named imports. Stock Slint, unrelated List and TableView controls, the prepared grid root and its interactive descendants have their existing focus paths. Linux Selection requests are covered separately in [PR #582](https://github.com/recelilious/chrovelleaf/pull/582).
+
+## Windows verification
+
+Build the archived collections consumers and native probe as described in the [grid accessibility comparison](collections.md#grid-accessibility-comparison). Run the standard probe against each consumer. For the direct row-focus checks, run the following from the checkout with the paths to the extended consumer and probe.
+
+```powershell
+& ./tools/with-desktop.ps1 -Program (Get-Command pwsh).Source -RequireQuotaGate -ArgumentList @(
+    '-NoProfile', '-File', 'tools/collections/listview-grid-uia.ps1',
+    '-Client', $extendedConsumer, '-Mode', 'extended', '-Probe', $uiaProbe, '-RowFocus'
+)
+```
+
+On Windows 11 build 26200.8655 with Slint 1.19.1, winit/software and scale 1, the archived consumer gave the exact enabled row both native focus and a focus-changed event for all six requests. Up and Down continued from the requested row and skipped disabled Bravo. The selection, action log and selection-change count were preserved. Disabled Bravo rejected the request with Copy still focused in all three modes. An independent named-import consumer matched the pinned Chromium comparison for focusability, exact provider identity and disabled rejection across all nine calls.
+
+A held row remained focusable at its new position after reorder. Requests to removed and retired viewport providers left Copy focused. A direct request to the last realized row of a million-row model followed by Up took six realized delegates and 143 model reads, including the End jump and UI Automation queries. The ordinary list item retained its focus exposure, and TableView continued to expose focusable cells with a non-focusable row parent. Linux, macOS and screen-reader speech were outside this Windows provider check.
