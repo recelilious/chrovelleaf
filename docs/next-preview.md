@@ -55,6 +55,8 @@ Use the reviewed changes in the integrated source. Reuse a passing result when t
 
 **After the freeze** — Development builds add [direct ListView focus on Linux](listview-linux-row-focus.md) and [locale-aware typeahead](collections.md#typeahead). These changes are outside the Preview 8 downloads and their six-client acceptance record.
 
+**NumberField on XWayland** — The frozen stepper and window observer match the source that reproduced [a held key restarting after window restoration](numberfield-wslg-hold.md#retaining-focus-on-increase). The reproducer used a later development archive. The six candidate checks did not exercise this sequence. Replay protection requires the updated observer and the new `stepper-key-replayed` binding, both outside Preview 8.
+
 The [acceptance index](release-acceptance.md) retains per-control gaps. In particular, keep the [DragPreview ink and sibling offsets](transfer.md#dragpreview-wrapped-text-advance), fractional Divider placement, font differences, [Switch timing under load](https://github.com/recelilious/chrovelleaf/issues/340), extreme workloads and physical presentation latency visible. Further screen-reader combinations and the order of Linux focus events remain open. Native Linux desktops, high-refresh displays, physical touch, mixed-DPI monitor changes and Mac runtime testing still need hardware. [Platform evidence](platform-gaps.md)
 
 An import or startup failure, a wrong keyboard action, unintended selection or missing distribution notice found during acceptance blocks that candidate. The preview does not claim complete visual or behavior parity. Publishing to GitHub or crates.io is a separate decision.
