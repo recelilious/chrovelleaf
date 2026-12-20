@@ -259,7 +259,8 @@ try {
         Require ([Chrovelleaf.FixtureWindow]::ActivateHitPoint($testHandle, [int]($bounds.Left + 4), [int]($bounds.Top + 4))) 'Activate the fixture through its own padding'
     }
     $grid = Wait-For "ListView type $($gridType.ProgrammaticName)" { Find-Node 'Items' $gridType }
-    & (Resolve-Path -LiteralPath $Probe).Path $fixture.Id $Mode --listview-grid-roles
+    $nativeProbe = (Resolve-Path -LiteralPath $Probe).Path
+    & $nativeProbe $fixture.Id $Mode --listview-grid-roles
     Require ($LASTEXITCODE -eq 0) 'Native UIA AriaRole comparison'
     $plain = Find-Node 'Plain item' $types::ListItem
     $ordinary = $walker.GetParent($plain)
@@ -320,11 +321,15 @@ try {
     "Host selection events with Copy focused $([GridSelectionEvents]::Read())"
 
     if ($extended) {
-        $third = (Find-Node 'Third' $rowType).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern)
-        $third.AddToSelection()
-        $third.AddToSelection()
+        & $nativeProbe --listview-grid-selection $fixture.Id 'Third' 'add'
+        Require ($LASTEXITCODE -eq 0) 'Native AddToSelection with client automatic focus disabled'
         Verify-Selection @('Third') 'Copy'
-        $third.RemoveFromSelection()
+        & $nativeProbe --listview-grid-selection $fixture.Id 'Third' 'add'
+        Require ($LASTEXITCODE -eq 0) 'Repeated native AddToSelection'
+        Verify-Selection @('Third') 'Copy'
+        Send 'sample' 'c' '1' 'c' ''
+        & $nativeProbe --listview-grid-selection $fixture.Id 'Third' 'remove'
+        Require ($LASTEXITCODE -eq 0) 'Native RemoveFromSelection with client automatic focus disabled'
         Verify-Selection @() 'Copy'
         $grid.SetFocus()
         Send 'home' '' '2' 'a'

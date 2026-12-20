@@ -213,9 +213,10 @@ void verify(IUIAutomation* uia, DWORD pid, bool extended) {
 
 int wmain(int argc, wchar_t** argv) {
     const bool picker_feedback = argc == 5 && std::wstring_view(argv[1]) == L"--picker-clock-feedback";
+    const bool listview_selection = argc == 5 && std::wstring_view(argv[1]) == L"--listview-grid-selection";
     const bool form_reader = (argc == 3 || argc == 4) && std::wstring_view(argv[1]) == L"--form-reader";
     const bool observe_form = argc == 4 && std::wstring_view(argv[1]) == L"--form-reader-events";
-    if (!picker_feedback && !form_reader && !observe_form && ((argc != 3 && argc != 4)
+    if (!picker_feedback && !listview_selection && !form_reader && !observe_form && ((argc != 3 && argc != 4)
         || (std::wstring_view(argv[2]) != L"extended" && std::wstring_view(argv[2]) != L"stock")
         || (argc == 4 && std::wstring_view(argv[3]) != L"--disclosure"
             && std::wstring_view(argv[3]) != L"--form-validation"
@@ -224,6 +225,7 @@ int wmain(int argc, wchar_t** argv) {
         std::fprintf(stderr, "Usage: uia.exe <fixture PID> <stock|extended> [--disclosure|--form-validation|--listview-grid-roles|--row-provider]\n"
             "       uia.exe --form-reader <foreground HWND> [Title|Notes|Submit|Reset]\n"
             "       uia.exe --form-reader-events <foreground HWND> <stop file>\n"
+            "       uia.exe --listview-grid-selection <fixture PID> <row name> <add|remove>\n"
             "       uia.exe --picker-clock-feedback <fixture PID> <directory> <locale.kind.mode>\n");
         return 2;
     }
@@ -237,6 +239,8 @@ int wmain(int argc, wchar_t** argv) {
         check(uia->put_TransactionTimeout(2000), "set UIA transaction timeout");
         if (picker_feedback) {
             probe_picker_clock_feedback(uia.Get(), std::stoul(argv[2]), argv[3], argv[4]);
+        } else if (listview_selection) {
+            change_listview_grid_selection(uia.Get(), std::stoul(argv[2]), argv[3], argv[4]);
         } else if (observe_form) {
             form_reader_events(uia.Get(), reinterpret_cast<HWND>(std::stoull(argv[2])), argv[3]);
         } else if (form_reader) {
