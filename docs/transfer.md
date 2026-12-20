@@ -105,9 +105,30 @@ The fixture runs 256 paired cases per backend. It covers short and wrapped descr
 | Wrapped stack | Fine | 100 | 106 | 100 |
 | Wrapped stack | Coarse | 112 | 115 | 109 |
 
-The offsets are logical pixels from the host top. Windows and Fedora 44 clients on both projected WSLg paths each passed 256 archive pairs. Each backend matched 224 browser sibling positions exactly. The remaining 32 cases used natural-height coarse wrapped Arial descriptions, with the native sibling three logical pixels above Chromium in both directions and with either one or two items. The stock renderer had the same text-height difference. The front and rear raster crops are identical between native archives in all cases.
+These logical-pixel offsets record the #577 archive comparison from the host top. Windows and Fedora 44 clients on both projected WSLg paths each passed 256 archive pairs. Each backend matched 224 browser sibling positions exactly. The remaining 32 cases used natural-height coarse wrapped Arial descriptions, with the native sibling three logical pixels above Chromium in both directions and with either one or two items. The stock renderer had the same text-height difference. The front and rear raster crops are identical between native archives in all cases.
 
 The projected X11 witness connected to the WSLg XWayland server on `DISPLAY=:0` through `/tmp/.X11-unix/X0`. The same executable used in the matrix presented a viewable window, reported a software-rendered frame and exited zero. The projected Wayland witness committed a shared-memory buffer, received a compositor frame callback and exited zero. Independent review replayed all three raw matrices and matched each projected executable's digest to its protocol receipt. Browser pointer media and native render scale were set by the fixture. Physical touch and operating system DPI changes were outside this run.
+
+### DragPreview wrapped text advance
+
+The wrapped label and description use the resolved font's natural advance, including leading, to calibrate the renderer's line-height factor. The measurement stays at the actual font size. The hidden measuring elements live in a fixed zero-size container so their amplified measurements stay outside the preview's implicit layout constraints. For the pinned English Arial reference, the label advances are 18 and 22 logical px at fine and coarse density. The description advances are 16 and 18 logical px.
+
+Stage the transfer example twice with the archive procedure above. Use the final #579 archive as stock and an audited #583 archive as the candidate. The example's data includes the repeated Stone text from the independent baseline and Ågyp cases with equal line counts and a two-to-three-line description threshold.
+
+```sh
+node reference/dragpreview-geometry.mjs <new-browser-dir> --multiline
+node reference/capture-dragpreview-native.mjs <stock-executable> <new-stock-dir> --multiline
+node reference/capture-dragpreview-native.mjs <candidate-executable> <new-candidate-dir> --multiline
+node reference/compare-dragpreview-multiline.mjs <browser-dir> <stock-dir> <candidate-dir> <report.json> <stock-executable> <candidate-executable> --self-test
+```
+
+The comparison checks preferred heights, the physical marker belonging to the next sibling, and each label and description line's median painted row, horizontal ink coverage and foreground pixel count. Both capture manifests must match the browser font and the supplied executable digests. Each phase requires the complete configuration matrix and distinct rasters. Median ink rows keep detached accents and descenders in the line measurement. The report stores absolute ink row offsets and accumulated advance from the first line. It also checks every short single-line front byte for byte against stock. The self-test rejects repeated captures and cases, mismatched font and executable manifests, and raster mutations that erase the ID label, clip a trailing word or replace a text line with a thin stroke. Run the earlier flow comparator with `--calibrated` and the final #579 archive as its baseline to verify the automatic and constrained layout sizes and the rear paint bounds. [Wrapped line-height issue](https://github.com/recelilious/chrovelleaf/issues/583)
+
+Windows 11 and Fedora 44 on both projected WSLg paths each matched all 256 logical preferred heights. On each backend, 48 front crops for single-line previews were byte-identical to stock. Across 880 measured lines per backend, the absolute median ink row and accumulated advance from the first line varied by at most two physical pixels from Chromium. Of the 256 next-sibling markers, 200 matched exactly and the others differed by one physical pixel. The independent Windows Stone replay matched all 48 preferred heights. The separate Windows calibrated flow test matched all 256 logical sibling positions and preserved the rear paint bounds and 128 short crops. The four-line coarse description now measures 112 logical px in natural flow.
+
+The projected Wayland executable committed a 1120×752 shared-memory buffer to WSLg Weston and received a compositor frame callback. The projected XWayland executable reached `IsViewable` on `DISPLAY=:0` and reported a software-rendered frame. Both exited zero and their saved rasters matched the corresponding matrix frames byte for byte. Both passed the managed pointer fixture, which checks the dragged bitmap, accepted and rejected drops, and disabled-zone behavior using input directed to Slint. The comparisons use locally installed Arial, emulated browser pointer media, the native `coarse-input` property, and render scales 1 and 1.25. Physical touch, monitor DPI transitions, other fonts, non-WSLg compositors and macOS were outside this run.
+
+The Windows OLE source fixture used the same archived consumer and a separate native target. At 96 DPI, Escape and target rejection canceled, then Copy and Link delivered both paths and the exact text. The 206×46 drag image contained both the card and the badge beyond the system pointer glyph. The input driver used DPI-aware screen coordinates and verified both fixture windows' hit points. See [the native source fixture](#outgoing-windows-drag) for the desktop guard and replay command.
 
 ### Paste into a focused DropZone
 

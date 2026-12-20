@@ -1,5 +1,8 @@
-use crate::{ChrovelleafTheme, DragPreviewGeometry, DragPreviewStackFlow};
-use slint::{ComponentHandle, Model, ModelRc, Timer};
+use crate::{
+    ChrovelleafTheme, DragPreviewGeometry, DragPreviewMultiline, DragPreviewStackFlow,
+    PreviewMultilineCase,
+};
+use slint::{ComponentHandle, Model, ModelRc, Timer, VecModel};
 use std::cell::RefCell;
 use std::error::Error;
 use std::ffi::OsStr;
@@ -16,6 +19,47 @@ pub fn run(configuration: &str, font: &str, output: PathBuf, mode: &OsStr) -> Re
     else {
         return Err("use light|dark-fine|coarse-ltr|rtl".into());
     };
+    if mode == "--preview-multiline" {
+        let window = DragPreviewMultiline::new()?;
+        window.set_dark(theme == "dark");
+        window.set_coarse(density == "coarse");
+        window.set_rtl(direction == "rtl");
+        window
+            .global::<ChrovelleafTheme>()
+            .set_font_family(font.into());
+        let cases = include_str!("../ui/preview-multiline.txt")
+            .lines()
+            .map(|line| {
+                let parts = line.split('|').collect::<Vec<_>>();
+                let [_, slot, stack, count, word] = parts[..] else {
+                    panic!("invalid multiline fixture row");
+                };
+                let text = vec![word; count.parse().expect("multiline repetition count")].join(" ");
+                let (label, description) = if slot == "label" {
+                    (text, String::new())
+                } else {
+                    ("ID".to_owned(), text)
+                };
+                PreviewMultilineCase {
+                    label: label.into(),
+                    description: description.into(),
+                    stack: stack == "stack",
+                }
+            })
+            .collect::<Vec<_>>();
+        let heights = Rc::new(RefCell::new(vec![-1.; cases.len()]));
+        let measured = heights.clone();
+        window.set_cases(ModelRc::new(VecModel::from(cases)));
+        window.on_measured(move |index, height| measured.borrow_mut()[index as usize] = height);
+        let weak = window.as_weak();
+        Timer::single_shot(Duration::from_millis(750), move || {
+            weak.unwrap().invoke_request_metrics()
+        });
+        return run_window(window, output, move |_| {
+            ModelRc::new(VecModel::from(heights.borrow().clone()))
+        });
+    }
+
     if mode == "--preview-stack-flow" {
         let window = DragPreviewStackFlow::new()?;
         window.set_dark(theme == "dark");
