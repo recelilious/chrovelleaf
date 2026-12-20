@@ -192,6 +192,22 @@ pub struct PlatformNode {`],
             interfaces.insert(Interface::Text);`],
     ['src/node.rs', 'impl PlatformNode {',
       `impl PlatformNode {
+    pub fn has_list_view_selection(&self) -> bool {
+        self.resolve(|node| Ok(node.data().is_list_view_grid())).unwrap_or(false)
+    }
+
+    pub fn list_grid_child_selected(&self, index: i32) -> Option<bool> {
+        self.resolve(|node| {
+            if !node.data().is_list_view_grid() {
+                return Ok(None);
+            }
+            let selected = usize::try_from(index).ok()
+                .and_then(|index| node.filtered_children(filter).nth(index))
+                .is_some_and(|child| child.is_selected() == Some(true));
+            Ok(Some(selected))
+        }).ok().flatten()
+    }
+
     pub fn list_grid_size(&self) -> Result<(i32, i32)> {
         self.resolve(|grid| {
             if !is_list_grid(&grid) {
@@ -241,6 +257,32 @@ pub struct PlatformNode {`],
       'use accesskit_atspi_common::{FullNodeId, PlatformNode};'],
     ['src/atspi/interfaces/selection.rs', 'use zbus::{fdo, interface, names::OwnedUniqueName};',
       'use zbus::{fdo, interface, names::{OwnedUniqueName, UniqueName}};'],
+    ['src/atspi/interfaces/selection.rs',
+      '    fn get_selected_child(&self, selected_child_index: i32) -> fdo::Result<(OwnedObjectAddress,)> {',
+      `    fn get_selected_child(&self, selected_child_index: i32) -> fdo::Result<(OwnedObjectAddress,)> {
+        if self.node.has_list_view_selection() {
+            return Ok((OwnedObjectAddress::null(),));
+        }`],
+    // Chromium skips grid rows for Selection mutations. The bulk calls succeed
+    // with no eligible children, while indexed mutation calls return false.
+    ...[
+      ['select_child(&self, child_index: i32)', false],
+      ['deselect_selected_child(&self, selected_child_index: i32)', false],
+      ['deselect_child(&self, child_index: i32)', false],
+      ['select_all(&self)', true],
+      ['clear_selection(&self)', true],
+    ].map(([method, reply]) => {
+      const signature = `    fn ${method} -> fdo::Result<bool> {`;
+      return ['src/atspi/interfaces/selection.rs', signature, `${signature}
+        if self.node.has_list_view_selection() {
+            return Ok(${reply});
+        }`];
+    }),
+    ['src/atspi/interfaces/selection.rs', '    fn is_child_selected(&self, child_index: i32) -> fdo::Result<bool> {',
+      `    fn is_child_selected(&self, child_index: i32) -> fdo::Result<bool> {
+        if let Some(selected) = self.node.list_grid_child_selected(child_index) {
+            return Ok(selected);
+        }`],
     ['src/atspi/interfaces/selection.rs', 'fn map_child_index(index: i32) -> fdo::Result<usize> {',
       tableInterfaces + '\nfn map_child_index(index: i32) -> fdo::Result<usize> {'],
     ['src/atspi/bus.rs', '        if new_interfaces.contains(Interface::Text) {',

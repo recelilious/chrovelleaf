@@ -5,11 +5,12 @@ export const listViewGridExtensions = {
     ['typeregister.rs', '        ("accessible-table-role", Type::Int32),',
       `        ("accessible-table-role", Type::Int32),
         ("accessible-grid-item-key", Type::String),
+        ("accessible-list-view-grid", Type::Bool),
         ("accessible-grid-multiselectable", Type::Bool),
         ("accessible-action-focus-grid", noarg_callback_type()),`],
   ],
   'i-slint-core': [
-    ['accessibility.rs', '    SortDirection,\n}', '    SortDirection,\n    GridItemKey,\n    GridMultiselectable,\n}'],
+    ['accessibility.rs', '    SortDirection,\n}', '    SortDirection,\n    GridItemKey,\n    GridMultiselectable,\n    ListViewGrid,\n}'],
     ['accessibility.rs', '    DeselectRow,\n', '    DeselectRow,\n    FocusGrid,\n'],
     ['accessibility.rs', '        const DeselectRow = 1 << 9;',
       '        const DeselectRow = 1 << 9;\n        const FocusGrid = 1 << 10;'],
@@ -30,6 +31,12 @@ export const listViewGridExtensions = {
       '                Some(4) => Role::ColumnHeader,\n                Some(5) => Role::Grid,'],
     ['accesskit.rs', '        let mut node = Node::new(role);',
       `        let mut node = Node::new(role);
+        if role == Role::Grid
+            && item.accessible_string_property(AccessibleStringProperty::ListViewGrid)
+                .is_some_and(|value| value == "true")
+        {
+            node.set_list_view_grid();
+        }
         if role == Role::Grid
             && item.accessible_string_property(AccessibleStringProperty::GridMultiselectable)
                 .is_some_and(|value| value == "true")
@@ -144,6 +151,13 @@ struct NodeCollection {`],
             || self.nodes.grid_item_targets.keys().any(|id| self.nodes.item_rc_for_node_id(*id).is_none())
         {`],
   ],
+  accesskit: [
+    ['src/lib.rs', '    Offscreen,\n}', '    Offscreen,\n    ListViewGrid,\n}'],
+    ['src/lib.rs', '    (Offscreen, is_offscreen, set_offscreen, clear_offscreen)',
+      `    (Offscreen, is_offscreen, set_offscreen, clear_offscreen),
+    /// Whether the widget supplies ListView grid semantics.
+    (ListViewGrid, is_list_view_grid, set_list_view_grid, clear_list_view_grid)`],
+  ],
   accesskit_windows: [
     ['src/node.rs', '    node.role() == Role::Table && node.data().row_count().is_some()',
       '    matches!(node.role(), Role::Table | Role::Grid) && node.data().row_count().is_some()'],
@@ -173,6 +187,7 @@ export const listViewGridWidgets = [
   ['ui/controls/list-view.slint', '    accessible-role: list;\n    accessible-label: accessible-name;',
     `    accessible-role: table;
     accessible-table-role: 5;
+    accessible-list-view-grid: true;
     accessible-row-count: count;
     accessible-column-count: 1;
     accessible-grid-multiselectable: selection-mode == CollectionSelectionMode.multiple;
