@@ -2202,6 +2202,30 @@
       "resume": "Merged in #628. Eight retained cases and 12 stock sibling regressions passed. Four XWayland traces confirmed Increase owned each replay. Both Windows probes passed. See docs/numberfield-wslg-hold.md."
     },
     {
+      "id": "numberfield-restore-rail",
+      "issue": 630,
+      "title": "Verify projected cursor placement and Left for NumberField editor restoration",
+      "owner": "stepper-rail",
+      "branch": "codex/numberfield-restore-rail",
+      "needs": ["numberfield-rail-hold"],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Inspect and park the host pointer with guarded numeric window ownership, verify the exact click point and deliver Left only with fixture focus. Test helper rejection and cleanup.",
+      "resume": "Add opt-in operations to the shared RAIL input helper. Root owns live use under #631."
+    },
+    {
+      "id": "numberfield-editor-restore",
+      "issue": 631,
+      "title": "Compare NumberField editor focus on WSLg window restoration against Chromium",
+      "owner": "root",
+      "branch": "codex/numberfield-editor-restore",
+      "needs": ["numberfield-x11-replay", "numberfield-restore-rail"],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Check pointer and keyboard entry, inside and outside cursor, editor focus and paint on actual restore, plus subsequent input in both themes and both WSLg profiles. Record transport and parity limits separately.",
+      "resume": "Reuse the #546 Chromium restore trace and the audited #628 downstream fixtures. Verify winit, projection, actual Slint item and rendered state."
+    },
+    {
       "id": "numberfield-focus-modality",
       "issue": 221,
       "title": "Match NumberField focus indication across editor and stepper input",
@@ -3360,14 +3384,14 @@
       "parent": "root",
       "model": "gpt-6.1-sol",
       "effort": "high",
-      "issues": [221, 622]
+      "issues": [221, 622, 631]
     },
     {
       "alias": "stepper_input_review",
       "parent": "root",
       "model": "gpt-6.1-sol",
       "effort": "high",
-      "issues": [221, 622, 625]
+      "issues": [221, 622, 625, 631]
     },
     {
       "alias": "checkbox_input_review",
