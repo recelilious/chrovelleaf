@@ -16,9 +16,9 @@ const cases = [
   {scenario: 'multiple', selected: ['a', 'c'], first: 'Charlie', arrow: 'arrow-up', moved: 'Alpha'},
 ];
 
-function fixture(mode, protocol, {scenario, selected, first, arrow, moved}) {
+function fixture(mode, protocol, {scenario, selected, first, arrow, moved}, checkboxReceiver) {
   const browser = mode === 'browser';
-  const key = {Alpha: 'a', Bravo: 'b', Charlie: 'c', Copy: ''};
+  const key = {Alpha: 'a', Bravo: 'b', Charlie: 'c', 'Select Charlie': 'c', Copy: ''};
   const node = (name, role, id) => ({name, role, path: `/org/a11y/atspi/accessible/${browser ? id : `0/${id}`}`});
   const rows = [node('Alpha', 'table-row', 1), node('Bravo', 'table-row', 2), node('Charlie', 'table-row', 3)];
   const copy = node('Copy', browser ? 'button' : 'push-button', 4);
@@ -34,7 +34,7 @@ function fixture(mode, protocol, {scenario, selected, first, arrow, moved}) {
       serial: String(index + 3), userChanges: 0,
       ...(browser ? {
         focus: name === 'Select Charlie' ? '' : name, scroll: 0, documentFocused: true,
-        focusedKey: key[name] ?? '', ownerKey: key[name] ?? 'c', selected, rows: ['a', 'b', 'c'],
+        focusedKey: name === 'Select Charlie' ? '' : key[name], ownerKey: key[name], selected, rows: ['a', 'b', 'c'],
       } : {
         focusedKey: index === 3 && protocol === 'wayland' ? key[moved] : key[name],
         selected: selected.join(','), actions: '', delegates: 3, modelReads: 0,
@@ -43,8 +43,8 @@ function fixture(mode, protocol, {scenario, selected, first, arrow, moved}) {
   });
 
   const destinations = [first, moved, 'Copy', moved];
-  if (browser && scenario === 'multiple') destinations[0] = 'Select Charlie';
-  if (browser && scenario === 'single') destinations[3] = 'Select Charlie';
+  if ((browser || checkboxReceiver) && scenario === 'multiple') destinations[0] = 'Select Charlie';
+  if ((browser || checkboxReceiver) && scenario === 'single') destinations[3] = 'Select Charlie';
   const steps = ['shift-tab', arrow, 'tab', 'shift-tab'].map((key, index) => {
     const loss = {type: focusEvent, source: nodes[destinations[index - 1] ?? 'Copy'], value: 0};
     const gain = {type: focusEvent, source: nodes[destinations[index]], value: 1};
@@ -68,7 +68,7 @@ function fixture(mode, protocol, {scenario, selected, first, arrow, moved}) {
   }};
 }
 
-function runMatrix(t, corrupt) {
+function runMatrix(t, {checkboxReceiver = false, nativeCheckbox = checkboxReceiver, corrupt} = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'listview-tab-entry-'));
   t.after(() => rmSync(directory, {recursive: true, force: true}));
   for (const protocol of ['wayland', 'x11']) {
@@ -77,7 +77,7 @@ function runMatrix(t, corrupt) {
         const {scenario} = spec;
         const stem = `${mode}-${protocol}-${scenario}`;
         // Clone the JSON record to make every sampled object independent, as it is on disk.
-        const fixtureData = fixture(mode, protocol, spec);
+        const fixtureData = fixture(mode, protocol, spec, nativeCheckbox);
         fixtureData.receipt = JSON.parse(JSON.stringify(fixtureData.receipt));
         if (stem === corrupt?.stem) corrupt.change(fixtureData);
         writeFileSync(join(directory, `${stem}.json`), JSON.stringify(fixtureData.receipt));
@@ -85,7 +85,9 @@ function runMatrix(t, corrupt) {
       }
     }
   }
-  const result = spawnSync(process.execPath, [comparator, directory], {encoding: 'utf8'});
+  const args = [comparator, directory];
+  if (checkboxReceiver) args.push('--checkbox-receiver');
+  const result = spawnSync(process.execPath, args, {encoding: 'utf8'});
   assert.ifError(result.error);
   return result;
 }
@@ -120,6 +122,59 @@ test('validates both protocols and three selection modes with ordered provider e
     }
   }
   assert.equal(comparisons.at(-1).extended[1].order, 'loss-first');
+});
+
+test('requires matching checkbox receivers on both protocols when enabled', t => {
+  const result = runMatrix(t, {checkboxReceiver: true});
+  assert.equal(result.status, 0, result.stderr);
+  const {comparisons, targetDifferences, orderDifferences} = JSON.parse(result.stdout);
+  assert.deepEqual(targetDifferences, []);
+  assert.equal(orderDifferences.length, 23);
+  for (const {scenario, browser, extended} of comparisons) {
+    const targets = scenario === 'none' ? ['Charlie', 'Alpha', 'Copy', 'Alpha']
+      : scenario === 'single' ? ['Alpha', 'Charlie', 'Copy', 'Select Charlie']
+      : ['Select Charlie', 'Alpha', 'Copy', 'Alpha'];
+    assert.deepEqual(browser.map(step => step.to), targets);
+    assert.deepEqual(extended.map(step => step.to), targets);
+  }
+});
+
+test('rejects receipts for the other receiver profile', async t => {
+  for (const checkboxReceiver of [true, false]) {
+    const profile = checkboxReceiver ? 'checkbox receiver' : 'legacy row receiver';
+    await t.test(profile, subtest => {
+      const result = runMatrix(subtest, {checkboxReceiver, nativeCheckbox: !checkboxReceiver});
+      assert.equal(result.status, 1, result.stderr);
+      assert.equal(result.stdout, '');
+      assert.match(result.stderr, /extended wayland single: step 4 \(shift-tab\): expected sole AT-SPI focus on the exact target/);
+    });
+  }
+});
+
+test('rejects checkbox focus with a stale controller key or an incorrect focus event', async t => {
+  const corruptions = [
+    ['missing native owner key', 'extended-wayland-single', data => {
+      data.receipt.tabEntry.steps[3].after.model.focusedKey = '';
+    }, /unexpected controller focus key/],
+    ['wrong native receiver path', 'extended-x11-multiple', data => {
+      data.receipt.tabEntry.steps[0].after.focus[0].path += '1';
+    }, /expected sole AT-SPI focus on the exact target/],
+    ['native departure reports loss from the row', 'extended-x11-multiple', data => {
+      const {steps, rows} = data.receipt.tabEntry;
+      steps[1].events.find(event => event.value === 0).source = rows[2];
+    }, /expected one focus loss from Select Charlie and one focus gain on Alpha/],
+    ['browser reports row key as direct checkbox key', 'browser-wayland-single', data => {
+      data.receipt.tabEntry.steps[3].after.model.focusedKey = 'c';
+    }, /browser active element key/],
+  ];
+  for (const [name, stem, change, message] of corruptions) {
+    await t.test(name, subtest => {
+      const result = runMatrix(subtest, {checkboxReceiver: true, corrupt: {stem, change}});
+      assert.equal(result.status, 1, result.stderr);
+      assert.equal(result.stdout, '');
+      assert.match(result.stderr, message);
+    });
+  }
 });
 
 test('rejects damaged or contaminated evidence', async t => {
@@ -170,7 +225,7 @@ test('rejects damaged or contaminated evidence', async t => {
   ];
   for (const [name, stem, change, message] of corruptions) {
     await t.test(name, subtest => {
-      const result = runMatrix(subtest, {stem, change});
+      const result = runMatrix(subtest, {corrupt: {stem, change}});
       assert.equal(result.status, 1, result.stderr);
       assert.equal(result.stdout, '');
       assert.match(result.stderr, message);

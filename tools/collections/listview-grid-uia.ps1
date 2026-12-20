@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory)][ValidateSet('stock','extended')][string]$Mode,
     [Parameter(Mandatory)][string]$Probe,
     [switch]$TabEntry,
+    [switch]$CheckboxEntry,
     [switch]$RowFocus,
     [switch]$RowFocusCompatibility
 )
@@ -247,6 +248,15 @@ function Check-RowFocusCompatibility($Grid) {
     Write-Output 'Managed Highlight, legacy and rejected requests, unmanaged retirement and native focus outlines verified.'
 }
 
+function Confirm-EntryFocus($Target, [string]$Step) {
+    $null = Wait-For $Step {
+        $Target.Equals($ae::FocusedElement) -and [GridSelectionEvents]::SawFocus($Target)
+    }
+    $trail = [GridSelectionEvents]::FocusTrail().Trim().Split(' ')
+    Require ($trail.Count -eq 1 -and $trail[0] -ceq ($Target.GetRuntimeId() -join '.')) "$Step needs one exact focus event"
+    "$Step -> $($Target.Current.Name), one focus event"
+}
+
 function Check-TabEntry($Grid) {
     Add-Type -AssemblyName System.Windows.Forms
     foreach ($kind in 'none','single','multiple') {
@@ -259,22 +269,49 @@ function Check-TabEntry($Grid) {
         $first = Grid-Row $Grid 0
         $last = Grid-Row $Grid 2
         $target = if ($kind -eq 'single') { $first } else { $last }
+        if ($CheckboxEntry -and $kind -ne 'none') {
+            $check = Wait-For 'Charlie selection checkbox' { Find-Node 'Select Charlie' $types::CheckBox }
+            if ($kind -eq 'multiple') { $target = $check }
+        }
         $keys = switch ($kind) { 'none' { '' } 'single' { 'a' } 'multiple' { 'a,c' } }
         [GridSelectionEvents]::ClearFocusEvent()
         Require ([Chrovelleaf.FixtureWindow]::GetForegroundWindow() -eq $testHandle) 'Fixture must own the keyboard'
         # Copy is the first control. Reverse traversal wraps to the last control, Items.
         [System.Windows.Forms.SendKeys]::SendWait('+{TAB}')
-        $null = Wait-For "Shift+Tab reaches the expected $kind row" {
-            $target.Equals($ae::FocusedElement) -and [GridSelectionEvents]::SawFocus($target)
-        }
         $key = if ($kind -eq 'single') { 'a' } else { 'c' }
+        Confirm-EntryFocus $target "Shift+Tab $kind"
         Send 'sample' $keys '0' $key ''
-        $trail = [GridSelectionEvents]::FocusTrail().Trim().Split(' ')
-        $gridEvent = $trail -contains ($Grid.GetRuntimeId() -join '.')
-        "Shift+Tab $kind -> $key, grid focus event $gridEvent, total events $($trail.Count)"
-        Require ($trail.Count -eq 1 -and $trail[0] -ceq ($target.GetRuntimeId() -join '.')) 'One row focus event without intermediate grid focus'
+        if ($CheckboxEntry) {
+            [GridSelectionEvents]::ClearFocusEvent()
+            if ($kind -eq 'single') {
+                Send 'down' $keys '0' 'c' ''
+                $key = 'c'
+                $target = $last
+            } else {
+                Send 'up' $keys '0' 'a' ''
+                $key = 'a'
+                $target = $first
+            }
+            Confirm-EntryFocus $target "Arrow $kind"
+            [GridSelectionEvents]::ClearFocusEvent()
+        }
         Send 'tab' $keys '0' $key ''
         $null = Wait-For 'Tab returns to Copy' { (Find-Node 'Copy' $types::Button).Equals($ae::FocusedElement) }
+        if ($CheckboxEntry) {
+            Confirm-EntryFocus (Find-Node 'Copy' $types::Button) "Tab $kind"
+            [GridSelectionEvents]::ClearFocusEvent()
+            Require ([Chrovelleaf.FixtureWindow]::GetForegroundWindow() -eq $testHandle) 'Fixture must own the keyboard'
+            [System.Windows.Forms.SendKeys]::SendWait('+{TAB}')
+            if ($kind -eq 'single') { $target = $check }
+            Confirm-EntryFocus $target "Shift+Tab reentry $kind"
+            Send 'sample' $keys '0' $key ''
+            if ($kind -eq 'single') {
+                [GridSelectionEvents]::ClearFocusEvent()
+                $last.SetFocus()
+                Confirm-EntryFocus $last 'Direct row request while its checkbox has focus'
+                Send 'sample' $keys '0' 'c' ''
+            }
+        }
     }
 }
 
@@ -423,11 +460,11 @@ try {
     }
     "WINDOWS UIA $Mode $($gridType.ProgrammaticName) rows=$($rowType.ProgrammaticName) GridPattern=$extended named checkbox=True"
 
-    if ($RowFocus -or $RowFocusCompatibility -or $TabEntry) {
+    if ($RowFocus -or $RowFocusCompatibility -or $TabEntry -or $CheckboxEntry) {
         Require $extended 'The row-focus probe uses the prepared Windows grid'
         [Windows.Automation.Automation]::AddAutomationFocusChangedEventHandler([GridSelectionEvents]::FocusHandler)
         $focusRegistered = $true
-        if ($TabEntry) { Check-TabEntry $grid }
+        if ($TabEntry -or $CheckboxEntry) { Check-TabEntry $grid }
         elseif ($RowFocusCompatibility) { Check-RowFocusCompatibility $grid }
         else { Check-RowFocus $grid }
         return
