@@ -109,6 +109,7 @@ mod input {
             let update = input.observe(window, event);
             app.set_stepper_key_replayed(input.stepper_key_replayed());
             if let Some(state) = update {
+                app.set_pointer_restore_generation(input.pointer_restore_generation());
                 apply(&app, state, &trace);
             }
             // The application owns this shortcut and its propagation decision.

@@ -14,7 +14,7 @@ On Linux select one backend with `--no-default-features --features wayland,windo
 
 Enable `numeric-window-input` on your runtime Chrovelleaf dependency. Keep one `WindowInput` per window. In your existing `on_winit_window_event` callback, update the bindings before Slint handles the event.
 
-1. Call `input.observe(window, event)`. Apply the returned state when present. The [Rust example](src/main.rs) maps the three fields in `apply`.
+1. Call `input.observe(window, event)`. When it returns a snapshot, apply its three fields and set `pointer-restore-generation` from `input.pointer_restore_generation()`. The [Rust example](src/main.rs) shows both steps. On Linux this lets the editor distinguish a parked pointer returning with the window from a later hover.
 2. Set the window's `stepper-key-replayed` input to `input.stepper_key_replayed()` **on every event**, even when the state did not change. Pass it to each [NumberField](ui/main.slint). This keeps a held Space or Enter from restarting on X11 window restoration.
 3. Handle your shortcuts and propagate other events. The stepper itself handles confirmed replays, so other controls can use those keys normally.
 

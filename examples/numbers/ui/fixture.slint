@@ -24,6 +24,7 @@ export component NumericBehavior inherits Window {
     in property <NumericFocusModality> window-modality;
     in property <NumericStepperRepeatState> window-stepper-repeat;
     in property <bool> stepper-key-replayed;
+    in property <int> pointer-restore-generation;
     in property <bool> repeat-fixture;
     in-out property <NumericValue> first-count: { has-value: true, value: 0 };
     in-out property <NumericValue> second-count: { has-value: true, value: 0 };
@@ -122,6 +123,7 @@ export component NumericBehavior inherits Window {
         focus-entry-modality: root.window-modality;
         stepper-repeat-state: root.window-stepper-repeat;
         stepper-key-replayed: root.stepper-key-replayed;
+        pointer-restore-generation: root.pointer-restore-generation;
         minimum: 1; maximum: 15; step: 2;
         enabled: !root.disabled;
         read-only: root.read-only;
@@ -170,6 +172,7 @@ export component NumericBehavior inherits Window {
         value <=> root.first-count;
         stepper-repeat-state: root.window-stepper-repeat;
         stepper-key-replayed: root.stepper-key-replayed;
+        pointer-restore-generation: root.pointer-restore-generation;
         changed(value) => { root.first-count-event(value); }
     }
 
@@ -182,6 +185,7 @@ export component NumericBehavior inherits Window {
         value <=> root.second-count;
         stepper-repeat-state: root.window-stepper-repeat;
         stepper-key-replayed: root.stepper-key-replayed;
+        pointer-restore-generation: root.pointer-restore-generation;
         changed(value) => { root.second-count-event(value); }
     }
 

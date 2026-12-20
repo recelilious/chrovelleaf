@@ -231,6 +231,7 @@ export component NumberField inherits Rectangle {
     in property <bool> hide-stepper;
     in property <bool> wheel-disabled;
     in property <NumericFocusModality> focus-entry-modality;
+    in property <int> pointer-restore-generation;
     in property <NumericStepperRepeatState> stepper-repeat-state;
     in property <bool> stepper-key-replayed;
     in property <bool> dark: ChrovelleafTheme.dark;
@@ -357,6 +358,13 @@ export component NumberField inherits Rectangle {
     changed locale => { root.sync-editor(); }
     changed format-options => { root.sync-editor(); }
     changed grouping-mode => { root.sync-editor(); }
+    changed pointer-restore-generation => {
+        // A Linux pointer enter can follow the window's keyboard focus.
+        // Ordinary hover changes only the next entry's modality.
+        if root.has-focus && root.focus-entry-modality == NumericFocusModality.pointer {
+            root.outline-modality = NumericFocusModality.pointer;
+        }
+    }
     changed has-focus => {
         if !root.has-focus {
             root.tracking-key-edit = false;
