@@ -518,8 +518,19 @@
           "visual",
           "input"
         ],
-        "remaining": "Host-measured rows need fresh geometry after a font or width change. The native model covers one primary action and has known typeahead, reverse Tab and touch limits.",
-        "check": "Drive keyed reorder and filter, change width and fonts, and compare visible rows, focus, range selection and append loading. Cover reverse Tab, typeahead with a locale-sensitive host matcher and touch behavior."
+        "remaining": "Host-measured rows need fresh geometry after a font or width change. The native model covers one primary action and has known reverse Tab and touch limits.",
+        "check": "Drive keyed reorder and filter, change width and fonts, and compare visible rows, focus, range selection and append loading. Cover reverse Tab and touch behavior."
+      },
+      {
+        "id": "listview-typeahead",
+        "title": "ListView search by locale",
+        "areas": ["input"],
+        "observed": "The stock example on Windows and both WSLg paths matched all 25 focus steps in 13 Chromium cases across six locales. Search preserved selection through a space after an accented word. Each case ended with an independent action check.",
+        "remaining": "The Slint window-event replay does not cover IME composition, system keyboard layouts or other versions of the collation data.",
+        "check": "Capture the pinned ListView, replay its keys in the external consumer and compare the focused key, selected keys and action count. Repeat with a real keyboard layout and IME for the target locale.",
+        "entries": ["ListView"],
+        "targets": ["windows-winit", "linux-wslg-wayland", "linux-wslg-xwayland"],
+        "source": "docs/collections.md#typeahead-comparison"
       },
       {
         "id": "listview-scroll-cost",
@@ -543,8 +554,8 @@
           "accessibility"
         ],
         "observed": "Ten targeted Selection requests per WSLg path retained Copy focus. Nine matched Chromium and the native invalid member lookup returned null. Neither rows nor checkboxes changed. A separate grid retained real member objects as its selection count changed from one to two and back to one.",
-        "remaining": "Direct row focus on Linux and screen-reader behavior on physical desktops need separate evidence.",
-        "check": "Keep the Selection replies and child-count boundaries separate from direct row focus. Compare the actual focused object after an AT-SPI focus request on enabled and disabled rows.",
+        "remaining": "Selection changes announced by screen readers on a physical Linux desktop still need evidence.",
+        "check": "Keep the Selection replies and child-count boundaries separate from direct row focus. Check the spoken selection against the provider state.",
         "entries": [
           "ListView"
         ],
@@ -556,6 +567,17 @@
           10
         ],
         "source": "docs/collections.md#table-interface-comparison"
+      },
+      {
+        "id": "listview-linux-row-focus",
+        "title": "ListView row focus on Linux",
+        "areas": ["accessibility", "input"],
+        "observed": "On both WSLg paths the prepared provider matched the focused object and next arrow destination in all nine Chromium cases. Four more checks per path covered rejected requests, missing host updates, retired rows and legacy callbacks.",
+        "remaining": "AccessKit emits focus gain before loss. Chromium emits loss before gain. Screen-reader speech and physical Linux desktop behavior remain open.",
+        "check": "Check the focused object and both events after GrabFocus, then the row reached by an arrow key. A true reply alone also occurs for a disabled target.",
+        "entries": ["ListView"],
+        "targets": ["linux-wslg-wayland", "linux-wslg-xwayland"],
+        "source": "docs/listview-linux-row-focus.md#measured-behavior"
       },
       {
         "id": "listview-windows-row-focus",
