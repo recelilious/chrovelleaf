@@ -6,8 +6,8 @@
     {
       "alias": "root",
       "parent": "launch",
-      "model": "gpt-6.2-astra",
-      "effort": "high"
+      "model": "gpt-6.3-astra",
+      "effort": "ultra"
     },
     {
       "alias": "quota",
@@ -381,24 +381,12 @@
       "resume": "Verified against both Chromium capture receipts and the WSLg local evidence heading."
     },
     {
-      "id": "collections-package-guide",
-      "issue": 11,
-      "title": "Keep the archived collection guide's ActionBar replay link usable",
-      "owner": "root",
-      "branch": "codex/collections-package-guide",
-      "pr": 581,
-      "needs": ["distribution"],
-      "acceptance": "Audit the retained Cargo package and resolve the guide's external replay procedure at its pinned revision.",
-      "status": "done",
-      "resume": "PR #581 replaces the broken relative link found in the integrated #569 archive. The packaged-guide preflight and distribution regression tests pass."
-    },
-    {
       "id": "release",
       "issue": 11,
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
-      "branch": "codex/first-window-rust-195",
-      "pr": 532,
+      "branch": "codex/release-coordination-dec20",
+      "pr": 581,
       "needs": [
         "families",
         "linux",
@@ -440,7 +428,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "PR #532 enforces the Adobe license and origin on both picker clock translation consumers. The combined Divider and Windows Unicode packet kit at 11413da3 resolved and verified in an external Windows workspace. Windows and Fedora reproduced the standard crate and kit at 1e2cc716. Issue #11 records the archive checks, Apple compile checks and outstanding runtime work."
+      "resume": "PR #532 checked both picker clock translation consumers. PR #581 (b8bfe416, codex/collections-package-guide) fixed the ActionBar replay link and verified the packaged guide. At d75442c7 the Windows external consumer passed 31 UIA checks and four DragPreview states. Compare independent Fedora archives and complete signed local checks. Apple checks cover compilation only. Preview 7 remains pinned to 4afdc7c9."
     },
     {
       "id": "press",
@@ -706,9 +694,21 @@
       "branch": "codex/listview-atspi-table",
       "needs": ["listview-grid-semantics"],
       "acceptance": "Capture pinned Chromium table and cell operations on both WSLg protocols and reproduce supported queries in an archived prepared ListView with bounded realization.",
-      "status": "in-progress",
+      "status": "done",
       "pr": 569,
-      "resume": "PR #569 records the pinned Wayland and XWayland browser queries. Verify the archived prepared Linux transport, bounded lookup, and the scoped SelectionChanged correction with the collections fixture."
+      "resume": "PR #569 (3f074468) verified prepared ListView Table and TableCell queries, selection signals and bounded lookup against Chromium on WSLg Wayland and XWayland. Stock Slint retains list semantics. Track direct Selection requests in #580."
+    },
+    {
+      "id": "listview-atspi-selection-methods",
+      "issue": 580,
+      "title": "Match ListView container selection requests on AT-SPI",
+      "owner": "collections",
+      "branch": "codex/listview-atspi-selection-methods",
+      "needs": ["listview-atspi-table", "listview-parent-selection-events"],
+      "status": "in-progress",
+      "pr": 582,
+      "acceptance": "Match direct AT-SPI Selection method replies, row state, focus and events in pinned Chromium and archived native WSLg clients on Wayland and XWayland. Preserve ordinary containers.",
+      "resume": "Draft PR #582 matched the original eleven requests on each WSLg path. On both paths the prepared grid realized six rows with 53 model reads at End in a million-row model. Verify method coverage, cross-provider isolation and both child-count boundaries on the final archive."
     },
     {
       "id": "listview-parent-selection-events",
@@ -730,9 +730,20 @@
       "branch": "codex/listview-windows-table-pattern",
       "needs": ["listview-grid-semantics"],
       "acceptance": "Compare the four header arrays, row-major traversal and realized Grid coordinates with pinned Chromium Windows UIA. Verify prepared, stock, ordinary list and TableView scope, including reorder, removal and a bounded large model.",
-      "status": "in-progress",
+      "status": "done",
       "pr": 571,
-      "resume": "Draft PR #571 records the matching Chromium and archived native Windows UIA projections plus the million-row check. Review the existing AccessKit Windows adapter change alongside the separate #560 and #567 work."
+      "resume": "PR #571 (4425b38b) verified the Windows prepared adapter against Chromium UIA, including header arrays, order, realized coordinates and the million-row case. Stock retains list semantics. Direct row focus is tracked in #585."
+    },
+    {
+      "id": "listview-windows-row-focus",
+      "issue": 585,
+      "title": "Honor Windows UI Automation focus requests on enabled ListView rows",
+      "owner": "tables",
+      "branch": "codex/listview-windows-row-focus",
+      "needs": ["listview-windows-table-pattern"],
+      "status": "in-progress",
+      "acceptance": "Match pinned Chromium for direct DataItem focus, disabled rejection and keyboard continuation in all three selection modes. Retain stable keys, state, bounded realization and existing grid contracts.",
+      "resume": "The prepared d75442c7 consumer rejected all six enabled DataItem focus requests in three selection modes. Pinned Chromium accepted all six. Both clients rejected disabled rows."
     },
     {
       "id": "modal-collection-close-focus",
@@ -744,9 +755,9 @@
         "overlays",
         "integrated-modal-collection-action"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify automatic opener focus during ordinary and slowed Dialog closes in the prepared collection workspace. Separate callback, modal presentation, foreground and provider focus.",
-      "resume": "Draft PR 562 verifies the corrected isolation probe on Windows UIA and both projected AT-SPI paths. Eight Windows cases and 84 replay negatives confirm the delayed focus return and prove the timeout attribution. Awaiting root review.",
+      "resume": "PR #562 (93a33be8) corrected the diagnostic probe. Eight Windows cases, 84 negative replays and both WSLg AT-SPI paths separated delayed focus from a probe timeout. The runtime did not change.",
       "pr": 562
     },
     {
@@ -997,9 +1008,9 @@
       "branch": "codex/dragpreview-coarse-geometry",
       "pr": 566,
       "needs": ["transfer"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare pinned browser geometry with prepared archives in both directions, themes and input densities. Verify front and rear paint, graphic and badge placement, wrap and truncate, and record fractional raster scale separately.",
-      "resume": "Draft PR 566 restores the 62.5 px coarse minimum. Windows and both projected WSLg client paths passed 96 paired archive captures each. Root reviews the candidate and recorded allocation and raster differences."
+      "resume": "PR #566 (5a4e334b) restored the 62.5 px coarse minimum. Windows and both WSLg paths passed 96 archive pairs each. Fractional rasterization, physical touch and mixed-DPI behavior have separate limits."
     },
     {
       "id": "dragpreview-rtl-allocation",
@@ -1009,9 +1020,9 @@
       "branch": "codex/dragpreview-rtl-allocation",
       "pr": 576,
       "needs": ["dragpreview-coarse-geometry"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Match the pinned browser's absolute front and rear placement in natural, directly positioned, explicitly allocated and layout-managed boxes. Compare widths below, equal to and above the front on Windows and both projected WSLg paths.",
-      "resume": "Draft PR 576 matches the independent front and rear placement. Windows and both projected WSLg client paths passed 288 paired cases each. Root reviews the candidate and the updated wrapper-width and crop contracts."
+      "resume": "PR #576 (1218c485) matched front and rear placement, wrapper width and crop rules in 288 paired cases each on Windows, WSLg Wayland and XWayland."
     },
     {
       "id": "dragpreview-stack-flow",
@@ -1021,9 +1032,21 @@
       "branch": "codex/dragpreview-stack-flow",
       "pr": 579,
       "needs": ["dragpreview-rtl-allocation"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Match the natural flow height and following sibling position, preserve absolute rear paint and system drag-image crops, and compare short and wrapped descriptions in intrinsic and constrained heights on Windows and both projected WSLg paths.",
-      "resume": "PR 579 is ready for root merge. Independent review replayed 256 archive pairs each on Windows, projected WSLg Wayland and XWayland; each had 224 exact sibling positions and 32 known coarse wrapped cases three pixels shorter. Both projected binary digests match the live receipts."
+      "resume": "PR #579 (7606210c) corrected vertical flow and preserved the rear crop. Of 256 pairs on each of Windows, WSLg Wayland and XWayland, 224 sibling positions matched and 32 coarse wrapped cases remained three pixels short. Follow multiline metrics in #583."
+    },
+    {
+      "id": "dragpreview-wrapped-line-height",
+      "issue": 583,
+      "title": "Match native DragPreview line spacing and height for multiline text",
+      "owner": "transfer",
+      "branch": "codex/dragpreview-wrapped-line-height",
+      "needs": ["dragpreview-stack-flow"],
+      "status": "in-progress",
+      "pr": 584,
+      "acceptance": "Match multiline label and description spacing, ink positions and preferred extents in clean archived external consumers across density, direction, scale and projected backends. Verify preserved flow and drag images.",
+      "resume": "Draft PR #584 records the browser baseline. Verify native line positions, adjacent siblings and drag-image crops using the externally built archive."
     },
     {
       "id": "tables",
@@ -1757,6 +1780,18 @@
       "pr": 208
     },
     {
+      "id": "quota-monitor-restart",
+      "issue": 586,
+      "title": "Restart the local Windows quota monitor after an interrupted session",
+      "owner": "quota",
+      "branch": "codex/quota-monitor-restart",
+      "needs": ["quota-sharing-recovery"],
+      "status": "done",
+      "pr": 588,
+      "acceptance": "Recover automatically after a stopped worker during a signed-in session. Preserve a single writer, fresh gate, pause policy and notification receipts. Verify on the host and with isolated fixtures.",
+      "resume": "PR #588 (084d9d03) added an indefinite two-minute trigger. The signed-in Windows host ignored a duplicate start and recovered one worker after a controlled stop. The next fresh reading arrived 22.42 seconds after that stop and the notification ledger was unchanged. Sleep and logoff were not exercised."
+    },
+    {
       "id": "cardview-sparse-reflow",
       "issue": 472,
       "title": "Measure and reduce large CardView reflow work after sparse height updates",
@@ -1801,15 +1836,15 @@
       "issue": 220,
       "title": "Match the collection ActionBar entrance, retained count and interrupted exit",
       "owner": "actions",
-      "branch": "codex/actionbar-grid-orca",
+      "branch": "codex/actionbar-restoration-anchor",
       "needs": [
         "actions",
         "collections"
       ],
       "status": "in-progress",
       "acceptance": "Compare standalone and collection embedding, last visible count, reselect during exit, focus, input and motion in a packaged consumer.",
-      "resume": "PRs 397, 545, 549 and 556 record the extended provider, NVDA and Orca results. PR 564 compares the prepared ListView grid from PR 557 with the previous list archive and pinned Chromium on both WSLg transports. Grid and Chromium retained Orca on Copy through reversal and the held action in repeated captures. The grid matches Chromium's empty selected-member query and lacks its AT-SPI parent selection signals. Stock clipped discovery and removed-origin reference differences remain open. Follow the ListView provider surface in #560.",
-      "pr": 564
+      "resume": "PR #564 (b5d8ff4c) measured Orca on both WSLg paths. PR #578 (d75442c7) subsequently verified the prepared grid parent selection events. Compare Tab, Shift+Tab and ArrowDown with pinned Chromium after removal of the origin during ActionBar exit. Stock clipped discovery remains open.",
+      "pr": 587
     },
     {
       "id": "dropzone-clipboard-paste",
@@ -1968,7 +2003,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "Draft PR #565 fixes the retained outline on blank pointer input and keyboard recovery in prepared Slint. Win32, WSLg XWayland with XTEST pointer input, and private Weston match. WSLg RAIL mouse hit-testing and the remaining stock, reactivation, and held-stepper cases are documented."
+      "resume": "Merged PR #565 fixes the retained outline on blank pointer input and keyboard recovery in prepared Slint. Win32, WSLg XWayland with XTEST pointer input, and private Weston match. WSLg RAIL mouse hit-testing and the remaining stock, reactivation, and held-stepper cases are documented."
     },
     {
       "id": "numeric-window-input-consumer",
@@ -2420,7 +2455,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare actual inline and folder keys across stable layouts and resizes with the pinned reference and packaged native consumers. Verify activation, current item, open-folder focus, sizes, item counts and direction.",
-      "resume": "PRs 531 and 535 merged font readiness and inline geometry. Draft PR 540 matches the four narrow current items and the 28 host clip, spill, focus and stacking profiles on Windows and both WSLg protocols. The separate Adobe Clean Arabic holdout and unobservable font loads remain recorded.",
+      "resume": "PRs 531 and 535 merged font readiness and inline geometry. Merged PR 540 matches the four narrow current items and the 28 host clip, spill, focus and stacking profiles on Windows and both WSLg protocols. The separate Adobe Clean Arabic holdout and unobservable font loads remain recorded.",
       "pr": 540
     },
     {
@@ -2676,7 +2711,7 @@
       "status": "in-progress",
       "pr": 561,
       "acceptance": "Attribute long callback gaps with scheduler and rendering-stage evidence. Measure normal mixed interaction and 576 controls at 8 ms intervals. Compare CPU, distinct desktop updates and tail gaps while preserving motion, pointer behavior and UI Automation.",
-      "resume": "PR 347 replayed the 156.959 ms desktop gap. Draft PR 561 adds tagged Win32 wakes, UI thread state and cycles, and separate Skia and DXGI endpoints. Across 56 accepted runs under development load, the 189.871 ms and 218.164 ms callback waits occurred before wake delivery while earlier UI work ran. The comparable low-load repeat awaits a suitable host window. The original attribution remains open."
+      "resume": "PR 347 replayed the 156.959 ms desktop gap. Merged PR 561 adds tagged Win32 wakes, UI thread state and cycles, and separate Skia and DXGI endpoints. Across 56 accepted runs under development load, the 189.871 ms and 218.164 ms callback waits occurred before wake delivery while earlier UI work ran. The comparable low-load repeat awaits a suitable host window. The original attribution remains open."
     },
     {
       "id": "release-serde-refresh",
@@ -3103,6 +3138,27 @@
     }
   ],
   "reviews": [
+    {
+      "alias": "schedule_audit",
+      "parent": "root",
+      "model": "gpt-6.1-sol",
+      "effort": "medium",
+      "issues": [
+        11,
+        580,
+        583
+      ]
+    },
+    {
+      "alias": "quota_audit",
+      "parent": "root",
+      "model": "gpt-6.1-sol",
+      "effort": "medium",
+      "issues": [
+        580,
+        586
+      ]
+    },
     {
       "alias": "review_overlays",
       "parent": "root",

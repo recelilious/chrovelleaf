@@ -13,6 +13,11 @@ if (!apply && process.argv.length !== 2) throw new Error('Usage: node tools/sync
 const projectArgs = [projectNumber, '--owner', owner];
 const fields = ['Owner chat', 'Issue dependencies', 'Acceptance', 'Implementation PR'];
 const byId = new Map(schedule.tasks.map(task => [task.id, task]));
+const scheduledIssues = new Set();
+for (const {issue} of schedule.tasks) {
+  if (scheduledIssues.has(issue)) throw new Error('Multiple tasks would overwrite the same project card for #' + issue);
+  scheduledIssues.add(issue);
+}
 
 function gh(args, input) {
   return JSON.parse(execFileSync('gh', args, {encoding: 'utf8', input, maxBuffer: 8 * 1024 * 1024}));
@@ -33,7 +38,6 @@ const board = gh(['project', 'item-list', ...projectArgs, '--limit', '1000', '--
 if (board.totalCount > board.items.length) throw new Error('The board response is incomplete.');
 const items = new Map(board.items.filter(item => item.content.type === 'Issue' && item.content.repository === schedule.repo)
   .map(item => [item.content.number, item]));
-const scheduledIssues = new Set(schedule.tasks.map(task => task.issue));
 const unscheduled = [...items.keys()].filter(number => !scheduledIssues.has(number));
 if (unscheduled.length) {
   console.error('Project issues missing from project/schedule.json: ' + unscheduled.map(n => '#' + n).join(', '));

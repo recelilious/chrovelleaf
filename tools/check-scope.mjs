@@ -28,6 +28,7 @@ try {
 const schedule = JSON.parse(readFileSync('project/schedule.json', 'utf8'));
 const tasks = new Map(schedule.tasks.map(t => [t.id,t]));
 assert.equal(tasks.size, schedule.tasks.length, 'Duplicate task id');
+assert.equal(new Set(schedule.tasks.map(task => task.issue)).size, tasks.size, 'Duplicate project issue');
 const complete = new Set();
 function visit(id, chain) {
   if (complete.has(id)) return;
