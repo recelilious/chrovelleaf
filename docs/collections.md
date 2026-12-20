@@ -163,7 +163,7 @@ Local CI includes the library collection tests and the Windows reference trace. 
 
 ### Tab entry comparison
 
-The 100 checks below measure **owning rows**, selection and callbacks. For the exact target inside each row, see [checkbox entry](#checkbox-entry-comparison) and the [AT-SPI and Orca comparison](listview-linux-tab-entry.md).
+The 100 checks below measure **owning rows**, selection and callbacks. For the exact target inside each row, see [checkbox entry](#checkbox-entry-comparison) and the [AT-SPI and Orca comparison](https://github.com/recelilious/chrovelleaf/blob/da87ad8541f6ee538456c5ab5ff9360a53c9b326/docs/listview-linux-tab-entry.md).
 
 For a quick check, start after a list with Charlie and Echo selected. Press Shift+Tab to focus Echo. Press Up to reach Delta, then Shift+Tab to leave. Tab should return to Delta without changing either check mark.
 
@@ -211,9 +211,9 @@ The pinned Chromium capture records 32 cases and 139 input steps. It saves the a
 
 At scale 1 the native sample checks a 2 px Spectrum ring around the 16 px checkbox with a 2 px gap, or a 2 px inset row ring. Reduced motion makes the pressed indicator reach its contracted size immediately. Chromium's extra automatic outline on the hidden input is browser-specific. This sample does not measure every pixel or animation frame.
 
-The [tested source](https://github.com/recelilious/chrovelleaf/tree/cbaa7646ea77bfe117a1b6bfb16480c6b848c2fc/examples/collections) used the audited archive with SHA-256 `6dabc1957d60856f073b34498a3ce36b019e03668436b1896c90c72d81c0d7c7`. On Windows 11, Fedora 44 WSLg/Wayland and WSLg/XWayland, both stock and extended Slint 1.19.1 consumers using winit/software passed all 135 steps and all 100 row-level states. Each extended Linux client also passed the direct request for Charlie and the four legacy, rejection, unpublished and stale-row checks. See [AT-SPI and Orca results](listview-linux-tab-entry.md) for exact targets and speech.
+The [tested source](https://github.com/recelilious/chrovelleaf/tree/cbaa7646ea77bfe117a1b6bfb16480c6b848c2fc/examples/collections) used the audited archive with SHA-256 `6dabc1957d60856f073b34498a3ce36b019e03668436b1896c90c72d81c0d7c7`. On Windows 11, Fedora 44 WSLg/Wayland and WSLg/XWayland, both stock and extended Slint 1.19.1 consumers using winit/software passed all 135 steps and all 100 row-level states. Each extended Linux client also passed the direct request for Charlie and the four legacy, rejection, unpublished and stale-row checks. See [AT-SPI and Orca results](https://github.com/recelilious/chrovelleaf/blob/da87ad8541f6ee538456c5ab5ff9360a53c9b326/docs/listview-linux-tab-entry.md) for exact targets and speech.
 
-For the [prepared Windows grid](listview-windows-row-focus.md), use `-CheckboxEntry` in place of `-RowFocus`. In all three modes the four steps from Copy produced one UIA focus event each. Asking for Charlie while its checkbox had focus produced one event on Charlie and preserved selection. Use `-TabEntry` only to reproduce the earlier row-only result.
+For the [prepared Windows grid](https://github.com/recelilious/chrovelleaf/blob/fa7b7d04940bbda53bbb5538f39067bbe95e42e0/docs/listview-windows-row-focus.md), use `-CheckboxEntry` in place of `-RowFocus`. In all three modes the four steps from Copy produced one UIA focus event each. Asking for Charlie while its checkbox had focus produced one event on Charlie and preserved selection. Use `-TabEntry` only to reproduce the earlier row-only result.
 
 ### Typeahead comparison
 
