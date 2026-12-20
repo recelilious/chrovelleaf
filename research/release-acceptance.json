@@ -11,9 +11,7 @@
     "220": "Collection ActionBar clipping, focus and accessibility",
     "221": "NumberField focus and input modality",
     "299": "Match Breadcrumbs inline and overflow items across resize",
-    "340": "Windows Switch redraw latency",
-    "631": "NumberField editor focus across projected window restoration",
-    "634": "NumberField restored outline on Linux"
+    "340": "Windows Switch redraw latency"
   },
   "availableTargets": [
     "windows-winit",
@@ -844,12 +842,12 @@
         "title": "NumberField editor focus after projected window restoration",
         "areas": ["input", "visual"],
         "entries": ["NumberField"],
-        "issues": [631, 634],
+        "issues": [221],
         "targets": ["linux-wslg-wayland", "linux-wslg-xwayland"],
-        "observed": "With the window observer, stock and extended Win32 clients matched the 74 Chromium restore checkpoints for keyboard and pointer entry.",
-        "remaining": "In the light stock client, Wayland left an outline after pointer entry on restoration. XWayland hid the outline for a cursor parked outside. The discrepancies persisted through the following Left key.",
-        "check": "Confirm the cursor target and delivered coordinates. Record window loss, restoration, subsequent Left and Tab navigation, click, Escape and Up. Compare the focus item, outline, border, draft and callbacks.",
-        "source": "docs/numbers-verification.md#window-modality-and-blur-follow-up"
+        "observed": "With the development observer and pointer-restore-generation, both profiles and themes passed 296 Chromium comparisons and 48 separate hover observations on WSLg. The restored outline was 2 px with the pointer outside and 0 px inside.",
+        "remaining": "A pointer moved during deactivation, an entry later than 100 ms or a quick return to the identical pixel can still differ. The development binding is outside Preview 8.",
+        "check": "Trace the keyboard and pointer entry order, device, physical position and focus owner. Check restoration, a delayed hover and the first key or click against the saved parked-pointer baseline.",
+        "source": "docs/numberfield-wslg-restore.md"
       }
     ],
     "colors": [

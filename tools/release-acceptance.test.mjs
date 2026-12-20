@@ -35,12 +35,17 @@ test('control-specific issues only apply to the control that reproduced them', (
   }
 });
 
-test('NumberField keeps window replay separate from cross-platform provider focus', () => {
+test('NumberField scopes held-key replay and editor restoration to WSLg', () => {
   const checks = index.families.flatMap(family => family.gaps).filter(check => check.issues.includes(221));
-  assert.deepEqual(checks.map(check => check.id), ['numberfield-provider-focus', 'numberfield-wslg-hold']);
+  assert.deepEqual(checks.map(check => check.id), [
+    'numberfield-provider-focus', 'numberfield-wslg-hold', 'numberfield-wslg-restore',
+  ]);
   for (const check of checks) assert.deepEqual(check.entries, ['NumberField']);
   assert.deepEqual(checks[0].targets, plan.availableTargets);
-  assert.deepEqual(checks[1].targets, ['linux-wslg-wayland', 'linux-wslg-xwayland']);
+  for (const check of checks.slice(1)) {
+    assert.deepEqual(check.targets, ['linux-wslg-wayland', 'linux-wslg-xwayland']);
+  }
+  assert.equal(checks[2].source, 'docs/numberfield-wslg-restore.md');
 });
 
 test('wrap follow-up stays scoped to DragPreview after the height correction', () => {
