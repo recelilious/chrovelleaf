@@ -685,6 +685,18 @@
     "args": ["test", "--locked", "--lib", "--no-default-features", "--features", "numeric-window-input,slint/renderer-software,slint/backend-winit", "numeric_window_input::tests"]
   },
   {
+    "name": "Projected numeric input guard protocol",
+    "platform": "win32",
+    "program": "node",
+    "args": ["--test", "tools/linux/wayland-outgoing-rail-input.test.mjs"]
+  },
+  {
+    "name": "NumberField projected editor restoration evidence",
+    "platform": "linux",
+    "program": "python3",
+    "args": ["-B", "tools/linux/test_numberfield_restore.py"]
+  },
+  {
     "name": "NumberField projected keyboard evidence",
     "platform": "linux",
     "program": "python3",

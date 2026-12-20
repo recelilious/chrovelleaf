@@ -255,8 +255,11 @@ function Restore-Window([string]$Phase) {
     }
     Sample "$Phase-blur" 'Win32 minimize' $true
     [void][NumericDesktopInput]::ShowWindowAsync($hwnd, 9)
+    # ShowWindowAsync can still be restoring the client. Racing it with
+    # AppActivate can create a second blur/focus pair before the next key.
+    $restore = [Diagnostics.Stopwatch]::StartNew()
     $null = Wait-For 'window restoration' {
-        if ($fw::GetForegroundWindow() -ne $hwnd) {
+        if ($restore.ElapsedMilliseconds -gt 500 -and $fw::GetForegroundWindow() -ne $hwnd) {
             [void]$shell.AppActivate([int]$ready.pid)
             [void]$fw::SetForegroundWindow($hwnd)
         }
