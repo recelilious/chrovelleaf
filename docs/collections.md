@@ -6,7 +6,7 @@ Spectrum 2 1.8.2 is pinned at `064154814f6de5cd96968947b982431f8e6ff605`. `expor
 
 The reference defaults to selection mode none, checkbox styling and truncate overflow. The non-quiet list has a 1 CSS px gray-300 border, gray-25 surface, a default corner radius and minimum width of 200 CSS px. The estimated and minimum row heights are 40 and 50 CSS px at medium and large scale. Rows have 8 CSS px block padding, a 12 CSS px leading inset, and a 6 CSS px trailing inset before density scaling. The checkbox is neutral, with an 8 CSS px gap to the label, and its space is reserved when disabled. Adjacent selected rows suppress the interior separator. Highlight selection uses a continuous blue border and a surface mixed with blue-900. Focus uses a 2 CSS px inset ring. Empty and initial loading states center their content. The upstream loader estimates 60 CSS px and uses a progress indicator. [ListView styling](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/ListView.tsx#L394) · [Label and description](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/DragPreview.tsx#L23)
 
-React Aria's keyboard delegate skips fully disabled rows. Tab enters at the remembered row, a selected row or the first enabled row when there is no remembered focus. Up/Down and Home/End change focus. Page Up/Down use viewport geometry. Checkbox style toggles. Highlight style replaces selection with ordinary navigation and mouse selection. Shift extends selection in multiple mode and the platform selection modifier toggles an individual item. The platform shortcut+A selects all in multiple mode and Escape clears when empty selection is allowed. The search buffer expires after 1,000 ms. Search starts at the focused row and wraps, using a locale-aware collator. [Keyboard delegate](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria/src/selection/ListKeyboardDelegate.ts) · [Selection keys](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria/src/selection/useSelectableCollection.ts) · [Typeahead](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria/src/selection/useTypeSelect.ts)
+React Aria's keyboard delegate skips fully disabled rows. Tab and Shift+Tab restore remembered focus. With no remembered row, they prefer the first or last selected row in model order and otherwise use the corresponding enabled endpoint. See [entering a list](#entering-a-list-from-either-side). Up/Down and Home/End change focus. Page Up/Down use viewport geometry. Checkbox style toggles. Highlight style replaces selection with ordinary navigation and mouse selection. Shift extends selection in multiple mode and the platform selection modifier toggles an individual item. The platform shortcut+A selects all in multiple mode and Escape clears when empty selection is allowed. The search buffer expires after 1,000 ms. Search starts at the focused row and wraps, using a locale-aware collator. [Keyboard delegate](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria/src/selection/ListKeyboardDelegate.ts) · [Selection keys](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria/src/selection/useSelectableCollection.ts) · [Typeahead](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria/src/selection/useTypeSelect.ts)
 
 For a selectable row with an action, an ordinary mouse click acts in checkbox style while selection is empty. The checkbox changes selection directly. With a selection, an ordinary click toggles the row. Highlight style selects on mouse down and performs a secondary action on double click. Space selects on key down. Enter acts on key up when the applicable action is available, or selects on key down on selectable rows without an action. For the fixture row in checkbox style, Enter while the selection is nonempty leaves both action count and selection unchanged. Actions that commit on release require a matching press and release. Pointer focus suppresses the focus ring until a keyboard interaction. [Item press transitions](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria/src/selection/useSelectableItem.ts) · [Grid row focus and semantics](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria/src/gridlist/useGridListItem.ts)
 
@@ -145,6 +145,40 @@ $worktree = (Get-Location).Path
 The family token generator validates both archive hashes. It checks the theme colors against compiled `dist/private/ListView.css`, verifies the original sRGB mix rules and records each dimension and color lookup in `ui/generated/collections-tokens.slint`. Selection and content dependencies carry their existing upstream attribution. No fonts are shipped by this family.
 
 Local CI includes the library collection tests and the Windows reference trace. The trace runs through `node reference/check-collections.mjs`, which checks tokens and saves its input and output under the main checkout's ignored collections directory.
+
+### Tab entry comparison
+
+For a quick check, start after a list with Charlie and Echo selected. Press Shift+Tab to focus Echo. Press Up to reach Delta, then Shift+Tab to leave. Tab should return to Delta without changing either check mark.
+
+The Windows collection check includes this comparison. To run only the entry cases, use the browser setup above and run the following in PowerShell.
+
+```powershell
+$out = Join-Path (Split-Path (git rev-parse --path-format=absolute --git-common-dir)) '.project-local/collections/tab-entry'
+node reference/collections-capture.mjs $out --tab-entry
+if ($LASTEXITCODE) { throw 'Reference capture failed' }
+$manifest = 'examples/collections/Cargo.toml'
+cargo build --locked --manifest-path $manifest
+if ($LASTEXITCODE) { throw 'Consumer build failed' }
+$target = (cargo metadata --no-deps --format-version 1 --manifest-path $manifest | ConvertFrom-Json).target_directory
+$env:SLINT_SCALE_FACTOR = '1'
+& ./tools/with-desktop.ps1 -Program (Join-Path $target 'debug/chrovelleaf-collections-example.exe') -ArgumentList @('--tab-entry', $out)
+```
+
+The reference uses Spectrum 2 1.8.2 in headless Chromium 141.0.7390.37 at DPR 1 with en-US. Each fresh list has a focusable neighbor on each side. The capture records focus, initial selection updated by change callbacks, and the callback count after each of five inputs. The native example dispatches Slint window events without waiting between inputs. It also checks the exact entry and exit sequence, Backtab, programmatic and pointer focus, activation, and skipping a hidden or disabled list.
+
+Ten setups run in both directions. They cover single, multiple and no selection, Highlight and checkbox styling, out-of-order preselection, disabled endpoints, all-disabled and empty lists, and scrolling to row 10,000. Seven reverse traversals disagreed with Chromium before the change. A separate disabled-selection diagnostic is excluded from the count.
+
+The [external consumer source](https://github.com/recelilious/chrovelleaf/tree/67583d2cfc646c3e45925da37619bcd9930d7412/examples/collections) used Slint 1.19.1 with winit/software, 420 × 240 logical px at scale 1. The audited source archive at that revision had SHA-256 `61ace37c44769716f606aaede7fe2d184ef56f090b788dea0f0f8d7c913d4b34`.
+
+| Environment | Stock Slint | Extended Slint |
+| --- | --- | --- |
+| Windows | 100/100 | 100/100 |
+| Fedora 44 WSLg Wayland | 100/100 | 100/100 |
+| Fedora 44 WSLg XWayland | 100/100 | 100/100 |
+
+For Linux, copy `listview-tab-entry.tsv` from the capture directory. Use separate `--no-default-features --features wayland` and `--no-default-features --features x11` builds. Run each executable with `--tab-entry <capture-directory>` via `tools/with-linux.ps1 -Desktop`. Socket traces confirmed Wayland and XWayland. On both extended clients, the [AT-SPI checks](https://github.com/recelilious/chrovelleaf/blob/67583d2cfc646c3e45925da37619bcd9930d7412/docs/listview-linux-row-focus.md) also verified Charlie in single mode and the four legacy, rejection, unpublished and stale-row cases. This checks direct requests separately from keyboard entry. Linux provider event order during Shift+Tab and standalone Linux desktops remain unverified.
+
+For the extended Windows grid, follow the [direct row focus setup](https://github.com/recelilious/chrovelleaf/blob/67583d2cfc646c3e45925da37619bcd9930d7412/docs/listview-windows-row-focus.md) and pass `-TabEntry` in place of `-RowFocus`. This probe sends system Shift+Tab from Copy. UI Automation reported one event on Charlie in no-selection and multiple modes and on Alpha in single mode. An intermediate grid event would fail the check. The test covers the provider event sequence on Windows. Reader speech, physical input latency and macOS remain untested here.
 
 ### Typeahead comparison
 
