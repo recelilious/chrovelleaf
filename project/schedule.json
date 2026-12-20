@@ -1,6 +1,18 @@
 {
   "format": 1,
   "repo": "recelilious/chrovelleaf",
+  "nextPreview": {
+    "plan": "docs/next-preview.md",
+    "owner": "root",
+    "trackingIssue": 11,
+    "beforeFreeze": [
+      {"issue": 585, "pr": 590},
+      {"issue": 580, "pr": 582},
+      {"issue": 220, "pr": 587}
+    ],
+    "profiles": ["stock", "extended"],
+    "targets": ["windows-winit", "linux-wslg-wayland", "linux-wslg-xwayland"]
+  },
   "project": "https://github.com/users/recelilious/projects/1/views/1",
   "chats": [
     {
@@ -385,8 +397,7 @@
       "issue": 11,
       "title": "Audit licenses, platform coverage and clean downstream distribution",
       "owner": "root",
-      "branch": "codex/release-evidence-dec20",
-      "pr": 591,
+      "branch": "codex/next-preview-gates",
       "needs": [
         "families",
         "linux",
@@ -428,7 +439,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Audit packaged sources and third-party material, validate a standalone consumer on all target platforms, record known differences and release readiness.",
-      "resume": "PR #589 (ab82c55c) synchronized the project and acceptance index. Signed local checks cover 0ccf71ab. The independent Windows and Fedora archives, extended kits and audit reports matched byte for byte at 7944d0b8 and d75442c7. Verify the next integrated revision separately. Preview 7 remains pinned to 4afdc7c9. Apple checks cover compilation only."
+      "resume": "PR #591 (f25165e9) recorded the DragPreview fix. Follow docs/next-preview.md for the three bounded fixes. Freeze the integrated source after these pass, then run one clean downstream acceptance against the retained artifacts. Previous signed local checks cover 0ccf71ab. Preview 7 remains pinned to 4afdc7c9."
     },
     {
       "id": "press",

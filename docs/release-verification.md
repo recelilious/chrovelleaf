@@ -1,5 +1,7 @@
 # Release verification
 
+For the next build, see the [three fixes required before freezing and the clean downstream acceptance plan](next-preview.md).
+
 [Rebuild a source archive](distribution.md#reproduce-a-retained-release-archive) · [Test all public imports](#downstream-public-api-smoke) · [Run a retained stock build](#run-a-retained-stock-build) · [Test an extended build](extended-workspace-verification.md#render-all-public-imports-from-an-extended-bundle)
 
 For the published build, start with the [Preview 7 downloads and checksums](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.7). The development archives below are identified by their own commits and hashes.
