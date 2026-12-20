@@ -2238,6 +2238,30 @@
       "resume": "PR #636 added the optional pointer-restore-generation binding and preserved existing snapshot fields. PR #637 checked both original mismatches, four XWayland held-stepper regressions and 74 Win32 observations. Track the 100 ms limit under #221."
     },
     {
+      "id": "numberfield-blank-evidence",
+      "issue": 640,
+      "title": "Check projected NumberField blank presses against native and browser input traces",
+      "owner": "stepper-rail",
+      "branch": "codex/numberfield-blank-evidence",
+      "needs": ["numberfield-restore-rail", "numberfield-editor-restore"],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Check guarded press targets, actual input delivery, sample order and browser observations. Reject wrong points, missing or reordered edges and premature release. Preserve the other transports.",
+      "resume": "Extend the offline blank-pointer comparator and negative tests. The root coordinates all desktop captures."
+    },
+    {
+      "id": "numberfield-blank-rail",
+      "issue": 639,
+      "title": "Verify blank-surface presses after NumberField blur through the WSLg projection",
+      "owner": "root",
+      "branch": "codex/numberfield-blank-rail",
+      "needs": ["numberfield-linux-restore", "numberfield-editor-restore", "numberfield-restore-rail"],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Verify guarded Windows projection clicks with native blank-surface hits for direct and retained blur, both themes and WSLg protocols. Compare the extended archive with Chromium using #640 before closeout.",
+      "resume": "Use the audited 29c7ca89 consumers and #565 Chromium observations. Separate RAIL from XTEST, nested Weston and provider evidence."
+    },
+    {
       "id": "numberfield-focus-modality",
       "issue": 221,
       "title": "Match NumberField focus indication across editor and stepper input",
