@@ -6,11 +6,13 @@ export const listViewGridExtensions = {
       `        ("accessible-table-role", Type::Int32),
         ("accessible-grid-item-key", Type::String),
         ("accessible-list-view-grid", Type::Bool),
+        ("accessible-list-view-checkbox-focus", Type::Bool),
         ("accessible-grid-multiselectable", Type::Bool),
         ("accessible-action-focus-grid", noarg_callback_type()),`],
   ],
   'i-slint-core': [
-    ['accessibility.rs', '    SortDirection,\n}', '    SortDirection,\n    GridItemKey,\n    GridMultiselectable,\n    ListViewGrid,\n}'],
+    ['accessibility.rs', '    SortDirection,\n}',
+      '    SortDirection,\n    GridItemKey,\n    GridMultiselectable,\n    ListViewGrid,\n    ListViewCheckboxFocus,\n}'],
     ['accessibility.rs', '    DeselectRow,\n', '    DeselectRow,\n    FocusGrid,\n'],
     ['accessibility.rs', '        const DeselectRow = 1 << 9;',
       '        const DeselectRow = 1 << 9;\n        const FocusGrid = 1 << 10;'],
@@ -80,8 +82,40 @@ struct GridItemKey {
 }
 
 struct NodeCollection {`],
+    ['accesskit.rs', `                                            i_slint_core::accessibility::accessible_descendents(&parent)
+                                                .nth(position)`,
+      `                                            let row = i_slint_core::accessibility::accessible_descendents(&parent)
+                                                .nth(position)?;
+                                            Some(Self::list_view_focus_checkbox(&parent, &row).unwrap_or(row))`],
     ['accesskit.rs', 'impl NodeCollection {',
       `impl NodeCollection {
+    fn list_view_focus_checkbox(grid: &ItemRc, row: &ItemRc) -> Option<ItemRc> {
+        use i_slint_core::accessibility::accessible_descendents;
+        use AccessibleStringProperty::{GridItemKey, ListViewCheckboxFocus, ListViewGrid, TableRole};
+
+        if !grid.accessible_string_property(ListViewGrid).is_some_and(|value| value == "true")
+            || !grid.accessible_string_property(ListViewCheckboxFocus).is_some_and(|value| value == "true")
+            || !row.accessible_string_property(TableRole).is_some_and(|role| role == "1")
+        {
+            return None;
+        }
+
+        // Follow the delegate's named cell and selection checkbox. Row contents
+        // can contain other controls, and the same row slot can serve new keys.
+        let row_id = row.accessible_string_property(GridItemKey)?;
+        let key = row_id.strip_prefix("row/").filter(|key| !key.is_empty())?;
+        let cell = accessible_descendents(row).find(|item| {
+            item.accessible_string_property(TableRole).is_some_and(|role| role == "2")
+                && item.accessible_string_property(GridItemKey)
+                    .is_some_and(|id| id.strip_prefix("cell/") == Some(key))
+        })?;
+        accessible_descendents(&cell).find(|item| {
+            item.accessible_role() == i_slint_core::items::AccessibleRole::Checkbox
+                && item.accessible_string_property(GridItemKey)
+                    .is_some_and(|id| id.strip_prefix("checkbox/") == Some(key))
+        })
+    }
+
     fn grid_owner_and_key(item: &ItemRc) -> Option<(ItemRc, SharedString)> {
         let key = item.accessible_string_property(AccessibleStringProperty::GridItemKey)?;
         if key.is_empty() {
@@ -175,7 +209,7 @@ struct NodeCollection {`],
   ],
 };
 
-export const listViewGridWidgets = [
+export const listViewGridWidgets = checkboxFocus => [
   ['ui/controls/list-view.slint', '    accessible-id: grid-row ? "row/" + row-data.key : "";',
     `    accessible-id: grid-row ? "row/" + row-data.key : "";
     accessible-table-role: grid-row ? 1 : 0;
@@ -198,7 +232,7 @@ export const listViewGridWidgets = [
   ['ui/controls/list-view.slint', '    accessible-role: list;\n    accessible-label: accessible-name;',
     `    accessible-role: table;
     accessible-table-role: 5;
-    accessible-list-view-grid: true;
+    accessible-list-view-grid: true;${checkboxFocus ? '\n    accessible-list-view-checkbox-focus: checkbox-focus-visible;' : ''}
     accessible-row-count: count;
     accessible-column-count: 1;
     accessible-grid-multiselectable: selection-mode == CollectionSelectionMode.multiple;
@@ -228,7 +262,7 @@ export const listViewGridWidgets = [
         if (handles-native-row-focus) {
             if (emit-input(CollectionIntent.enter-view, index, key, "", {})
                 && focused-index == index && is-current-focus-row(index, key)) {
-                clear-provider-focus();
+                ${checkboxFocus ? 'clear-checkbox-focus();\n                ' : ''}clear-provider-focus();
                 keyboard-focus = true;
                 pointer-focusing = true;
                 keys.focus();
@@ -238,7 +272,7 @@ export const listViewGridWidgets = [
         } else {
             provider-row = { index: index, key: key };
             if (provider-row-valid) {
-                if (focused && !provider-only-focus) { simple(CollectionIntent.leave-view); }
+                ${checkboxFocus ? 'clear-checkbox-focus();\n                ' : ''}if (focused && !provider-only-focus) { simple(CollectionIntent.leave-view); }
                 provider-only-focus = true;
                 keyboard-focus = true;
                 pointer-focusing = true;
@@ -252,9 +286,10 @@ export const listViewGridWidgets = [
     changed provider-row-valid => {
         if (!provider-row-valid) { provider-row = { index: -1, key: "" }; }
     }`],
-  ['ui/controls/list-view.slint', '    public function grab-focus() { keys.focus(); }',
+  ['ui/controls/list-view.slint', checkboxFocus ? '    public function grab-focus() { clear-checkbox-focus(); keys.focus(); }'
+    : '    public function grab-focus() { keys.focus(); }',
     `    public function grab-focus() {
-        if (provider-only-focus && keys.has-focus) {
+        ${checkboxFocus ? 'clear-checkbox-focus();\n        ' : ''}if (provider-only-focus && keys.has-focus) {
             clear-provider-focus();
             keyboard-focus = true;
             simple(CollectionIntent.enter-view);
@@ -293,8 +328,9 @@ export const listViewGridWidgets = [
                     root.emit-input(CollectionIntent.checkbox, self.row-index, self.row-data.key, "", {});
                 }
             }`],
-  ['ui/controls/list-view.slint', '            focus-visible: root.keyboard-focus-visible && root.focused-index == self.row-index;',
-    '            focus-visible: root.keyboard-focus-visible && root.provider-focus-index == self.row-index;'],
+  ['ui/controls/list-view.slint',
+    `            focus-visible: root.keyboard-focus-visible${checkboxFocus ? ' && !root.checkbox-focus-visible' : ''} && root.focused-index == self.row-index;`,
+    `            focus-visible: root.keyboard-focus-visible${checkboxFocus ? ' && !root.checkbox-focus-visible' : ''} && root.provider-focus-index == self.row-index;`],
   ['ui/controls/list-view.slint', '    if keyboard-focus-visible && focused-index < 0: Rectangle {',
     '    if keyboard-focus-visible && provider-focus-index < 0: Rectangle {'],
 ];
