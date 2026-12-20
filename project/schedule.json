@@ -153,6 +153,12 @@
       "effort": "high"
     },
     {
+      "alias": "stepper-rail",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
       "alias": "checkbox-reference",
       "parent": "root",
       "model": "gpt-6.2-sol",
@@ -2160,6 +2166,30 @@
       "resume": "Accepted in #497. All 33 external Windows provider cases and 22 per projected Linux protocol passed. Local CI exercises both the NumberField provider and RangeSlider regressions. macOS remains untested."
     },
     {
+      "id": "numberfield-rail-hold",
+      "issue": 621,
+      "title": "Drive held NumberField keys and window activation through WSLg RAIL",
+      "owner": "stepper-rail",
+      "branch": "codex/numberfield-rail-hold",
+      "needs": ["numbers"],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Guard Space and Enter edges, release held keys on exit and verify projected fixture minimize and restore.",
+      "resume": "Extend the existing RAIL helper for #622. Root owns live desktop input."
+    },
+    {
+      "id": "numberfield-held-wslg",
+      "issue": 622,
+      "title": "Verify native NumberField repeat cancellation on WSLg release and window deactivation",
+      "owner": "root",
+      "branch": "codex/numberfield-held-wslg",
+      "needs": ["numberfield-rail-hold"],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Prove an active repeat and its cancellation on release and window loss, observe recovery and distinguish synthetic input on both WSLg paths.",
+      "resume": "Reuse the pinned browser and Windows captures from #221 and the archived desktop focus fixture. Keep the frozen candidate unchanged."
+    },
+    {
       "id": "numberfield-focus-modality",
       "issue": 221,
       "title": "Match NumberField focus indication across editor and stepper input",
@@ -3312,6 +3342,20 @@
       "model": "gpt-6.1-sol",
       "effort": "medium",
       "issues": [601, 602]
+    },
+    {
+      "alias": "stepper_evidence",
+      "parent": "root",
+      "model": "gpt-6.1-sol",
+      "effort": "high",
+      "issues": [221, 622]
+    },
+    {
+      "alias": "stepper_input_review",
+      "parent": "root",
+      "model": "gpt-6.1-sol",
+      "effort": "high",
+      "issues": [221, 622]
     },
     {
       "alias": "checkbox_input_review",
