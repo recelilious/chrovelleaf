@@ -119,10 +119,10 @@ Stage the transfer example twice with the archive procedure above. Use the final
 node reference/dragpreview-geometry.mjs <new-browser-dir> --multiline
 node reference/capture-dragpreview-native.mjs <stock-executable> <new-stock-dir> --multiline
 node reference/capture-dragpreview-native.mjs <candidate-executable> <new-candidate-dir> --multiline
-node reference/compare-dragpreview-multiline.mjs <browser-dir> <stock-dir> <candidate-dir> <report.json>
+node reference/compare-dragpreview-multiline.mjs <browser-dir> <stock-dir> <candidate-dir> <report.json> <stock-executable> <candidate-executable> --self-test
 ```
 
-The comparison checks preferred heights, the physical marker belonging to the next sibling, and the median painted row within each reference line's slot. Median ink rows keep detached accents and descenders in the line measurement. The report stores absolute ink row offsets and accumulated advance from the first line. It also checks every short single-line front byte for byte against stock. Run the earlier flow comparator with `--calibrated` and the final #579 archive as its baseline to verify the automatic and constrained layout sizes and the rear paint bounds. [Wrapped line-height issue](https://github.com/recelilious/chrovelleaf/issues/583)
+The comparison checks preferred heights, the physical marker belonging to the next sibling, and each label and description line's median painted row, horizontal ink coverage and foreground pixel count. Both capture manifests must match the browser font and the supplied executable digests. Each phase requires the complete configuration matrix and distinct rasters. Median ink rows keep detached accents and descenders in the line measurement. The report stores absolute ink row offsets and accumulated advance from the first line. It also checks every short single-line front byte for byte against stock. The self-test rejects repeated captures and cases, mismatched font and executable manifests, and raster mutations that erase the ID label, clip a trailing word or replace a text line with a thin stroke. Run the earlier flow comparator with `--calibrated` and the final #579 archive as its baseline to verify the automatic and constrained layout sizes and the rear paint bounds. [Wrapped line-height issue](https://github.com/recelilious/chrovelleaf/issues/583)
 
 ### Paste into a focused DropZone
 

@@ -82,8 +82,11 @@ try {
               ...((stackFlow || multiline) && {sibling: rect(host.nextElementSibling),
                 marker: rect(host.nextElementSibling.querySelector('[data-marker]')),
                 descriptionLines: descriptionLines.length}),
-              ...(multiline && {textLines: description ? descriptionLines : labelLines, lineHeight:
-                parseFloat(getComputedStyle(description || label).lineHeight)}),
+              ...(multiline && {slots: [
+                {name: 'label', lines: labelLines, lineHeight: parseFloat(getComputedStyle(label).lineHeight)},
+                ...(description ? [{name: 'description', lines: descriptionLines,
+                  lineHeight: parseFloat(getComputedStyle(description).lineHeight)}] : []),
+              ]}),
               graphic: rect(front.querySelector('svg')), label: rect(label),
               lines: labelLines.length, overflow: getComputedStyle(label).whiteSpace,
               description: rect(description),
