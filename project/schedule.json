@@ -2220,10 +2220,10 @@
       "owner": "root",
       "branch": "codex/numberfield-editor-restore",
       "needs": ["numberfield-x11-replay", "numberfield-restore-rail"],
-      "status": "in-progress",
-      "pr": null,
+      "status": "done",
+      "pr": 637,
       "acceptance": "Check pointer and keyboard entry, inside and outside cursor, editor focus and paint on actual restore, plus subsequent input in both themes and both WSLg profiles. Record transport and parity limits separately.",
-      "resume": "The stock light comparison found two different restoration errors. Use #634 for the correction, then finish the four-route replay on the updated stock and extended clients."
+      "resume": "PR #637 verified four routes against Chromium on both WSLg protocols, profiles and themes. All 296 comparisons and 48 separate hover observations passed on 29c7ca89. See docs/numberfield-wslg-restore.md for evidence and limits."
     },
     {
       "id": "numberfield-linux-restore",
@@ -2232,10 +2232,10 @@
       "owner": "root",
       "branch": "codex/numberfield-linux-restore",
       "needs": ["numberfield-x11-replay", "numberfield-restore-rail"],
-      "status": "in-progress",
-      "pr": null,
+      "status": "done",
+      "pr": 636,
       "acceptance": "Preserve a keyboard outline when X11 supplies a stale position outside. Hide it when the pointer returns over the Wayland window after focus. Keep ordinary hover, editor input, stepper and callback behavior.",
-      "resume": "Use actual Focused, CursorEntered and CursorMoved ordering from #631 with the same archived browser evidence and focused regressions."
+      "resume": "PR #636 added the optional pointer-restore-generation binding and preserved existing snapshot fields. PR #637 checked both original mismatches, four XWayland held-stepper regressions and 74 Win32 observations. Track the 100 ms limit under #221."
     },
     {
       "id": "numberfield-focus-modality",
@@ -2249,7 +2249,7 @@
       ],
       "status": "in-progress",
       "acceptance": "Compare editor and stepper focus rings, modality changes, repeated pointer stepping and traversal in Chromium and the archived native consumer.",
-      "resume": "PR #565 addressed blank pointer recovery. PRs #626 and #628 verified cancellation and suppressed confirmed X11 replays. Keep lone-projection minimization separate from actual X11 focus loss. Continue the WSLg editor restoration, RAIL hit testing and outside-focus paint cases in docs/numbers-verification.md."
+      "resume": "PR #565 addressed blank pointer recovery. PRs #626 and #628 covered held keys and #636 and #637 covered parked pointer restoration. Continue projected RAIL blank clicks and outside-focus paint. Track lone-projection minimization and late or moved pointer entry separately."
     },
     {
       "id": "numeric-window-input-consumer",

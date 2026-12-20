@@ -792,15 +792,15 @@ Minimizing a lone projection can leave X11 focus unchanged. Without a reported d
 
 ### NumberField editor focus after projected window restoration
 
-**Recorded evidence** With the window observer, stock and extended Win32 clients matched the 74 Chromium restore checkpoints for keyboard and pointer entry.
+**Recorded evidence** With the development observer and pointer-restore-generation, both profiles and themes passed 296 Chromium comparisons and 48 separate hover observations on WSLg. The restored outline was 2 px with the pointer outside and 0 px inside.
 
-In the light stock client, Wayland left an outline after pointer entry on restoration. XWayland hid the outline for a cursor parked outside. The discrepancies persisted through the following Left key.
+A pointer moved during deactivation, an entry later than 100 ms or a quick return to the identical pixel can still differ. The development binding is outside Preview 8.
 
-**Reproduce** Confirm the cursor target and delivered coordinates. Record window loss, restoration, subsequent Left and Tab navigation, click, Escape and Up. Compare the focus item, outline, border, draft and callbacks.
+**Reproduce** Trace the keyboard and pointer entry order, device, physical position and focus owner. Check restoration, a delayed hover and the first key or click against the saved parked-pointer baseline.
 
 **Entries** `NumberField`.
 
-**Areas** input, visual. **Targets** WSLg Wayland, WSLg XWayland. [Source and limits](numbers-verification.md#window-modality-and-blur-follow-up) · [#631](https://github.com/recelilious/chrovelleaf/issues/631) · [#634](https://github.com/recelilious/chrovelleaf/issues/634)
+**Areas** input, visual. **Targets** WSLg Wayland, WSLg XWayland. [Source and limits](numberfield-wslg-restore.md) · [#221](https://github.com/recelilious/chrovelleaf/issues/221)
 
 ## Overlays, tooltips and dialogs
 
@@ -1085,8 +1085,6 @@ Check the raster differences with other resolved fonts and during monitor scale 
 - NumberField focus and input modality [#221](https://github.com/recelilious/chrovelleaf/issues/221)
 - Match Breadcrumbs inline and overflow items across resize [#299](https://github.com/recelilious/chrovelleaf/issues/299)
 - Windows Switch redraw latency [#340](https://github.com/recelilious/chrovelleaf/issues/340)
-- NumberField editor focus across projected window restoration [#631](https://github.com/recelilious/chrovelleaf/issues/631)
-- NumberField restored outline on Linux [#634](https://github.com/recelilious/chrovelleaf/issues/634)
 
 Issue links reflect the 2026-12-20 acceptance review. Run `node tools/release-acceptance.mjs --check --github` with an authenticated GitHub CLI to check for changes to scheduled issues.
 
