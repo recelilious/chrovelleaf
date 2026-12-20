@@ -430,8 +430,9 @@ export component CollectionListView inherits Rectangle {
     }
 
     pure function selected-at(index: int) -> bool {
-        return selection-mode != CollectionSelectionMode.none && index >= 0 && index < count
-            && !collection.rows[index].disabled && is-selected(collection.rows[index].key, selection-revision);
+        if (selection-mode == CollectionSelectionMode.none || index < 0 || index >= count) { return false; }
+        let row = collection.rows[index];
+        return !row.disabled && is-selected(row.key, selection-revision);
     }
 
     pure function modifier(modifiers: KeyboardModifiers) -> bool {
@@ -451,8 +452,10 @@ export component CollectionListView inherits Rectangle {
     }
 
     pure function eligible-checkbox(index: int) -> bool {
-        return shows-checkboxes && index >= first-realized && index < first-realized + realized-count
-            && index < count && !collection.rows[index].disabled && collection.rows[index].key != "";
+        if (!shows-checkboxes || index < first-realized || index >= first-realized + realized-count
+            || index >= count) { return false; }
+        let row = collection.rows[index];
+        return !row.disabled && row.key != "";
     }
 
     // A disabled tail exposes the preceding mounted checkbox to Shift+Tab.
@@ -616,8 +619,10 @@ export component CollectionListView inherits Rectangle {
             description-line-height-factor: root.measured ? measure.description-line-factor : 1;
             hovered: row-touch.has-hover && !root.coarse-input && !self.row-data.disabled;
             pressed: row-touch.pressed && row-touch.has-hover && row-touch.pressed-key == self.row-data.key;
-            selected: root.selected-at(self.row-index);
-            previous-selected: root.selected-at(self.row-index - 1);
+            selected: root.selection-mode != CollectionSelectionMode.none && !self.row-data.disabled
+                && root.is-selected(self.row-data.key, root.selection-revision);
+            // Only a selected row needs the leading edge of a selection group.
+            previous-selected: self.selected && root.selected-at(self.row-index - 1);
             next-selected: root.selected-at(self.row-index + 1);
             last-row: self.row-index + 1 == root.count;
             focus-visible: root.keyboard-focus-visible && !root.checkbox-focus-visible && root.focused-index == self.row-index;

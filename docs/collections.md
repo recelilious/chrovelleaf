@@ -32,6 +32,22 @@ fn search_locale(&self) -> Option<&str> {
 
 The Rust controller reads the locale from its model. If your application sets `ContentSettings.locale` in Slint, supply the same value in the Rust model. Return `None` to retain plain Unicode lowercase matching. Disabling default features also selects this fallback. An override of `Model::search` keeps control of matching and indexing. The default scans rows until the first match and reuses the prefix buffer for each query. Large indexed models can supply a faster lookup.
 
+### Large collections
+
+Keep `Model::index_of` if your model has a key index. It must find the same row as a scan of the current projection. A single selected key takes one lookup and one eligibility check. When several keys need expensive linear lookups, the controller can finish by walking the remaining candidate rows once in the entry direction. The first and last eligible keys still follow model order. Explicit selection and select-all exceptions keep their existing meaning.
+
+The optional `Model::matches_search` hook lets the built-in typeahead matcher borrow text from a row. Skip disabled rows and pass the same text you would put in `Row::search_text`. For example, a model storing records with a label can use this method inside its `Model` implementation.
+
+```rust
+fn matches_search(&self, index: usize, matches: &mut dyn FnMut(&str) -> bool) -> bool {
+    self.records.get(index).is_some_and(|row| {
+        !row.disabled && matches(&row.label)
+    })
+}
+```
+
+This avoids constructing a key and label on every comparison. The default implementation still works with `Model::row` alone. Existing overrides of `Model::search` continue to own the whole search. These changes are available in the development tree after Preview 8.
+
 ### Loading and retry
 
 The pinned ListView renders a centered indeterminate ProgressCircle when the collection is empty and its loading state is `loading`. During `loadingMore`, an append loader follows the items, including when the count is zero. An idle or failed empty collection uses the host's empty renderer, when provided. An append failure keeps the rows and removes the loader. The host supplies error messages and retry controls. The loader has no item count or keyboard position. Its localized progress names in English are “Loading…” and “Loading more…”, with no numeric progress value. [Pinned ListView loading branches](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/ListView.tsx#L285) · [Pinned loader row](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria-components/src/GridList.tsx) · [Pinned English names](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/intl/en-US.json)

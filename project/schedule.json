@@ -263,6 +263,18 @@
   ],
   "tasks": [
     {
+      "id": "collection-hot-paths",
+      "issue": 658,
+      "title": "Bound selection entry, typeahead and ListView row work",
+      "owner": "root",
+      "branch": "codex/collection-hot-paths",
+      "pr": null,
+      "needs": ["collections", "listview-performance"],
+      "status": "in-progress",
+      "acceptance": "Compare default and indexed selection, preserve search semantics and reduce visible row reads in a short Win32 scroll run.",
+      "resume": "Compare release builds with the retained Preview 8 observations and main at 5583afa5."
+    },
+    {
       "id": "research",
       "issue": 1,
       "title": "Lock upstream scope and define the native acceptance baseline",
