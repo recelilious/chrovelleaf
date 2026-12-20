@@ -153,6 +153,18 @@
       "effort": "high"
     },
     {
+      "alias": "checkbox-reference",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "checkbox-provider",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
       "alias": "atspi-entry-check",
       "parent": "root",
       "model": "gpt-6.2-sol",
@@ -758,12 +770,36 @@
       "resume": "PR #612 measured 24 paired transitions. All owning rows matched, four checkbox receivers differed and all focus event pairs differed in order. Orca tracked 48 of 48 actual objects. See docs/listview-linux-tab-entry.md and #611."
     },
     {
+      "id": "listview-checkbox-reference",
+      "issue": 614,
+      "title": "Capture the exact ListView keyboard receiver, Space edges and focus outline",
+      "owner": "checkbox-reference",
+      "branch": "codex/listview-checkbox-reference",
+      "needs": ["listview-atspi-entry"],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Capture pinned receiver and row identities, focus changes, outlines, Space edges, disabled and virtual cases.",
+      "resume": "Turn the headless proof from #608 into a reproducible fixture for #611."
+    },
+    {
+      "id": "listview-checkbox-provider",
+      "issue": 615,
+      "title": "Expose the focused ListView selection checkbox through the prepared grid",
+      "owner": "checkbox-provider",
+      "branch": "codex/listview-checkbox-provider",
+      "needs": ["listview-atspi-entry"],
+      "status": "in-progress",
+      "pr": null,
+      "acceptance": "Map the child receiver without changing unrelated grids, legacy entry, old archives or direct provider guards.",
+      "resume": "Use the current row identity and opt-in ListView child state, then verify composition. Root owns downstream builds."
+    },
+    {
       "id": "listview-checkbox-receiver",
       "issue": 611,
       "title": "Match the ListView checkbox receiver, focus outline and Space timing on reverse entry",
       "owner": "root",
       "branch": "codex/listview-checkbox-receiver",
-      "needs": ["listview-atspi-entry"],
+      "needs": ["listview-atspi-entry", "listview-checkbox-reference", "listview-checkbox-provider"],
       "status": "in-progress",
       "pr": null,
       "acceptance": "Distinguish the trailing mounted checkbox from its owning row. Match Space timing, cancellation, ring and provider focus without extra Tab stops, commits or stale actions. Check Windows and both WSLg paths.",
@@ -3276,6 +3312,13 @@
       "model": "gpt-6.1-sol",
       "effort": "medium",
       "issues": [601, 602]
+    },
+    {
+      "alias": "checkbox_input_review",
+      "parent": "root",
+      "model": "gpt-6.1-sol",
+      "effort": "high",
+      "issues": [611]
     },
     {
       "alias": "atspi_order_review",
