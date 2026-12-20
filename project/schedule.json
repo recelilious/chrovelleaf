@@ -263,6 +263,18 @@
   ],
   "tasks": [
     {
+      "id": "paint-cost",
+      "issue": 660,
+      "title": "Reduce bulk theme update cost and separate ListView drawing from cadence",
+      "owner": "root",
+      "branch": "codex/paint-cost",
+      "pr": 661,
+      "needs": ["collection-hot-paths", "performance"],
+      "status": "done",
+      "acceptance": "Compare fixed-size populations, pixel output, invalidation and software drawing. Explain viewport work and scheduling with the matched ListView fixture.",
+      "resume": "PR #661 reduced 8,192-Divider Win32 redraw p50 to 7.80–7.81 ms. See docs/performance.md for paired runs, remaining p95 cost and the fixed ListView paint control. Recheck the specialization when upgrading Slint."
+    },
+    {
       "id": "collection-hot-paths",
       "issue": 658,
       "title": "Bound selection entry, typeahead and ListView row work",

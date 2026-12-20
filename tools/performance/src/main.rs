@@ -24,6 +24,7 @@ mod listview;
 mod metrics;
 #[cfg(windows)]
 mod mixed;
+mod paint;
 #[cfg(windows)]
 mod popover;
 mod table_tree;
@@ -315,6 +316,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Err("unset SLINT_LINE_BY_LINE to measure the regular software renderer".into());
     }
     let mode = std::env::args().nth(1);
+    if mode.as_deref() == Some("paint") {
+        return paint::run();
+    }
     if mode.as_deref() == Some("divider-placement-snapshot") {
         return divider_placement::render_reused();
     }

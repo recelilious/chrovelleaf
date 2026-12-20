@@ -7,6 +7,10 @@ export enum DividerOrientation { horizontal, vertical }
 
 /// A non-interactive separator. Its parent supplies the length of the major axis.
 export component Divider inherits Rectangle {
+    // Slint 1.19.1 inlines roots with a visible binding before specializing
+    // repeaters. Keep the default explicit so fixed sizes and palette choices
+    // fold at the call site. See the paired paint runs in docs/performance.md.
+    visible: true;
     in property <DividerSize> size: DividerSize.m;
     in property <DividerOrientation> orientation: DividerOrientation.horizontal;
     in property <StaticColor> static-color: StaticColor.none;

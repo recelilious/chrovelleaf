@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//! Fixed updates, without a redraw timer, compositor or capture thread.
+use crate::{listview::Rows, metrics::summary, BenchmarkWindow, Collection, ListViewProbeWindow};
+use serde_json::json;
+use slint::{
+    platform::{
+        software_renderer::{MinimalSoftwareWindow, PremultipliedRgbaColor, RepaintBufferType},
+        Platform, WindowAdapter,
+    },
+    ComponentHandle, PhysicalSize,
+};
+use std::{error::Error, fs, path::PathBuf, rc::Rc, time::Instant};
+
+struct PlatformWindow(Rc<MinimalSoftwareWindow>);
+impl Platform for PlatformWindow {
+    fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
+        Ok(self.0.clone())
+    }
+}
+
+pub fn run() -> Result<(), Box<dyn Error>> {
+    let mut args = std::env::args_os().skip(2);
+    let mode = args.next().ok_or("expected population or listview")?;
+    let count: usize = args
+        .next()
+        .ok_or("expected count")?
+        .to_string_lossy()
+        .parse()?;
+    let capture = args.next().map(PathBuf::from);
+    if args.next().is_some() {
+        return Err("unexpected argument".into());
+    }
+    let adapter = MinimalSoftwareWindow::new(RepaintBufferType::ReusedBuffer);
+    slint::platform::set_platform(Box::new(PlatformWindow(adapter.clone())))?;
+    let mut reads = None;
+    let mut mounted = None;
+    let mut start = None;
+    let mut end = None;
+    // Run one workload per process since the Slint platform is installed once.
+    let (width, update): (usize, Box<dyn Fn(usize)>) =
+        if mode == "population" && matches!(count, 128 | 1024 | 8192) {
+            let ui = BenchmarkWindow::new()?;
+            ui.set_population_count(count as i32);
+            ui.show()?;
+            ui.window().set_size(PhysicalSize::new(1000, 640));
+            (1000, Box::new(move |i| ui.set_phase(i % 2 == 1)))
+        } else if mode == "listview" && matches!(count, 128 | 1_000_000) {
+            let ui = ListViewProbeWindow::new()?;
+            let rows = Rc::new(Rows::new(count));
+            ui.set_collection(Collection {
+                rows: rows.clone().into(),
+            });
+            ui.on_is_selected(|_, _| false);
+            ui.show()?;
+            ui.window().set_size(PhysicalSize::new(800, 640));
+            let weak = ui.as_weak();
+            reads = Some(rows);
+            mounted = Some(move || {
+                let ui = weak.unwrap();
+                (ui.get_first_realized(), ui.get_realized_count())
+            });
+            // Start near the middle. Each successive reveal advances by
+            // one logical row, even for the 128-row materialized fixture.
+            (
+                800,
+                Box::new(move |i| ui.invoke_prepare_scroll((count / 2 + i - 26) as i32)),
+            )
+        } else {
+            return Err("paint population 128|1024|8192 or paint listview 128|1000000".into());
+        };
+    let mut buffer = vec![PremultipliedRgbaColor::default(); width * 640];
+    let mut invalidation = Vec::with_capacity(48);
+    let mut render = Vec::with_capacity(48);
+    let mut total = Vec::with_capacity(48);
+    let mut row_reads = 0;
+    for i in 0..56 {
+        let before = reads.as_ref().map_or(0, |rows| rows.reads());
+        let now = Instant::now();
+        update(i);
+        let draw = Instant::now();
+        assert!(adapter.draw_if_needed(|renderer| {
+            renderer.render(&mut buffer, width);
+        }));
+        let done = Instant::now();
+        if i < 8 {
+            continue;
+        }
+        invalidation.push((draw - now).as_secs_f64() * 1000.);
+        render.push((done - draw).as_secs_f64() * 1000.);
+        total.push((done - now).as_secs_f64() * 1000.);
+        if let Some(viewport) = &mounted {
+            let (first, count) = viewport();
+            assert_eq!(count, 16);
+            if let Some(last) = end {
+                assert_eq!(first, last + 1)
+            }
+            start.get_or_insert(first);
+            end = Some(first);
+        }
+        row_reads += reads.as_ref().map_or(0, |rows| rows.reads()) - before;
+        if let Some(path) = capture.as_ref().filter(|_| i >= 54) {
+            fs::create_dir_all(path)?;
+            let bytes: Vec<u8> = buffer
+                .iter()
+                .flat_map(|p| [p.red, p.green, p.blue, p.alpha])
+                .collect();
+            fs::write(path.join(format!("frame-{i}.rgba")), bytes)?;
+        }
+    }
+    println!(
+        "{}",
+        json!({
+            "mode": mode.to_string_lossy(),
+            "count": count,
+            "row_reads": row_reads,
+            "first": start,
+            "last": end,
+            "update_ms": summary(invalidation.into_iter()),
+            "render_ms": summary(render.into_iter()),
+            "total_ms": summary(total.into_iter()),
+        })
+    );
+    Ok(())
+}

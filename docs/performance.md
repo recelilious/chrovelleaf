@@ -6,6 +6,47 @@ See the [packaged mixed-window benchmark](performance-mixed-window.md) for simul
 
 The fixture builds a separate Rust application and selects Slint 1.19.1 winit with the software renderer. It imports `Divider` from `@chrovelleaf` using `chrovelleaf::library_paths()`. The workload uses the public horizontal, medium Divider with regular theme colors. The pinned Spectrum 2 1.8.2 implementation defines those defaults and the 2 px thickness. The benchmark uses system fonts for its synthetic row labels. [Pinned Divider source](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Divider.tsx) · [Upstream lock](../research/upstreams.json)
 
+## Bulk theme changes and ListView paint cost
+
+On Windows 11 x64, changing the theme of 8,192 live Dividers took **7.34–7.40 ms** per frame after the change, down from **8.37–8.41 ms**. These medians include property invalidation and software rendering into a reused buffer. The output pixels matched exactly. [Issue #660](https://github.com/recelilious/chrovelleaf/issues/660) follows the [collection optimizations](performance-listview.md#collection-and-viewport-cost-after-preview-8). Both changes are subsequent to Preview 8.
+
+### What changed
+
+The [Divider](../ui/controls/divider.slint) explicitly binds its default visibility. Slint 1.19.1 [inlines a component with a visibility binding](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/compiler/passes/inlining.rs#L1013-L1052). In this repeater the generated Rust now binds the painted background directly to the shared phase and folds fixed geometry and palette choices. The compiler adds a visibility clip and removes the separate Divider property chain. The binding still allows a host override. No application-wide compiler setting, shared image or change to the number of instances is required. Check this trade-off again when upgrading Slint.
+
+### Matched short runs
+
+Each cell below shows the first run and the run with the order reversed. The host was an i7-13700KF with Rust 1.96.0 MSVC and Slint 1.19.1, release optimization, software rendering and scale 1. The Divider control source before the change was [286d809e](https://github.com/recelilious/chrovelleaf/tree/286d809e2db0248b3c1248b1227b8dee8003166f). The 1000 × 640 population fixture flips the dark property for every item each time.
+
+| Workload and endpoint | Before, ms | After, ms |
+| --- | ---: | ---: |
+| 1,024 Dividers, offscreen total p50 | 0.98 / 0.99 | 0.87 / 0.87 |
+| 8,192 Dividers, property update p50 | 0.19 / 0.19 | 0.08 / 0.08 |
+| 8,192 Dividers, software draw p50 | 8.20 / 8.16 | 7.33 / 7.27 |
+| 8,192 Dividers, offscreen total p95 | 9.00 / 9.32 | 7.80 / 7.55 |
+| 8,192 Dividers, Win32 redraw interval p50 | 9.53 / 9.01 | 7.81 / 7.80 |
+| 8,192 Dividers, Win32 redraw interval p95 | 11.04 / 10.43 | 9.45 / 9.08 |
+
+Software drawing includes deferred binding evaluation, damage tracking, traversal and rasterization. The measurements do not separate those substeps. It still dominates frame time. The 165 Hz winit runs used 2 seconds of warmup and 1 second of measurement with a 6 ms update request. Process CPU stayed near one logical core. Both new p95 intervals exceed the 8.33 ms budget at 120 Hz. A redraw request does not prove a displayed frame.
+
+Both final theme frames matched byte for byte. The separate Windows 2× [Divider matrix](divider.md#reproduce-the-local-comparison) matched both retained theme buffers and passed Tab traversal. These runs cover stock Slint on Windows. The extended workspace, other operating systems and GPU renderers have no new timing results.
+
+### Why fewer model reads barely changed ListView cadence
+
+The fixed 800 × 640 viewport kept 16 delegates. Advancing one row per update for 48 updates on a million-row model changed the first realized index from 499,968 to 500,015. Comparing the [old ListView](https://github.com/recelilious/chrovelleaf/blob/5583afa5c784f5d97506fab297f11de7e1d0b33f/ui/controls/list-view.slint) with [#659](https://github.com/recelilious/chrovelleaf/pull/659), reads fell from **82 to 33 per update**. Median update plus draw went from 0.522 to 0.508 ms and from 0.513 to 0.506 ms in reverse order. On 128 prebuilt rows the corresponding values were 0.504 and 0.496 ms. The last two images matched for each size.
+
+Generating these lightweight rows costs little compared with painting the same text, backgrounds and checkboxes. The [window comparison](performance-listview.md#visible-listview-rows) requested a wheel event every 6 ms and measured redraw requests around 6–7 ms apart. Saving hundredths of a millisecond in an isolated update leaves that cadence largely unchanged. The fixed-step control excludes input, the compositor and capture, so its duration cannot be subtracted from a window interval to infer waiting time or physical presentation latency.
+
+### Repeat the short comparison
+
+Build the release executable below, set `$exe` to its path, and use a fresh capture directory per run. The [paint mode](../tools/performance/src/paint.rs) uses Slint's MinimalSoftwareWindow with 8 warmup updates and 48 measured updates. It checks the virtualized viewport every time. The optional last argument saves two RGBA buffers outside the timed sections. For a source comparison use the same driver in both builds and change only the control being evaluated.
+
+```powershell
+& $exe paint population 8192 "$out/population"
+& $exe paint listview 1000000 "$out/list"
+& ./tools/with-desktop.ps1 -RequireQuotaGate -Program $exe -ArgumentList @('population','8192','1','6')
+```
+
 ## Reproduce
 
 Run on an interactive desktop with Rust, Node, and the platform build tools installed. Keep the benchmark window visible on the target display and keep input, other rendering activity, and power settings consistent across runs. For repository validation, use the shared Cargo target directory and a fresh output directory under the main checkout's ignored `.project-local` directory.
