@@ -188,9 +188,9 @@ function Check-RowFocusCompatibility($Grid) {
     }
     Send 'copy' '' '0' '' ''
     $Grid.SetFocus()
-    Send 'sample' 'a' '1' 'a' ''
     $alpha = Grid-Row $Grid 0
     $null = Wait-For 'ordinary legacy Highlight entry' { $alpha.Equals($ae::FocusedElement) }
+    Send 'sample' 'a' '1' 'a' ''
 
     foreach ($policy in 'reject','unpublished') {
         Send "focus-$policy-highlight" '' '0' '' ''
@@ -279,8 +279,10 @@ function Check-RowFocus($Grid) {
     Send 'remove-focus'
     $null = Wait-For 'removed Charlie' { !(Find-Node 'Charlie' $rowType) }
     Send 'copy'
+    $null = Wait-For 'Copy focus after removing Charlie' { Focused 'Copy' }
     try { $charlie.SetFocus() } catch [Windows.Automation.ElementNotAvailableException] {}
-    Require (Focused 'Copy') 'Removed row cannot retarget focus'
+    Send 'sample'
+    Require (Focused 'Copy') "Removed row must retain Copy focus. Actual focus was $($ae::FocusedElement.Current.Name)."
 
     Check-RowFocusCompatibility $Grid
     Send 'million'
@@ -293,9 +295,10 @@ function Check-RowFocus($Grid) {
     Send 'up' '' '0' 'row-999998'
     $null = Wait-For 'keyboard follows last row' { Focused 'Row 999998' }
     Send 'copy'
+    $null = Wait-For 'Copy focus after retiring the initial viewport' { Focused 'Copy' }
     try { $first.SetFocus() } catch [Windows.Automation.ElementNotAvailableException] {}
-    Require (Focused 'Copy') 'Retired viewport row cannot retarget focus'
     [int]$realized, [int]$reads = (Send 'sample' -Stats).Split(',')
+    Require (Focused 'Copy') "Retired viewport row must retain Copy focus. Actual focus was $($ae::FocusedElement.Current.Name)."
     Require ($realized -gt 0 -and $realized -le 7 -and $reads -lt 200) "Direct focus and navigation stay bounded at $realized delegates and $reads reads"
 
     Send 'table-empty'
