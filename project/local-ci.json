@@ -705,7 +705,7 @@
   {
     "name": "NumberField focus, provider actions and paint lifecycle evidence",
     "program": "node",
-    "args": ["--test", "reference/compare-numberfield-mixed-focus.test.mjs", "reference/numberfield-provider-check.test.mjs"]
+    "args": ["--test", "reference/compare-numberfield-mixed-focus.test.mjs", "reference/numberfield-provider-check.test.mjs", "reference/numberfield-blank-rail-evidence.test.mjs"]
   },
   {
     "name": "Numeric grouping trace completeness and values",

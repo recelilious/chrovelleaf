@@ -15,39 +15,68 @@ const expectedEdges = [...caseEdges, ...caseEdges];
 const frameEdges = {entry: tab, press: [mouse[0]], release: [mouse[1]], escape, reentry: tab};
 const stateKeys = ['focus', 'ring', 'border', 'draft', 'value', 'disabled', 'changes'];
 
-function winitEdges(lines) {
+function winitEdges(lines, strict) {
   return lines.flatMap(line => {
     const mouse = line.match(/^MouseInput .*state: (Pressed|Released), button: Left/);
     if (mouse) return [`Left:${mouse[1]}`];
-    const key = line.match(/^KeyboardInput .*logical_key: Named\((Tab|Escape)\).*state: (Pressed|Released), repeat: false.*is_synthetic: false/);
-    return key ? [`${key[1]}:${key[2]}`] : [];
+    const key = strict
+      ? line.match(/^KeyboardInput .*physical_key: Code\((Tab|Escape)\), logical_key: Named\(\1\).*state: (Pressed|Released), repeat: false.*is_synthetic: false/)
+      : line.match(/^KeyboardInput .*logical_key: Named\((Tab|Escape)\).*state: (Pressed|Released), repeat: false.*is_synthetic: false/);
+    if (key) return [`${key[1]}:${key[2]}`];
+    return strict && /^(MouseInput|KeyboardInput) /.test(line) ? ['unexpected input'] : [];
   });
 }
 
-async function checkFrameOrder(directory, receipt, rows) {
-  const lines = (await read(directory, 'winit.log')).trimEnd().split(/\r?\n/);
-  let start = receipt.winit_start;
+export function inBlankSurface(x, y) {
+  return x > 300 && x < 680 && y > 211 && y < 355 && !(x > 510 && x < 540 && y > 230 && y < 260);
+}
+
+function cursorPosition(line) {
+  const position = line.match(/^CursorMoved .*position: PhysicalPosition \{ x: (-?[\d.]+), y: (-?[\d.]+) \}/);
+  return position ? position.slice(1).map(Number) : [];
+}
+
+export function checkBlankFrameOrder(log, start, rows, railTargets) {
+  const strict = Boolean(railTargets);
+  const lines = log.trimEnd().split(/\r?\n/);
   assert(Number.isInteger(start) && start >= 0 && start < lines.length, 'winit starting line');
-  assert.deepEqual(winitEdges(lines.slice(start)), expectedEdges, 'native button and key order');
+  assert.deepEqual(winitEdges(lines.slice(start), strict), expectedEdges, 'native button and key order');
+  let position = [];
   for (const row of rows) {
-    const phase = row.phase.split('/')[1];
+    const [route, phase] = row.phase.split('/');
     const end = row.winit_lines;
     assert(Number.isInteger(end) && end >= start && end <= lines.length, row.phase + ' sampled trace offset');
     const slice = lines.slice(start, end);
-    assert.deepEqual(winitEdges(slice), frameEdges[phase] ?? [], row.phase + ' input before the sampled frame');
+    assert.deepEqual(winitEdges(slice, strict), frameEdges[phase] ?? [], row.phase + ' input before the sampled frame');
+    const moves = slice.flatMap(line => {
+      const point = cursorPosition(line);
+      return point.length ? [point] : [];
+    });
     if (phase === 'hover') {
-      assert(slice.some(line => {
-        const position = line.match(/^CursorMoved .*position: PhysicalPosition \{ x: ([\d.]+), y: ([\d.]+) \}/);
-        if (!position) return false;
-        const x = Number(position[1]), y = Number(position[2]);
-        return x > 300 && x < 680 && y > 211 && y < 355 && !(x > 510 && x < 540 && y > 230 && y < 260);
-      }), row.phase + ' motion within the blank host');
+      assert(moves.some(point => inBlankSurface(...point)), row.phase + ' motion within the blank host');
+      if (strict) assertRailPosition(moves.at(-1), railTargets.get(route), row.phase);
     }
+    if (strict && phase === 'press') {
+      for (const line of slice) {
+        if (line.startsWith('MouseInput ')) {
+          assertRailPosition(position, railTargets.get(route), row.phase);
+          break;
+        }
+        const point = cursorPosition(line);
+        if (point.length) position = point;
+      }
+    }
+    position = moves.at(-1) ?? position;
     start = end;
   }
 }
 
-async function checkRawSamples(directory, rows) {
+function assertRailPosition(point, target, label) {
+  assert(point && inBlankSurface(...point) && point.every((coordinate, axis) => Math.abs(coordinate - target[axis]) <= 4),
+    label + ' native cursor at the guarded blank point');
+}
+
+export async function checkBlankRawSamples(directory, rows) {
   const ids = (await readdir(directory)).flatMap(file => {
     const match = file.match(/^(\d+)\.req$/);
     return match ? [Number(match[1])] : [];
@@ -85,6 +114,25 @@ async function checkXwayland(directory, receipt) {
     [...keyPattern, ...keyPattern], 'RAIL keyboard commands');
 }
 
+export function waylandInputEdges(wire) {
+  const unique = new Set();
+  const keys = {'pointer/button/272': 'Left', 'keyboard/key/15': 'Tab', 'keyboard/key/1': 'Escape'};
+  return [...wire.matchAll(/wl_(pointer|keyboard)[@#]\d+\.(button|key)\((\d+),\s*(\d+),\s*(272|15|1),\s*(0|1)\)/g)]
+    .flatMap(([, iface, op, serial, time, key, state]) => {
+      const name = keys[[iface, op, key].join('/')];
+      if (!name) return [];
+      // Each seat binding can report the same edge with the same serial.
+      const id = [serial, time, key, state].join('/');
+      if (unique.has(id)) return [];
+      unique.add(id);
+      return [name + (state === '1' ? ':Pressed' : ':Released')];
+    });
+}
+
+export function checkRailWaylandEdges(wire) {
+  assert.deepEqual(waylandInputEdges(wire), expectedEdges, 'projected Wayland pointer and key wire order');
+}
+
 async function checkWeston(directory, receipt) {
   assert.equal(receipt.protocol, 'wayland');
   assert.match(receipt.socket, /^\/tmp\/chrovelleaf-numbers-[\w-]+\/wayland-typed$/);
@@ -98,17 +146,7 @@ async function checkWeston(directory, receipt) {
     [['click', 1], ...pattern, ...pattern], 'private Weston XTEST commands');
 
   const wire = await read(directory, 'native-wire.log');
-  const unique = new Set();
-  const keys = {272: 'Left', 15: 'Tab', 1: 'Escape'};
-  const edges = [...wire.matchAll(/wl_(?:pointer|keyboard)[@#]\d+\.(?:button|key)\((\d+),\s*(\d+),\s*(272|15|1),\s*(0|1)\)/g)]
-    .flatMap(([, serial, time, key, state]) => {
-      // Each seat binding can report the same edge with the same serial.
-      const id = [serial, time, key, state].join('/');
-      if (unique.has(id)) return [];
-      unique.add(id);
-      return [keys[key] + (state === '1' ? ':Pressed' : ':Released')];
-    });
-  assert.deepEqual(edges, [...mouse, ...expectedEdges], 'nested Wayland pointer and key wire order');
+  assert.deepEqual(waylandInputEdges(wire), [...mouse, ...expectedEdges], 'nested Wayland pointer and key wire order');
   const frame = receipt.wayland_frame?.match(/^configured xdg_toplevel (wl_surface[@#]\d+) committed wl_shm buffer (wl_buffer[@#]\d+); compositor frame callback (wl_callback[@#]\d+) done$/);
   assert(frame, 'configured private Wayland software frame');
   const [, surface, buffer, callback] = frame;
@@ -122,9 +160,14 @@ async function checkWeston(directory, receipt) {
 
 export async function checkXtestCapture(directory, receipt, rows, chromium, expectedDifferences) {
   assert(['xwayland-xtest', 'nested-weston'].includes(receipt.transport), 'known XTEST transport');
-  await Promise.all([checkRawSamples(directory, rows), checkFrameOrder(directory, receipt, rows)]);
+  await checkBlankRawSamples(directory, rows);
+  checkBlankFrameOrder(await read(directory, 'winit.log'), receipt.winit_start, rows);
   if (receipt.transport === 'xwayland-xtest') await checkXwayland(directory, receipt);
   else await checkWeston(directory, receipt);
+  checkChromiumFrames(rows, chromium, expectedDifferences);
+}
+
+export function checkChromiumFrames(rows, chromium, expectedDifferences) {
   const byPhase = new Map(chromium.map(row => [row.phase, row.state]));
   const differences = rows.filter(row => {
     const browser = byPhase.get(row.phase);
