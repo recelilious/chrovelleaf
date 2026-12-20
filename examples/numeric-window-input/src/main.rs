@@ -126,7 +126,7 @@ mod input {
             if let Some(visible) = input.observe_retained_outline(window, event, !shortcut) {
                 app.invoke_set_amount_outline(visible);
             }
-            if input.resume_numberfield_tab(window, event, !shortcut, &origin, app.get_focus_generation()) {
+            if input.resume_numberfield_tab(window, event, !shortcut, &origin, || app.get_focus_generation()) {
                 return EventResult::PreventDefault;
             }
             if shortcut && matches!(event, WindowEvent::KeyboardInput { event, .. }

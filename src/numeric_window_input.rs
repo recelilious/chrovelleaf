@@ -213,7 +213,13 @@ impl StepperKeys {
 /// Clones refer to the same origin. Keep a separate handle per window. No
 /// component or window is kept alive by the saved position.
 #[derive(Clone, Default)]
-pub struct NumberFieldTabOrigin(std::rc::Rc<std::cell::RefCell<Option<TabPosition>>>);
+pub struct NumberFieldTabOrigin(std::rc::Rc<TabMemory>);
+
+#[derive(Default)]
+struct TabMemory {
+    position: std::cell::RefCell<Option<TabPosition>>,
+    revision: std::cell::Cell<u64>,
+}
 
 struct TabPosition {
     editor: i_slint_core::item_tree::ItemWeak,
@@ -237,7 +243,8 @@ impl NumberFieldTabOrigin {
         {
             return;
         }
-        self.0.replace(Some(TabPosition {
+        self.clear();
+        self.0.position.replace(Some(TabPosition {
             editor: editor.downgrade(),
             generation,
             popups: inner.popups_generation(),
@@ -247,29 +254,44 @@ impl NumberFieldTabOrigin {
     /// Call on an unrelated host control's accepted focus before any redirect
     /// or clear. Do not call on mere window activation or rejected requests.
     pub fn clear(&self) {
-        self.0.take();
+        self.0.revision.set(self.0.revision.get().wrapping_add(1));
+        self.0.position.take();
     }
 
-    fn advance(&self, window: &slint::Window, generation: i32, reverse: bool) -> bool {
+    fn advance(
+        &self,
+        window: &slint::Window,
+        generation: impl FnOnce() -> i32,
+        reverse: bool,
+    ) -> bool {
         use i_slint_core::{
             item_tree::{ItemRc, ParentItemTraversalMode},
-            items::{BorderRectangle, ComplexText, SimpleText},
+            items::{BasicBorderRectangle, BorderRectangle, ComplexText, SimpleText},
             window::WindowInner,
         };
         use std::ops::ControlFlow;
 
-        // Take the old position before calling Slint. A destination callback
-        // can immediately clear focus or save a different editor's position.
-        let Some(saved) = self.0.take() else {
+        if self.0.position.borrow().is_none() {
+            return false;
+        }
+        let inner = WindowInner::from_pub(window);
+        // Like Slint's process_key_input, include conditional siblings changed
+        // during pre-dispatch. Initialization can redirect or clear focus.
+        let revision = self.0.revision.get();
+        inner.ensure_tree_instantiated();
+        if self.0.revision.get() != revision {
+            return false;
+        }
+        let Some(saved) = self.0.position.take() else {
             return false;
         };
-        let inner = WindowInner::from_pub(window);
         let available = || {
-            inner.popups_generation() == saved.popups
+            self.0.revision.get() == revision
+                && inner.popups_generation() == saved.popups
                 && inner.active_popups().is_empty()
                 && inner.focus_item.borrow().upgrade().is_none()
         };
-        if generation != saved.generation || !available() {
+        if !available() {
             return false;
         }
         let Some(editor) = saved.editor.upgrade() else {
@@ -296,7 +318,10 @@ impl NumberFieldTabOrigin {
         let Some(body) = editor.parent_item(ParentItemTraversalMode::StopAtPopups) else {
             return false;
         };
-        if body.downcast::<BorderRectangle>().is_none() || !body.is_visible() {
+        if (body.downcast::<BasicBorderRectangle>().is_none()
+            && body.downcast::<BorderRectangle>().is_none())
+            || !body.is_visible()
+        {
             return false;
         }
 
@@ -316,7 +341,7 @@ impl NumberFieldTabOrigin {
             }
             help
         };
-        if !available() {
+        if generation() != saved.generation || !available() {
             return false;
         }
         // Slint 1.19.1 window.rs takes this cursor as its first operation,
@@ -336,8 +361,8 @@ impl NumberFieldTabOrigin {
 impl WindowInput {
     /// Resume sequential navigation after an implicit editor blur.
     ///
-    /// Call after [`Self::observe`] and updating the Slint bindings. Pass the
-    /// shared `focus-generation` of a field in this window. Exclude shortcuts
+    /// Call after [`Self::observe`] and updating the Slint bindings. Supply a
+    /// getter for the shared `focus-generation` in this window. Exclude shortcuts
     /// and inline overlays with `allowed = false`. Return
     /// [`EventResult::PreventDefault`] only when this returns true.
     pub fn resume_numberfield_tab(
@@ -346,7 +371,7 @@ impl WindowInput {
         event: &WindowEvent,
         allowed: bool,
         origin: &NumberFieldTabOrigin,
-        generation: i32,
+        generation: impl FnOnce() -> i32,
     ) -> bool {
         let WindowEvent::KeyboardInput {
             event,

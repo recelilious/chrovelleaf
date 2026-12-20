@@ -302,7 +302,8 @@ fn watch_window(
                 .expect("write winit input record");
         }
         if let Some(origin) = &origin {
-            if state.resume_numberfield_tab(window, event, true, origin, app.get_focus_generation())
+            if state
+                .resume_numberfield_tab(window, event, true, origin, || app.get_focus_generation())
             {
                 return EventResult::PreventDefault;
             }
