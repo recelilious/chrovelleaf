@@ -720,7 +720,7 @@ impl Trace {
                 .enumerate()
                 .map(|(index, value)| ListViewRow {
                     text_value: value.into(),
-                    ..row(index, false)
+                    ..row(index, true)
                 })
                 .collect::<Vec<_>>();
             let mut model = Rows::indexed(ModelRc::from(Rc::new(VecModel::from(items))));
@@ -761,6 +761,12 @@ impl Trace {
             if actual != expected {
                 mismatches.push(format!("{name} expected {expected}, got {actual}"));
             }
+            self.key(Key::Escape);
+            self.key(Key::Home);
+            self.key(Key::Return);
+            let state = self.state.borrow();
+            assert_eq!(state.controller.selection(), &Selection::default());
+            assert_eq!(state.actions, ["a"], "{name} action control");
             count += 1;
         }
         if count == 0 || !mismatches.is_empty() {

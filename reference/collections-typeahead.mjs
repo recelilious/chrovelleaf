@@ -28,7 +28,7 @@ export async function captureTypeahead(browser, origin, output) {
     const page = await browser.newPage({locale, viewport: {width: 420, height: 240}, deviceScaleFactor: 1});
     try {
       const values = {a: 'Start', b, c, d};
-      await page.goto(origin + '/?count=4&search-values=' + encodeURIComponent(JSON.stringify(values)));
+      await page.goto(origin + '/?count=4&action&search-values=' + encodeURIComponent(JSON.stringify(values)));
       await page.getByRole('grid', {name: 'Files'}).waitFor();
       assert.equal(await page.evaluate(() => navigator.language), locale);
       await page.locator('#before').focus();
@@ -57,6 +57,11 @@ export async function captureTypeahead(browser, origin, output) {
         focus += current.focus;
       }
       assert.equal(focus, expected, name);
+      // A live action distinguishes silent focus changes from an unwired callback.
+      for (const key of ['Escape', 'Home', 'Enter']) await page.keyboard.press(key);
+      assert.deepEqual(await state(), {
+        focus: 'a', selection: [], events: [...seed.events, ['selection', []], ['action', 'a']]
+      }, name + ' action control');
       lines.push([name, locale, b, c, d, input, focus].join('\t'));
     } finally {
       await page.close();

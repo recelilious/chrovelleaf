@@ -16,6 +16,8 @@ Import `Collection`, `ListView`, `ListViewRow`, `ListViewItem` and the collectio
 
 The controller owns stable selection and focus keys. Reordering and filtering reconcile focus while retaining selected keys and range endpoints. If the focused key disappears or becomes disabled, focus the nearest enabled row at or after the previous visual index, then search backward. Store only selected keys or select-all exceptions. Repeating Select All preserves an explicit set that already contains all selectable keys and emits no selection change. A filtered model can expose its unfiltered selection universe and supply an indexed selectable count. The reference keeps selection state when switching projections through `withCollection` and checks existing membership in `isSelectAll`. [SelectionManager](https://github.com/adobe/react-spectrum/blob/1abc52dd5ad238143f168912963ff3ad932547a4/packages/react-stately/src/selection/SelectionManager.ts)
 
+Use one Slint focus scope for keyboard entry and exit. Derive delegate indices from the viewport with a small guard band, and scroll keyboard focus into view.
+
 ### Typeahead
 
 The [Spectrum 2 ListView](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/ListView.tsx#L364) passes each item's text value to [GridList](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria-components/src/GridList.tsx#L275-L307). GridList supplies a ListKeyboardDelegate with a search collator at base sensitivity. It compares the leading UTF-16 code units of each nonempty text value with the buffered query. The query's UTF-16 length determines where to cut the prefix, before comparison. The focused row participates. A miss searches from the beginning, skipping disabled items. Typing moves focus without selecting or activating a row.
@@ -28,9 +30,7 @@ fn search_locale(&self) -> Option<&str> {
 }
 ```
 
-Return `None` to retain plain Unicode lowercase matching. Disabling default features also selects this fallback. An override of `Model::search` keeps control of matching and indexing. The default scans rows until the first match and reuses the prefix buffer for each query. Large indexed models can supply a faster lookup.
-
-Use one Slint focus scope for keyboard entry and exit. Derive delegate indices from the viewport with a small guard band, and scroll keyboard focus into view.
+The Rust controller reads the locale from its model. If your application sets `ContentSettings.locale` in Slint, supply the same value in the Rust model. Return `None` to retain plain Unicode lowercase matching. Disabling default features also selects this fallback. An override of `Model::search` keeps control of matching and indexing. The default scans rows until the first match and reuses the prefix buffer for each query. Large indexed models can supply a faster lookup.
 
 ### Loading and retry
 
@@ -120,6 +120,24 @@ $worktree = (Get-Location).Path
 The family token generator validates both archive hashes. It checks the theme colors against compiled `dist/private/ListView.css`, verifies the original sRGB mix rules and records each dimension and color lookup in `ui/generated/collections-tokens.slint`. Selection and content dependencies carry their existing upstream attribution. No fonts are shipped by this family.
 
 Local CI includes the library collection tests and the Windows reference trace. The trace runs through `node reference/check-collections.mjs`, which checks tokens and saves its input and output under the main checkout's ignored collections directory.
+
+### Typeahead comparison
+
+Run these commands from a source checkout after the browser setup above. The second command records the focused key after each input and checks that the selected key stays unchanged. The Slint example replays those same inputs through its window.
+
+```powershell
+$out = Join-Path (Split-Path (git rev-parse --path-format=absolute --git-common-dir)) '.project-local/collections/typeahead'
+node reference/collections-capture.mjs $out --typeahead
+if ($LASTEXITCODE) { throw 'Reference capture failed' }
+cargo build --locked --manifest-path examples/collections/Cargo.toml
+if ($LASTEXITCODE) { throw 'Consumer build failed' }
+$target = (cargo metadata --no-deps --format-version 1 --manifest-path examples/collections/Cargo.toml | ConvertFrom-Json).target_directory
+& ./tools/with-desktop.ps1 -Program (Join-Path $target 'debug/chrovelleaf-collections-example.exe') -ArgumentList @('--typeahead', $out)
+```
+
+On Windows 11 x64, headless Chromium 141.0.7390.37 and the external Slint 1.19.1 winit/software example matched all 25 focus steps in 13 cases. Both used a 420 × 240 window at scale 1. The comparison covers English, French, German, Spanish, Swedish and Turkish. It includes an explicit text value distinct from the label, a disabled match, wraparound, a failed query, decomposed accents and a supplementary character. The example uses Slint window events. This does not exercise the OS keyboard layout or IME.
+
+With the old lowercase matcher, typing **cafe** failed on the final letter of **Café** and Space selected another row. Both clients now keep the original selection through **cafe**, Space and **n**, then focus **Café noir**. Each case ends with Escape, Home and Enter to verify that the action callback is live and fires once.
 
 ### Loading comparison
 

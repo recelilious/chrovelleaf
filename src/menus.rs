@@ -621,6 +621,14 @@ mod tests {
 
     #[test]
     fn command_menu_prefixes_keep_plain_lowercase_matching() {
+        let unnamed = [Row {
+            label: "",
+            ..row("item", true, Kind::Item)
+        }];
+        assert_eq!(
+            navigate(&unnamed, "", Movement::Search(""), true),
+            Some("item")
+        );
         let rows = [
             row("École", true, Kind::Item),
             row("Echo", true, Kind::Item),

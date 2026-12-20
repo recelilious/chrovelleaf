@@ -54,7 +54,9 @@ pub trait Model {
         let find = |matches: &mut dyn FnMut(&str) -> bool| {
             (start..len).chain(0..start).find(|&index| {
                 self.row(index).is_some_and(|row| {
-                    !row.disabled && !row.search_text.is_empty() && matches(&row.search_text)
+                    !row.disabled
+                        && (prefix.is_empty() || !row.search_text.is_empty())
+                        && matches(&row.search_text)
                 })
             })
         };
@@ -1110,6 +1112,17 @@ mod tests {
         );
         collection.apply(&items, Input::Navigate(Direction::Next, extend), now);
         keys(&collection, &["c"]);
+    }
+
+    #[test]
+    fn direct_empty_search_keeps_the_first_eligible_unnamed_row() {
+        let items = Items(vec![
+            ("disabled", "", true, false),
+            ("untitled", "", false, false),
+            ("named", "Title", false, false),
+        ]);
+        assert_eq!(items.search("", 0), Some(1));
+        assert_eq!(items.search("t", 0), Some(2));
     }
 
     #[test]
