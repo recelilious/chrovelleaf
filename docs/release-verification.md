@@ -1,6 +1,6 @@
 # Release verification
 
-For the next build, see the [three fixes required before freezing and the clean downstream acceptance plan](next-preview.md).
+The [Preview 8 candidate](next-preview.md) passed all six [downstream checks](next-preview.md#downstream-results) at `3d3ed4f7`. Use the [candidate pin and file digests](next-preview.md#use-the-candidate) to distinguish its archives from Preview 7.
 
 [Rebuild a source archive](distribution.md#reproduce-a-retained-release-archive) · [Test all public imports](#downstream-public-api-smoke) · [Run a retained stock build](#run-a-retained-stock-build) · [Test an extended build](extended-workspace-verification.md#render-all-public-imports-from-an-extended-bundle)
 
