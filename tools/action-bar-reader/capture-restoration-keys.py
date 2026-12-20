@@ -69,7 +69,8 @@ class RestorationReplay(edge.EdgeReplay):
             assert self.command("remove-origin")["presented"], "Origin removal missed the active exit"
         assert all(sample["copy"]["path"] == held.path and "focused" in sample["copy"]["states"]
                    for sample in (before, first_clip, reversal, final_clip)), "Copy identity or focus changed before removal"
-        self.finish()
+        common.wait_for(lambda: not self.command("snapshot")["presented"] and not self.copy(),
+                        "ActionBar removal in a fresh native reply")
         closed = self.sample("closed")
         self.press(window, self.args.key)
         first = self.sample("first-key")
