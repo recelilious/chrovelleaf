@@ -268,11 +268,11 @@
       "title": "Bound selection entry, typeahead and ListView row work",
       "owner": "root",
       "branch": "codex/collection-hot-paths",
-      "pr": null,
+      "pr": 659,
       "needs": ["collections", "listview-performance"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare default and indexed selection, preserve search semantics and reduce visible row reads in a short Win32 scroll run.",
-      "resume": "Compare release builds with the retained Preview 8 observations and main at 5583afa5."
+      "resume": "PR #659 measured 76.74 to 5.72 ms for 32 keys at 50,000 rows, preserved indexed and single-key access and reduced scrolling row reads. See docs/performance-listview.md. Preview 8 remains unchanged."
     },
     {
       "id": "research",
