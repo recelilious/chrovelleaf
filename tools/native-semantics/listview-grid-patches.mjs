@@ -191,10 +191,11 @@ export const listViewGridWidgets = [
     accessible-label: accessible-name;`],
   ['ui/controls/list-view.slint', '    private property <bool> pointer-focusing;',
     `    private property <bool> pointer-focusing;
+    private property <bool> provider-only-focus;
     private property <{ index: int, key: string }> provider-row: { index: -1, key: "" };
     private property <bool> provider-row-valid: is-current-focus-row(provider-row.index, provider-row.key)
         && provider-row.index >= first-realized && provider-row.index < first-realized + realized-count;
-    private property <int> provider-focus-index: provider-keys.has-focus
+    private property <int> provider-focus-index: provider-only-focus
         ? (provider-row-valid ? provider-row.index : -1) : focused-index;
 
     pure function is-current-focus-row(index: int, key: string) -> bool {
@@ -202,10 +203,16 @@ export const listViewGridWidgets = [
             && collection.rows[index].key == key && !collection.rows[index].disabled;
     }
 
+    function clear-provider-focus() {
+        provider-only-focus = false;
+        provider-row = { index: -1, key: "" };
+    }
+
     function focus-provider-row(index: int, key: string) {
         if (handles-native-row-focus) {
             if (emit-input(CollectionIntent.enter-view, index, key, "", {})
                 && focused-index == index && is-current-focus-row(index, key)) {
+                clear-provider-focus();
                 keyboard-focus = true;
                 pointer-focusing = true;
                 keys.focus();
@@ -215,8 +222,12 @@ export const listViewGridWidgets = [
         } else {
             provider-row = { index: index, key: key };
             if (provider-row-valid) {
+                if (focused && !provider-only-focus) { simple(CollectionIntent.leave-view); }
+                provider-only-focus = true;
                 keyboard-focus = true;
-                provider-keys.focus();
+                pointer-focusing = true;
+                keys.focus();
+                pointer-focusing = false;
                 scroll-to(index);
             }
         }
@@ -225,17 +236,34 @@ export const listViewGridWidgets = [
     changed provider-row-valid => {
         if (!provider-row-valid) { provider-row = { index: -1, key: "" }; }
     }`],
-  ['ui/controls/list-view.slint', '    out property <bool> focused: keys.has-focus;',
-    '    out property <bool> focused: keys.has-focus || provider-keys.has-focus;'],
-  ['ui/controls/list-view.slint', '    keys := FocusScope {',
-    `    // Standalone and legacy views expose the direct row without dispatching controller input.
-    provider-keys := FocusScope {
-        enabled: root.provider-row-valid;
-        focus-on-click: false;
-        focus-lost => { root.provider-row = { index: -1, key: "" }; }
-    }
-
-    keys := FocusScope {`],
+  ['ui/controls/list-view.slint', '    public function grab-focus() { keys.focus(); }',
+    `    public function grab-focus() {
+        if (provider-only-focus && keys.has-focus) {
+            clear-provider-focus();
+            keyboard-focus = true;
+            simple(CollectionIntent.enter-view);
+            scroll-to(focused-index);
+        } else {
+            keys.focus();
+        }
+    }`],
+  ['ui/controls/list-view.slint', '    function pointer-focus-row() {',
+    `    function pointer-focus-row() {
+        clear-provider-focus();`],
+  ['ui/controls/list-view.slint', '        focus-lost => { root.simple(CollectionIntent.leave-view); }',
+    `        focus-lost => {
+            root.clear-provider-focus();
+            root.simple(CollectionIntent.leave-view);
+        }`],
+  ['ui/controls/list-view.slint', '        key-pressed(event) => {\n            let key = event.text;',
+    `        key-pressed(event) => {
+            // Direct-only focus keeps the ordinary Tab stop without dispatching row input.
+            if (root.provider-only-focus) { return reject; }
+            let key = event.text;`],
+  ['ui/controls/list-view.slint', '        key-released(event) => {\n            if (event.text == Key.Return) {',
+    `        key-released(event) => {
+            if (root.provider-only-focus) { return reject; }
+            if (event.text == Key.Return) {`],
   ['ui/controls/list-view.slint', '            grid-row: true;',
     `            grid-row: true;
             accessible-action-focus-grid => {

@@ -115,6 +115,7 @@ fn command(view: &GridSemanticsWindow, state: &RefCell<GridState>, command: &str
         "space" => press(view, Key::Space),
         "up" => press(view, Key::UpArrow),
         "down" => press(view, Key::DownArrow),
+        "tab" => press(view, Key::Tab),
         "home" => press(view, Key::Home),
         "end" => {
             if let Some(lazy) = &state.borrow().lazy {

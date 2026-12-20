@@ -177,6 +177,15 @@ function Check-RowFocusCompatibility($Grid) {
     Send 'up' '' '0' '' ''
     Send 'enter' '' '0' '' ''
     Require ($charlie.Equals($ae::FocusedElement)) 'Legacy keyboard handling cannot act on a different row'
+    Send 'tab' '' '0' '' ''
+    $null = Wait-For 'Tab leaves the legacy ListView' {
+        $focused = $ae::FocusedElement
+        while ($focused) {
+            if ($Grid.Equals($focused)) { return $false }
+            $focused = $walker.GetParent($focused)
+        }
+        return $true
+    }
     Send 'copy' '' '0' '' ''
     $Grid.SetFocus()
     Send 'sample' 'a' '1' 'a' ''
@@ -219,7 +228,9 @@ function Check-RowFocusCompatibility($Grid) {
     }
     Send 'up' '' '0' '' ''
     Require (!$newCharlie.Equals($ae::FocusedElement)) 'Reinsertion cannot restore retired unmanaged focus'
-    Require ((Send 'sample-outline' '' '0' '' '' -Stats) -ceq 'false,false') 'Reinserted row has no phantom outline'
+    $outline = Send 'sample-outline' '' '0' '' '' -Stats
+    $expectedOutline = if ($unmanaged.Equals($ae::FocusedElement)) { 'true,false' } else { 'false,false' }
+    Require ($outline -ceq $expectedOutline) 'Reinserted row has no phantom outline'
     Send 'focus-none' '' '0'
     Write-Output 'Managed Highlight, legacy and rejected requests, unmanaged retirement and native focus outlines verified.'
 }
