@@ -29,9 +29,20 @@ public static class TransferRailInput {
         public uint Data, Flags, Time;
         public IntPtr Extra;
     }
-    [StructLayout(LayoutKind.Sequential)] private struct Input { public uint Type; public Mouse Mouse; }
+    [StructLayout(LayoutKind.Sequential)] private struct Keyboard {
+        public ushort VirtualKey, Scan;
+        public uint Flags, Time;
+        public IntPtr Extra;
+    }
+    [StructLayout(LayoutKind.Explicit)] private struct InputData {
+        [FieldOffset(0)] public Mouse Mouse;
+        [FieldOffset(0)] public Keyboard Keyboard;
+    }
+    [StructLayout(LayoutKind.Sequential)] private struct Input { public uint Type; public InputData Data; }
     [DllImport("user32.dll")] private static extern bool EnumWindows(Enumerate callback, IntPtr data);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
+    [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hwnd);
+    [DllImport("user32.dll")] private static extern bool ShowWindowAsync(IntPtr hwnd, int command);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, StringBuilder text, int capacity);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr hwnd, StringBuilder text, int capacity);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint process);
@@ -53,10 +64,13 @@ public static class TransferRailInput {
     [DllImport("user32.dll", SetLastError = true)] private static extern uint SendInput(uint count, Input[] inputs, int size);
     [DllImport("user32.dll")] private static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
 
+    private const ushort SpaceScan = 0x39, EnterScan = 0x1c;
+    private static IntPtr spaceOwner, enterOwner;
+
     public static void UsePhysicalPoints() { SetThreadDpiAwarenessContext(new IntPtr(-4)); }
 
-    private static bool IsRail(IntPtr hwnd) {
-        if (!IsWindowVisible(hwnd)) return false;
+    private static bool IsRail(IntPtr hwnd, bool allowMinimized = false) {
+        if (!IsWindowVisible(hwnd) && !(allowMinimized && IsIconic(hwnd))) return false;
         var name = new StringBuilder(128);
         if (GetClassName(hwnd, name, name.Capacity) == 0 || name.ToString() != "RAIL_WINDOW") return false;
         uint pid;
@@ -83,6 +97,41 @@ public static class TransferRailInput {
         var hwnd = new IntPtr(handle);
         if (!IsRail(hwnd)) throw new InvalidOperationException("Expected the live RAIL test window");
         return hwnd;
+    }
+
+    private static IntPtr NumericWindow(long handle) {
+        var hwnd = new IntPtr(handle);
+        if (IsRail(hwnd, allowMinimized: true)) {
+            var text = new StringBuilder(256);
+            GetWindowText(hwnd, text, text.Capacity);
+            var title = text.ToString();
+            const string copyModePrefix = "[WARN:COPY MODE] ";
+            if (title.StartsWith(copyModePrefix, StringComparison.Ordinal))
+                title = title.Substring(copyModePrefix.Length);
+            if (title.StartsWith("Chrovelleaf numeric behavior fixture", StringComparison.Ordinal)) return hwnd;
+        }
+        throw new InvalidOperationException("Expected the live numeric RAIL fixture window");
+    }
+
+    public static object SetMinimized(long handle, bool minimize) {
+        var hwnd = NumericWindow(handle);
+        if (IsIconic(hwnd) != minimize) {
+            const int swMinimize = 6, swRestore = 9;
+            if (minimize && GetForegroundWindow() != hwnd)
+                throw new InvalidOperationException("Minimize requires the numeric fixture in the foreground");
+            if (!ShowWindowAsync(hwnd, minimize ? swMinimize : swRestore))
+                throw new InvalidOperationException("Could not request the numeric fixture window state");
+        }
+        var elapsed = Stopwatch.StartNew();
+        do {
+            NumericWindow(handle);
+            bool minimized = IsIconic(hwnd);
+            var foreground = GetForegroundWindow();
+            if (minimized == minimize && (!minimize || foreground != hwnd))
+                return new { hwnd = handle, minimized, foreground = foreground.ToInt64() };
+            Thread.Sleep(20);
+        } while (elapsed.ElapsedMilliseconds < 2000);
+        throw new InvalidOperationException("The numeric fixture did not reach the requested window state");
     }
 
     public static object Describe(long handle) {
@@ -114,9 +163,53 @@ public static class TransferRailInput {
     }
 
     private static void MouseInput(uint flags, int x = 0, int y = 0) {
-        var message = new Input { Mouse = new Mouse { X = x, Y = y, Flags = flags } };
+        SendDesktopInput(new Input { Data = new InputData { Mouse = new Mouse { X = x, Y = y, Flags = flags } } });
+    }
+
+    private static void SendDesktopInput(Input message) {
         if (SendInput(1, new[] { message }, Marshal.SizeOf(typeof(Input))) != 1)
             throw new InvalidOperationException("SendInput failed with " + Marshal.GetLastWin32Error());
+    }
+
+    private static void KeyboardInput(ushort scan, bool down) {
+        const uint inputKeyboard = 1, scanCode = 8, keyUp = 2;
+        var keyboard = new Keyboard { Scan = scan, Flags = scanCode | (down ? 0u : keyUp) };
+        SendDesktopInput(new Input { Type = inputKeyboard, Data = new InputData { Keyboard = keyboard } });
+    }
+
+    public static object ActivationKey(long source, bool down, bool space) {
+        return space ? ActivationKey(source, down, SpaceScan, ref spaceOwner)
+            : ActivationKey(source, down, EnterScan, ref enterOwner);
+    }
+
+    private static object ActivationKey(long source, bool down, ushort scan, ref IntPtr owner) {
+        var hwnd = new IntPtr(source);
+        if (down) {
+            NumericWindow(source);
+            if (owner != IntPtr.Zero) throw new InvalidOperationException("The activation key is already held");
+            if (IsIconic(hwnd) || GetForegroundWindow() != hwnd)
+                throw new InvalidOperationException("An activation press requires the numeric fixture in the foreground");
+            KeyboardInput(scan, true);
+            owner = hwnd;
+        } else if (owner == hwnd && owner != IntPtr.Zero) {
+            // The fixture can lose focus or close while the key is held.
+            ReleaseActivationKey(scan, ref owner);
+        } else {
+            NumericWindow(source);
+            if (owner != IntPtr.Zero) throw new InvalidOperationException("The source does not own the held activation key");
+        }
+        return new { hwnd = source, down, minimized = IsIconic(hwnd), foreground = GetForegroundWindow().ToInt64() };
+    }
+
+    private static void ReleaseActivationKey(ushort scan, ref IntPtr owner) {
+        if (owner == IntPtr.Zero) return;
+        KeyboardInput(scan, false);
+        owner = IntPtr.Zero;
+    }
+
+    public static void ReleaseActivationKeys() {
+        try { ReleaseActivationKey(SpaceScan, ref spaceOwner); }
+        finally { ReleaseActivationKey(EnterScan, ref enterOwner); }
     }
 
     private static IntPtr Hit(Point point) { return GetAncestor(WindowFromPoint(point), 2); }
@@ -197,6 +290,11 @@ public static class TransferRailInput {
     }
 }
 '@
+function Get-NumericHandle($value) {
+    if ($value -isnot [int] -and $value -isnot [long]) { throw 'Expected an integer window handle' }
+    return [long]$value
+}
+
 [TransferRailInput]::UsePhysicalPoints()
 [Console]::WriteLine('ready')
 $held = $false
@@ -236,6 +334,17 @@ try {
                     [TransferRailInput]::NavigationKey($message.source, [bool]$message.down, 0x26)
                     $upHeld = [bool]$message.down
                 }
+                { $_ -eq 'space' -or $_ -eq 'enter' } {
+                    if ($message.down -isnot [bool]) { throw 'Expected a Boolean activation key edge' }
+                    $source = Get-NumericHandle $message.source
+                    $state = [TransferRailInput]::ActivationKey($source, $message.down, $_ -eq 'space')
+                    $reply = ConvertTo-Json -InputObject $state -Compress
+                }
+                { $_ -eq 'minimize' -or $_ -eq 'restore' } {
+                    $hwnd = Get-NumericHandle $message.hwnd
+                    $state = [TransferRailInput]::SetMinimized($hwnd, $_ -eq 'minimize')
+                    $reply = ConvertTo-Json -InputObject $state -Compress
+                }
                 default { throw 'Unknown projected input operation' }
             }
             [Console]::WriteLine($reply)
@@ -244,9 +353,13 @@ try {
         }
     }
 } finally {
-    if ($held) { [void][TransferRailInput]::Button($false, 0) }
-    if ($tabHeld) { [TransferRailInput]::NavigationKey(0, $false, 0x09) }
-    if ($shiftHeld) { [TransferRailInput]::NavigationKey(0, $false, 0xa0) }
-    if ($upHeld) { [TransferRailInput]::NavigationKey(0, $false, 0x26) }
-    if ($downHeld) { [TransferRailInput]::NavigationKey(0, $false, 0x28) }
+    try {
+        [TransferRailInput]::ReleaseActivationKeys()
+    } finally {
+        if ($held) { [void][TransferRailInput]::Button($false, 0) }
+        if ($tabHeld) { [TransferRailInput]::NavigationKey(0, $false, 0x09) }
+        if ($shiftHeld) { [TransferRailInput]::NavigationKey(0, $false, 0xa0) }
+        if ($upHeld) { [TransferRailInput]::NavigationKey(0, $false, 0x26) }
+        if ($downHeld) { [TransferRailInput]::NavigationKey(0, $false, 0x28) }
+    }
 }
