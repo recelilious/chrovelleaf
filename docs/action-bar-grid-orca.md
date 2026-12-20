@@ -140,3 +140,8 @@ the parent selection signal difference. Removing only the post-callback
 locus rows or editing the reversal locus in the summary also fails, with
 separate diagnostics that identify the missing or contradictory evidence.
 [Archive digests and per-capture receipts](../research/action-bar-grid-orca.json)
+
+The subsequent #569 archive supplies the parent selection event. The
+independent replay records its event ordering, the updated reader speech,
+and the retained differences in removed-origin restoration.
+[ListView parent selection replay](listview-parent-selection-events.md)
