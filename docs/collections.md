@@ -20,7 +20,15 @@ The controller owns stable selection and focus keys. Reordering and filtering re
 
 The [Spectrum 2 ListView](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/ListView.tsx#L364) passes each item's text value to [GridList](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria-components/src/GridList.tsx#L275-L307). GridList supplies a ListKeyboardDelegate with a search collator at base sensitivity. It compares the leading UTF-16 code units of each nonempty text value with the buffered query. The query's UTF-16 length determines where to cut the prefix, before comparison. The focused row participates. A miss searches from the beginning, skipping disabled items. Typing moves focus without selecting or activating a row.
 
-Set `Row::search_text` to the item's text value, falling back to its label. The default `Model::search` uses the existing `menu-locale` feature and defaults to `en-US`. Override `search_locale` in the model to return your application's BCP 47 locale, for example `fn search_locale(&self) -> &str { "tr-TR" }`. Typing **i** then matches **İzmir** ahead of **Izmir** in Turkish. Models that override `search` retain control of matching and indexing. With default features disabled, the built-in matcher uses Unicode lowercase prefixes and ignores the locale.
+Set `Row::search_text` to the item's text value, falling back to its label. The built-in `Model::search` uses the existing `menu-locale` feature and defaults to `en-US`. Override `search_locale` in the model to return your application's BCP 47 locale. In Turkish, typing **i** skips **Izmir** and matches **İzmir**.
+
+```rust
+fn search_locale(&self) -> Option<&str> {
+    Some("tr-TR")
+}
+```
+
+Return `None` to retain plain Unicode lowercase matching. Disabling default features also selects this fallback. An override of `Model::search` keeps control of matching and indexing. The default scans rows until the first match and reuses the prefix buffer for each query. Large indexed models can supply a faster lookup.
 
 Use one Slint focus scope for keyboard entry and exit. Derive delegate indices from the viewport with a small guard band, and scroll keyboard focus into view.
 
@@ -234,7 +242,7 @@ The Windows follow-up trace measured 12 model reads for the first Select All, in
 - Spectrum measures row content automatically. The native measured path requires a host geometry snapshot and recomputation after typography or width changes. Its prefix table uses linear time and space in the projection during a rebuild. The fixed-height path is available for lazy models whose geometry is uniform.
 - The 40-million-pixel native extent at one million rows rounds the scroll position to four-pixel steps. The final End offset in the fixture is 39,999,840 px, within two logical pixels of the unrounded offset.
 - The browser sentinel can call the host again while its loader changes. Native suppresses requests while pending and requires a new count or generation to rearm. Native only instantiates the append circle when its band intersects the viewport. In the reference, the loader row's DOM bounds extended 16 px past its 60 px layout reservation. The comparison checks the visible ring and scroll extent. The native arc stayed stationary under reduced motion. Chromium's reduced-motion fixture still advanced the arc, so the comparison checks placement, track and fill without synchronizing their phases.
-- The controller's default prefix match uses Unicode lowercase. A host can implement locale-aware prefix matching through `Model::search`. The React reference uses an internationalized collator. Initial reverse Tab uses the first eligible native row when the list has no remembered focus. Native scope focus does not carry the adjacent control's location.
+- The native search data and the platform collator in Chromium can differ across locales and Unicode versions. The dependency-free fallback uses lowercase matching. Initial reverse Tab uses the first eligible native row when the list has no remembered focus. Native scope focus does not carry the adjacent control's location.
 - The row model covers a single primary action. The reference also supports link routing, per-row menus, an action bar, drag and drop, and multiple independently focusable cell controls. These are outside the native model surface. Pointer long press and the reference's touch selection-mode switching have not been implemented.
 - The viewport scrolls by touch and wheel through Slint Flickable. The native text renderer supplies wrapping and fallback font metrics. Pixel positions can differ within the same measured row. Native persistent scrollbar geometry, locale-specific browser line metrics, forced colors, and physical touch and trackpad sequences are unverified. The measured path has no dedicated accessibility or macOS comparison.
 - Row surfaces change synchronously. The shared Checkbox supplies its own motion and reduced-motion behavior. Description color transition timing was not compared.
