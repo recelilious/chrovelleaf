@@ -189,6 +189,9 @@ pub fn run(
         let action = text.trim();
         match action {
             "reset" | "reset-keyboard" => {
+                app.set_tab_action("".into());
+                app.set_tab_neighbor(false);
+                app.set_tab_hide_field(false);
                 app.set_disabled(false);
                 app.set_number(crate::NumericValue { has_value: true, value: 3. });
                 if !window_input {
@@ -202,6 +205,11 @@ pub fn run(
             }
             "setup-stepper" => { inner.set_focus_item(&increase, true, FocusReason::Programmatic); }
             "setup-editor" => app.invoke_focus_number(),
+            "insert" | "remove" | "hide" | "shortcut" if tab_origin => {
+                app.set_tab_neighbor(action == "remove");
+                app.set_tab_action(action.into());
+            }
+            "popup-cycle" if tab_origin => app.invoke_cycle_tab_popup(),
             "disable" => app.set_disabled(true),
             "enable" => app.set_disabled(false),
             "host-before" => app.invoke_focus_before(),
@@ -247,7 +255,11 @@ fn watch_window(
 ) -> Result {
     use crate::window_input::bindings;
     use chrovelleaf::numeric_window_input::{
-        winit::event::WindowEvent, EventResult, WindowInput, WinitWindowAccessor,
+        winit::{
+            event::{ElementState, WindowEvent},
+            keyboard::{Key, NamedKey},
+        },
+        EventResult, WindowInput, WinitWindowAccessor,
     };
     use std::io::Write;
 
@@ -263,9 +275,21 @@ fn watch_window(
             return EventResult::Propagate;
         };
         let update = state.observe(window, event);
+        let mut allowed = true;
+        if tab_origin && matches!(event, WindowEvent::KeyboardInput { event, is_synthetic: false, .. }
+            if event.state == ElementState::Pressed && event.logical_key == Key::Named(NamedKey::Tab)) {
+            // Mutate the tree in the host callback, before Slint dispatch.
+            match app.get_tab_action().as_str() {
+                "insert" => app.set_tab_neighbor(true),
+                "remove" => app.set_tab_neighbor(false),
+                "hide" => app.set_tab_hide_field(true),
+                "shortcut" => allowed = false,
+                _ => {}
+            }
+            app.set_tab_action("".into());
+        }
         if retained || tab_origin {
-            // This standalone window has no host shortcuts or inline overlay.
-            if let Some(visible) = state.observe_retained_outline(window, event, true) {
+            if let Some(visible) = state.observe_retained_outline(window, event, allowed) {
                 app.invoke_set_number_outline(visible);
             }
         }
@@ -303,7 +327,8 @@ fn watch_window(
         }
         if let Some(origin) = &origin {
             if state
-                .resume_numberfield_tab(window, event, true, origin, || app.get_focus_generation())
+                .resume_numberfield_tab(window, event, allowed, origin, || app.get_focus_generation())
+                || !allowed
             {
                 return EventResult::PreventDefault;
             }

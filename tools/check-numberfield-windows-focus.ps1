@@ -12,6 +12,7 @@ param(
     [switch]$WindowInput,
     [switch]$RetainedOutline,
     [switch]$TabOrigin,
+    [switch]$TabGuardsOnly,
     [switch]$ModifierReleaseOnly,
     [string]$ReuseChromium
 )
@@ -19,14 +20,17 @@ $ErrorActionPreference = 'Stop'
 if ($RetainedOutline -and ($Profile -ne 'stock' -or !$BlankPointerOnly -or !$WindowInput)) {
     throw '-RetainedOutline requires -Profile stock, -BlankPointerOnly and -WindowInput.'
 }
-if ($TabOrigin -and ($Profile -ne 'stock' -or !$TabBlurOnly -or !$WindowInput -or !$ReuseChromium -or $BlankPointerOnly -or $RestoreOnly)) {
+if ($TabGuardsOnly -and (!$TabOrigin -or $ReuseChromium)) {
+    throw 'The native guard checks require -TabOrigin without a browser capture.'
+}
+if ($TabOrigin -and ($Profile -ne 'stock' -or !$TabBlurOnly -or !$WindowInput -or (!$ReuseChromium -and !$TabGuardsOnly) -or $BlankPointerOnly -or $RestoreOnly)) {
     throw '-TabOrigin requires -Profile stock, -TabBlurOnly, -WindowInput and -ReuseChromium.'
 }
 if ($ReuseChromium -and !$BlankPointerOnly -and !$TabBlurOnly) { throw '-ReuseChromium requires -BlankPointerOnly or -TabBlurOnly.' }
 if ($ModifierReleaseOnly -and (!$RetainedOutline -or $ReuseChromium -or $TabBlurOnly -or $RestoreOnly)) {
     throw 'Modifier release needs a fresh browser comparison and the integrated stock blank-pointer profile.'
 }
-if (!$ReuseChromium -and !$ReferenceDependencies) { throw 'Pass -ReferenceDependencies or reuse an archived Chromium capture.' }
+if (!$TabGuardsOnly -and !$ReuseChromium -and !$ReferenceDependencies) { throw 'Pass -ReferenceDependencies or reuse an archived Chromium capture.' }
 $checkout = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'fixture-window.ps1')
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
@@ -249,6 +253,37 @@ function Check-ModifierRelease {
             foreach ($key in $held) { [PacketInput]::KeyEdge($hwnd, $processId, $key, $false) }
         }
         Sample "$route/last-up" "SendInput release $second"
+    }
+}
+
+function Check-TabGuards {
+    $targets = [ordered]@{insert='Inserted'; remove='After amount'; hide='First'; 'popup-cycle'='First'; shortcut='After amount'}
+    foreach ($route in $targets.Keys) {
+        $null = Command 'reset'
+        Tab $false
+        Sample "$route/entry" 'SendInput Tab'
+        if ($rows[-1].state.focus -ne 'editor') { throw "No starting editor in $route." }
+        $null = Command 'disable'
+        Sample "$route/blur"
+        if ($rows[-1].state.focus -ne 'body') { throw "No implicit blur in $route." }
+        $null = Command 'enable'
+        $null = Command $route
+        Sample "$route/setup"
+        if ($rows[-1].state.focus -ne 'body') { throw "Unexpected setup focus in $route." }
+        if ($route -eq 'shortcut') {
+            Tab $false
+            Sample "$route/intercepted" 'SendInput Tab'
+            if ($rows[-1].state.focus -ne 'body') { throw 'Host-owned Tab escaped.' }
+        }
+        Tab $false
+        Sample "$route/destination" 'SendInput Tab'
+        $row = $rows[-1]
+        $expected = switch ($targets[$route]) { 'Inserted' {'other'} 'After amount' {'after'} 'First' {'first'} }
+        if ($row.state.focus -ne $expected -or $row.provider.name -ne $targets[$route] -or
+            $row.provider.process -ne $ready.pid -or !$row.provider.focused -or !$row.provider.enabled -or
+            $row.state.draft -ne '3' -or $row.state.value -ne 3 -or $row.state.changes.Count) {
+            throw "Tab guard failed at $route. Destination $($row.state.focus), provider $($row.provider.name)."
+        }
     }
 }
 
@@ -522,6 +557,7 @@ function Test-Window([string]$Endpoint, [string]$Theme) {
                 }
             }
             elseif ($BlankPointerOnly) { Check-BlankPointer }
+            elseif ($TabGuardsOnly) { Check-TabGuards }
             elseif ($TabBlurOnly) { Check-TabBlur } else { Check-Restore }
             $null = Command 'quit'
             if (!$client.WaitForExit(7000) -or $client.ExitCode -ne 0) { throw 'Fixture failed to exit cleanly.' }
@@ -604,7 +640,7 @@ if ($ReuseChromium) {
     foreach ($theme in @('light','dark')) {
         Copy-Item -LiteralPath (Join-Path $ReuseChromium "chromium-$theme") -Destination $Output -Recurse
     }
-} else {
+} elseif (!$TabGuardsOnly) {
     $env:NUMBERS_REFERENCE_DIR = [IO.Path]::GetFullPath($ReferenceDependencies)
 }
 $env:SLINT_SCALE_FACTOR = '1'
@@ -616,7 +652,7 @@ $reader = $null
 try {
     $reader = Start-Reader
     foreach ($theme in @('light','dark')) {
-        if (!$ReuseChromium) { Test-Window 'chromium' $theme }
+        if (!$TabGuardsOnly -and !$ReuseChromium) { Test-Window 'chromium' $theme }
         Test-Window 'native' $theme
     }
     $completed = $true
@@ -626,6 +662,7 @@ try {
     if ($original -ne [IntPtr]::Zero) { [void]$fw::SetForegroundWindow($original) }
     [ordered]@{ completed = $completed; profile = $Profile; restoreOnly = $RestoreOnly.IsPresent; tabBlurOnly = $TabBlurOnly.IsPresent; blankPointerOnly = $BlankPointerOnly.IsPresent; windowInput = $WindowInput.IsPresent
         retainedOutline = $RetainedOutline.IsPresent; tabOrigin = $TabOrigin.IsPresent; reusedChromium = [bool]$ReuseChromium
+        tabGuardsOnly = $TabGuardsOnly.IsPresent
         modifierReleaseOnly = $ModifierReleaseOnly.IsPresent
         nativeSha256 = (Get-FileHash $Executable).Hash.ToLowerInvariant()
         foregroundRestored = $fw::GetForegroundWindow() -eq $original } |
