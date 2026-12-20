@@ -29,6 +29,8 @@ Run the standard probe against each consumer. For the direct row-focus checks, r
 )
 ```
 
+Pass `-RowFocusCompatibility` in place of `-RowFocus` to exercise only the managed Highlight, legacy, refusal and unmanaged focus cases.
+
 On Windows 11 build 26200.8655 with Slint 1.19.1, winit/software and scale 1, the archived consumer gave the exact enabled row both native focus and a focus-changed event for all six requests. Up and Down continued from the requested row and skipped disabled Bravo on both the archived consumer and Chromium. The native selection, action log and selection-change count were preserved. Disabled Bravo rejected the request with Copy still focused in all three modes. An independent named-import consumer matched the pinned Chromium comparison for focusability, exact provider identity and disabled rejection across all nine calls.
 
 The default Windows UI Automation client can request focus on a focusable row before calling a control pattern. In the prepared client, the default managed `AddToSelection` call sent a row focus request followed by a single selection change. The standard regression uses a separate native client with `AutoSetFocus` disabled for the SelectionItem calls so it can verify that the provider keeps Copy focused when it receives selection requests alone. [Windows UI Automation AutoSetFocus](https://learn.microsoft.com/en-us/windows/win32/api/uiautomationclient/nf-uiautomationclient-iuiautomation2-put_autosetfocus)

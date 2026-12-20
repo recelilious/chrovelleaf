@@ -4,7 +4,8 @@ param(
     [Parameter(Mandatory)][string]$Client,
     [Parameter(Mandatory)][ValidateSet('stock','extended')][string]$Mode,
     [Parameter(Mandatory)][string]$Probe,
-    [switch]$RowFocus
+    [switch]$RowFocus,
+    [switch]$RowFocusCompatibility
 )
 
 $ErrorActionPreference = 'Stop'
@@ -69,7 +70,12 @@ function Wait-For([string]$Label, [scriptblock]$Condition) {
         if ($value) { return $value }
         Start-Sleep -Milliseconds 50
     } while ([DateTime]::UtcNow -lt $deadline)
-    throw "UI Automation did not reach: $Label."
+    $focus = 'outside fixture'
+    try {
+        $actual = $ae::FocusedElement
+        if ($actual -and $actual.Current.ProcessId -eq $fixture.Id) { $focus = $actual.Current.Name }
+    } catch [Windows.Automation.ElementNotAvailableException] { $focus = 'unavailable' }
+    throw "UI Automation did not reach $Label. Actual focus was $focus."
 }
 
 function Find-Node([string]$Name, $Type) {
@@ -380,11 +386,12 @@ try {
     }
     "WINDOWS UIA $Mode $($gridType.ProgrammaticName) rows=$($rowType.ProgrammaticName) GridPattern=$extended named checkbox=True"
 
-    if ($RowFocus) {
+    if ($RowFocus -or $RowFocusCompatibility) {
         Require $extended 'The row-focus probe uses the prepared Windows grid'
         [Windows.Automation.Automation]::AddAutomationFocusChangedEventHandler([GridSelectionEvents]::FocusHandler)
         $focusRegistered = $true
-        Check-RowFocus $grid
+        if ($RowFocusCompatibility) { Check-RowFocusCompatibility $grid }
+        else { Check-RowFocus $grid }
         return
     }
 
