@@ -55,6 +55,9 @@ public static class TransferRailInput {
     [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(Point point);
     [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr hwnd, uint flag);
     [DllImport("user32.dll")] private static extern bool GetCursorPos(out Point point);
+    [DllImport("user32.dll")] private static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] private static extern int GetWindowLongW(IntPtr hwnd, int index);
+    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll")] private static extern int GetSystemMetrics(int id);
     [DllImport("user32.dll")] private static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
@@ -64,8 +67,18 @@ public static class TransferRailInput {
     [DllImport("user32.dll", SetLastError = true)] private static extern uint SendInput(uint count, Input[] inputs, int size);
     [DllImport("user32.dll")] private static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
 
-    private const ushort SpaceScan = 0x39, EnterScan = 0x1c;
-    private static IntPtr spaceOwner, enterOwner;
+    private const ushort SpaceScan = 0x39, EnterScan = 0x1c, LeftScan = 0x4b;
+    private const int CursorTolerance = 2;
+    private static IntPtr spaceOwner, enterOwner, leftOwner, raisedNumericWindow, numericSessionWindow;
+    private sealed class DesktopSnapshot {
+        public Point Cursor;
+        public bool CursorMoved;
+        public IntPtr Foreground;
+        public uint Thread, Process;
+    }
+    private static DesktopSnapshot initialDesktop;
+    private static IntPtr movedWindow;
+    private static Point movedPoint;
 
     public static void UsePhysicalPoints() { SetThreadDpiAwarenessContext(new IntPtr(-4)); }
 
@@ -99,18 +112,78 @@ public static class TransferRailInput {
         return hwnd;
     }
 
+    private static bool IsNumericRail(IntPtr hwnd) {
+        if (!IsRail(hwnd, allowMinimized: true)) return false;
+        var text = new StringBuilder(256);
+        GetWindowText(hwnd, text, text.Capacity);
+        var title = text.ToString();
+        const string copyModePrefix = "[WARN:COPY MODE] ";
+        if (title.StartsWith(copyModePrefix, StringComparison.Ordinal))
+            title = title.Substring(copyModePrefix.Length);
+        return title.StartsWith("Chrovelleaf numeric behavior fixture", StringComparison.Ordinal);
+    }
+
     private static IntPtr NumericWindow(long handle) {
         var hwnd = new IntPtr(handle);
-        if (IsRail(hwnd, allowMinimized: true)) {
-            var text = new StringBuilder(256);
-            GetWindowText(hwnd, text, text.Capacity);
-            var title = text.ToString();
-            const string copyModePrefix = "[WARN:COPY MODE] ";
-            if (title.StartsWith(copyModePrefix, StringComparison.Ordinal))
-                title = title.Substring(copyModePrefix.Length);
-            if (title.StartsWith("Chrovelleaf numeric behavior fixture", StringComparison.Ordinal)) return hwnd;
+        if (!IsNumericRail(hwnd)) throw new InvalidOperationException("Expected the live numeric RAIL fixture window");
+        return hwnd;
+    }
+
+    private static IntPtr ForegroundNumericWindow(long handle) {
+        var hwnd = NumericWindow(handle);
+        if (IsIconic(hwnd) || GetForegroundWindow() != hwnd)
+            throw new InvalidOperationException("Expected the numeric fixture window in the foreground");
+        numericSessionWindow = hwnd;
+        return hwnd;
+    }
+
+    public static void BeginNumeric() {
+        if (initialDesktop != null) throw new InvalidOperationException("A numeric desktop session has already begun");
+        var snapshot = new DesktopSnapshot { Foreground = GetForegroundWindow() };
+        if (!GetCursorPos(out snapshot.Cursor)) throw new InvalidOperationException("Could not save the desktop cursor");
+        snapshot.Thread = GetWindowThreadProcessId(snapshot.Foreground, out snapshot.Process);
+        initialDesktop = snapshot;
+    }
+
+    private static bool IsTopmost(IntPtr hwnd) { return (GetWindowLongW(hwnd, -20) & 0x8) != 0; }
+
+    private static bool SetTopmost(IntPtr hwnd, bool topmost) {
+        const uint noSize = 1, noMove = 2, noActivate = 0x10, noOwnerZOrder = 0x200;
+        return SetWindowPos(hwnd, new IntPtr(topmost ? -1 : -2), 0, 0, 0, 0,
+            noSize | noMove | noActivate | noOwnerZOrder) && IsTopmost(hwnd) == topmost;
+    }
+
+    public static void NumericFront(long handle) {
+        var hwnd = ForegroundNumericWindow(handle);
+        if (IsTopmost(hwnd)) return;
+        if (raisedNumericWindow != IntPtr.Zero && raisedNumericWindow != hwnd && IsNumericRail(raisedNumericWindow))
+            throw new InvalidOperationException("Another numeric fixture is already temporarily topmost");
+        if (GetForegroundWindow() != hwnd)
+            throw new InvalidOperationException("The numeric fixture lost foreground before being raised");
+        raisedNumericWindow = hwnd;
+        if (!SetTopmost(hwnd, true))
+            throw new InvalidOperationException("Could not make the foreground numeric fixture temporarily topmost");
+    }
+
+    public static void RestoreNumericDesktop() {
+        try {
+            if (raisedNumericWindow != IntPtr.Zero && IsNumericRail(raisedNumericWindow) &&
+                IsTopmost(raisedNumericWindow) && !SetTopmost(raisedNumericWindow, false))
+                Console.Error.WriteLine("Could not restore the numeric fixture's topmost state");
+        } finally {
+            var snapshot = initialDesktop;
+            if (snapshot != null) {
+                var foreground = GetForegroundWindow();
+                // Leave a window that independently took foreground alone.
+                if (foreground == snapshot.Foreground || (foreground == numericSessionWindow && IsNumericRail(foreground))) {
+                    if (snapshot.CursorMoved) SetCursorPos(snapshot.Cursor.X, snapshot.Cursor.Y);
+                    uint process;
+                    if (foreground != snapshot.Foreground && snapshot.Thread != 0 && IsWindowVisible(snapshot.Foreground) &&
+                        GetWindowThreadProcessId(snapshot.Foreground, out process) == snapshot.Thread && process == snapshot.Process)
+                        SetForegroundWindow(snapshot.Foreground);
+                }
+            }
         }
-        throw new InvalidOperationException("Expected the live numeric RAIL fixture window");
     }
 
     public static object SetMinimized(long handle, bool minimize) {
@@ -159,6 +232,7 @@ public static class TransferRailInput {
         } finally {
             if (attached) AttachThreadInput(current, previous, false);
         }
+        if (initialDesktop != null && IsNumericRail(hwnd)) numericSessionWindow = hwnd;
         return hwnd.ToInt64();
     }
 
@@ -171,48 +245,128 @@ public static class TransferRailInput {
             throw new InvalidOperationException("SendInput failed with " + Marshal.GetLastWin32Error());
     }
 
-    private static void KeyboardInput(ushort scan, bool down) {
-        const uint inputKeyboard = 1, scanCode = 8, keyUp = 2;
-        var keyboard = new Keyboard { Scan = scan, Flags = scanCode | (down ? 0u : keyUp) };
+    private static void KeyboardInput(ushort scan, bool down, bool extended) {
+        const uint inputKeyboard = 1, scanCode = 8, keyUp = 2, extendedKey = 1;
+        var keyboard = new Keyboard { Scan = scan, Flags = scanCode | (down ? 0u : keyUp) | (extended ? extendedKey : 0u) };
         SendDesktopInput(new Input { Type = inputKeyboard, Data = new InputData { Keyboard = keyboard } });
     }
 
     public static object ActivationKey(long source, bool down, bool space) {
-        return space ? ActivationKey(source, down, SpaceScan, ref spaceOwner)
-            : ActivationKey(source, down, EnterScan, ref enterOwner);
+        if (space) NumericKey(source, down, SpaceScan, false, ref spaceOwner);
+        else NumericKey(source, down, EnterScan, false, ref enterOwner);
+        return new { hwnd = source, down, minimized = IsIconic(new IntPtr(source)), foreground = GetForegroundWindow().ToInt64() };
     }
 
-    private static object ActivationKey(long source, bool down, ushort scan, ref IntPtr owner) {
+    public static void ArrowLeft(long source, bool down) {
+        NumericKey(source, down, LeftScan, true, ref leftOwner);
+    }
+
+    private static void NumericKey(long source, bool down, ushort scan, bool extended, ref IntPtr owner) {
         var hwnd = new IntPtr(source);
         if (down) {
-            NumericWindow(source);
-            if (owner != IntPtr.Zero) throw new InvalidOperationException("The activation key is already held");
-            if (IsIconic(hwnd) || GetForegroundWindow() != hwnd)
-                throw new InvalidOperationException("An activation press requires the numeric fixture in the foreground");
-            KeyboardInput(scan, true);
+            if (owner != IntPtr.Zero) throw new InvalidOperationException("The numeric fixture key is already held");
+            ForegroundNumericWindow(source);
+            KeyboardInput(scan, true, extended);
             owner = hwnd;
         } else if (owner == hwnd && owner != IntPtr.Zero) {
             // The fixture can lose focus or close while the key is held.
-            ReleaseActivationKey(scan, ref owner);
+            ReleaseNumericKey(scan, extended, ref owner);
         } else {
             NumericWindow(source);
-            if (owner != IntPtr.Zero) throw new InvalidOperationException("The source does not own the held activation key");
+            if (owner != IntPtr.Zero) throw new InvalidOperationException("The source does not own the held numeric fixture key");
         }
-        return new { hwnd = source, down, minimized = IsIconic(hwnd), foreground = GetForegroundWindow().ToInt64() };
     }
 
-    private static void ReleaseActivationKey(ushort scan, ref IntPtr owner) {
+    private static void ReleaseNumericKey(ushort scan, bool extended, ref IntPtr owner) {
         if (owner == IntPtr.Zero) return;
-        KeyboardInput(scan, false);
+        KeyboardInput(scan, false, extended);
         owner = IntPtr.Zero;
     }
 
-    public static void ReleaseActivationKeys() {
-        try { ReleaseActivationKey(SpaceScan, ref spaceOwner); }
-        finally { ReleaseActivationKey(EnterScan, ref enterOwner); }
+    public static void ReleaseNumericKeys() {
+        try { ReleaseNumericKey(SpaceScan, false, ref spaceOwner); }
+        finally {
+            try { ReleaseNumericKey(EnterScan, false, ref enterOwner); }
+            finally { ReleaseNumericKey(LeftScan, true, ref leftOwner); }
+        }
     }
 
     private static IntPtr Hit(Point point) { return GetAncestor(WindowFromPoint(point), 2); }
+
+    private static Point CurrentCursor() {
+        Point point;
+        if (!GetCursorPos(out point)) throw new InvalidOperationException("Could not read the desktop cursor");
+        return point;
+    }
+
+    private static Rect WindowBounds(IntPtr hwnd) {
+        Rect bounds;
+        if (!GetWindowRect(hwnd, out bounds)) throw new InvalidOperationException("Could not measure the numeric fixture bounds");
+        return bounds;
+    }
+
+    private static object CursorState(IntPtr hwnd, Point point, Rect bounds) {
+        var foreground = GetForegroundWindow();
+        if (foreground == hwnd) numericSessionWindow = hwnd;
+        return new { hwnd = hwnd.ToInt64(), foreground = foreground.ToInt64(), hit = Hit(point).ToInt64(),
+            point = new[] { point.X, point.Y }, bounds = Coordinates(bounds) };
+    }
+
+    public static object Cursor(long handle) {
+        var hwnd = NumericWindow(handle);
+        return CursorState(hwnd, CurrentCursor(), WindowBounds(hwnd));
+    }
+
+    private static bool Contains(Rect area, Point point) {
+        return point.X >= area.Left && point.X < area.Right && point.Y >= area.Top && point.Y < area.Bottom;
+    }
+
+    private static int OutsideDistance(Rect bounds, Point point) {
+        return Math.Max(Math.Max(bounds.Left - point.X, point.X - bounds.Right),
+            Math.Max(bounds.Top - point.Y, point.Y - bounds.Bottom));
+    }
+
+    public static object ParkOutside(long handle) {
+        var hwnd = ForegroundNumericWindow(handle);
+        var bounds = WindowBounds(hwnd);
+        var monitor = new MonitorInfo { Size = (uint)Marshal.SizeOf(typeof(MonitorInfo)) };
+        if (!GetMonitorInfo(MonitorFromWindow(hwnd, 2), ref monitor))
+            throw new InvalidOperationException("Could not measure the numeric fixture monitor work area");
+        var work = monitor.Work;
+        const int inset = 16, minimumGap = 32;
+        int middleX = work.Left + (work.Right - work.Left) / 2;
+        int middleY = work.Top + (work.Bottom - work.Top) / 2;
+        var candidates = new[] {
+            new Point { X = work.Left + inset, Y = middleY },
+            new Point { X = work.Right - 1 - inset, Y = middleY },
+            new Point { X = middleX, Y = work.Top + inset },
+            new Point { X = middleX, Y = work.Bottom - 1 - inset }
+        };
+        Point target = new Point();
+        int bestGap = minimumGap + CursorTolerance - 1;
+        foreach (var candidate in candidates) {
+            int gap = OutsideDistance(bounds, candidate);
+            if (gap > bestGap && Contains(work, candidate)) {
+                bestGap = gap;
+                target = candidate;
+            }
+        }
+        if (bestGap < minimumGap + CursorTolerance || Hit(target) == hwnd)
+            throw new InvalidOperationException("No pointer parking point is well outside the numeric fixture in its monitor work area");
+        if (GetForegroundWindow() != hwnd) throw new InvalidOperationException("The numeric fixture lost foreground before parking");
+        movedWindow = IntPtr.Zero;
+        MoveCursor(target);
+        Thread.Sleep(45);
+        var point = CurrentCursor();
+        bounds = WindowBounds(hwnd);
+        if (!Near(point, target) || !Contains(work, point) || OutsideDistance(bounds, point) < minimumGap || Hit(point) == hwnd)
+            throw new InvalidOperationException("The pointer did not park outside the numeric fixture");
+        return CursorState(hwnd, point, bounds);
+    }
+
+    private static bool Near(Point point, Point expected) {
+        return Math.Abs((long)point.X - expected.X) <= CursorTolerance && Math.Abs((long)point.Y - expected.Y) <= CursorTolerance;
+    }
 
     private static Point ClientPoint(IntPtr hwnd, int x, int y, int width, int height, out Rect area) {
         if (x < 0 || y < 0 || x >= width || y >= height || !GetClientRect(hwnd, out area))
@@ -239,21 +393,45 @@ public static class TransferRailInput {
         var point = ClientPoint(hwnd, x, y, width, height, out area);
         if (Hit(point) != hwnd)
             throw new InvalidOperationException("The projected client point is obscured");
+        Point before, after;
+        GetCursorPos(out before);
+        movedWindow = IntPtr.Zero;
+        var desktop = MoveCursor(point);
+        Thread.Sleep(45);
+        if (!GetCursorPos(out after) || Hit(after) != hwnd || !Near(after, point))
+            throw new InvalidOperationException("SendInput did not reach the selected projected client point");
+        movedWindow = hwnd;
+        movedPoint = after;
+        return new { hwnd = handle, foreground = GetForegroundWindow().ToInt64(), client = new[] { area.Right, area.Bottom },
+            requested = new[] { point.X, point.Y }, before = new[] { before.X, before.Y }, after = new[] { after.X, after.Y }, desktop };
+    }
+
+    private static int[] MoveCursor(Point point) {
         int left = GetSystemMetrics(76), top = GetSystemMetrics(77);
         int spanX = GetSystemMetrics(78), spanY = GetSystemMetrics(79);
         if (spanX <= 0 || spanY <= 0) throw new InvalidOperationException("Could not measure the virtual desktop");
         int absoluteX = (int)(((point.X - left) * 65536L + 32768) / spanX);
         int absoluteY = (int)(((point.Y - top) * 65536L + 32768) / spanY);
-        Point before, after;
-        GetCursorPos(out before);
         const uint moveAbsoluteVirtual = 0xE001;
         MouseInput(moveAbsoluteVirtual, absoluteX, absoluteY);
-        Thread.Sleep(45);
-        if (!GetCursorPos(out after) || Hit(after) != hwnd || Math.Abs(after.X - point.X) > 2 || Math.Abs(after.Y - point.Y) > 2)
-            throw new InvalidOperationException("SendInput did not reach the selected projected client point");
-        return new { hwnd = handle, foreground = GetForegroundWindow().ToInt64(), client = new[] { area.Right, area.Bottom },
-            requested = new[] { point.X, point.Y }, before = new[] { before.X, before.Y }, after = new[] { after.X, after.Y },
-            desktop = new[] { left, top, spanX, spanY } };
+        if (initialDesktop != null) initialDesktop.CursorMoved = true;
+        return new[] { left, top, spanX, spanY };
+    }
+
+    public static object NumericPress(long handle, int x, int y) {
+        var hwnd = ForegroundNumericWindow(handle);
+        if (movedWindow != hwnd || movedPoint.X != x || movedPoint.Y != y || Hit(movedPoint) != hwnd)
+            throw new InvalidOperationException("A numeric press requires the last verified move point on this fixture");
+        var point = CurrentCursor();
+        var hit = Hit(point);
+        if (!Near(point, movedPoint) || hit != hwnd)
+            throw new InvalidOperationException("The cursor drifted from the projected numeric fixture press point");
+        var gui = new GuiThread { Size = (uint)Marshal.SizeOf(typeof(GuiThread)) };
+        if (!GetGUIThreadInfo(0, ref gui) || (gui.Capture != IntPtr.Zero && GetAncestor(gui.Capture, 2) != hwnd))
+            throw new InvalidOperationException("Could not verify that mouse capture allows a press on the numeric fixture");
+        if (GetForegroundWindow() != hwnd) throw new InvalidOperationException("The numeric fixture lost foreground before press");
+        MouseInput(2u);
+        return ButtonState(true, hwnd, hit, point);
     }
 
     public static object Button(bool down, long source) {
@@ -264,6 +442,10 @@ public static class TransferRailInput {
         if (down && (hit != Window(source) || foreground != hit))
             throw new InvalidOperationException("A press requires the visible source to own the hit and foreground");
         MouseInput(down ? 2u : 4u);
+        return ButtonState(down, foreground, hit, point);
+    }
+
+    private static object ButtonState(bool down, IntPtr foreground, IntPtr hit, Point point) {
         Thread.Sleep(40);
         uint pid;
         var gui = new GuiThread { Size = (uint)Marshal.SizeOf(typeof(GuiThread)) };
@@ -293,6 +475,13 @@ public static class TransferRailInput {
 function Get-NumericHandle($value) {
     if ($value -isnot [int] -and $value -isnot [long]) { throw 'Expected an integer window handle' }
     return [long]$value
+}
+
+function Get-ScreenCoordinate($value) {
+    if (($value -isnot [int] -and $value -isnot [long]) -or $value -lt [int]::MinValue -or $value -gt [int]::MaxValue) {
+        throw 'Expected an integer physical screen coordinate'
+    }
+    return [int]$value
 }
 
 [TransferRailInput]::UsePhysicalPoints()
@@ -334,6 +523,28 @@ try {
                     [TransferRailInput]::NavigationKey($message.source, [bool]$message.down, 0x26)
                     $upHeld = [bool]$message.down
                 }
+                'arrow-left' {
+                    if ($message.down -isnot [bool]) { throw 'Expected a Boolean Left key edge' }
+                    [TransferRailInput]::ArrowLeft((Get-NumericHandle $message.source), $message.down)
+                }
+                'begin-numeric' { [TransferRailInput]::BeginNumeric() }
+                'numeric-front' { [TransferRailInput]::NumericFront((Get-NumericHandle $message.hwnd)) }
+                'cursor' {
+                    $state = [TransferRailInput]::Cursor((Get-NumericHandle $message.hwnd))
+                    $reply = ConvertTo-Json -InputObject $state -Compress
+                }
+                'park-outside' {
+                    if ($held) { throw 'Cannot park the cursor with a held mouse button' }
+                    $state = [TransferRailInput]::ParkOutside((Get-NumericHandle $message.hwnd))
+                    $reply = ConvertTo-Json -InputObject $state -Compress
+                }
+                'numeric-press' {
+                    if ($held) { throw 'A mouse button press is already held' }
+                    $state = [TransferRailInput]::NumericPress((Get-NumericHandle $message.hwnd),
+                        (Get-ScreenCoordinate $message.x), (Get-ScreenCoordinate $message.y))
+                    $held = $true
+                    $reply = ConvertTo-Json -InputObject $state -Compress
+                }
                 { $_ -eq 'space' -or $_ -eq 'enter' } {
                     if ($message.down -isnot [bool]) { throw 'Expected a Boolean activation key edge' }
                     $source = Get-NumericHandle $message.source
@@ -354,12 +565,16 @@ try {
     }
 } finally {
     try {
-        [TransferRailInput]::ReleaseActivationKeys()
+        try {
+            [TransferRailInput]::ReleaseNumericKeys()
+        } finally {
+            if ($held) { [void][TransferRailInput]::Button($false, 0) }
+            if ($tabHeld) { [TransferRailInput]::NavigationKey(0, $false, 0x09) }
+            if ($shiftHeld) { [TransferRailInput]::NavigationKey(0, $false, 0xa0) }
+            if ($upHeld) { [TransferRailInput]::NavigationKey(0, $false, 0x26) }
+            if ($downHeld) { [TransferRailInput]::NavigationKey(0, $false, 0x28) }
+        }
     } finally {
-        if ($held) { [void][TransferRailInput]::Button($false, 0) }
-        if ($tabHeld) { [TransferRailInput]::NavigationKey(0, $false, 0x09) }
-        if ($shiftHeld) { [TransferRailInput]::NavigationKey(0, $false, 0xa0) }
-        if ($upHeld) { [TransferRailInput]::NavigationKey(0, $false, 0x26) }
-        if ($downHeld) { [TransferRailInput]::NavigationKey(0, $false, 0x28) }
+        [TransferRailInput]::RestoreNumericDesktop()
     }
 }
