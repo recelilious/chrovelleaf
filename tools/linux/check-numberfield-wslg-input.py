@@ -94,7 +94,8 @@ def archive_identity(path):
 
 
 def exercise(protocol, executable, output, archive, retained=None, tab_blur=None, blank_pointer=None,
-             held_stepper=None, projected_only=False, retain_stepper=False, editor_restore=None):
+             held_stepper=None, projected_only=False, retain_stepper=False, editor_restore=None,
+             retained_outline=False):
     environment, endpoint, projected = session(protocol)
     environment.update(SLINT_SCALE_FACTOR="1")
     wire = output / "native-wire.log"
@@ -123,6 +124,8 @@ def exercise(protocol, executable, output, archive, retained=None, tab_blur=None
             arguments.append("--frameless")
         if blank_pointer or editor_restore:
             arguments.append("--opaque-blank-surface")
+        if retained_outline:
+            arguments.append("--retained-outline")
         if held_stepper:
             arguments.append("--record-hold")
         if retained == "dark" or desktop_theme == "dark":
@@ -160,6 +163,12 @@ def exercise(protocol, executable, output, archive, retained=None, tab_blur=None
                 lambda: handle_path.read_text() if handle_path.exists() else None, "native window handle")
         else:
             expect("ready")
+        if retained_outline:
+            marker_path = output / "retained-outline.json"
+            marker = wait_for(lambda: json.loads(marker_path.read_text(encoding="utf-8"))
+                              if marker_path.exists() else None, "native retained outline opt-in")
+            if marker.get("enabled") is not True or type(marker.get("pid")) is not int or marker["pid"] != client.pid:
+                raise RuntimeError("The retained outline marker does not belong to the opted-in native fixture")
         window, projected_title = wait_for(projected_handle, "the new projected numeric fixture")
         rail.send("focus", hwnd=window)
         rail.send("describe", hwnd=window)
@@ -172,6 +181,8 @@ def exercise(protocol, executable, output, archive, retained=None, tab_blur=None
         if desktop_theme:
             evidence["projected_hwnd"] = window
             evidence["projected_title"] = projected_title
+        if retained_outline:
+            evidence.update(profile="stock", window_input=True, retained_outline=True)
         if protocol == "wayland":
             if desktop_theme:
                 if actual_protocol != "wayland":
@@ -663,6 +674,7 @@ if __name__ == "__main__":
     mode.add_argument("--editor-restore", choices=("light", "dark"), help="restore the editor with a parked cursor")
     parser.add_argument("--projected-only", action="store_true", help="diagnose a lone XWayland projection without an X11 peer")
     parser.add_argument("--retain-stepper", action="store_true", help="restore the focused stepper and test a fresh press")
+    parser.add_argument("--retained-outline", action="store_true", help="opt the stock blank-pointer fixture into retained outline updates")
     args = parser.parse_args()
     if args.held_stepper and not args.archive:
         parser.error("--held-stepper requires the staged consumer's --archive")
@@ -670,6 +682,8 @@ if __name__ == "__main__":
         parser.error("--editor-restore requires the staged consumer's --archive")
     if args.blank_pointer and not args.archive:
         parser.error("--blank-pointer requires the staged consumer's --archive")
+    if args.retained_outline and not args.blank_pointer:
+        parser.error("--retained-outline requires --blank-pointer")
     if args.projected_only and (not args.held_stepper or args.protocol != "x11"):
         parser.error("--projected-only requires x11 and --held-stepper")
     if args.retain_stepper and (not args.held_stepper or args.projected_only):
@@ -677,4 +691,4 @@ if __name__ == "__main__":
     args.output.mkdir(parents=True)
     exercise(args.protocol, args.executable.resolve(strict=True), args.output.resolve(), args.archive,
              args.retained, args.tab_blur, args.blank_pointer, args.held_stepper, args.projected_only, args.retain_stepper,
-             args.editor_restore)
+             args.editor_restore, args.retained_outline)

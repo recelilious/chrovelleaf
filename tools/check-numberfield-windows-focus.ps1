@@ -2,16 +2,23 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Executable,
-    [Parameter(Mandatory)][string]$ReferenceDependencies,
+    [string]$ReferenceDependencies,
     [Parameter(Mandatory)][string]$Output,
     [ValidateSet('stock','extended')][string]$Profile = 'stock',
     [string]$NvdaExe,
     [switch]$RestoreOnly,
     [switch]$TabBlurOnly,
     [switch]$BlankPointerOnly,
-    [switch]$WindowInput
+    [switch]$WindowInput,
+    [switch]$RetainedOutline,
+    [string]$ReuseChromium
 )
 $ErrorActionPreference = 'Stop'
+if ($RetainedOutline -and ($Profile -ne 'stock' -or !$BlankPointerOnly -or !$WindowInput)) {
+    throw '-RetainedOutline requires -Profile stock, -BlankPointerOnly and -WindowInput.'
+}
+if ($ReuseChromium -and !$BlankPointerOnly) { throw '-ReuseChromium requires -BlankPointerOnly.' }
+if (!$ReuseChromium -and !$ReferenceDependencies) { throw 'Pass -ReferenceDependencies or reuse an archived Chromium capture.' }
 $checkout = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'fixture-window.ps1')
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
@@ -397,6 +404,7 @@ function Test-Window([string]$Endpoint, [string]$Theme) {
     $arguments = if ($Endpoint -eq 'chromium') { @((Join-Path $checkout 'reference/numbers.mjs'), '--windows-system-focus') }
         else { @('--windows-system-focus', $session) }
     if ($Endpoint -eq 'native' -and $WindowInput) { $arguments += '--window-input' }
+    if ($Endpoint -eq 'native' -and $RetainedOutline) { $arguments += '--retained-outline' }
     if ($Theme -eq 'dark') { $arguments += '--dark' }
     if ($TabBlurOnly -or $BlankPointerOnly) { $arguments += '--tab-blur' }
     if ($Endpoint -eq 'chromium') { $env:NUMBERS_REFERENCE_OUTPUT = $session }
@@ -416,6 +424,17 @@ function Test-Window([string]$Endpoint, [string]$Theme) {
             $path = Join-Path $session 'ready.json'
             if (Test-Path -LiteralPath $path) { Get-Content -Raw -LiteralPath $path | ConvertFrom-Json }
         } 20000
+        if ($Endpoint -eq 'native' -and $RetainedOutline) {
+            $marker = Wait-For 'native retained outline opt-in' {
+                $path = Join-Path $session 'retained-outline.json'
+                if (Test-Path -LiteralPath $path) { Get-Content -Raw -LiteralPath $path | ConvertFrom-Json }
+            } 5000
+            if ($marker.enabled -isnot [bool] -or !$marker.enabled -or
+                ($marker.pid -isnot [int] -and $marker.pid -isnot [long]) -or
+                $marker.pid -ne $client.Id -or $marker.pid -ne $ready.pid) {
+                throw 'The retained outline marker does not belong to the opted-in native fixture.'
+            }
+        }
         $filter = [Windows.Automation.PropertyCondition]::new($uia::ProcessIdProperty, [int]$ready.pid)
         $title = if ($Endpoint -eq 'chromium') { 'Chrovelleaf pinned NumberField desktop*' }
             else { 'Chrovelleaf numeric behavior fixture' }
@@ -493,6 +512,19 @@ function Test-Window([string]$Endpoint, [string]$Theme) {
 
 $Output = [IO.Path]::GetFullPath($Output)
 if (Test-Path -LiteralPath $Output) { throw 'Pass a fresh private output directory.' }
+if ($ReuseChromium) {
+    $ReuseChromium = (Resolve-Path -LiteralPath $ReuseChromium).Path
+    $browserReceiptPath = Join-Path $ReuseChromium 'receipt.json'
+    $browserReceipt = Get-Content -Raw -LiteralPath $browserReceiptPath | ConvertFrom-Json
+    if (!$true.Equals($browserReceipt.completed) -or !$true.Equals($browserReceipt.blankPointerOnly) -or
+        !$true.Equals($browserReceipt.foregroundRestored)) {
+        throw 'Reuse a completed Chromium blank-pointer capture that restored foreground focus.'
+    }
+    foreach ($theme in @('light','dark')) {
+        $browserRows = Join-Path $ReuseChromium "chromium-$theme/rows.json"
+        if (!(Test-Path -LiteralPath $browserRows -PathType Leaf)) { throw "Missing archived Chromium $theme records." }
+    }
+}
 if ($NvdaExe) {
     $common = git -C $checkout rev-parse --path-format=absolute --git-common-dir
     if ($LASTEXITCODE) { throw 'Could not locate the main checkout.' }
@@ -503,7 +535,14 @@ if ($NvdaExe) {
     if (Get-Process -Name nvda,narrator -ErrorAction SilentlyContinue) { throw 'A personal screen reader is already running.' }
 }
 $null = New-Item -ItemType Directory -Path $Output
-$env:NUMBERS_REFERENCE_DIR = [IO.Path]::GetFullPath($ReferenceDependencies)
+if ($ReuseChromium) {
+    Copy-Item -LiteralPath $browserReceiptPath -Destination (Join-Path $Output 'chromium-receipt.json')
+    foreach ($theme in @('light','dark')) {
+        Copy-Item -LiteralPath (Join-Path $ReuseChromium "chromium-$theme") -Destination $Output -Recurse
+    }
+} else {
+    $env:NUMBERS_REFERENCE_DIR = [IO.Path]::GetFullPath($ReferenceDependencies)
+}
 $env:SLINT_SCALE_FACTOR = '1'
 $original = $fw::GetForegroundWindow()
 $cursor = [Chrovelleaf.FixtureWindow+Point]::new()
@@ -513,7 +552,7 @@ $reader = $null
 try {
     $reader = Start-Reader
     foreach ($theme in @('light','dark')) {
-        Test-Window 'chromium' $theme
+        if (!$ReuseChromium) { Test-Window 'chromium' $theme }
         Test-Window 'native' $theme
     }
     $completed = $true
@@ -522,6 +561,7 @@ try {
     [void]$fw::SetCursorPos($cursor.X, $cursor.Y)
     if ($original -ne [IntPtr]::Zero) { [void]$fw::SetForegroundWindow($original) }
     [ordered]@{ completed = $completed; profile = $Profile; restoreOnly = $RestoreOnly.IsPresent; tabBlurOnly = $TabBlurOnly.IsPresent; blankPointerOnly = $BlankPointerOnly.IsPresent; windowInput = $WindowInput.IsPresent
+        retainedOutline = $RetainedOutline.IsPresent; reusedChromium = [bool]$ReuseChromium
         nativeSha256 = (Get-FileHash $Executable).Hash.ToLowerInvariant()
         foregroundRestored = $fw::GetForegroundWindow() -eq $original } |
         ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $Output 'receipt.json')
