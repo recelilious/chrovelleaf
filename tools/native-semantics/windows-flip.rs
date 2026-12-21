@@ -15,10 +15,66 @@ use winit::window::Window;
 type Error = Box<dyn std::error::Error>;
 
 pub(super) struct Flip {
+    surface: Option<Surface>,
+    pixels: Vec<SoftBufferPixel>,
+    trace: Option<RefreshTrace>,
+}
+
+struct Surface {
     chain: IDXGISwapChain1,
     context: ID3D11DeviceContext,
-    pixels: Vec<SoftBufferPixel>,
     size: (u32, u32),
+}
+
+// Optional, bounded diagnostics for the desktop benchmark. Count only pairs
+// where both counters advance exactly once. Do not infer a smooth interval
+// across disjoint statistics, duplicate observations or a skipped present ID.
+#[derive(Default)]
+struct RefreshTrace {
+    after: Option<std::time::Instant>,
+    previous: Option<(u32, u32)>,
+    consecutive: u64,
+    gaps: u64,
+    unknown: u64,
+}
+
+impl RefreshTrace {
+    fn sample(&mut self, chain: &IDXGISwapChain1) {
+        let now = std::time::Instant::now();
+        if now
+            < *self
+                .after
+                .get_or_insert(now + std::time::Duration::from_secs(2))
+        {
+            return;
+        }
+        let mut data = DXGI_FRAME_STATISTICS::default();
+        // SAFETY: a live swap chain and writable storage for the result.
+        if unsafe { chain.GetFrameStatistics(&mut data) }.is_err() || data.PresentRefreshCount == 0
+        {
+            if self.previous.take().is_some() {
+                self.unknown += 1;
+            }
+            return;
+        }
+        let point = (data.PresentCount, data.PresentRefreshCount);
+        if let Some((present, refresh)) = self.previous.replace(point) {
+            match (point.0.wrapping_sub(present), point.1.wrapping_sub(refresh)) {
+                (1, 1) => self.consecutive += 1,
+                (1, 2..) => self.gaps += 1,
+                _ => self.unknown += 1,
+            }
+        }
+    }
+}
+
+impl Drop for RefreshTrace {
+    fn drop(&mut self) {
+        eprintln!(
+            "Chrovelleaf: DXGI refresh pairs after 2 s: consecutive={}, gaps={}, unknown={}",
+            self.consecutive, self.gaps, self.unknown
+        );
+    }
 }
 
 impl Flip {
@@ -40,14 +96,19 @@ impl Flip {
             return None;
         }
         let size = window.inner_size();
-        match Self::create(hwnd, size.width.max(1), size.height.max(1)) {
+        match Surface::create(hwnd, size.width.max(1), size.height.max(1)) {
             Ok(presenter) => {
                 if std::env::var_os("CHROVELLEAF_PRESENT_TRACE").is_some() {
                     eprintln!(
                         "Chrovelleaf: DXGI flip, D3D11, BGRA8, three buffers, maximum latency one"
                     );
                 }
-                Some(presenter)
+                Some(Self {
+                    surface: Some(presenter),
+                    pixels: Vec::new(),
+                    trace: (std::env::var("CHROVELLEAF_PRESENT_TRACE").as_deref() == Ok("frames"))
+                        .then(RefreshTrace::default),
+                })
             }
             Err(error) => {
                 eprintln!("Chrovelleaf: DXGI unavailable, keeping softbuffer ({error})");
@@ -56,6 +117,61 @@ impl Flip {
         }
     }
 
+    pub(super) fn draw(
+        &mut self,
+        renderer: &SoftwareRenderer,
+        window: &Window,
+        width: u32,
+        height: u32,
+    ) -> Result<(), Error> {
+        let pitch = width.checked_mul(4).ok_or("invalid BGRA row size")?;
+        let len = (width as usize)
+            .checked_mul(height as usize)
+            .ok_or("invalid surface area")?;
+        self.pixels
+            .try_reserve(len.saturating_sub(self.pixels.len()))?;
+        self.pixels.resize(len, SoftBufferPixel(0));
+        renderer.set_repaint_buffer_type(RepaintBufferType::NewBuffer);
+        renderer.render(&mut self.pixels[..], width as usize);
+        let surface = self.surface.as_mut().ok_or("missing DXGI surface")?;
+        if let Err(error) = surface.present(window, width, height, &self.pixels, pitch) {
+            if !matches!(
+                error.code(),
+                DXGI_ERROR_DEVICE_REMOVED | DXGI_ERROR_DEVICE_RESET
+            ) {
+                return Err(error.into());
+            }
+            // A display change can invalidate the D3D device. Release the
+            // single chain allowed on this HWND, then retry the same pixels
+            // once. Do not run Slint bindings or application callbacks twice.
+            let Surface { chain, context, .. } = self.surface.take().unwrap();
+            drop(chain);
+            // SAFETY: the immediate context is ours, with no live back-buffer
+            // references. Drain deferred destruction before replacing the chain.
+            unsafe {
+                context.ClearState();
+                context.Flush();
+            }
+            drop(context);
+            let RawWindowHandle::Win32(handle) = window.window_handle()?.as_raw() else {
+                return Err("lost the Win32 window".into());
+            };
+            let mut restored = Surface::create(HWND(handle.hwnd.get() as *mut _), width, height)?;
+            restored.present(window, width, height, &self.pixels, pitch)?;
+            self.surface = Some(restored);
+            if let Some(trace) = &mut self.trace {
+                trace.previous = None;
+                trace.unknown += 1;
+            }
+        }
+        if let Some(trace) = &mut self.trace {
+            trace.sample(&self.surface.as_ref().unwrap().chain);
+        }
+        Ok(())
+    }
+}
+
+impl Surface {
     fn create(hwnd: HWND, width: u32, height: u32) -> Result<Self, Error> {
         let mut device = None;
         let mut context = None;
@@ -102,22 +218,18 @@ impl Flip {
         Ok(Self {
             chain,
             context,
-            pixels: Vec::new(),
             size: (width, height),
         })
     }
 
-    pub(super) fn draw(
+    fn present(
         &mut self,
-        renderer: &SoftwareRenderer,
         window: &Window,
         width: u32,
         height: u32,
-    ) -> Result<(), Error> {
-        let pitch = width.checked_mul(4).ok_or("invalid BGRA row size")?;
-        let len = (width as usize)
-            .checked_mul(height as usize)
-            .ok_or("invalid surface area")?;
+        pixels: &[SoftBufferPixel],
+        pitch: u32,
+    ) -> windows::core::Result<()> {
         if self.size != (width, height) {
             // SAFETY: no previous back buffer is retained across frames.
             unsafe {
@@ -131,16 +243,13 @@ impl Flip {
             }
             self.size = (width, height);
         }
-        self.pixels.resize(len, SoftBufferPixel(0));
-        renderer.set_repaint_buffer_type(RepaintBufferType::NewBuffer);
-        renderer.render(&mut self.pixels[..], width as usize);
         // SAFETY: back buffer zero is BGRA8 at exactly this extent. Slint's
         // 0xAARRGGBB pixels are BGRA in Windows memory. UpdateSubresource
         // consumes the CPU data during the call, including all rows.
         unsafe {
             let back: ID3D11Texture2D = self.chain.GetBuffer(0)?;
             self.context
-                .UpdateSubresource(&back, 0, None, self.pixels.as_ptr().cast(), pitch, 0);
+                .UpdateSubresource(&back, 0, None, pixels.as_ptr().cast(), pitch, 0);
         }
         window.pre_present_notify();
         // SAFETY: present only the fully uploaded frame on the owning thread.

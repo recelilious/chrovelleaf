@@ -137,6 +137,30 @@ The optional bundle adds the official `i-slint-renderer-software` 1.19.1 archive
 
 Applications still select their own renderer. Builds selecting a different renderer use its existing rounded-rectangle draw behavior. The separator semantics remain available through the existing extended accessibility path. Use software rendering to opt into the geometry correction.
 
+## Opt-in software rendering and Windows presentation
+
+For an application that paints many small rounded elements, build a fresh kit with `node tools/native-semantics/bundle.mjs ARCHIVED_CRATE OUTPUT.tar.gz --fast-rendering`. Look for `"fastRendering": true` in the manifest. Follow the usual preparation and verification steps. This profile can include `--divider-placement` and uses the same pinned software renderer and license terms described above. Preview 8 predates this option.
+
+The prepared compiler inlines Divider without creating a clip for a constant visibility binding. Caller visibility still applies. The software renderer draws opaque, borderless rectangles with four one-physical-pixel radii and no clipped corners using solid spans and the pinned rasterizer's corner coverage. Other shapes use the general path. Keep normal damage tracking for forms and scrolling.
+
+### Continuous animation on Windows
+
+For a single **opaque, independent top-level window** that changes most of its pixels every frame, try `CHROVELLEAF_PRESENT=flip` before launch. Enable Slint's `unstable-winit-030` feature alongside winit and the software renderer. In an application with only opaque windows, select the backend before creating the UI.
+
+```rust
+slint::BackendSelector::new()
+    .backend_name("winit".into())
+    .renderer_name("software".into())
+    .with_winit_window_attributes_hook(|attrs| attrs.with_transparent(false))
+    .select()?;
+```
+
+Keep transparent windows transparent. Owned windows, child windows, line-by-line rendering and failed device initialization keep the usual presenter. Do not combine GDI drawing and flip presentation on the same window. The optional path rasterizes a full frame on the CPU, uploads BGRA pixels to a three-buffer D3D11 chain and presents at sync interval one with maximum frame latency one. It increases memory use. Remove the environment variable and restart to restore the usual presenter. See [Microsoft's DXGI flip model guide](https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/dxgi-flip-model).
+
+For a continuous animation, update the frame from elapsed time on `RedrawRequested` and request the next redraw only while active. Integrate this into the existing winit event handler and propagate the event to Slint. Keep input, business timers and motion preferences independent of redraw count. The benchmark toggles a color on every redraw to make skipped changes observable. The library never starts this loop for the application.
+
+Set `CHROVELLEAF_PRESENT_TRACE=1` to check activation on stderr. On device reset or removal the presenter releases the old chain, flushes deferred destruction and retries the same pixels once. Further errors propagate. See [device recovery](https://learn.microsoft.com/en-us/windows/uwp/gaming/handling-device-lost-scenarios), [deferred destruction](https://learn.microsoft.com/en-us/windows/win32/api/d3d11/nf-d3d11-id3d11devicecontext-flush) and the [Windows comparison](performance.md#dense-animation-on-windows).
+
 ## Opt-in Windows Unicode keyboard packets
 
 Assemble a fresh source bundle with `node tools/native-semantics/bundle.mjs ARCHIVED_CRATE OUTPUT.tar.gz --windows-unicode-packets`. The manifest selects the pinned winit 0.30.13 archive, the Windows keyboard patch and its Apache-2.0 license. The same `fetch`, `prepare`, `resolve` and `verify` commands prepare and check the selected sources. For the Windows application use its normal winit features with `--target x86_64-pc-windows-msvc` on `resolve`, `verify` and the locked Cargo build. Give the application the prepared Chrovelleaf build dependency and the generated `cargo-overlay.toml` as described above.
