@@ -1,7 +1,7 @@
 //! Keyed navigation and filtering for the native menu family.
 
 use crate::collection::{self, Collection, Direction, Input, Model, Modifiers};
-use std::time::Instant;
+use std::{borrow::Borrow, time::Instant};
 
 #[cfg(all(target_os = "windows", feature = "windows-menu-capture"))]
 mod windows_capture;
@@ -96,14 +96,24 @@ pub fn visible_rows_in_locale(
     query: &str,
     locale: &str,
 ) -> Vec<usize> {
+    visible_row_indices(rows, parent, query, locale)
+}
+
+#[doc(hidden)]
+pub fn visible_row_indices<'a>(
+    rows: impl IntoIterator<Item = impl Borrow<Row<'a>>>,
+    parent: &str,
+    query: &str,
+    locale: &str,
+) -> Vec<usize> {
     if query.is_empty() {
-        return visible_rows_by(rows, parent, |_| true);
+        return visible_rows_matching(rows, parent, |_| true);
     }
     visible_rows_matching(rows, parent, contains_matcher(query, locale))
 }
 
 #[cfg(feature = "menu-locale")]
-fn search_collator(locale: &str) -> icu_collator::Collator {
+fn search_collator(locale: &str) -> std::rc::Rc<icu_collator::Collator> {
     use icu_collator::{
         options::{AlternateHandling, CollatorOptions, Strength},
         preferences::CollationType,
@@ -113,8 +123,13 @@ fn search_collator(locale: &str) -> icu_collator::Collator {
     use icu_locale_fallback::LocaleFallbacker;
     use icu_provider_adapters::fallback::LocaleFallbackProvider;
     use icu_provider_blob::BlobDataProvider;
+    use std::{cell::RefCell, rc::Rc};
 
+    type CachedCollator = Option<(Box<str>, Rc<Collator>)>;
     thread_local! {
+        // Two panels can have different locales. Keep just the last two
+        // collators so alternating focus does not rebuild both on every key.
+        static COLLATORS: RefCell<[CachedCollator; 2]> = const { RefCell::new([None, None]) };
         static SEARCH_DATA: LocaleFallbackProvider<BlobDataProvider> = LocaleFallbackProvider::new(
             BlobDataProvider::try_new_from_static_blob(include_bytes!("../data/menu-search-collation.postcard"))
                 .expect("packaged ICU search data is valid"),
@@ -122,15 +137,38 @@ fn search_collator(locale: &str) -> icu_collator::Collator {
         );
     }
 
-    let locale: Locale = locale.parse().unwrap_or_else(|_| locale!("en-US"));
-    let mut preferences: CollatorPreferences = (&locale).into();
-    preferences.collation_type = Some(CollationType::Search);
-    let mut options = CollatorOptions::default();
-    options.strength = Some(Strength::Primary);
-    options.alternate_handling = Some(AlternateHandling::NonIgnorable);
-    SEARCH_DATA.with(|provider| {
-        Collator::try_new_with_buffer_provider(provider, preferences, options)
-            .expect("packaged ICU search data includes the root fallback")
+    COLLATORS.with(|cache| {
+        {
+            let mut entries = cache.borrow_mut();
+            for i in 0..entries.len() {
+                if let Some((key, collator)) = &entries[i] {
+                    if key.as_ref() == locale {
+                        let hit = Rc::clone(collator);
+                        entries.swap(0, i);
+                        return hit;
+                    }
+                }
+            }
+        }
+
+        let parsed: Locale = locale.parse().unwrap_or_else(|_| locale!("en-US"));
+        let mut preferences: CollatorPreferences = (&parsed).into();
+        preferences.collation_type = Some(CollationType::Search);
+        let mut options = CollatorOptions::default();
+        options.strength = Some(Strength::Primary);
+        options.alternate_handling = Some(AlternateHandling::NonIgnorable);
+        let collator = Rc::new(SEARCH_DATA.with(|provider| {
+            Collator::try_new_with_buffer_provider(provider, preferences, options)
+                .expect("packaged ICU search data includes the root fallback")
+        }));
+        // Bound retained host input. Matchers keep their own Rc after a locale switch.
+        const MAX_CACHED_LOCALE_BYTES: usize = 64;
+        if locale.len() <= MAX_CACHED_LOCALE_BYTES {
+            let mut entries = cache.borrow_mut();
+            entries[1] = entries[0].take();
+            entries[0] = Some((locale.into(), Rc::clone(&collator)));
+        }
+        collator
     })
 }
 
@@ -229,18 +267,18 @@ pub fn visible_rows_by(
     visible_rows_matching(rows, parent, matches)
 }
 
-fn visible_rows_matching(
-    rows: &[Row<'_>],
+fn visible_rows_matching<'a>(
+    rows: impl IntoIterator<Item = impl Borrow<Row<'a>>>,
     parent: &str,
     mut matches: impl FnMut(&str) -> bool,
 ) -> Vec<usize> {
     let mut visible = Vec::new();
     let mut header = None;
-    for (index, row) in rows
-        .iter()
-        .enumerate()
-        .filter(|(_, row)| row.parent_key == parent)
-    {
+    for (index, row) in rows.into_iter().enumerate() {
+        let row = row.borrow();
+        if row.parent_key != parent {
+            continue;
+        }
         if row.kind == Kind::Section {
             header = Some(index);
         } else if matches(row.search_text()) {
@@ -493,15 +531,25 @@ macro_rules! install_menu_logic {
             } else {
                 tracked_rows(&model).collect()
             };
-            let model: Vec<_> = rows.iter().map(model_row).collect();
-            let visible =
-                menus::visible_rows_in_locale(&model, parent.as_str(), query.as_str(), locale);
+            let visible = menus::visible_row_indices(
+                rows.iter().map(model_row),
+                parent.as_str(),
+                query.as_str(),
+                locale,
+            );
             let mut indices = HashMap::with_capacity(visible.len());
+            let mut remaining = rows.into_iter();
+            let mut consumed = 0;
             let rows = visible
                 .into_iter()
                 .enumerate()
                 .map(|(position, index)| {
-                    let row = rows[index].clone();
+                    // Visible indices are in source order. Move selected rows out
+                    // of the snapshot and drop the gaps instead of cloning them.
+                    let row = remaining
+                        .nth(index - consumed)
+                        .expect("visible index belongs to the source snapshot");
+                    consumed = index + 1;
                     indices.entry(row.key.clone()).or_insert(position);
                     row
                 })
@@ -744,6 +792,36 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[cfg(feature = "menu-locale")]
+    #[test]
+    fn search_collators_follow_locale_changes_and_keep_live_matchers_valid() {
+        use std::rc::Rc;
+
+        let en = search_collator("en-US");
+        assert!(Rc::ptr_eq(&en, &search_collator("en-US")));
+        let mut en_prefix = prefix_matcher("i", "en-US");
+        let mut en_substring = contains_matcher("i", "en-US");
+        let mut tr_prefix = prefix_matcher("i", "tr-TR");
+        assert!(Rc::ptr_eq(&en, &search_collator("en-US")));
+        let mut tr_substring = contains_matcher("i", "tr-TR");
+        let mut invalid_prefix = prefix_matcher("i", "invalid locale");
+        let mut invalid_substring = contains_matcher("i", "invalid locale");
+        assert!(en_prefix("I") && en_substring(" I"));
+        assert!(!tr_prefix("I") && !tr_substring(" I"));
+        assert!(invalid_prefix("I") && invalid_substring(" I"));
+        let en_again = search_collator("en-US");
+        assert!(!Rc::ptr_eq(&en, &en_again));
+
+        let long = format!("tr-TR-x-{}example", "example-".repeat(8));
+        assert!(!prefix_matcher("i", &long)("I"));
+        assert!(!contains_matcher("i", &long)(" I"));
+        assert!(!Rc::ptr_eq(
+            &search_collator(&long),
+            &search_collator(&long)
+        ));
+        assert!(Rc::ptr_eq(&en_again, &search_collator("en-US")));
     }
 
     fn row(key: &str, enabled: bool, kind: Kind) -> Row<'_> {
