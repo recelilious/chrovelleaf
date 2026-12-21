@@ -42,7 +42,8 @@ test('stock and extended archive preparation keep the Inter asset scoped to Slin
   assert(!existsSync(join(release, 'vendor')));
   const registry = manifest.sources.map(input => ({...input, archive: join(resolve(inputs), input.file)}));
   const args = {archive: crate, registry, requirePointer: true,
-    dividerPlacement: manifest.dividerPlacement, windowsUnicodePackets: manifest.windowsUnicodePackets};
+    dividerPlacement: manifest.dividerPlacement, windowsUnicodePackets: manifest.windowsUnicodePackets,
+    fastRendering: manifest.fastRendering};
   const common = registry.find(input => input.name === 'i-slint-common').stem;
   function checkTree(root) {
     const packageRoot = join(root, 'vendor', common);

@@ -117,8 +117,14 @@ test('standard and specialized fixtures use the same combined native semantics',
     'Prepared pointer sources should have the same bytes with Windows checkout settings');
   const optedIn = join(scratch, 'divider-placement');
   execFileSync(process.execPath, ['tools/native-semantics/prepare.mjs', 'extended', archive, optedIn,
-    '--divider-placement', '--performance'], {cwd: project});
+    '--divider-placement', '--performance', '--fast-rendering'], {cwd: project});
   const prepared = path => readFileSync(join(optedIn, path), 'utf8');
+  assert(!existsSync(join(stage, 'vendor/i-slint-backend-winit-1.19.1/renderer/windows-flip.rs')));
+  const presenter = prepared('vendor/i-slint-backend-winit-1.19.1/renderer/windows-flip.rs');
+  assert.match(presenter, /CHROVELLEAF_PRESENT"/);
+  assert.match(presenter, /DXGI_SWAP_EFFECT_FLIP_DISCARD/);
+  assert.match(prepared('vendor/i-slint-backend-winit-1.19.1/renderer/sw.rs'), /drop\(self.flip.take\(\)\)/);
+  assert.match(prepared('vendor/i-slint-renderer-software-1.19.1/lib.rs'), /fast_paint_matches_the_general_rasterizer/);
   const divider = 'chrovelleaf-0.1.0/ui/controls/divider.slint';
   const geometry = 'vendor/i-slint-compiler-1.19.1/passes/default_geometry.rs';
   assert.match(staged(divider), /component Divider inherits Rectangle/);
@@ -130,7 +136,11 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(stroke, /background: ChrovelleafTheme.forced-colors/);
   assert.match(stroke, /border-radius: min\(self.width, self.height\)/);
   assert.match(staged('chrovelleaf-0.1.0/ui/chrovelleaf.slint'), /DividerStroke/);
-  assert.ok(prepared(divider).endsWith(stroke));
+  assert.match(stroke, /visible: true;/);
+  assert.doesNotMatch(prepared(divider), /visible: true;/);
+  assert.match(prepared('vendor/i-slint-compiler-1.19.1/passes/inlining.rs'), /prop == "chrovelleaf-intrinsic-minor-size"/);
+  const fastStroke = prepared(divider).split('export component DividerStroke inherits Rectangle {')[1];
+  assert.equal(fastStroke.trimStart(), stroke.slice(stroke.indexOf('in property <DividerSize>')));
   assert.match(staged(divider), /private property <bool> chrovelleaf-intrinsic-minor-size: true;/);
   assert.match(staged(geometry), /binding_reference\(elem, "chrovelleaf-intrinsic-minor-size"\)\.is_some\(\)/);
   assert.equal(prepared(geometry), staged(geometry));

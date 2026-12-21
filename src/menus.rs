@@ -1,7 +1,7 @@
 //! Keyed navigation and filtering for the native menu family.
 
 use crate::collection::{self, Collection, Direction, Input, Model, Modifiers};
-use std::time::Instant;
+use std::{borrow::Borrow, time::Instant};
 
 #[cfg(all(target_os = "windows", feature = "windows-menu-capture"))]
 mod windows_capture;
@@ -96,14 +96,24 @@ pub fn visible_rows_in_locale(
     query: &str,
     locale: &str,
 ) -> Vec<usize> {
+    visible_row_indices(rows, parent, query, locale)
+}
+
+#[doc(hidden)]
+pub fn visible_row_indices<'a>(
+    rows: impl IntoIterator<Item = impl Borrow<Row<'a>>>,
+    parent: &str,
+    query: &str,
+    locale: &str,
+) -> Vec<usize> {
     if query.is_empty() {
-        return visible_rows_by(rows, parent, |_| true);
+        return visible_rows_matching(rows, parent, |_| true);
     }
-    visible_rows_by(rows, parent, contains_matcher(query, locale))
+    visible_rows_matching(rows, parent, contains_matcher(query, locale))
 }
 
 #[cfg(feature = "menu-locale")]
-fn search_collator(locale: &str) -> icu_collator::Collator {
+fn search_collator(locale: &str) -> std::rc::Rc<icu_collator::Collator> {
     use icu_collator::{
         options::{AlternateHandling, CollatorOptions, Strength},
         preferences::CollationType,
@@ -113,8 +123,13 @@ fn search_collator(locale: &str) -> icu_collator::Collator {
     use icu_locale_fallback::LocaleFallbacker;
     use icu_provider_adapters::fallback::LocaleFallbackProvider;
     use icu_provider_blob::BlobDataProvider;
+    use std::{cell::RefCell, rc::Rc};
 
+    type CachedCollator = Option<(Box<str>, Rc<Collator>)>;
     thread_local! {
+        // Two panels can have different locales. Keep just the last two
+        // collators so alternating focus does not rebuild both on every key.
+        static COLLATORS: RefCell<[CachedCollator; 2]> = const { RefCell::new([None, None]) };
         static SEARCH_DATA: LocaleFallbackProvider<BlobDataProvider> = LocaleFallbackProvider::new(
             BlobDataProvider::try_new_from_static_blob(include_bytes!("../data/menu-search-collation.postcard"))
                 .expect("packaged ICU search data is valid"),
@@ -122,32 +137,100 @@ fn search_collator(locale: &str) -> icu_collator::Collator {
         );
     }
 
-    let locale: Locale = locale.parse().unwrap_or_else(|_| locale!("en-US"));
-    let mut preferences: CollatorPreferences = (&locale).into();
-    preferences.collation_type = Some(CollationType::Search);
-    let mut options = CollatorOptions::default();
-    options.strength = Some(Strength::Primary);
-    options.alternate_handling = Some(AlternateHandling::NonIgnorable);
-    SEARCH_DATA.with(|provider| {
-        Collator::try_new_with_buffer_provider(provider, preferences, options)
-            .expect("packaged ICU search data includes the root fallback")
+    COLLATORS.with(|cache| {
+        {
+            let mut entries = cache.borrow_mut();
+            for i in 0..entries.len() {
+                if let Some((key, collator)) = &entries[i] {
+                    if key.as_ref() == locale {
+                        let hit = Rc::clone(collator);
+                        entries.swap(0, i);
+                        return hit;
+                    }
+                }
+            }
+        }
+
+        let parsed: Locale = locale.parse().unwrap_or_else(|_| locale!("en-US"));
+        let mut preferences: CollatorPreferences = (&parsed).into();
+        preferences.collation_type = Some(CollationType::Search);
+        let mut options = CollatorOptions::default();
+        options.strength = Some(Strength::Primary);
+        options.alternate_handling = Some(AlternateHandling::NonIgnorable);
+        let collator = Rc::new(SEARCH_DATA.with(|provider| {
+            Collator::try_new_with_buffer_provider(provider, preferences, options)
+                .expect("packaged ICU search data includes the root fallback")
+        }));
+        // Bound retained host input. Matchers keep their own Rc after a locale switch.
+        const MAX_CACHED_LOCALE_BYTES: usize = 64;
+        if locale.len() <= MAX_CACHED_LOCALE_BYTES {
+            let mut entries = cache.borrow_mut();
+            entries[1] = entries[0].take();
+            entries[0] = Some((locale.into(), Rc::clone(&collator)));
+        }
+        collator
     })
 }
 
 #[cfg(feature = "menu-locale")]
-fn contains_matcher(query: &str, locale: &str) -> impl Fn(&str) -> bool {
+fn contains_matcher<'a>(query: &'a str, locale: &str) -> impl FnMut(&str) -> bool + 'a {
     let collator = search_collator(locale);
     let nfc = icu_normalizer::ComposingNormalizer::new_nfc();
-    let query: Vec<_> = nfc.normalize(query).encode_utf16().collect();
+    let query = nfc.normalize(query);
+    let units: Vec<_> = query.encode_utf16().collect();
+    let mut text_units = Vec::new();
+    // Keep exact results for repeated short windows across labels in this
+    // projection only. A collision simply replaces a result. Fixed-length
+    // ASCII leaves the high bit of each byte free for validity and equality.
+    let mut recent = [0u64; 256];
     move |text| {
         let collator = collator.as_borrowed();
-        let text: Vec<_> = nfc.normalize(text).encode_utf16().collect();
+        // ASCII is already NFC and each byte is one UTF-16 unit. Use the
+        // same locale-aware comparison with borrowed substring windows.
+        if text.is_ascii() {
+            let width = units.len();
+            if (1..=8).contains(&width) {
+                if text.len() < width {
+                    return false;
+                }
+                const VALID: u64 = 1 << 63;
+                const EQUAL: u64 = 0x80;
+                let mask = u64::MAX >> (8 * (8 - width));
+                let mut word = 0u64;
+                for (i, byte) in text.bytes().enumerate() {
+                    word = ((word << 8) | u64::from(byte)) & mask;
+                    if i + 1 < width {
+                        continue;
+                    }
+                    let index = (word.wrapping_mul(0x9e37_79b9_7f4a_7c15) >> 56) as usize;
+                    let slot = &mut recent[index];
+                    if (*slot & !EQUAL) != (word | VALID) {
+                        let window = &text[i + 1 - width..i + 1];
+                        let equal = collator.compare(&query, window).is_eq();
+                        *slot = word | VALID | if equal { EQUAL } else { 0 };
+                    }
+                    if *slot & EQUAL != 0 {
+                        return true;
+                    }
+                }
+                return false;
+            }
+            return text.len().checked_sub(units.len()).is_some_and(|end| {
+                (0..=end).any(|start| {
+                    collator
+                        .compare(&query, &text[start..start + units.len()])
+                        .is_eq()
+                })
+            });
+        }
+        text_units.clear();
+        text_units.extend(nfc.normalize(text).encode_utf16());
         // React Aria uses the query's UTF-16 length before applying collation.
-        text.windows(query.len()).any(|window| {
+        text_units.windows(units.len()).any(|window| {
             // A split surrogate cannot match a well-formed query. ICU would compare it as U+FFFD.
             !(0xdc00..=0xdfff).contains(&window[0])
                 && !(0xd800..=0xdbff).contains(&window[window.len() - 1])
-                && collator.compare_utf16(&query, window).is_eq()
+                && collator.compare_utf16(&units, window).is_eq()
         })
     }
 }
@@ -212,13 +295,21 @@ pub fn visible_rows_by(
     parent: &str,
     matches: impl Fn(&str) -> bool,
 ) -> Vec<usize> {
+    visible_rows_matching(rows, parent, matches)
+}
+
+fn visible_rows_matching<'a>(
+    rows: impl IntoIterator<Item = impl Borrow<Row<'a>>>,
+    parent: &str,
+    mut matches: impl FnMut(&str) -> bool,
+) -> Vec<usize> {
     let mut visible = Vec::new();
     let mut header = None;
-    for (index, row) in rows
-        .iter()
-        .enumerate()
-        .filter(|(_, row)| row.parent_key == parent)
-    {
+    for (index, row) in rows.into_iter().enumerate() {
+        let row = row.borrow();
+        if row.parent_key != parent {
+            continue;
+        }
         if row.kind == Kind::Section {
             header = Some(index);
         } else if matches(row.search_text()) {
@@ -471,15 +562,25 @@ macro_rules! install_menu_logic {
             } else {
                 tracked_rows(&model).collect()
             };
-            let model: Vec<_> = rows.iter().map(model_row).collect();
-            let visible =
-                menus::visible_rows_in_locale(&model, parent.as_str(), query.as_str(), locale);
+            let visible = menus::visible_row_indices(
+                rows.iter().map(model_row),
+                parent.as_str(),
+                query.as_str(),
+                locale,
+            );
             let mut indices = HashMap::with_capacity(visible.len());
+            let mut remaining = rows.into_iter();
+            let mut consumed = 0;
             let rows = visible
                 .into_iter()
                 .enumerate()
                 .map(|(position, index)| {
-                    let row = rows[index].clone();
+                    // Visible indices are in source order. Move selected rows out
+                    // of the snapshot and drop the gaps instead of cloning them.
+                    let row = remaining
+                        .nth(index - consumed)
+                        .expect("visible index belongs to the source snapshot");
+                    consumed = index + 1;
                     indices.entry(row.key.clone()).or_insert(position);
                     row
                 })
@@ -673,6 +774,109 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[cfg(feature = "menu-locale")]
+    #[test]
+    fn borrowed_ascii_substrings_keep_normalized_utf16_collation() {
+        let nfc = icu_normalizer::ComposingNormalizer::new_nfc();
+        for locale in ["en-US", "tr-TR", "es-ES", "sv-SE", "th-TH"] {
+            let collator = search_collator(locale);
+            for query in [
+                "i",
+                "ı",
+                "İ",
+                "a b",
+                "A-B",
+                "Cafe\u{0301}",
+                "å",
+                "🙂",
+                "\u{fffd}",
+            ] {
+                let mut matcher = contains_matcher(query, locale);
+                let query_units: Vec<_> = nfc.normalize(query).encode_utf16().collect();
+                for label in [
+                    "",
+                    "A",
+                    "I",
+                    "Is",
+                    "A-B",
+                    "a b",
+                    "Cafe",
+                    "Cafe\u{0301}",
+                    "Café",
+                    "Are",
+                    "Åre",
+                    "🙂I",
+                    "🙂\u{fffd}",
+                ] {
+                    let text: Vec<_> = nfc.normalize(label).encode_utf16().collect();
+                    let expected = text.windows(query_units.len()).any(|slice| {
+                        !(0xdc00..=0xdfff).contains(&slice[0])
+                            && !(0xd800..=0xdbff).contains(&slice[slice.len() - 1])
+                            && collator
+                                .as_borrowed()
+                                .compare_utf16(&query_units, slice)
+                                .is_eq()
+                    });
+                    assert_eq!(matcher(label), expected, "{locale} / {query:?} / {label:?}");
+                }
+            }
+        }
+    }
+
+    #[cfg(feature = "menu-locale")]
+    #[test]
+    fn substring_cache_preserves_exact_windows_across_collisions() {
+        // More distinct windows than slots, including NULs, the eight-byte
+        // key boundary and the longer uncached path. Check hits after misses.
+        for locale in ["en-US", "tr-TR"] {
+            let collator = search_collator(locale);
+            for query in ["\0", "i", "I07", "I0000256", "I0000256!", "0000000\0"] {
+                let mut matcher = contains_matcher(query, locale);
+                let units: Vec<_> = query.encode_utf16().collect();
+                for i in 0..512 {
+                    let label = format!("i{i:07}!\0{i:07}\0");
+                    let encoded: Vec<_> = label.encode_utf16().collect();
+                    let expected = encoded
+                        .windows(units.len())
+                        .any(|window| collator.as_borrowed().compare_utf16(&units, window).is_eq());
+                    assert_eq!(matcher(&label), expected, "{locale} / {query:?} / {i}");
+                    assert!(matcher(query));
+                    assert_eq!(matcher(&label), expected);
+                }
+            }
+        }
+    }
+
+    #[cfg(feature = "menu-locale")]
+    #[test]
+    fn search_collators_follow_locale_changes_and_keep_live_matchers_valid() {
+        use std::rc::Rc;
+
+        let en = search_collator("en-US");
+        assert!(Rc::ptr_eq(&en, &search_collator("en-US")));
+        let mut en_prefix = prefix_matcher("i", "en-US");
+        let mut en_substring = contains_matcher("i", "en-US");
+        let mut tr_prefix = prefix_matcher("i", "tr-TR");
+        assert!(Rc::ptr_eq(&en, &search_collator("en-US")));
+        let mut tr_substring = contains_matcher("i", "tr-TR");
+        let mut invalid_prefix = prefix_matcher("i", "invalid locale");
+        let mut invalid_substring = contains_matcher("i", "invalid locale");
+        assert!(en_prefix("I") && en_substring(" I"));
+        assert!(!tr_prefix("I") && !tr_substring(" I"));
+        assert!(invalid_prefix("I") && invalid_substring(" I"));
+        let en_again = search_collator("en-US");
+        assert!(!Rc::ptr_eq(&en, &en_again));
+
+        let long = format!("tr-TR-x-{}example", "example-".repeat(8));
+        assert!(!prefix_matcher("i", &long)("I"));
+        assert!(!contains_matcher("i", &long)(" I"));
+        assert!(!Rc::ptr_eq(
+            &search_collator(&long),
+            &search_collator(&long)
+        ));
+        assert!(Rc::ptr_eq(&en_again, &search_collator("en-US")));
     }
 
     fn row(key: &str, enabled: bool, kind: Kind) -> Row<'_> {

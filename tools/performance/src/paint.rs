@@ -13,6 +13,13 @@ use slint::{
 use std::{error::Error, fs, path::PathBuf, rc::Rc, time::Instant};
 
 struct PlatformWindow(Rc<MinimalSoftwareWindow>);
+pub(crate) fn install_offscreen() -> Result<(), Box<dyn Error>> {
+    slint::platform::set_platform(Box::new(PlatformWindow(MinimalSoftwareWindow::new(
+        RepaintBufferType::NewBuffer,
+    ))))?;
+    Ok(())
+}
+
 impl Platform for PlatformWindow {
     fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
         Ok(self.0.clone())
@@ -141,4 +148,34 @@ pub fn run() -> Result<(), Box<dyn Error>> {
         })
     );
     Ok(())
+}
+
+#[test]
+fn repeated_dividers_keep_dynamic_visibility_and_centered_strokes() {
+    let adapter = MinimalSoftwareWindow::new(RepaintBufferType::ReusedBuffer);
+    slint::platform::set_platform(Box::new(PlatformWindow(adapter.clone()))).unwrap();
+    let window = crate::DividerVisibilityProbe::new().unwrap();
+    window.show().unwrap();
+    window.window().set_size(PhysicalSize::new(40, 16));
+    let mut pixels = vec![PremultipliedRgbaColor::default(); 40 * 16];
+    for revealed in [false, true, false] {
+        window.set_revealed(revealed);
+        assert!(adapter.draw_if_needed(|renderer| {
+            renderer.render(&mut pixels[..], 40);
+        }));
+        for x in [8, 28] {
+            for y in 0..16 {
+                let color = if (x == 8 || revealed) && (6..8).contains(&y) {
+                    50
+                } else {
+                    255
+                };
+                let p = pixels[y * 40 + x];
+                assert_eq!(
+                    [p.red, p.green, p.blue, p.alpha],
+                    [color, color, color, 255]
+                );
+            }
+        }
+    }
 }

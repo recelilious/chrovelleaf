@@ -263,6 +263,18 @@
   ],
   "tasks": [
     {
+      "id": "render-throughput",
+      "issue": 666,
+      "title": "Improve dense and ordinary application performance with behavior checks",
+      "owner": "root",
+      "branch": "codex/render-throughput",
+      "pr": 667,
+      "needs": ["divider-pacing"],
+      "status": "done",
+      "acceptance": "Match pixels and interaction contracts, check sparse cases and report Windows presentation separately.",
+      "resume": "Local kit f96581fa reconstructed offline. Exact menu reuse and optional software rendering passed. Windows flip with redraw-driven updates exceeded 8.33 ms in 4/1466 desktop gaps. See docs/performance.md for limits and replication."
+    },
+    {
       "id": "divider-pacing",
       "issue": 664,
       "title": "Reduce dense Divider nodes and measure Windows vblank pacing",

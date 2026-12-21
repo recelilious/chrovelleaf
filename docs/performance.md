@@ -6,9 +6,82 @@ See the [packaged mixed-window benchmark](performance-mixed-window.md) for simul
 
 The fixture builds a separate Rust application and selects Slint 1.19.1 winit with the software renderer. It imports `Divider` from `@chrovelleaf` using `chrovelleaf::library_paths()`. The workload uses the public horizontal, medium Divider with regular theme colors. The pinned Spectrum 2 1.8.2 implementation defines those defaults and the 2 px thickness. The benchmark uses system fonts for its synthetic row labels. [Pinned Divider source](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Divider.tsx) · [Upstream lock](../research/upstreams.json)
 
+## Dense animation on Windows
+
+**8,192 public Dividers reached 164 visible color changes per second on a 165 Hz desktop. Four of 1,466 measured gaps still exceeded 8.33 ms.** This is a short-run result for an [optional extended build](extended-workspace.md#opt-in-software-rendering-and-windows-presentation) after Preview 8. An ordinary application can take the menu improvements below without changing its window or renderer.
+
+Windows 11 x64, i7-13700KF, RTX 4070 Ti SUPER, MSVC release, Slint 1.19.1, 1,000 × 640 at 1×. Every control switched theme together. Each row used the same executable, full software redraw, a two-second warmup and three seconds of desktop sampling. The first two rows use a 6 ms timer. The last three advance the workload once per requested redraw.
+
+| Presenter and update | Visible changes/s | Gap p95 | Worst gap | Gaps over 8.33 ms | Extra desktop updates accumulated |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Softbuffer, timer | 144.4 | 17.59 ms | 36.24 ms | 31/411 | 4 |
+| DXGI flip, timer | 156.1 | 6.83 ms | 24.59 ms | 20/464 | 5 |
+| DXGI flip, redraw A | 164.5 | 6.30 ms | 18.20 ms | 1/489 | 1 |
+| DXGI flip, redraw B | 164.5 | 6.31 ms | 17.77 ms | 1/489 | 1 |
+| DXGI flip, redraw C | 163.8 | 6.37 ms | 18.28 ms | 2/488 | 2 |
+
+The desktop probe reads a Divider pixel and uses the elapsed span between first and last changes. Only unobscured, readable samples count. Two flips back to the same color can escape detection. DXGI capture accumulated extra updates, so individual gaps cannot be attributed to the renderer alone. A separate swap-chain counter in the same three redraw runs observed 1,389 consecutive present/refresh pairs, one consecutive present spanning multiple refreshes and 14 inconclusive pairs. Its warmup starts on first present. Neither signal measures physical scanout or establishes a sustained 120 Hz guarantee.
+
+**Cost.** With capture active the redraw runs used 82–91% of one logical CPU, versus 80% for the softbuffer timer. With updates stopped, a separate one-second idle sample showed zero redraws and zero reported CPU seconds for both presenters. Working set grew from about 29 to 62 MiB and private commit from 13 to 69 MiB. Keep the default presenter for ordinary forms. Resize, minimize, restore and client colors passed on both paths. An injected reset exercised device recreation on resize. Physical device loss, Linux and macOS remain untested for this change.
+
+### Drawing cost without presentation
+
+The [software probe](../tools/performance/src/paint.rs) measured invalidation and drawing after eight warmups over 48 frames. The baseline used the existing buffer policy. The extended build removes a redundant visibility clip and uses exact one-pixel corner coverage. Both theme buffers matched byte for byte in each comparison.
+
+| Workload | Previous median | Fast median | Previous p95 → fast p95 |
+| --- | ---: | ---: | ---: |
+| 8,192 Dividers, full redraw | 4.421 ms | 3.432 ms | 4.895 → 3.657 ms |
+| 8,192 Dividers, tracked damage | 7.546 ms | 5.703 ms | — |
+| 128 Dividers, tracked damage | 0.111 ms | 0.084 ms | — |
+| Million-row ListView, one-row scroll | 0.513 ms | 0.509 ms | — |
+
+The list still mounted 16 rows and read 1,584 rows across the probe. The small timing difference gives no evidence of a scrolling speedup. A direct comparison against the pinned general rasterizer covered 375 combinations. The consumer tests also exercise caller-controlled visibility and centered geometry.
+
+### Menu filtering in the standard crate
+
+The [MenuLogic probe](../tools/performance/src/menu_filter.rs) times projection through Slint callbacks and separately checks active-key lookup. A matched harness alternated the pre-change implementation at `4b3ea5d1` and the updated implementation for 11 samples per case with synthetic file names and hexadecimal identifiers. Values are medians. This excludes layout and drawing.
+
+| Rows and query | Previous | Updated | Reduction |
+| --- | ---: | ---: | ---: |
+| 6 files, repeated `f` | 4.324 µs | 0.836 µs | 81% |
+| 10,000 files, empty | 1.540 ms | 1.148 ms | 25% |
+| 10,000 files, all match `file` | 4.214 ms | 1.348 ms | 68% |
+| 10,000 files, one match `0009999` | 8.556 ms | 4.094 ms | 52% |
+| 10,000 files, no match `zip` | 10.608 ms | 2.032 ms | 81% |
+| 10,000 hex IDs, no match `zip` | 10.751 ms | 8.970 ms | 17% |
+| 10,000 hex IDs, no match `0000000z` | 8.734 ms | 7.249 ms | 17% |
+
+The matcher borrows ASCII slices, reuses UTF-16 storage for other labels and retains at most two short locale keys per thread. A 2 KiB table local to one query reuses ICU results only for identical ASCII windows up to eight bytes long. A collision triggers a fresh comparison. Repeated fragments in file names benefit most. The less repetitive hex IDs can still take over 8.33 ms before painting. Projection moves rows in order, keeping reactive reads, headers, parent filtering, disabled items and first-match lookup for duplicate keys. Single selection and pre-indexed collection models use their existing code.
+
+The rebuilt downstream release probe from the packaged crate measured 1.94 ms for the file-name miss and 9.36 ms for the three-character hex miss. When replacing extracted sources in a benchmark, use a fresh build or invalidate the affected Cargo artifacts. The archive retains reproducible timestamps that can predate a previous build.
+
+### Reproduce the short probes
+
+Set `$archive` to the packaged crate and `$stage` to a new directory. Use a fresh PowerShell session at the repository root. Keep the desktop window visible. The [wrapper](../tools/performance/run-presentation.ps1) serializes desktop use and checks that the requested presenter actually started.
+
+```powershell
+node tools/native-semantics/prepare.mjs extended $archive $stage --fast-rendering --performance
+cargo build --release --offline --bins --examples --manifest-path "$stage/consumer/Cargo.toml" --target-dir "$stage/target"
+$exe = "$stage/target/release/chrovelleaf-performance.exe"
+& $exe menu-filter
+& $exe paint population-full 8192
+& $exe paint population 8192
+& $exe paint population 128
+& $exe paint listview 1000000
+$env:SLINT_SCALE_FACTOR = '1'
+$env:CHROVELLEAF_FULL_REDRAW = '1'
+$env:CHROVELLEAF_SAMPLE_DIVIDER = '1'
+$probe = './tools/performance/run-presentation.ps1'
+& $probe -Program $exe -ArgumentList @('population','8192','3','6')
+& $probe -Program $exe -ArgumentList @('population','8192','3','6') -Flip -Verbose
+& $probe -Program $exe -ArgumentList @('population-frames','8192','3') -Flip -FrameStatistics -Verbose
+```
+
+[Issue #666](https://github.com/recelilious/chrovelleaf/issues/666) tracks this comparison. The root coordinated the changes with GPT-6.2 Sol (high) for paint and presentation review and GPT-6.1 Sol (high) for menu profiling. Earlier experiments follow in chronological groups.
+
 ## Can 8,192 live Dividers sustain 120 Hz?
 
-**The software renderer met the 8.33 ms budget in the window loop with full redraw enabled. The composed desktop still missed it.** This post-Preview 8 [experiment](https://github.com/recelilious/chrovelleaf/issues/662) switches every Divider between light and dark. It does not predict the cost of 8,192 text fields or buttons.
+**In the initial timer experiment, the software renderer met the 8.33 ms budget in the window loop with full redraw enabled. The composed desktop still missed it.** This post-Preview 8 [experiment](https://github.com/recelilious/chrovelleaf/issues/662) switches every Divider between light and dark. It does not predict the cost of 8,192 text fields or buttons.
 
 Windows 11 x64, i7-13700KF, 165 Hz display, 1,000 × 640 physical pixels at 1×, Slint 1.19.1, release build. The isolated fixture retained the benchmark windows and applied only the software buffer-age patch to stock winit. Each window warmed up for two seconds and measured one second with a 6 ms timer. The GL rendering notifier identified an NVIDIA GeForce RTX 4070 Ti SUPER.
 

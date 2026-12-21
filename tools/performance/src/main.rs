@@ -21,6 +21,7 @@ mod input_probe;
 #[cfg(target_os = "linux")]
 mod linux_process;
 mod listview;
+mod menu_filter;
 mod metrics;
 #[cfg(windows)]
 mod mixed;
@@ -87,6 +88,7 @@ impl Workload {
 struct Config {
     workload: Workload,
     skia: bool,
+    redraw_driven: bool,
     count: u64,
     duration: Duration,
     tick: Duration,
@@ -97,17 +99,20 @@ impl Config {
         let mut args = std::env::args().skip(1);
         let name = args.next();
         let skia = name.as_deref() == Some("population-skia");
+        let redraw_driven = name.as_deref() == Some("population-frames");
         if skia && !cfg!(all(windows, feature = "skia-probe")) {
             return Err("population-skia requires Windows and --features skia-probe".into());
         }
         let workload = match name.as_deref() {
             #[cfg(windows)]
             Some("population-skia") => Workload::Population,
+            #[cfg(windows)]
+            Some("population-frames") => Workload::Population,
             Some("population") => Workload::Population,
             Some("divider-placement") => Workload::DividerPlacement,
             Some("scroll") => Workload::Scroll,
             Some("idle") => Workload::Idle,
-            _ => return Err("usage: chrovelleaf-performance {population|divider-placement|scroll|idle} COUNT [SECONDS=8] [TICK_MS=6], input [KEYS=180] [INTERVAL_MS=8] (Windows), listview {scroll|end|idle} ROWS ..., or table-tree CASE ...".into()),
+            _ => return Err("usage: chrovelleaf-performance {population|divider-placement|scroll|idle} COUNT [SECONDS=8] [TICK_MS=6], population-frames COUNT [SECONDS=8] (Windows), input [KEYS=180] [INTERVAL_MS=8] (Windows), listview {scroll|end|idle} ROWS ..., or table-tree CASE ...".into()),
         };
         let limit = if matches!(workload, Workload::Scroll) {
             1_000_000
@@ -116,6 +121,11 @@ impl Config {
         };
         let count: u64 = args.next().ok_or("missing COUNT")?.parse()?;
         let seconds = args.next().map_or(Ok(8), |arg| arg.parse())?;
+        if redraw_driven && args.next().is_some() {
+            return Err(
+                "population-frames advances once per redraw and accepts no timer interval".into(),
+            );
+        }
         let tick_ms = args.next().map_or(Ok(6), |arg| arg.parse())?;
         if !(1..=limit).contains(&count)
             || !(1..=120).contains(&seconds)
@@ -127,6 +137,7 @@ impl Config {
         Ok(Self {
             workload,
             skia,
+            redraw_driven,
             count,
             duration: Duration::from_secs(seconds),
             tick: Duration::from_millis(tick_ms),
@@ -285,7 +296,20 @@ fn observe_gl(window: &slint::Window) -> Result<Rc<RefCell<Option<String>>>, Box
 }
 
 fn run(config: Rc<Config>) -> Result<Value, Box<dyn Error>> {
-    let attrs = |a: winit::window::WindowAttributes| a.with_resizable(false).with_active(false);
+    let opaque = !config.skia && std::env::var("CHROVELLEAF_PRESENT").as_deref() == Ok("flip");
+    let sample = matches!(config.workload, Workload::Population)
+        && std::env::var("CHROVELLEAF_SAMPLE_DIVIDER").as_deref() == Ok("1");
+    let attrs = move |a: winit::window::WindowAttributes| {
+        let mut a = a.with_resizable(false).with_active(false);
+        if cfg!(windows) && sample {
+            a = a.with_window_level(winit::window::WindowLevel::AlwaysOnTop);
+        }
+        if opaque {
+            a.with_transparent(false)
+        } else {
+            a
+        }
+    };
     if config.skia {
         #[cfg(windows)]
         slint::BackendSelector::new()
@@ -312,9 +336,22 @@ fn run(config: Rc<Config>) -> Result<Value, Box<dyn Error>> {
 
     let measurement = Rc::new(RefCell::new(None::<Measurement>));
     let redraw_measurement = measurement.clone();
-    window.window().on_winit_window_event(move |_, event| {
+    let redraw_driven = config.redraw_driven;
+    let target = window.as_weak();
+    let mut next_phase = true;
+    window.window().on_winit_window_event(move |native, event| {
         if matches!(event, winit::event::WindowEvent::RedrawRequested) {
+            // Only the explicit continuous workload requests another frame.
+            // Advance once before Slint consumes this redraw, without a timer.
+            if redraw_driven {
+                target.unwrap().set_phase(next_phase);
+                next_phase = !next_phase;
+                native.with_winit_window(|w| w.request_redraw());
+            }
             if let Some(current) = redraw_measurement.borrow_mut().as_mut() {
+                if redraw_driven {
+                    current.updates += 1;
+                }
                 current
                     .redraws_ms
                     .push(current.start.elapsed().as_secs_f64() * 1000.0);
@@ -324,7 +361,7 @@ fn run(config: Rc<Config>) -> Result<Value, Box<dyn Error>> {
     });
 
     let animation = Rc::new(Timer::default());
-    if active {
+    if active && !redraw_driven {
         let update_measurement = measurement.clone();
         let update_config = config.clone();
         let weak = window.as_weak();
@@ -384,7 +421,9 @@ fn run(config: Rc<Config>) -> Result<Value, Box<dyn Error>> {
         "gl_renderer": device,
         "warmup_seconds": WARMUP.as_secs(),
         "requested_measurement_seconds": config.duration.as_secs(),
-        "requested_tick_ms": active.then(|| config.tick.as_millis() as u64),
+        "redraw_driven": redraw_driven,
+        "requested_flip": opaque,
+        "requested_tick_ms": (active && !redraw_driven).then(|| config.tick.as_millis() as u64),
         "measurement": report,
     }))
 }
@@ -394,6 +433,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Err("unset SLINT_LINE_BY_LINE to measure the regular software renderer".into());
     }
     let mode = std::env::args().nth(1);
+    if mode.as_deref() == Some("menu-filter") {
+        return menu_filter::run();
+    }
     if mode.as_deref() == Some("paint") {
         return paint::run();
     }

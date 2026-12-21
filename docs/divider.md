@@ -69,7 +69,7 @@ The preparation tool derives its inputs, palette, radius and separator
 semantics from Divider. It paints the entire root, so give it the token
 thickness on the minor axis. Keep Divider for oversized boxes, centered
 strokes, the optional logical snapping experiment and stock Slint. See the
-[Windows timing comparison](performance.md#exact-bounds-and-windows-frame-pacing).
+[Windows timing comparison](https://github.com/recelilious/chrovelleaf/blob/main/docs/performance.md#exact-bounds-and-windows-frame-pacing).
 
 ## Slint example
 
