@@ -263,6 +263,18 @@
   ],
   "tasks": [
     {
+      "id": "render-throughput",
+      "issue": 666,
+      "title": "Improve dense and ordinary application performance with behavior checks",
+      "owner": "root",
+      "branch": "codex/render-throughput",
+      "pr": null,
+      "needs": ["divider-pacing"],
+      "status": "in-progress",
+      "acceptance": "Match pixels and interaction contracts, check sparse cases and report Windows presentation separately.",
+      "resume": "Compare release controls and test only changes that can improve the measured paths."
+    },
+    {
       "id": "divider-pacing",
       "issue": 664,
       "title": "Reduce dense Divider nodes and measure Windows vblank pacing",

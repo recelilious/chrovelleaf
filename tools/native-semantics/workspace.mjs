@@ -27,6 +27,8 @@ export const bundledFiles = [
   'tools/native-semantics/modal-patches.mjs', 'tools/native-semantics/numberfield-focus-patches.mjs',
   'tools/native-semantics/tabs-panel-patches.mjs', 'tools/native-semantics/windows-skia-performance.mjs',
   'tools/native-semantics/windows-uia-performance.mjs', 'tools/native-semantics/windows-winit-performance.mjs',
+  'tools/native-semantics/windows-flip.mjs', 'tools/native-semantics/windows-flip.rs',
+  'tools/native-semantics/fast-paint.mjs', 'tools/native-semantics/fast-paint.test.rs',
   'tools/native-semantics/licenses/LICENSE-APACHE',
   'tools/native-semantics/licenses/LICENSE-MIT', 'tools/native-semantics/licenses/LICENSE.chromium',
   'tools/table-accessibility/patches.mjs', 'tools/overlay-pointer-gate/apply.mjs',
@@ -67,6 +69,8 @@ function readBundle(root) {
   assert(lstatSync(manifestPath).isFile(), 'Expected a regular bundle manifest');
   const manifest = readJson(manifestPath);
   assert.equal(manifest.format, format, 'Unsupported extended source bundle format');
+  assert(manifest.fastRendering === undefined || manifest.fastRendering === true,
+    'Unexpected fastRendering flag');
   assert(manifest.dividerPlacement === undefined || manifest.dividerPlacement === true,
     'Unsupported Divider placement selection');
   assert(manifest.windowsUnicodePackets === undefined || manifest.windowsUnicodePackets === true,
@@ -136,6 +140,7 @@ function prepare(root, destination, inputs, manifest, preparation) {
     try {
       preparation.prepareSources({archive: join(root, bundledCrate), destination: staging, registry,
         requirePointer: true, dividerPlacement: manifest.dividerPlacement, windowsUnicodePackets: manifest.windowsUnicodePackets,
+        fastRendering: manifest.fastRendering,
         interLicensePath: join(root, bundledInterFontLicense)});
       assert.equal(treeDigest(staging), manifest.preparedSha256, 'Prepared sources differ from the reviewed bundle tree');
       writeFileSync(join(staging, configFile), cargoConfig(destination, manifest.sources));
@@ -448,7 +453,7 @@ async function main() {
   const root = fileURLToPath(new URL('../../', import.meta.url));
   const manifest = readBundle(root);
   const preparation = await import('./sources.mjs');
-  assert.deepEqual(manifest.sources, preparation.registrySources(manifest.dividerPlacement, manifest.windowsUnicodePackets),
+  assert.deepEqual(manifest.sources, preparation.registrySources(manifest.dividerPlacement || manifest.fastRendering, manifest.windowsUnicodePackets),
     'Bundle and implementation source pins differ');
   assert.equal(manifest.files[bundledInterFontLicense], preparation.interFontLicenseSha256, 'Bundled Inter OFL text differs');
   if (manifest.windowsUnicodePackets) {

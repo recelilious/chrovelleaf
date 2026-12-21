@@ -99,7 +99,7 @@ pub fn visible_rows_in_locale(
     if query.is_empty() {
         return visible_rows_by(rows, parent, |_| true);
     }
-    visible_rows_by(rows, parent, contains_matcher(query, locale))
+    visible_rows_matching(rows, parent, contains_matcher(query, locale))
 }
 
 #[cfg(feature = "menu-locale")]
@@ -135,19 +135,33 @@ fn search_collator(locale: &str) -> icu_collator::Collator {
 }
 
 #[cfg(feature = "menu-locale")]
-fn contains_matcher(query: &str, locale: &str) -> impl Fn(&str) -> bool {
+fn contains_matcher<'a>(query: &'a str, locale: &str) -> impl FnMut(&str) -> bool + 'a {
     let collator = search_collator(locale);
     let nfc = icu_normalizer::ComposingNormalizer::new_nfc();
-    let query: Vec<_> = nfc.normalize(query).encode_utf16().collect();
+    let query = nfc.normalize(query);
+    let units: Vec<_> = query.encode_utf16().collect();
+    let mut text_units = Vec::new();
     move |text| {
         let collator = collator.as_borrowed();
-        let text: Vec<_> = nfc.normalize(text).encode_utf16().collect();
+        // ASCII is already NFC and each byte is one UTF-16 unit. Use the
+        // same locale-aware comparison with borrowed substring windows.
+        if text.is_ascii() {
+            return text.len().checked_sub(units.len()).is_some_and(|end| {
+                (0..=end).any(|start| {
+                    collator
+                        .compare(&query, &text[start..start + units.len()])
+                        .is_eq()
+                })
+            });
+        }
+        text_units.clear();
+        text_units.extend(nfc.normalize(text).encode_utf16());
         // React Aria uses the query's UTF-16 length before applying collation.
-        text.windows(query.len()).any(|window| {
+        text_units.windows(units.len()).any(|window| {
             // A split surrogate cannot match a well-formed query. ICU would compare it as U+FFFD.
             !(0xdc00..=0xdfff).contains(&window[0])
                 && !(0xd800..=0xdbff).contains(&window[window.len() - 1])
-                && collator.compare_utf16(&query, window).is_eq()
+                && collator.compare_utf16(&units, window).is_eq()
         })
     }
 }
@@ -211,6 +225,14 @@ pub fn visible_rows_by(
     rows: &[Row<'_>],
     parent: &str,
     matches: impl Fn(&str) -> bool,
+) -> Vec<usize> {
+    visible_rows_matching(rows, parent, matches)
+}
+
+fn visible_rows_matching(
+    rows: &[Row<'_>],
+    parent: &str,
+    mut matches: impl FnMut(&str) -> bool,
 ) -> Vec<usize> {
     let mut visible = Vec::new();
     let mut header = None;
@@ -670,6 +692,55 @@ mod tests {
                         .is_some_and(|unit| (0xd800..=0xdbff).contains(unit))
                         && collator.as_borrowed().compare_utf16(&head, &units).is_eq();
                     assert_eq!(matches(text), expected, "{locale} / {q:?} / {text:?}");
+                }
+            }
+        }
+    }
+
+    #[cfg(feature = "menu-locale")]
+    #[test]
+    fn borrowed_ascii_substrings_keep_normalized_utf16_collation() {
+        let nfc = icu_normalizer::ComposingNormalizer::new_nfc();
+        for locale in ["en-US", "tr-TR", "es-ES", "sv-SE", "th-TH"] {
+            let collator = search_collator(locale);
+            for query in [
+                "i",
+                "ı",
+                "İ",
+                "a b",
+                "A-B",
+                "Cafe\u{0301}",
+                "å",
+                "🙂",
+                "\u{fffd}",
+            ] {
+                let mut matcher = contains_matcher(query, locale);
+                let query_units: Vec<_> = nfc.normalize(query).encode_utf16().collect();
+                for label in [
+                    "",
+                    "A",
+                    "I",
+                    "Is",
+                    "A-B",
+                    "a b",
+                    "Cafe",
+                    "Cafe\u{0301}",
+                    "Café",
+                    "Are",
+                    "Åre",
+                    "🙂I",
+                    "🙂\u{fffd}",
+                ] {
+                    let text: Vec<_> = nfc.normalize(label).encode_utf16().collect();
+                    let expected = text.windows(query_units.len()).any(|slice| {
+                        !(0xdc00..=0xdfff).contains(&slice[0])
+                            && !(0xd800..=0xdbff).contains(&slice[slice.len() - 1])
+                            && collator
+                                .as_borrowed()
+                                .compare_utf16(&query_units, slice)
+                                .is_eq()
+                    });
+                    assert_eq!(matcher(label), expected, "{locale} / {query:?} / {label:?}");
                 }
             }
         }

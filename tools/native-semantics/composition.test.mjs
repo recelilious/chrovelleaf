@@ -117,8 +117,14 @@ test('standard and specialized fixtures use the same combined native semantics',
     'Prepared pointer sources should have the same bytes with Windows checkout settings');
   const optedIn = join(scratch, 'divider-placement');
   execFileSync(process.execPath, ['tools/native-semantics/prepare.mjs', 'extended', archive, optedIn,
-    '--divider-placement', '--performance'], {cwd: project});
+    '--divider-placement', '--performance', '--fast-rendering'], {cwd: project});
   const prepared = path => readFileSync(join(optedIn, path), 'utf8');
+  assert(!existsSync(join(stage, 'vendor/i-slint-backend-winit-1.19.1/renderer/windows-flip.rs')));
+  const presenter = prepared('vendor/i-slint-backend-winit-1.19.1/renderer/windows-flip.rs');
+  assert.match(presenter, /CHROVELLEAF_PRESENT"/);
+  assert.match(presenter, /DXGI_SWAP_EFFECT_FLIP_DISCARD/);
+  assert.match(prepared('vendor/i-slint-backend-winit-1.19.1/renderer/sw.rs'), /drop\(self.flip.take\(\)\)/);
+  assert.match(prepared('vendor/i-slint-renderer-software-1.19.1/lib.rs'), /fast_paint_matches_the_general_rasterizer/);
   const divider = 'chrovelleaf-0.1.0/ui/controls/divider.slint';
   const geometry = 'vendor/i-slint-compiler-1.19.1/passes/default_geometry.rs';
   assert.match(staged(divider), /component Divider inherits Rectangle/);

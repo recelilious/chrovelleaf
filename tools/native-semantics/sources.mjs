@@ -11,6 +11,8 @@ import {numberFieldFocusWidgets} from './numberfield-focus-patches.mjs';
 import {clockFormValidationWidgets} from './form-validation-patches.mjs';
 import {listViewGridWidgets} from './listview-grid-patches.mjs';
 import {accessKitLicenses, applyChanges, isAccessKitPackage, upstream, widgets} from './patches.mjs';
+import {applyFastPaint} from './fast-paint.mjs';
+import {windowsFlip, flipSource} from './windows-flip.mjs';
 
 export const chrovelleafDirectory = 'chrovelleaf-0.1.0';
 
@@ -122,9 +124,9 @@ function writeNotice(path, revision, changes) {
 }
 
 export function prepareSources({archive, destination, registry, requirePointer = false, requireActionBar = false,
-  dividerPlacement = false, windowsUnicodePackets = false, interLicensePath = interFontLicense}) {
-  assert(!dividerPlacement || registry?.some(input => input.name === software.name),
-    'Divider placement needs the extended sources and the pinned software renderer');
+  dividerPlacement = false, windowsUnicodePackets = false, fastRendering = false, interLicensePath = interFontLicense}) {
+  assert(!(dividerPlacement || fastRendering) || registry?.some(input => input.name === software.name),
+    'Rendering options need the extended sources and the pinned software renderer');
   assert(Boolean(registry?.some(input => input.name === windowsPacketWinit.name)) === Boolean(windowsUnicodePackets),
     'The Windows Unicode packet selection and pinned winit source must agree');
   for (const input of registry ?? []) verifyRegistryArchive(input);
@@ -201,6 +203,18 @@ export function prepareSources({archive, destination, registry, requirePointer =
   }
   if (dividerPlacement) {
     applyDividerPlacement(destination, revision);
+  }
+  if (fastRendering) {
+    const renderer = join(vendor, software.stem);
+    applyFastPaint(renderer);
+    appendFileSync(join(renderer, 'CHROVELLEAF-PATCH.md'),
+      '\nChrovelleaf optimized software rasterization in lib.rs. Original Git revision: ' + software.commit + '\n');
+    const backend = registry.find(input => input.name === 'i-slint-backend-winit');
+    const directory = join(vendor, backend.stem);
+    applyChanges(directory, windowsFlip);
+    writeFileSync(join(directory, 'renderer/windows-flip.rs'), flipSource(), {flag: 'wx'});
+    appendFileSync(join(directory, 'CHROVELLEAF-PATCH.md'),
+      '\nChrovelleaf added optional Windows presentation in Cargo.toml, renderer/sw.rs and renderer/windows-flip.rs.\n');
   }
 }
 
