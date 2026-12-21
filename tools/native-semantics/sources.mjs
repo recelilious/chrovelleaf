@@ -68,8 +68,8 @@ export const windowsPacketWinit = registryPin('winit', {
   sha256: 'a6755fa58a9f8350bd1e472d4c3fcc25f824ec358933bba33306d0b63df5978d',
 });
 export const windowsPacketWinitLicenseSha256 = '6dc0e068dcf3a5bc8e054205b85b7720e1d49265bbc64bf515d2cf79197df69a';
-export const registrySources = (dividerPlacement, windowsUnicodePackets) => [
-  ...sources, ...(dividerPlacement ? [software] : []), ...(windowsUnicodePackets ? [windowsPacketWinit] : []),
+export const registrySources = (includeSoftware, windowsUnicodePackets) => [
+  ...sources, ...(includeSoftware ? [software] : []), ...(windowsUnicodePackets ? [windowsPacketWinit] : []),
 ];
 
 export function verifyRegistryArchive(input) {
@@ -91,11 +91,11 @@ export function verifyPreparedAccessKitNotices(destination) {
   });
 }
 
-export function cachedRegistryArchives(lockfile, dividerPlacement = false, windowsUnicodePackets = false) {
+export function cachedRegistryArchives(lockfile, includeSoftware = false, windowsUnicodePackets = false) {
   const cache = join(process.env.CARGO_HOME || join(homedir(), '.cargo'), 'registry', 'cache');
   const registries = readdirSync(cache, {withFileTypes: true}).filter(entry => entry.isDirectory());
   const locked = readFileSync(lockfile, 'utf8').replaceAll('\r\n', '\n').split('[[package]]\n');
-  return registrySources(dividerPlacement, windowsUnicodePackets).map(input => {
+  return registrySources(includeSoftware, windowsUnicodePackets).map(input => {
     assert(locked.some(entry => entry.startsWith(`name = "${input.name}"\nversion = "${input.version}"\n`)
       && entry.includes(`checksum = "${input.sha256}"\n`)), 'Consumer lock no longer matches ' + input.stem);
     const archive = registries.map(entry => join(cache, entry.name, input.file)).find(existsSync);
@@ -184,6 +184,24 @@ export function prepareSources({archive, destination, registry, requirePointer =
     ...(supportsRetainedPaint ? numberFieldFocusWidgets(hasOutlineSetter) : []),
     ...(supportsClockFeedback ? clockFormValidationWidgets : []),
   ];
+  if (fastRendering) {
+    // The geometry patch already marks both divider types. Use that same
+    // marker for inlining, without turning a no-op visible binding into a
+    // per-instance Clip. A caller's own visibility binding still lowers normally.
+    const compiler = registry.find(input => input.name === 'i-slint-compiler');
+    const compilerDir = join(vendor, compiler.stem);
+    applyChanges(compilerDir, [['passes/inlining.rs', '            || prop == "visible"',
+      '            || prop == "chrovelleaf-intrinsic-minor-size"\n            || prop == "visible"']]);
+    appendFileSync(join(compilerDir, 'CHROVELLEAF-PATCH.md'),
+      '\nChrovelleaf inlines exact-size separator components in passes/inlining.rs.\n');
+    const file = 'ui/controls/divider.slint';
+    const divider = readFileSync(join(chrovelleaf, file), 'utf8').replaceAll('\r\n', '\n');
+    if (divider.includes('    visible: true;')) {
+      const visible = divider.match(/^(?:    \/\/[^\n]*\n)*    visible: true;\n/m);
+      assert(visible, 'Review the default Divider visibility binding');
+      controlChanges.push([file, visible[0], '']);
+    }
+  }
   applyChanges(chrovelleaf, controlChanges);
   const stroke = dividerStrokeChanges(chrovelleaf);
   applyChanges(chrovelleaf, stroke);

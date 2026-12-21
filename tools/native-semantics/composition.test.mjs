@@ -136,7 +136,11 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(stroke, /background: ChrovelleafTheme.forced-colors/);
   assert.match(stroke, /border-radius: min\(self.width, self.height\)/);
   assert.match(staged('chrovelleaf-0.1.0/ui/chrovelleaf.slint'), /DividerStroke/);
-  assert.ok(prepared(divider).endsWith(stroke));
+  assert.match(stroke, /visible: true;/);
+  assert.doesNotMatch(prepared(divider), /visible: true;/);
+  assert.match(prepared('vendor/i-slint-compiler-1.19.1/passes/inlining.rs'), /prop == "chrovelleaf-intrinsic-minor-size"/);
+  const fastStroke = prepared(divider).split('export component DividerStroke inherits Rectangle {')[1];
+  assert.equal(fastStroke.trimStart(), stroke.slice(stroke.indexOf('in property <DividerSize>')));
   assert.match(staged(divider), /private property <bool> chrovelleaf-intrinsic-minor-size: true;/);
   assert.match(staged(geometry), /binding_reference\(elem, "chrovelleaf-intrinsic-minor-size"\)\.is_some\(\)/);
   assert.equal(prepared(geometry), staged(geometry));

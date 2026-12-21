@@ -1,4 +1,6 @@
 import { Collection, CollectionEvent, CollectionSelectionMode, Divider, DividerOrientation, ListView, StaticColor } from "@chrovelleaf";
+import { MenuLogic, MenuRow, MenuRowKind, MenuMovement } from "@chrovelleaf";
+export { MenuLogic, MenuRow, MenuRowKind, MenuMovement }
 import { PopoverProbeWindow, OverlayExitCapture } from "popover.slint";
 export { PopoverProbeWindow, OverlayExitCapture }
 export { MixedProbeWindow } from "mixed.slint";
@@ -116,6 +118,28 @@ export component BenchmarkWindow inherits Window {
             width: parent.width;
             height: 2px;
         }
+    }
+}
+
+export component MenuProbe inherits Window {
+    in property <[MenuRow]> rows;
+    in property <string> query;
+    out property <[MenuRow]> matching: MenuLogic.visible-rows(rows, "", query);
+    out property <int> duplicate-index: MenuLogic.index-of(rows, "duplicate");
+}
+
+export component DividerVisibilityProbe inherits Window {
+    width: 40px;
+    height: 16px;
+    background: #ffffff;
+    in property <bool> revealed;
+    for unused[index] in 2: Divider {
+        x: 2px + index * 20px;
+        y: 2px;
+        width: 14px;
+        height: 10px;
+        visible: index == 0 || root.revealed;
+        dark: true;
     }
 }
 

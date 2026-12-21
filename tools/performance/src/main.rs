@@ -21,6 +21,7 @@ mod input_probe;
 #[cfg(target_os = "linux")]
 mod linux_process;
 mod listview;
+mod menu_filter;
 mod metrics;
 #[cfg(windows)]
 mod mixed;
@@ -120,7 +121,7 @@ impl Config {
         };
         let count: u64 = args.next().ok_or("missing COUNT")?.parse()?;
         let seconds = args.next().map_or(Ok(8), |arg| arg.parse())?;
-        if redraw_driven && args.len() != 0 {
+        if redraw_driven && args.next().is_some() {
             return Err(
                 "population-frames advances once per redraw and accepts no timer interval".into(),
             );
@@ -296,8 +297,13 @@ fn observe_gl(window: &slint::Window) -> Result<Rc<RefCell<Option<String>>>, Box
 
 fn run(config: Rc<Config>) -> Result<Value, Box<dyn Error>> {
     let opaque = !config.skia && std::env::var("CHROVELLEAF_PRESENT").as_deref() == Ok("flip");
+    let sample = matches!(config.workload, Workload::Population)
+        && std::env::var("CHROVELLEAF_SAMPLE_DIVIDER").as_deref() == Ok("1");
     let attrs = move |a: winit::window::WindowAttributes| {
-        let a = a.with_resizable(false).with_active(false);
+        let mut a = a.with_resizable(false).with_active(false);
+        if cfg!(windows) && sample {
+            a = a.with_window_level(winit::window::WindowLevel::AlwaysOnTop);
+        }
         if opaque {
             a.with_transparent(false)
         } else {
@@ -427,6 +433,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Err("unset SLINT_LINE_BY_LINE to measure the regular software renderer".into());
     }
     let mode = std::env::args().nth(1);
+    if mode.as_deref() == Some("menu-filter") {
+        return menu_filter::run();
+    }
     if mode.as_deref() == Some("paint") {
         return paint::run();
     }
