@@ -53,6 +53,8 @@ The [MenuLogic probe](../tools/performance/src/menu_filter.rs) times projection 
 
 The matcher borrows ASCII slices, reuses UTF-16 storage for other labels and retains at most two short locale keys per thread. A 2 KiB table local to one query reuses ICU results only for identical ASCII windows up to eight bytes long. A collision triggers a fresh comparison. Repeated fragments in file names benefit most. The less repetitive hex IDs can still take over 8.33 ms before painting. Projection moves rows in order, keeping reactive reads, headers, parent filtering, disabled items and first-match lookup for duplicate keys. Single selection and pre-indexed collection models use their existing code.
 
+The rebuilt downstream release probe from the packaged crate measured 1.94 ms for the file-name miss and 9.36 ms for the three-character hex miss. When replacing extracted sources in a benchmark, use a fresh build or invalidate the affected Cargo artifacts. The archive retains reproducible timestamps that can predate a previous build.
+
 ### Reproduce the short probes
 
 Set `$archive` to the packaged crate and `$stage` to a new directory. Use a fresh PowerShell session at the repository root. Keep the desktop window visible. The [wrapper](../tools/performance/run-presentation.ps1) serializes desktop use and checks that the requested presenter actually started.
