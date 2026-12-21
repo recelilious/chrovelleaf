@@ -39,17 +39,19 @@ The list still mounted 16 rows and read 1,584 rows across the probe. The small t
 
 ### Menu filtering in the standard crate
 
-The [MenuLogic probe](../tools/performance/src/menu_filter.rs) measures projection and active-key lookup through Slint callbacks. A matched harness alternated the pre-change implementation at `4b3ea5d1` and the updated implementation for 11 samples per case with synthetic file names. Values are medians. This excludes layout and drawing.
+The [MenuLogic probe](../tools/performance/src/menu_filter.rs) times projection through Slint callbacks and separately checks active-key lookup. A matched harness alternated the pre-change implementation at `4b3ea5d1` and the updated implementation for 11 samples per case with synthetic file names and hexadecimal identifiers. Values are medians. This excludes layout and drawing.
 
 | Rows and query | Previous | Updated | Reduction |
 | --- | ---: | ---: | ---: |
-| 6, repeated `f` | 4.404 µs | 1.262 µs | 71% |
-| 10,000, empty | 1.433 ms | 0.982 ms | 32% |
-| 10,000, all match `file` | 4.256 ms | 2.607 ms | 39% |
-| 10,000, one match `0009999` | 8.742 ms | 7.280 ms | 17% |
-| 10,000, no match `zip` | 10.684 ms | 8.892 ms | 17% |
+| 6 files, repeated `f` | 4.324 µs | 0.836 µs | 81% |
+| 10,000 files, empty | 1.540 ms | 1.148 ms | 25% |
+| 10,000 files, all match `file` | 4.214 ms | 1.348 ms | 68% |
+| 10,000 files, one match `0009999` | 8.556 ms | 4.094 ms | 52% |
+| 10,000 files, no match `zip` | 10.608 ms | 2.032 ms | 81% |
+| 10,000 hex IDs, no match `zip` | 10.751 ms | 8.970 ms | 17% |
+| 10,000 hex IDs, no match `0000000z` | 8.734 ms | 7.249 ms | 17% |
 
-The matcher borrows ASCII slices, reuses UTF-16 storage for other labels and retains at most two short locale keys per thread. It still uses ICU collation. Projection moves rows in order, keeping reactive reads, headers, parent filtering, disabled items and first-match lookup for duplicate keys. Single selection and pre-indexed collection models use their existing code. A 10,000-row miss can still occupy a full 120 Hz frame before painting.
+The matcher borrows ASCII slices, reuses UTF-16 storage for other labels and retains at most two short locale keys per thread. A 2 KiB table local to one query reuses ICU results only for identical ASCII windows up to eight bytes long. A collision triggers a fresh comparison. Repeated fragments in file names benefit most. The less repetitive hex IDs can still take over 8.33 ms before painting. Projection moves rows in order, keeping reactive reads, headers, parent filtering, disabled items and first-match lookup for duplicate keys. Single selection and pre-indexed collection models use their existing code.
 
 ### Reproduce the short probes
 

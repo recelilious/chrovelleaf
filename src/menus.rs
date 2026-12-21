@@ -179,11 +179,42 @@ fn contains_matcher<'a>(query: &'a str, locale: &str) -> impl FnMut(&str) -> boo
     let query = nfc.normalize(query);
     let units: Vec<_> = query.encode_utf16().collect();
     let mut text_units = Vec::new();
+    // Keep exact results for repeated short windows across labels in this
+    // projection only. A collision simply replaces a result. Fixed-length
+    // ASCII leaves the high bit of each byte free for validity and equality.
+    let mut recent = [0u64; 256];
     move |text| {
         let collator = collator.as_borrowed();
         // ASCII is already NFC and each byte is one UTF-16 unit. Use the
         // same locale-aware comparison with borrowed substring windows.
         if text.is_ascii() {
+            let width = units.len();
+            if (1..=8).contains(&width) {
+                if text.len() < width {
+                    return false;
+                }
+                const VALID: u64 = 1 << 63;
+                const EQUAL: u64 = 0x80;
+                let mask = u64::MAX >> (8 * (8 - width));
+                let mut word = 0u64;
+                for (i, byte) in text.bytes().enumerate() {
+                    word = ((word << 8) | u64::from(byte)) & mask;
+                    if i + 1 < width {
+                        continue;
+                    }
+                    let index = (word.wrapping_mul(0x9e37_79b9_7f4a_7c15) >> 56) as usize;
+                    let slot = &mut recent[index];
+                    if (*slot & !EQUAL) != (word | VALID) {
+                        let window = &text[i + 1 - width..i + 1];
+                        let equal = collator.compare(&query, window).is_eq();
+                        *slot = word | VALID | if equal { EQUAL } else { 0 };
+                    }
+                    if *slot & EQUAL != 0 {
+                        return true;
+                    }
+                }
+                return false;
+            }
             return text.len().checked_sub(units.len()).is_some_and(|end| {
                 (0..=end).any(|start| {
                     collator
@@ -789,6 +820,30 @@ mod tests {
                                 .is_eq()
                     });
                     assert_eq!(matcher(label), expected, "{locale} / {query:?} / {label:?}");
+                }
+            }
+        }
+    }
+
+    #[cfg(feature = "menu-locale")]
+    #[test]
+    fn substring_cache_preserves_exact_windows_across_collisions() {
+        // More distinct windows than slots, including NULs, the eight-byte
+        // key boundary and the longer uncached path. Check hits after misses.
+        for locale in ["en-US", "tr-TR"] {
+            let collator = search_collator(locale);
+            for query in ["\0", "i", "I07", "I0000256", "I0000256!", "0000000\0"] {
+                let mut matcher = contains_matcher(query, locale);
+                let units: Vec<_> = query.encode_utf16().collect();
+                for i in 0..512 {
+                    let label = format!("i{i:07}!\0{i:07}\0");
+                    let encoded: Vec<_> = label.encode_utf16().collect();
+                    let expected = encoded
+                        .windows(units.len())
+                        .any(|window| collator.as_borrowed().compare_utf16(&units, window).is_eq());
+                    assert_eq!(matcher(&label), expected, "{locale} / {query:?} / {i}");
+                    assert!(matcher(query));
+                    assert_eq!(matcher(&label), expected);
                 }
             }
         }

@@ -83,17 +83,23 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     verify(&ui);
     let logic = ui.global::<MenuLogic>();
     let mut reports = Vec::new();
-    for (count, query, expected, repetitions) in [
-        (6, "f", 6, 1000),
-        (10000, "", 10000, 8),
-        (10000, "file", 10000, 8),
-        (10000, "0009999", 1, 8),
-        (10000, "zip", 0, 8),
+    for (dataset, count, query, expected, repetitions) in [
+        ("files", 6, "f", 6, 1000),
+        ("files", 10000, "", 10000, 8),
+        ("files", 10000, "file", 10000, 8),
+        ("files", 10000, "0009999", 1, 8),
+        ("files", 10000, "zip", 0, 8),
+        ("hex", 10000, "zip", 0, 3),
+        ("hex", 10000, "0000000z", 0, 3),
     ] {
         let rows = ModelRc::new(VecModel::from(
             (0..count)
                 .map(|i| {
-                    let label = format!("File {i:07}.txt");
+                    let label = if dataset == "hex" {
+                        format!("{:016x}", (i as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15))
+                    } else {
+                        format!("File {i:07}.txt")
+                    };
                     row(&label, &label)
                 })
                 .collect::<Vec<_>>(),
@@ -116,7 +122,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             }
             now.elapsed().as_secs_f64() * 1e6 / f64::from(repetitions)
         });
-        reports.push(json!({"rows":count,"query":query,"matches":expected,"us_per_filter":crate::metrics::summary(timings)}));
+        reports.push(json!({"dataset":dataset,"rows":count,"query":query,"matches":expected,"us_per_filter":crate::metrics::summary(timings)}));
         drop(first);
     }
     println!("{}", serde_json::to_string(&reports)?);
