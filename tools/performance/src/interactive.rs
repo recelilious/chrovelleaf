@@ -1,0 +1,367 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Deterministic input dispatched through Slint, including bindings and software paint.
+use crate::{listview::Rows, metrics::summary, Collection, EditProbe, MixedProbeWindow};
+use slint::{
+    platform::{
+        software_renderer::{MinimalSoftwareWindow, PremultipliedRgbaColor, RepaintBufferType},
+        Key, Platform, WindowAdapter, WindowEvent,
+    },
+    ComponentHandle, PhysicalSize, SharedString, Window,
+};
+use std::{
+    cell::Cell,
+    error::Error,
+    fs,
+    path::PathBuf,
+    rc::Rc,
+    time::{Duration, Instant},
+};
+
+struct Clock {
+    adapter: Rc<MinimalSoftwareWindow>,
+    time: Rc<Cell<u64>>,
+}
+impl Platform for Clock {
+    fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
+        Ok(self.adapter.clone())
+    }
+    fn duration_since_start(&self) -> Duration {
+        Duration::from_millis(self.time.get())
+    }
+}
+
+fn key(window: &Window, text: SharedString) {
+    window.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+    window.dispatch_event(WindowEvent::KeyReleased { text });
+}
+
+pub fn run() -> Result<(), Box<dyn Error>> {
+    let mut args = std::env::args().skip(2);
+    let mode = args
+        .next()
+        .ok_or("interactive field|area|mixed [CAPTURE_DIR]")?;
+    let capture = args.next().map(PathBuf::from);
+    if args.next().is_some() {
+        return Err("unexpected argument".into());
+    }
+    let adapter = MinimalSoftwareWindow::new(RepaintBufferType::ReusedBuffer);
+    let time = Rc::new(Cell::new(0));
+    slint::platform::set_platform(Box::new(Clock {
+        adapter: adapter.clone(),
+        time: time.clone(),
+    }))?;
+    let rows = Rc::new(Rows::new(1_000_000));
+    let mut mixed = None;
+    let mut edit = None;
+    let seed = "Résumé · ملف 42 · 项目记录 · A quick test line. ".repeat(32);
+    let area = mode == "area";
+    let (w, h) = match mode.as_str() {
+        "mixed" => {
+            let ui = MixedProbeWindow::new()?;
+            ui.set_collection(Collection {
+                rows: rows.clone().into(),
+            });
+            ui.show()?;
+            ui.window().set_size(PhysicalSize::new(1000, 680));
+            mixed = Some(ui);
+            (1000, 680)
+        }
+        "field" | "area" => {
+            let ui = EditProbe::new()?;
+            ui.show()?;
+            ui.window().set_size(PhysicalSize::new(510, 340));
+            ui.invoke_begin(area, seed.as_str().into());
+            edit = Some(ui);
+            (510, 340)
+        }
+        _ => return Err("interactive field|area|mixed [CAPTURE_DIR]".into()),
+    };
+    let mut pixels = vec![PremultipliedRgbaColor::default(); w * h];
+    let mut update = Vec::new();
+    let mut total = Vec::new();
+    let mut reads = 0;
+    let mut first = -1;
+    let mut moves = 0;
+    let mut switch = false;
+    let mut number = 0;
+    for i in 0..56u64 {
+        time.set((i + 1) * 8);
+        let previous = rows.reads();
+        let start = Instant::now();
+        slint::platform::update_timers_and_animations();
+        if let Some(ui) = &mixed {
+            ui.window().dispatch_event(WindowEvent::PointerScrolled {
+                position: slint::LogicalPosition::new(150., 450.),
+                delta_x: 0.,
+                delta_y: -5.,
+            });
+            match i % 8 {
+                1 => {
+                    ui.invoke_prepare_number();
+                    number = (number + 1) % 10;
+                    key(ui.window(), number.to_string().into());
+                    key(ui.window(), Key::Return.into());
+                }
+                5 => {
+                    ui.invoke_prepare_switch();
+                    key(ui.window(), " ".into());
+                    switch = !switch;
+                }
+                _ => {}
+            }
+        }
+        if let Some(ui) = &edit {
+            key(ui.window(), if i % 2 == 0 { "x" } else { "文" }.into());
+        }
+        slint::platform::update_timers_and_animations();
+        let draw = Instant::now();
+        assert!(adapter.draw_if_needed(|renderer| {
+            renderer.render(&mut pixels, w);
+        }));
+        let done = Instant::now();
+        if let Some(ui) = &mixed {
+            assert_eq!(ui.get_switch_value(), switch);
+            assert_eq!(ui.get_number_value(), number as f32);
+            assert!(ui.get_offset() > 0.);
+            let current = ui.get_first_realized();
+            if current != first && i >= 8 {
+                moves += 1;
+            }
+            first = current;
+        }
+        if let Some(ui) = &edit {
+            assert_eq!(ui.get_edits(), i as i32 + 1);
+            assert_eq!(
+                ui.invoke_value(area).len(),
+                seed.len() + ((i + 1) * 2 - (i + 1) % 2) as usize
+            );
+        }
+        if i >= 8 {
+            reads += rows.reads() - previous;
+            update.push((draw - start).as_secs_f64() * 1000.);
+            total.push((done - start).as_secs_f64() * 1000.);
+        }
+        if let Some(path) = capture.as_ref() {
+            fs::create_dir_all(path)?;
+            let bytes: Vec<u8> = pixels
+                .iter()
+                .flat_map(|p| [p.red, p.green, p.blue, p.alpha])
+                .collect();
+            fs::write(path.join(format!("{i:02}.rgba")), bytes)?;
+        }
+    }
+    println!(
+        "{}",
+        serde_json::json!({
+            "mode":mode,"row_reads":reads,"first_row_changes":moves,
+            "offset":mixed.as_ref().map(|ui|ui.get_offset()),
+            "update_ms":summary(update.into_iter()),"total_ms":summary(total.into_iter())
+        })
+    );
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{CollectionIntent, ListViewProbeWindow, ListViewRow};
+    use slint::{platform::PointerEventButton, Model, VecModel};
+    use std::cell::RefCell;
+
+    fn screen() -> (Rc<MinimalSoftwareWindow>, Rc<Cell<u64>>) {
+        let adapter = MinimalSoftwareWindow::new(RepaintBufferType::ReusedBuffer);
+        let time = Rc::new(Cell::new(0));
+        slint::platform::set_platform(Box::new(Clock {
+            adapter: adapter.clone(),
+            time: time.clone(),
+        }))
+        .unwrap();
+        (adapter, time)
+    }
+
+    fn row(i: usize) -> ListViewRow {
+        ListViewRow {
+            key: format!("id{i}").into(),
+            label: format!("File {i}").into(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn shrinking_a_scrolled_editor_restores_the_short_value() {
+        let (adapter, _) = screen();
+        let ui = EditProbe::new().unwrap();
+        ui.show().unwrap();
+        ui.window().set_size(PhysicalSize::new(510, 340));
+        let mut pixels = vec![PremultipliedRgbaColor::default(); 510 * 340];
+        let mut draw = || {
+            slint::platform::update_timers_and_animations();
+            assert!(adapter.draw_if_needed(|r| {
+                r.render(&mut pixels, 510);
+            }));
+            pixels
+                .iter()
+                .map(|p| [p.red, p.green, p.blue, p.alpha])
+                .collect::<Vec<_>>()
+        };
+        for multi in [false, true] {
+            let short = "Résumé 文";
+            ui.invoke_begin(multi, short.into());
+            key(ui.window(), Key::Home.into());
+            let initial = draw();
+            let line = "Wrap this line 你好 — رقم 42. ";
+            let long = if multi {
+                format!("{line}\n").repeat(24)
+            } else {
+                line.repeat(48)
+            };
+            ui.invoke_begin(multi, long.as_str().into());
+            if multi {
+                for _ in 0..22 {
+                    key(ui.window(), Key::DownArrow.into());
+                }
+            }
+            key(ui.window(), Key::End.into());
+            key(ui.window(), "é".into());
+            assert_ne!(initial, draw());
+            let edits = ui.get_edits();
+            ui.invoke_begin(multi, short.into());
+            key(ui.window(), Key::Home.into());
+            assert_eq!(ui.get_edits(), edits);
+            assert!(initial == draw(), "offset after replacement, multi={multi}");
+        }
+    }
+
+    #[test]
+    fn wheel_hover_follows_the_pointer_in_the_boundary_frame() {
+        let (adapter, _) = screen();
+        let ui = MixedProbeWindow::new().unwrap();
+        let rows = Rc::new(VecModel::from_iter((0..128).map(row)));
+        ui.set_collection(Collection {
+            rows: rows.clone().into(),
+        });
+        ui.show().unwrap();
+        ui.window().set_size(PhysicalSize::new(1000, 680));
+        let mut pixels = vec![PremultipliedRgbaColor::default(); 1000 * 680];
+        let mut draw = || {
+            assert!(adapter.draw_if_needed(|r| {
+                r.render(&mut pixels, 1000);
+            }));
+            [410, 450, 490].map(|y| pixels[1000 * y + 520].red)
+        };
+        let scroll = |delta_y| {
+            ui.window().dispatch_event(WindowEvent::PointerScrolled {
+                position: slint::LogicalPosition::new(150., 450.),
+                delta_x: 0.,
+                delta_y,
+            })
+        };
+        draw();
+        // No timer or extra pointer move between dispatch and paint.
+        for dy in [-80., -40., 40., 80.] {
+            scroll(dy);
+            let [before, hot, after] = draw();
+            assert!(
+                hot < before && hot < after,
+                "wrong hover at {}",
+                ui.get_offset()
+            );
+        }
+        assert_eq!(ui.get_offset(), 0.);
+        let mut disabled = row(5);
+        disabled.disabled = true;
+        rows.set_row_data(5, disabled);
+        scroll(-80.);
+        let [before, hot, after] = draw();
+        assert_eq!([before, hot, after], [before; 3]);
+        rows.set_row_data(5, row(5));
+        scroll(5.);
+        let [before, hot, after] = draw();
+        assert!(hot < before && hot < after);
+    }
+
+    #[test]
+    fn immediate_reveal_and_model_edits_target_the_current_key() {
+        let (_adapter, time) = screen();
+        let ui = ListViewProbeWindow::new().unwrap();
+        let rows = Rc::new(VecModel::from_iter((0..128).map(row)));
+        ui.set_collection(Collection {
+            rows: rows.clone().into(),
+        });
+        ui.on_is_selected(|_, _| false);
+        let observed = Rc::new(RefCell::new(Vec::new()));
+        let log = observed.clone();
+        ui.on_item_event(move |event| {
+            if matches!(
+                event.intent,
+                CollectionIntent::PointerDown
+                    | CollectionIntent::PointerUp
+                    | CollectionIntent::PointerCancel
+            ) {
+                log.borrow_mut()
+                    .push((event.intent, event.index, event.key));
+            }
+            true
+        });
+        ui.show().unwrap();
+        ui.window().set_size(PhysicalSize::new(800, 640));
+        let button = PointerEventButton::Left;
+        let position = slint::LogicalPosition::new(330., 105.);
+        let press = || {
+            ui.window()
+                .dispatch_event(WindowEvent::PointerPressed { position, button })
+        };
+        let release = || {
+            ui.window()
+                .dispatch_event(WindowEvent::PointerReleased { position, button })
+        };
+        let click = || {
+            observed.borrow_mut().clear();
+            let idx = ((ui.get_scroll_offset() + 20.) / 40.).floor() as i32;
+            let key = rows.row_data(idx as usize).unwrap().key;
+            press();
+            release();
+            assert_eq!(
+                &*observed.borrow(),
+                &[
+                    (CollectionIntent::PointerDown, idx, key.clone()),
+                    (CollectionIntent::PointerUp, idx, key)
+                ]
+            );
+        };
+        ui.invoke_prepare_scroll(90);
+        assert!(ui.get_first_realized() > 0);
+        click();
+        ui.invoke_prepare_scroll(10);
+        rows.set_row_data(10, row(1000));
+        click();
+        rows.insert(0, row(1001));
+        click();
+        observed.borrow_mut().clear();
+        press();
+        // The Flickable holds the down event for 100 ms before forwarding.
+        // Confirm the original delegate really received it before recycling.
+        time.set(120);
+        slint::platform::update_timers_and_animations();
+        assert_eq!(
+            observed.borrow().first().map(|x| x.0),
+            Some(CollectionIntent::PointerDown)
+        );
+        // Reveal another row at the top so the same physical button
+        // receives the release with a different model key.
+        ui.invoke_prepare_scroll(4);
+        release();
+        assert!(!observed
+            .borrow()
+            .iter()
+            .any(|(intent, _, _)| *intent == CollectionIntent::PointerUp));
+        assert!(observed
+            .borrow()
+            .iter()
+            .any(|(intent, _, _)| *intent == CollectionIntent::PointerCancel));
+        rows.set_vec((100..104).map(row).collect::<Vec<_>>());
+        slint::platform::update_timers_and_animations();
+        assert_eq!(ui.get_first_realized(), 0);
+        click();
+    }
+}

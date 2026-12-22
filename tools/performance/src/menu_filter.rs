@@ -73,7 +73,24 @@ fn verify(fixture: &MenuProbe) {
     assert_eq!(visible.row_count(), 2);
     assert_eq!(visible.row_data(0).unwrap().label, "Section");
     assert_eq!(visible.row_data(1).unwrap().label, "Last");
+    // A filtered-out key must still be indexed in the source. A pending
+    // header must disappear when the final match leaves the model.
+    model.rows.insert(1, row("duplicate", "Hidden"));
+    assert_eq!(fixture.get_matching().row_count(), 2);
+    assert_eq!(fixture.get_duplicate_index(), 1);
+    model.rows.remove(4);
+    assert_eq!(fixture.get_matching().row_count(), 0);
+    assert_eq!(visible.row_data(1).unwrap().label, "Last");
     fixture.set_query("".into());
+    assert_eq!(fixture.get_matching().row_count(), 3);
+}
+
+#[test]
+fn menu_projections_follow_same_model_edits() {
+    crate::paint::install_offscreen().unwrap();
+    let ui = MenuProbe::new().unwrap();
+    chrovelleaf::install_menu_logic!(ui.global::<MenuLogic>());
+    verify(&ui);
 }
 
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
@@ -91,12 +108,24 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         ("files", 10000, "zip", 0, 8),
         ("hex", 10000, "zip", 0, 3),
         ("hex", 10000, "0000000z", 0, 3),
+        ("zh-files", 6, "文", 6, 1000),
+        ("zh-files", 10000, "文件", 10000, 3),
+        ("zh-files", 10000, "报告", 0, 3),
+        ("zh-files", 10000, "9999", 1, 3),
+        ("zh-files", 10000, "zip", 0, 3),
     ] {
+        let locale = if dataset == "zh-files" {
+            "zh-CN"
+        } else {
+            "en-US"
+        };
         let rows = ModelRc::new(VecModel::from(
             (0..count)
                 .map(|i| {
                     let label = if dataset == "hex" {
                         format!("{:016x}", (i as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15))
+                    } else if dataset == "zh-files" {
+                        format!("文件 {i:07} 合同副本.txt")
                     } else {
                         format!("File {i:07}.txt")
                     };
@@ -109,7 +138,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                 rows.clone(),
                 "".into(),
                 query.into(),
-                "en-US".into(),
+                locale.into(),
             )
         };
         // Keep the source index alive as a panel does across successive edits.
@@ -122,7 +151,10 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             }
             now.elapsed().as_secs_f64() * 1e6 / f64::from(repetitions)
         });
-        reports.push(json!({"dataset":dataset,"rows":count,"query":query,"matches":expected,"us_per_filter":crate::metrics::summary(timings)}));
+        reports.push(json!({
+            "dataset":dataset,"locale":locale,"rows":count,"query":query,
+            "matches":expected,"us_per_filter":crate::metrics::summary(timings)
+        }));
         drop(first);
     }
     println!("{}", serde_json::to_string(&reports)?);

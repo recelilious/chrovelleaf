@@ -1,5 +1,7 @@
 # Native performance benchmark
 
+Start with [editing, smooth scrolling and menu search](performance-interactive.md) for the latest application measurements, pixel checks and reproduction steps. For dense full-window animation, see [Windows presentation](#dense-animation-on-windows).
+
 See the [packaged ListView benchmark](performance-listview.md) for wheel scrolling, End navigation, and idle measurements with the public collection controller.
 See the [packaged TableView and TreeView benchmark](performance-table-tree.md) for editing, column width, expansion, and million-row navigation measurements.
 See the [packaged mixed-window benchmark](performance-mixed-window.md) for simultaneous ListView scrolling, NumberField edits and Switch activation on two Windows outputs.
@@ -38,6 +40,8 @@ The [software probe](../tools/performance/src/paint.rs) measured invalidation an
 The list still mounted 16 rows and read 1,584 rows across the probe. The small timing difference gives no evidence of a scrolling speedup. A direct comparison against the pinned general rasterizer covered 375 combinations. The consumer tests also exercise caller-controlled visibility and centered geometry.
 
 ### Menu filtering in the standard crate
+
+The following measurements describe the first optimization in #666. The [subsequent comparison](performance-interactive.md#menu-filtering) includes the streaming projection and multilingual results.
 
 The [MenuLogic probe](../tools/performance/src/menu_filter.rs) times projection through Slint callbacks and separately checks active-key lookup. A matched harness alternated the pre-change implementation at `4b3ea5d1` and the updated implementation for 11 samples per case with synthetic file names and hexadecimal identifiers. Values are medians. This excludes layout and drawing.
 

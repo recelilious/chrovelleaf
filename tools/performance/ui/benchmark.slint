@@ -4,6 +4,26 @@ export { MenuLogic, MenuRow, MenuRowKind, MenuMovement }
 import { PopoverProbeWindow, OverlayExitCapture } from "popover.slint";
 export { PopoverProbeWindow, OverlayExitCapture }
 export { MixedProbeWindow } from "mixed.slint";
+import { TextArea, TextField } from "@chrovelleaf";
+export component EditProbe inherits Window {
+    width: 510px;
+    height: 340px;
+    background: #f2f2f2;
+    out property <int> edits;
+    public function begin(multi: bool, seed: string) {
+        if multi { area.text = seed; area.focus(); }
+        else { field.text = seed; field.focus(); }
+    }
+    public function value(multi: bool) -> string { return multi ? area.text : field.text; }
+    field := TextField {
+        x: 16px; y: 12px; width: 478px; label: "Title";
+        edited(_) => { root.edits += 1; }
+    }
+    area := TextArea {
+        x: 16px; y: 92px; width: 478px; height: 232px; label: "Notes";
+        edited(_) => { root.edits += 1; }
+    }
+}
 import { CardViewProbeWindow, CardImage, CardLayout, CardPlacement, CardRow, CardSize, ImageLoadState } from "card-view.slint";
 export { CardViewProbeWindow, CardImage, CardLayout, CardPlacement, CardRow, CardSize, ImageLoadState }
 
