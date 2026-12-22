@@ -29,6 +29,7 @@ export const bundledFiles = [
   'tools/native-semantics/windows-uia-performance.mjs', 'tools/native-semantics/windows-winit-performance.mjs',
   'tools/native-semantics/windows-flip.mjs', 'tools/native-semantics/windows-flip.rs',
   'tools/native-semantics/fast-paint.mjs', 'tools/native-semantics/fast-paint.test.rs',
+  'tools/native-semantics/fast-text.mjs', 'tools/native-semantics/text-cache.rs',
   'tools/native-semantics/licenses/LICENSE-APACHE',
   'tools/native-semantics/licenses/LICENSE-MIT', 'tools/native-semantics/licenses/LICENSE.chromium',
   'tools/table-accessibility/patches.mjs', 'tools/overlay-pointer-gate/apply.mjs',

@@ -12,6 +12,7 @@ import {clockFormValidationWidgets} from './form-validation-patches.mjs';
 import {listViewGridWidgets} from './listview-grid-patches.mjs';
 import {accessKitLicenses, applyChanges, isAccessKitPackage, upstream, widgets} from './patches.mjs';
 import {applyFastPaint} from './fast-paint.mjs';
+import {applyFastText} from './fast-text.mjs';
 import {windowsFlip, flipSource} from './windows-flip.mjs';
 
 export const chrovelleafDirectory = 'chrovelleaf-0.1.0';
@@ -225,6 +226,12 @@ export function prepareSources({archive, destination, registry, requirePointer =
   if (fastRendering) {
     const renderer = join(vendor, software.stem);
     applyFastPaint(renderer);
+    const core = join(vendor, registry.find(input => input.name === 'i-slint-core').stem);
+    applyFastText(core, renderer);
+    appendFileSync(join(core, 'CHROVELLEAF-PATCH.md'),
+      '\nChrovelleaf added optional plain paragraph reuse in textlayout/sharedparley.rs, sharedparley/shaping.rs and sharedparley/chrovelleaf-shapes.rs.\n');
+    appendFileSync(join(renderer, 'CHROVELLEAF-PATCH.md'),
+      '\nChrovelleaf optimized Parley dispatch in lib.rs and fonts.rs and contiguous alpha masks in draw_functions.rs.\n');
     appendFileSync(join(renderer, 'CHROVELLEAF-PATCH.md'),
       '\nChrovelleaf optimized software rasterization in lib.rs. Original Git revision: ' + software.commit + '\n');
     const backend = registry.find(input => input.name === 'i-slint-backend-winit');

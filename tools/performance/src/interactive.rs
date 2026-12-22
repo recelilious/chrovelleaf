@@ -35,11 +35,18 @@ fn key(window: &Window, text: SharedString) {
     window.dispatch_event(WindowEvent::KeyReleased { text });
 }
 
+pub(crate) fn document() -> String {
+    (0..48)
+        .map(|i| format!("Task {i:03} · Résumé · ملف 42 · 项目记录 · A quick test line."))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 pub fn run() -> Result<(), Box<dyn Error>> {
     let mut args = std::env::args().skip(2);
     let mode = args
         .next()
-        .ok_or("interactive field|area|mixed [CAPTURE_DIR]")?;
+        .ok_or("interactive field|area|document|mixed [CAPTURE_DIR]")?;
     let capture = args.next().map(PathBuf::from);
     if args.next().is_some() {
         return Err("unexpected argument".into());
@@ -53,8 +60,12 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     let rows = Rc::new(Rows::new(1_000_000));
     let mut mixed = None;
     let mut edit = None;
-    let seed = "Résumé · ملف 42 · 项目记录 · A quick test line. ".repeat(32);
-    let area = mode == "area";
+    let seed = if mode == "document" {
+        document()
+    } else {
+        "Résumé · ملف 42 · 项目记录 · A quick test line. ".repeat(32)
+    };
+    let area = matches!(mode.as_str(), "area" | "document");
     let (w, h) = match mode.as_str() {
         "mixed" => {
             let ui = MixedProbeWindow::new()?;
@@ -66,7 +77,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
             mixed = Some(ui);
             (1000, 680)
         }
-        "field" | "area" => {
+        "field" | "area" | "document" => {
             let ui = EditProbe::new()?;
             ui.show()?;
             ui.window().set_size(PhysicalSize::new(510, 340));
@@ -74,7 +85,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
             edit = Some(ui);
             (510, 340)
         }
-        _ => return Err("interactive field|area|mixed [CAPTURE_DIR]".into()),
+        _ => return Err("interactive field|area|document|mixed [CAPTURE_DIR]".into()),
     };
     let mut pixels = vec![PremultipliedRgbaColor::default(); w * h];
     let mut update = Vec::new();
@@ -185,6 +196,55 @@ mod tests {
             label: format!("File {i}").into(),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn paragraph_offsets_and_scale_survive_edit_and_restore() {
+        let (adapter, _) = screen();
+        let ui = EditProbe::new().unwrap();
+        ui.show().unwrap();
+        let window = ui.window();
+        window.set_size(PhysicalSize::new(510, 340));
+        let mut pixels = vec![PremultipliedRgbaColor::default(); 510 * 340];
+        let mut draw = || {
+            slint::platform::update_timers_and_animations();
+            let (width, height) = (window.size().width as usize, window.size().height as usize);
+            let resize = pixels.len() != width * height;
+            pixels.resize(width * height, PremultipliedRgbaColor::default());
+            assert!(adapter.draw_if_needed(|r| {
+                // A resize replaces the backing buffer, as in the winit presenter.
+                r.set_repaint_buffer_type(if resize {
+                    RepaintBufferType::NewBuffer
+                } else {
+                    RepaintBufferType::ReusedBuffer
+                });
+                r.render(&mut pixels, width);
+            }));
+            pixels
+                .chunks_exact(width)
+                .take(340)
+                .flat_map(|row| &row[..510])
+                .map(|p| [p.red, p.green, p.blue, p.alpha])
+                .collect::<Vec<_>>()
+        };
+        let line = "ملف 42 · e\u{301} · 项目 · ".repeat(6);
+        let text = format!("Start\r\n{line}\n\n{line}\nEnd");
+        ui.invoke_begin(true, text.as_str().into());
+        key(window, Key::Home.into());
+        let initial = draw();
+        key(window, "文".into());
+        assert_ne!(ui.invoke_value(true).as_str(), text);
+        assert!(initial != draw());
+        key(window, Key::Backspace.into());
+        assert_eq!(ui.invoke_value(true).as_str(), text);
+        assert!(initial == draw());
+        window.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: 1.25 });
+        window.set_size(PhysicalSize::new(638, 425));
+        assert!(initial != draw());
+        window.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: 1.0 });
+        window.set_size(PhysicalSize::new(510, 340));
+        assert!(initial == draw());
+        assert_eq!(ui.get_edits(), 2);
     }
 
     #[test]

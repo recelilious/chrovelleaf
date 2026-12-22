@@ -263,6 +263,18 @@
   ],
   "tasks": [
     {
+      "id": "text-latency",
+      "issue": 670,
+      "title": "Reduce long-text layout, whole-row paint and desktop input latency",
+      "owner": "root",
+      "branch": "codex/text-latency",
+      "pr": null,
+      "needs": ["interactive-performance"],
+      "status": "in-progress",
+      "acceptance": "Recheck p95 on matched controls, verify pixels and text behavior, and measure Windows desktop input separately.",
+      "resume": "Start from 6a8f0b41 and the previous two offscreen builds. Keep costly experiments opt-in."
+    },
+    {
       "id": "interactive-performance",
       "issue": 668,
       "title": "Reduce input and projection costs in real application workloads",

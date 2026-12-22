@@ -4,6 +4,51 @@
 mod chrovelleaf_fast_paint_tests {
     use super::*;
 
+    #[test]
+    fn clipped_glyph_spans_match_general_sampling() {
+        // A 1/256 increase per sample cannot change the source texel on
+        // these short rows, but forces the general fixed-point sampler.
+        let data: Vec<u8> = (0..57).map(|i| [0, 255, 1, 67, 142, 254][i % 6]).collect();
+        for alpha in [0, 1, 104, 254, 255] {
+            for left in [0, 1, 6, 10] {
+                for y in [0, 1, 2] {
+                    let draw = |step| {
+                        let texture = SceneTexture {
+                            data: &data,
+                            format: i_slint_core::graphics::TexturePixelFormat::AlphaMap,
+                            pixel_stride: 20,
+                            extra: SceneTextureExtra {
+                                dx: Fixed(step),
+                                dy: Fixed::from_integer(1),
+                                off_x: Fixed::from_integer(2),
+                                off_y: Fixed::from_integer(0),
+                                colorize: Color::from_argb_u8(alpha, 203, 51, 132),
+                                alpha,
+                                rotation: RenderingRotation::NoRotation,
+                            },
+                        };
+                        let base = Color::from_argb_u8(174, 39, 83, 120);
+                        let mut pixels =
+                            alloc::vec![PremultipliedRgbaColor::from(base); 14 - left as usize];
+                        draw_functions::draw_texture_line(
+                            &euclid::rect(0, 0, 15, 3),
+                            PhysicalLength::new(y),
+                            &texture,
+                            &mut pixels,
+                            left,
+                            1,
+                        );
+                        pixels
+                            .iter()
+                            .map(|p| [p.red, p.green, p.blue, p.alpha])
+                            .collect::<Vec<_>>()
+                    };
+                    assert_eq!(draw(256), draw(257));
+                }
+            }
+        }
+    }
+
     fn draw(
         rect: PhysicalRect,
         shape: RoundedShape,

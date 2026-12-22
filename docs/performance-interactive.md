@@ -1,5 +1,7 @@
 # Interactive performance after Preview 8
 
+See the [follow-up measurements](performance-text.md) for a recheck of both p95 increases and a separate comparison of the optional rendering profile.
+
 For a window with a scrolling list and active inputs, the latest changes saved **25% of the median time to update and paint**. For a search over 10,000 hexadecimal IDs, a three-letter miss fell from **8.76 ms to 0.43 ms**. Both changes ship in the normal source tree. Applications keep their existing Slint imports, selection code and backend options.
 
 [Issue #668](https://github.com/recelilious/chrovelleaf/issues/668) compares [the previous implementation](https://github.com/recelilious/chrovelleaf/commit/810a1758e660c2c1bcea0d72b830694d85c1e24b) with [the measured source](https://github.com/recelilious/chrovelleaf/commit/1d5855936def34238a5b86cb5e133ba28f047a82). The measurements used a local Windows 11 x64 host, Core i7-13700KF, release MSVC builds, Slint 1.19.1 and a 1× offscreen software buffer. The root coordinated implementation and review with GPT-6.1 Sol (high) for editor and list analysis.
