@@ -1,5 +1,7 @@
 # Editing one long paragraph
 
+The [follow-up study](performance-deadlines.md) addresses the whole-row scrolling cost and checks Windows presentation against an 8.33 ms deadline.
+
 [Issue #672](https://github.com/recelilious/chrovelleaf/issues/672) follows the [multi-paragraph study](performance-text.md). A 48-paragraph document can reuse unchanged paragraphs, but even one keystroke invalidates the edited paragraph. This optional source build reuses work inside that paragraph.
 
 **For mixed scripts, the 8,448-character edit and redraw fell from 2.49 to 1.87 ms at p50.** All seven paired runs improved at both p50 and p95. The optional build is most useful for text-heavy applications. Standard packages and existing fast-rendering builds keep their original dependencies and behavior.

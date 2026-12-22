@@ -1,5 +1,7 @@
 # Native performance benchmark
 
+The [whole-row and Windows deadline study](performance-deadlines.md) reports the latest ListView improvement and both default presentation experiments against an 8.33 ms target.
+
 See [long paragraphs and Windows latency](performance-paragraphs.md) for the incremental text option and [whole-row scrolling and desktop response](performance-text.md) for the fast rendering profile. For the standard package, see [editing, smooth scrolling and menu search](performance-interactive.md). For dense full-window animation, see [Windows presentation](#dense-animation-on-windows).
 
 See the [packaged ListView benchmark](performance-listview.md) for wheel scrolling, End navigation, and idle measurements with the public collection controller.

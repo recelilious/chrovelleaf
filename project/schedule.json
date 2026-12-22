@@ -263,6 +263,18 @@
   ],
   "tasks": [
     {
+      "id": "default-presentation",
+      "issue": 674,
+      "title": "Measure default Windows presentation deadlines and reduce whole-row paint cost",
+      "owner": "root",
+      "branch": "codex/default-presentation",
+      "pr": 675,
+      "needs": ["paragraph-runs"],
+      "status": "done",
+      "acceptance": "Compare whole-row cost and pixels against both prior profiles. Account for every Windows marker and report total latency, post-submit time and misses at 8.33 ms.",
+      "resume": "83cd1817 improved row p50 in all nine groups. Six interactive tests and composition passed. The default 8.33 ms deadline remains open. See docs/performance-deadlines.md before considering further presenter work."
+    },
+    {
       "id": "paragraph-runs",
       "issue": 672,
       "title": "Reuse glyph runs within long paragraphs and attribute Windows desktop tails",

@@ -138,6 +138,9 @@ test('standard and specialized fixtures use the same combined native semantics',
   const parley = 'vendor/i-slint-core-1.19.1/textlayout/sharedparley';
   assert(!existsSync(join(stage, parley, 'chrovelleaf-shapes.rs')));
   assert.doesNotMatch(staged(parley + '.rs'), /plain_shapes/);
+  assert.doesNotMatch(staged(parley + '.rs'), /frame_ellipsis/);
+  assert.equal(prepared(parley + '.rs').match(/self\.frame_ellipsis = None;/g)?.length, 3);
+  assert.match(prepared(parley + '/layout.rs'), /key == layout_builder/);
   assert.match(prepared(parley + '/chrovelleaf-shapes.rs'), /CHROVELLEAF_REUSE_TEXT/);
   assert.equal(prepared(parley + '.rs').match(/self\.plain_shapes\.clear\(\)/g)?.length, 2);
   assert.match(prepared(parley + '/shaping.rs'), /let plain = matches!\(&text, PlainOrStyledText::Plain/);
