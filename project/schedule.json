@@ -268,11 +268,11 @@
       "title": "Reuse glyph runs within long paragraphs and attribute Windows desktop tails",
       "owner": "root",
       "branch": "codex/paragraph-runs",
-      "pr": null,
+      "pr": 673,
       "needs": ["text-latency"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare long single-paragraph edits against full shaping, preserve input and glyph output, and distinguish software drawing, submission and desktop timing.",
-      "resume": "Start from 25d3f7f6 and the #670 traces. Require safe boundaries or full shaping."
+      "resume": "2e8e2815 passed 21 consumer tests, the composition check and 224 frame comparisons. See docs/performance-paragraphs.md for intact-run reuse, whole-row cost and Windows QPC evidence."
     },
     {
       "id": "text-latency",
