@@ -73,7 +73,24 @@ fn verify(fixture: &MenuProbe) {
     assert_eq!(visible.row_count(), 2);
     assert_eq!(visible.row_data(0).unwrap().label, "Section");
     assert_eq!(visible.row_data(1).unwrap().label, "Last");
+    // A filtered-out key must still be indexed in the source. A pending
+    // header must disappear when the final match leaves the model.
+    model.rows.insert(1, row("duplicate", "Hidden"));
+    assert_eq!(fixture.get_matching().row_count(), 2);
+    assert_eq!(fixture.get_duplicate_index(), 1);
+    model.rows.remove(4);
+    assert_eq!(fixture.get_matching().row_count(), 0);
+    assert_eq!(visible.row_data(1).unwrap().label, "Last");
     fixture.set_query("".into());
+    assert_eq!(fixture.get_matching().row_count(), 3);
+}
+
+#[test]
+fn menu_projections_follow_same_model_edits() {
+    crate::paint::install_offscreen().unwrap();
+    let ui = MenuProbe::new().unwrap();
+    chrovelleaf::install_menu_logic!(ui.global::<MenuLogic>());
+    verify(&ui);
 }
 
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {

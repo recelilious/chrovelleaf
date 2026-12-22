@@ -365,21 +365,70 @@ fn visible_rows_matching<'a>(
     parent: &str,
     mut matches: impl FnMut(&str) -> bool,
 ) -> Vec<usize> {
+    project(
+        rows,
+        |r| classify(r.borrow(), parent, &mut matches),
+        |i, _| i,
+    )
+}
+
+enum Include {
+    Skip,
+    Header,
+    Item,
+}
+
+fn classify(row: &Row<'_>, parent: &str, matches: &mut impl FnMut(&str) -> bool) -> Include {
+    if row.parent_key != parent {
+        Include::Skip
+    } else if row.kind == Kind::Section {
+        Include::Header
+    } else if matches(row.search_text()) {
+        Include::Item
+    } else {
+        Include::Skip
+    }
+}
+
+// Keep a pending header only until the first matching child. The Slint
+// bridge moves matching rows here directly from the tracked model iterator.
+fn project<R, T>(
+    rows: impl IntoIterator<Item = R>,
+    mut include: impl FnMut(&R) -> Include,
+    keep: impl Fn(usize, R) -> T,
+) -> Vec<T> {
     let mut visible = Vec::new();
     let mut header = None;
     for (index, row) in rows.into_iter().enumerate() {
-        let row = row.borrow();
-        if row.parent_key != parent {
-            continue;
-        }
-        if row.kind == Kind::Section {
-            header = Some(index);
-        } else if matches(row.search_text()) {
-            visible.extend(header.take());
-            visible.push(index);
+        match include(&row) {
+            Include::Skip => {}
+            Include::Header => header = Some(keep(index, row)),
+            Include::Item => {
+                visible.extend(header.take());
+                visible.push(keep(index, row));
+            }
         }
     }
     visible
+}
+
+#[doc(hidden)]
+pub fn project_menu_rows<T>(
+    rows: impl Iterator<Item = T>,
+    view: impl Fn(&T) -> Row<'_>,
+    parent: &str,
+    query: &str,
+    locale: &str,
+) -> Vec<T> {
+    if query.is_empty() {
+        return project(
+            rows,
+            |r| classify(&view(r), parent, &mut |_| true),
+            |_, r| r,
+        );
+    }
+    let mut matches = contains_matcher(query, locale);
+    project(rows, |r| classify(&view(r), parent, &mut matches), |_, r| r)
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -613,40 +662,37 @@ macro_rules! install_menu_logic {
                 // Each source row already has to be read for this filter. Register all
                 // notifications and collect the key positions during that same read.
                 source.tracker.as_ref().evaluate(|| {
-                    let rows = tracked_rows(&model).collect::<Vec<_>>();
-                    let mut keys = HashMap::with_capacity(rows.len());
-                    for (index, row) in rows.iter().enumerate() {
-                        keys.entry(row.key.clone()).or_insert(index);
-                    }
+                    let iter = tracked_rows(&model);
+                    // Bound the initial reservation for a sparse host model
+                    // that can end before its advertised row count.
+                    let capacity = iter.size_hint().1.unwrap_or(0).min(64 * 1024);
+                    let mut keys = HashMap::with_capacity(capacity);
+                    let rows = menus::project_menu_rows(
+                        iter.enumerate().map(|(index, row)| {
+                            keys.entry(row.key.clone()).or_insert(index);
+                            row
+                        }),
+                        model_row,
+                        parent.as_str(),
+                        query.as_str(),
+                        locale,
+                    );
                     *source.keys.borrow_mut() = keys;
                     rows
                 })
             } else {
-                tracked_rows(&model).collect()
+                menus::project_menu_rows(
+                    tracked_rows(&model),
+                    model_row,
+                    parent.as_str(),
+                    query.as_str(),
+                    locale,
+                )
             };
-            let visible = menus::visible_row_indices(
-                rows.iter().map(model_row),
-                parent.as_str(),
-                query.as_str(),
-                locale,
-            );
-            let mut indices = HashMap::with_capacity(visible.len());
-            let mut remaining = rows.into_iter();
-            let mut consumed = 0;
-            let rows = visible
-                .into_iter()
-                .enumerate()
-                .map(|(position, index)| {
-                    // Visible indices are in source order. Move selected rows out
-                    // of the snapshot and drop the gaps instead of cloning them.
-                    let row = remaining
-                        .nth(index - consumed)
-                        .expect("visible index belongs to the source snapshot");
-                    consumed = index + 1;
-                    indices.entry(row.key.clone()).or_insert(position);
-                    row
-                })
-                .collect();
+            let mut indices = HashMap::with_capacity(rows.len());
+            for (position, row) in rows.iter().enumerate() {
+                indices.entry(row.key.clone()).or_insert(position);
+            }
             ModelRc::new(VisibleRows {
                 rows,
                 indices,

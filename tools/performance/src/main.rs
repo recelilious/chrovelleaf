@@ -16,9 +16,9 @@ use slint::winit_030 as native_winit;
 #[cfg(any(windows, target_os = "linux"))]
 mod card_view;
 mod divider_placement;
-mod interactive;
 #[cfg(windows)]
 mod input_probe;
+mod interactive;
 #[cfg(target_os = "linux")]
 mod linux_process;
 mod listview;
