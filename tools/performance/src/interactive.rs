@@ -46,7 +46,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     let mut args = std::env::args().skip(2);
     let mode = args
         .next()
-        .ok_or("interactive field|area|document|mixed [CAPTURE_DIR]")?;
+        .ok_or("interactive field|area|long|latin|document|mixed [CAPTURE_DIR]")?;
     let capture = args.next().map(PathBuf::from);
     if args.next().is_some() {
         return Err("unexpected argument".into());
@@ -60,12 +60,13 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     let rows = Rc::new(Rows::new(1_000_000));
     let mut mixed = None;
     let mut edit = None;
-    let seed = if mode == "document" {
-        document()
-    } else {
-        "Résumé · ملف 42 · 项目记录 · A quick test line. ".repeat(32)
+    let seed = match mode.as_str() {
+        "document" => document(),
+        "long" => "Résumé · ملف 42 · 项目记录 · A quick test line. ".repeat(192),
+        "latin" => "Office AVATAR fast ffi To Wa 0123456789. ".repeat(200),
+        _ => "Résumé · ملف 42 · 项目记录 · A quick test line. ".repeat(32),
     };
-    let area = matches!(mode.as_str(), "area" | "document");
+    let area = matches!(mode.as_str(), "area" | "document" | "long");
     let (w, h) = match mode.as_str() {
         "mixed" => {
             let ui = MixedProbeWindow::new()?;
@@ -77,7 +78,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
             mixed = Some(ui);
             (1000, 680)
         }
-        "field" | "area" | "document" => {
+        "field" | "area" | "document" | "long" | "latin" => {
             let ui = EditProbe::new()?;
             ui.show()?;
             ui.window().set_size(PhysicalSize::new(510, 340));
@@ -85,7 +86,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
             edit = Some(ui);
             (510, 340)
         }
-        _ => return Err("interactive field|area|document|mixed [CAPTURE_DIR]".into()),
+        _ => return Err("interactive field|area|long|latin|document|mixed [CAPTURE_DIR]".into()),
     };
     let mut pixels = vec![PremultipliedRgbaColor::default(); w * h];
     let mut update = Vec::new();
@@ -95,6 +96,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     let mut moves = 0;
     let mut switch = false;
     let mut number = 0;
+    let mut expected = seed.len();
     for i in 0..56u64 {
         time.set((i + 1) * 8);
         let previous = rows.reads();
@@ -122,7 +124,21 @@ pub fn run() -> Result<(), Box<dyn Error>> {
             }
         }
         if let Some(ui) = &edit {
-            key(ui.window(), if i % 2 == 0 { "x" } else { "文" }.into());
+            let input = if mode == "latin" {
+                if i == 0 {
+                    key(ui.window(), Key::Home.into());
+                }
+                if i == 28 {
+                    key(ui.window(), Key::End.into());
+                }
+                ["f", "f", "i", " ", "A", "V", "a"][i as usize % 7]
+            } else if i % 2 == 0 {
+                "x"
+            } else {
+                "文"
+            };
+            expected += input.len();
+            key(ui.window(), input.into());
         }
         slint::platform::update_timers_and_animations();
         let draw = Instant::now();
@@ -142,10 +158,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
         }
         if let Some(ui) = &edit {
             assert_eq!(ui.get_edits(), i as i32 + 1);
-            assert_eq!(
-                ui.invoke_value(area).len(),
-                seed.len() + ((i + 1) * 2 - (i + 1) % 2) as usize
-            );
+            assert_eq!(ui.invoke_value(area).len(), expected);
         }
         if i >= 8 {
             reads += rows.reads() - previous;
@@ -196,6 +209,44 @@ mod tests {
             label: format!("File {i}").into(),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn long_run_edits_keep_surrounding_clusters_and_byte_offsets() {
+        let (adapter, _) = screen();
+        let ui = EditProbe::new().unwrap();
+        ui.show().unwrap();
+        let window = ui.window();
+        window.set_size(PhysicalSize::new(510, 340));
+        let mut pixels = vec![PremultipliedRgbaColor::default(); 510 * 340];
+        let mut paint = || {
+            slint::platform::update_timers_and_animations();
+            assert!(adapter.draw_if_needed(|r| {
+                r.render(&mut pixels, 510);
+            }));
+        };
+        let middle = format!("{} ffi AV ", "Start 中文 e\u{301} مرحبا 🧑‍💻 ".repeat(24));
+        let tail = "سلام 123 文件 text אבגד ".repeat(24);
+        let original = format!("{middle}{tail}");
+        ui.invoke_begin(false, original.as_str().into());
+        key(window, Key::End.into());
+        paint();
+        // Replace the complete value with an edit between two unchanged
+        // runs, including insertions that change the bidi context.
+        for insert in ["f", "文", "م", "\u{2067}אב\u{2069}", "👩‍🚀", ""] {
+            let value = format!("{middle}{insert}{tail}");
+            ui.invoke_begin(false, value.as_str().into());
+            key(window, Key::End.into());
+            paint();
+            assert_eq!(ui.invoke_value(false).as_str(), value);
+        }
+        assert_eq!(ui.get_edits(), 0);
+        key(window, "!".into());
+        paint();
+        key(window, Key::Backspace.into());
+        paint();
+        assert_eq!(ui.invoke_value(false).as_str(), original);
+        assert_eq!(ui.get_edits(), 2);
     }
 
     #[test]

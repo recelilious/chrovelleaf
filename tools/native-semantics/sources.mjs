@@ -13,6 +13,7 @@ import {listViewGridWidgets} from './listview-grid-patches.mjs';
 import {accessKitLicenses, applyChanges, isAccessKitPackage, upstream, widgets} from './patches.mjs';
 import {applyFastPaint} from './fast-paint.mjs';
 import {applyFastText} from './fast-text.mjs';
+import {installAsciiSelector, installRuns} from './paragraph-runs.mjs';
 import {windowsFlip, flipSource} from './windows-flip.mjs';
 
 export const chrovelleafDirectory = 'chrovelleaf-0.1.0';
@@ -69,8 +70,14 @@ export const windowsPacketWinit = registryPin('winit', {
   sha256: 'a6755fa58a9f8350bd1e472d4c3fcc25f824ec358933bba33306d0b63df5978d',
 });
 export const windowsPacketWinitLicenseSha256 = '6dc0e068dcf3a5bc8e054205b85b7720e1d49265bbc64bf515d2cf79197df69a';
-export const registrySources = (includeSoftware, windowsUnicodePackets) => [
+const parleyPin = {version: '0.12.0', commit: '6e1143dda817360dd3a2a64f9133c6e5dfabd881'};
+const textSources = [
+  registryPin('parley', {...parleyPin, sha256: '61bd0c0c1737f0b3d3726dc06b225083af213b61913e4fbae1670613a106c6ce'}),
+  registryPin('parley_engine', {...parleyPin, sha256: 'b74c0d373e462e504ad4436710a39f099e18e848e1ee711f70cd2dcd5a69b290'}),
+];
+export const registrySources = (includeSoftware, windowsUnicodePackets, incrementalText) => [
   ...sources, ...(includeSoftware ? [software] : []), ...(windowsUnicodePackets ? [windowsPacketWinit] : []),
+  ...(incrementalText ? textSources : []),
 ];
 
 export function verifyRegistryArchive(input) {
@@ -92,11 +99,11 @@ export function verifyPreparedAccessKitNotices(destination) {
   });
 }
 
-export function cachedRegistryArchives(lockfile, includeSoftware = false, windowsUnicodePackets = false) {
+export function cachedRegistryArchives(lockfile, includeSoftware = false, windowsUnicodePackets = false, incrementalText = false) {
   const cache = join(process.env.CARGO_HOME || join(homedir(), '.cargo'), 'registry', 'cache');
   const registries = readdirSync(cache, {withFileTypes: true}).filter(entry => entry.isDirectory());
   const locked = readFileSync(lockfile, 'utf8').replaceAll('\r\n', '\n').split('[[package]]\n');
-  return registrySources(includeSoftware, windowsUnicodePackets).map(input => {
+  return registrySources(includeSoftware, windowsUnicodePackets, incrementalText).map(input => {
     assert(locked.some(entry => entry.startsWith(`name = "${input.name}"\nversion = "${input.version}"\n`)
       && entry.includes(`checksum = "${input.sha256}"\n`)), 'Consumer lock no longer matches ' + input.stem);
     const archive = registries.map(entry => join(cache, entry.name, input.file)).find(existsSync);
@@ -125,7 +132,11 @@ function writeNotice(path, revision, changes) {
 }
 
 export function prepareSources({archive, destination, registry, requirePointer = false, requireActionBar = false,
-  dividerPlacement = false, windowsUnicodePackets = false, fastRendering = false, interLicensePath = interFontLicense}) {
+  dividerPlacement = false, windowsUnicodePackets = false, fastRendering = false, incrementalText = false,
+  interLicensePath = interFontLicense}) {
+  for (const {name} of textSources) {
+    assert.equal(Boolean(registry?.some(input => input.name === name)), incrementalText, 'Check the selection for ' + name);
+  }
   assert(!(dividerPlacement || fastRendering) || registry?.some(input => input.name === software.name),
     'Rendering options need the extended sources and the pinned software renderer');
   assert(Boolean(registry?.some(input => input.name === windowsPacketWinit.name)) === Boolean(windowsUnicodePackets),
@@ -148,6 +159,16 @@ export function prepareSources({archive, destination, registry, requirePointer =
     const directory = join(vendor, input.stem);
     const vcs = JSON.parse(readFileSync(join(directory, '.cargo_vcs_info.json'), 'utf8'));
     assert.equal(vcs.git.sha1, input.commit, 'Source revision mismatch for ' + input.stem);
+    if (input.name === 'parley' || input.name === 'parley_engine') {
+      assert.equal(vcs.path_in_vcs, input.name);
+      const engine = input.name === 'parley_engine';
+      if (engine) installRuns(directory);
+      else installAsciiSelector(directory);
+      const files = engine ? ['Cargo.toml', 'src/shape/shaper.rs', 'src/shape/shaped_text.rs', 'src/shape/chrovelleaf-runs.rs']
+        : ['src/shape/mod.rs', 'src/shape/chrovelleaf-ascii.rs'];
+      writeNotice(directory, input.commit, files.map(path => [path]));
+      continue;
+    }
     if (input.name === software.name) {
       assert.equal(vcs.path_in_vcs, 'internal/renderers/software');
       continue;

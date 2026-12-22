@@ -117,8 +117,18 @@ test('standard and specialized fixtures use the same combined native semantics',
     'Prepared pointer sources should have the same bytes with Windows checkout settings');
   const optedIn = join(scratch, 'divider-placement');
   execFileSync(process.execPath, ['tools/native-semantics/prepare.mjs', 'extended', archive, optedIn,
-    '--divider-placement', '--performance', '--fast-rendering'], {cwd: project});
+    '--divider-placement', '--performance', '--fast-rendering', '--incremental-text'], {cwd: project});
   const prepared = path => readFileSync(join(optedIn, path), 'utf8');
+  for (const name of ['parley', 'parley_engine']) {
+    const dir = 'vendor/' + name + '-0.12.0';
+    assert(!existsSync(join(stage, dir)));
+    assert.match(prepared(dir + '/CHROVELLEAF-PATCH.md'), /src\/shape/);
+    assert.match(prepared(dir + '/LICENSE-MIT'), /Parley Authors/);
+    assert.match(prepared(dir + '/LICENSE-APACHE'), /Apache License/);
+  }
+  assert.match(prepared('vendor/parley_engine-0.12.0/src/shape/shaper.rs'), /pass.take_run/);
+  assert.match(prepared('vendor/parley-0.12.0/src/shape/mod.rs'), /use_ascii_selector/);
+  assert.match(prepared('vendor/parley_engine-0.12.0/Cargo.toml'), /\[dependencies\.harfrust\]\nversion = "=0.12.0"/);
   assert(!existsSync(join(stage, 'vendor/i-slint-backend-winit-1.19.1/renderer/windows-flip.rs')));
   const presenter = prepared('vendor/i-slint-backend-winit-1.19.1/renderer/windows-flip.rs');
   assert.match(presenter, /CHROVELLEAF_PRESENT"/);

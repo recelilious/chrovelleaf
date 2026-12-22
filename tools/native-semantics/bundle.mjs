@@ -10,11 +10,13 @@ import {bundleGuide} from './bundle-guide.mjs';
 import {cachedRegistryArchives, prepareSources, registrySources, windowsPacketWinit} from './sources.mjs';
 import {bundledCrate, bundledInterFontLicense, bundleFiles, bundleName, digest, format, treeDigest} from './workspace.mjs';
 
-const {values: {'divider-placement': dividerPlacement, 'windows-unicode-packets': windowsUnicodePackets, 'fast-rendering': fastRendering},
+const {values: {'divider-placement': dividerPlacement, 'windows-unicode-packets': windowsUnicodePackets, 'fast-rendering': fastRendering,
+  'incremental-text': incrementalText},
   positionals: [archiveArg, outputArg, candidateArg, ...extra]} = parseArgs({allowPositionals: true,
-  options: {'divider-placement': {type: 'boolean'}, 'windows-unicode-packets': {type: 'boolean'}, 'fast-rendering': {type: 'boolean'}}});
+  options: {'divider-placement': {type: 'boolean'}, 'windows-unicode-packets': {type: 'boolean'}, 'fast-rendering': {type: 'boolean'},
+    'incremental-text': {type: 'boolean'}}});
 assert(archiveArg && outputArg && !extra.length,
-  `Usage: node tools/native-semantics/bundle.mjs ARCHIVED_CRATE ${bundleName} [CANDIDATE_CHECKOUT] [--divider-placement] [--windows-unicode-packets] [--fast-rendering]`);
+  `Usage: node tools/native-semantics/bundle.mjs ARCHIVED_CRATE ${bundleName} [CANDIDATE_CHECKOUT] [--divider-placement] [--windows-unicode-packets] [--fast-rendering] [--incremental-text]`);
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const archive = resolve(archiveArg);
 const output = resolve(outputArg);
@@ -31,7 +33,7 @@ assert.equal(report.archive, bundledCrate, 'Unexpected Chrovelleaf package');
 assert.equal(report.sourceRevision, sourceRevision, 'The archive and source checkout revisions differ');
 const sourceBytes = readFileSync(archive);
 assert.equal(report.sha256, digest(sourceBytes), 'The source archive changed during the audit');
-const registry = cachedRegistryArchives(join(checkout, 'examples', 'consumer', 'Cargo.lock'), dividerPlacement || fastRendering, windowsUnicodePackets);
+const registry = cachedRegistryArchives(join(checkout, 'examples', 'consumer', 'Cargo.lock'), dividerPlacement || fastRendering, windowsUnicodePackets, incrementalText);
 
 const scratch = mkdtempSync(join(tmpdir(), 'chrovelleaf-bundle-'));
 try {
@@ -41,8 +43,8 @@ try {
   mkdirSync(prepared);
   const packaged = join(bundle, bundledCrate);
   writeFileSync(packaged, sourceBytes);
-  prepareSources({archive: packaged, destination: prepared, registry, requirePointer: true, dividerPlacement, windowsUnicodePackets, fastRendering});
-  const sources = registrySources(dividerPlacement || fastRendering, windowsUnicodePackets);
+  prepareSources({archive: packaged, destination: prepared, registry, requirePointer: true, dividerPlacement, windowsUnicodePackets, fastRendering, incrementalText});
+  const sources = registrySources(dividerPlacement || fastRendering, windowsUnicodePackets, incrementalText);
   const compiler = sources.find(source => source.name === 'i-slint-compiler').stem;
   const common = sources.find(source => source.name === 'i-slint-common').stem;
   const bundledFiles = bundleFiles(windowsUnicodePackets);
@@ -68,6 +70,7 @@ try {
   }));
   const manifest = {format, sourceRevision, toolRevision, preparedSha256: treeDigest(prepared), sources, files,
     ...(fastRendering ? {fastRendering: true} : {}),
+    ...(incrementalText ? {incrementalText: true} : {}),
     ...(dividerPlacement ? {dividerPlacement: true} : {}), ...(windowsUnicodePackets ? {windowsUnicodePackets: true} : {})};
   writeFileSync(join(bundle, 'bundle.json'), JSON.stringify(manifest, null, 2) + '\n');
   const packed = join(scratch, bundleName);
