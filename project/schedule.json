@@ -268,11 +268,11 @@
       "title": "Reduce input and projection costs in real application workloads",
       "owner": "root",
       "branch": "codex/interactive-performance",
-      "pr": null,
+      "pr": 669,
       "needs": ["render-throughput"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare localized filtering, text editing and a mixed window. Preserve observable behavior and the public import contract.",
-      "resume": "Measure low-repetition searches and mixed control edits against 810a1758 before selecting optimizations."
+      "resume": "Measured archive 1d585593 passed stock consumer checks and 168 matching software frames. See docs/performance-interactive.md for the mixed, editor and search results and the unverified native paths."
     },
     {
       "id": "render-throughput",
