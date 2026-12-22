@@ -1,5 +1,7 @@
 # Text layout, row paint and desktop response
 
+The [follow-up study](performance-paragraphs.md) covers editing within a single long paragraph and breaks down the Windows default presenter's p95 by stage.
+
 [Issue #670](https://github.com/recelilious/chrovelleaf/issues/670) follows the [interactive benchmark](performance-interactive.md). This is a source build after Preview 8. These optimizations require a freshly prepared [extended workspace](extended-workspace.md#opt-in-software-rendering-and-windows-presentation) with `--fast-rendering`. The standard package, Slint imports and event handling are unchanged.
 
 **Use paragraph reuse for a document with repeated lines or a list with recurring labels and fixed fonts.** It helped every paired run for document editing and whole-row scrolling. One long line that changes on each keystroke saw no consistent improvement. A separate Windows test measured the additional effect of the optional flip presenter.

@@ -149,6 +149,14 @@ The fast profile also handles contiguous glyph masks and avoids redundant vector
 
 This process option applies to all users of the prepared Slint core. Each font context keeps up to 192 plain paragraphs of at most 512 UTF-8 bytes each, including their text and shaped layouts. Entries survive one unused frame and can remain in memory while idle. Registering fonts through the context or clearing its registrations discards them. Changes through external collection clones are invisible to this cache. Matching requires the exact text and shaping settings. Styled text, empty paragraphs and longer paragraphs take the original path. Line breaking, selection and paint still use the current item. See [the measurements and trade-offs](performance-text.md).
 
+### Incremental text
+
+For applications dominated by editing one long paragraph, add `--incremental-text` to the extended preparation or bundle command. Set `CHROVELLEAF_REUSE_RUNS=1` before starting the process. The measurements used this together with `--fast-rendering` and `CHROVELLEAF_REUSE_TEXT=1`. Existing profiles keep their normal dependency graph when the new build option is omitted. See [benchmarks and limitations](performance-paragraphs.md).
+
+This option requires a Parley runtime. It stages [Parley and parley_engine 0.12.0](https://github.com/linebender/parley/tree/6e1143dda817360dd3a2a64f9133c6e5dfabd881) and pins the engine to HarfRust 0.12.0. The two prepared crates retain their upstream `LICENSE-APACHE`, `LICENSE-MIT` and source copyrights. Keep those files and `CHROVELLEAF-PATCH.md` with redistributed sources.
+
+Use this option only where retaining plain text is acceptable. Each enabled shaper can retain the last eligible input (513–32,768 UTF-8 bytes) and up to two generations of glyph data, each limited to 2,048 runs and 32,768 glyphs. This data can outlive a control while the process is idle. Short inputs bypass the cache. A single run that changes is fully reshaped. Printable single-style ASCII gets a separate per-segment font lookup shortcut. Leave the option off in sensitive applications and measure before choosing it for a list-heavy workload.
+
 ### Continuous animation on Windows
 
 For a single **opaque, independent top-level window** that changes most of its pixels every frame, try `CHROVELLEAF_PRESENT=flip` before launch. Enable Slint's `unstable-winit-030` feature alongside winit and the software renderer. In an application with only opaque windows, select the backend before creating the UI.

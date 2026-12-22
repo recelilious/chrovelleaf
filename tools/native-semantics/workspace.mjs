@@ -30,6 +30,8 @@ export const bundledFiles = [
   'tools/native-semantics/windows-flip.mjs', 'tools/native-semantics/windows-flip.rs',
   'tools/native-semantics/fast-paint.mjs', 'tools/native-semantics/fast-paint.test.rs',
   'tools/native-semantics/fast-text.mjs', 'tools/native-semantics/text-cache.rs',
+  'tools/native-semantics/paragraph-runs.mjs', 'tools/native-semantics/paragraph-runs.rs',
+  'tools/native-semantics/ascii-selector.rs',
   'tools/native-semantics/licenses/LICENSE-APACHE',
   'tools/native-semantics/licenses/LICENSE-MIT', 'tools/native-semantics/licenses/LICENSE.chromium',
   'tools/table-accessibility/patches.mjs', 'tools/overlay-pointer-gate/apply.mjs',
@@ -72,6 +74,8 @@ function readBundle(root) {
   assert.equal(manifest.format, format, 'Unsupported extended source bundle format');
   assert(manifest.fastRendering === undefined || manifest.fastRendering === true,
     'Unexpected fastRendering flag');
+  assert(manifest.incrementalText === undefined || manifest.incrementalText === true,
+    'Unexpected incrementalText flag');
   assert(manifest.dividerPlacement === undefined || manifest.dividerPlacement === true,
     'Unsupported Divider placement selection');
   assert(manifest.windowsUnicodePackets === undefined || manifest.windowsUnicodePackets === true,
@@ -141,7 +145,7 @@ function prepare(root, destination, inputs, manifest, preparation) {
     try {
       preparation.prepareSources({archive: join(root, bundledCrate), destination: staging, registry,
         requirePointer: true, dividerPlacement: manifest.dividerPlacement, windowsUnicodePackets: manifest.windowsUnicodePackets,
-        fastRendering: manifest.fastRendering,
+        fastRendering: manifest.fastRendering, incrementalText: manifest.incrementalText,
         interLicensePath: join(root, bundledInterFontLicense)});
       assert.equal(treeDigest(staging), manifest.preparedSha256, 'Prepared sources differ from the reviewed bundle tree');
       writeFileSync(join(staging, configFile), cargoConfig(destination, manifest.sources));
@@ -278,7 +282,8 @@ function resolveWorkspace(destination, workspace, manifest, flags) {
   // versions already locked for the workspace. All further updates are precise and per package.
   run('Workspace lock initialization', 'update', ['--workspace']);
   const prepared = new Map(manifest.sources.map(source => [source.name, source.version]));
-  const preparedPins = manifest.windowsUnicodePackets ? [...preparedAdapters, 'winit'] : preparedAdapters;
+  const preparedPins = [...preparedAdapters, ...(manifest.windowsUnicodePackets ? ['winit'] : []),
+    ...(manifest.incrementalText ? ['parley', 'parley_engine'] : [])];
   const pins = [...registryAdapters, ...preparedPins.map(name => [name, prepared.get(name)])];
   for (const [name, version] of pins) {
     assert(version, 'Missing reviewed version for ' + name);
@@ -408,6 +413,11 @@ function verifyWorkspace(destination, workspace, manifest, flags) {
   }
 
   const macos = appleDesktopTargets.has(target);
+  if (manifest.incrementalText) {
+    for (const name of ['parley', 'parley_engine']) {
+      assert(runtimeNames.has(name), 'Missing the prepared ' + name + ' in the runtime graph');
+    }
+  }
   const adapter = macos ? 'accesskit_macos'
     : target.includes('-windows-') ? 'accesskit_windows' : 'accesskit_atspi_common';
   for (const name of ['slint', 'i-slint-common', 'i-slint-core', 'i-slint-backend-winit', 'accesskit', 'accesskit_consumer', adapter]) {
@@ -454,7 +464,8 @@ async function main() {
   const root = fileURLToPath(new URL('../../', import.meta.url));
   const manifest = readBundle(root);
   const preparation = await import('./sources.mjs');
-  assert.deepEqual(manifest.sources, preparation.registrySources(manifest.dividerPlacement || manifest.fastRendering, manifest.windowsUnicodePackets),
+  assert.deepEqual(manifest.sources, preparation.registrySources(manifest.dividerPlacement || manifest.fastRendering,
+    manifest.windowsUnicodePackets, manifest.incrementalText),
     'Bundle and implementation source pins differ');
   assert.equal(manifest.files[bundledInterFontLicense], preparation.interFontLicenseSha256, 'Bundled Inter OFL text differs');
   if (manifest.windowsUnicodePackets) {
