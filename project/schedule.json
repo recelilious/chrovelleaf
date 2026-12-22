@@ -268,11 +268,11 @@
       "title": "Reduce long-text layout, whole-row paint and desktop input latency",
       "owner": "root",
       "branch": "codex/text-latency",
-      "pr": null,
+      "pr": 671,
       "needs": ["interactive-performance"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Recheck p95 on matched controls, verify pixels and text behavior, and measure Windows desktop input separately.",
-      "resume": "Start from 6a8f0b41 and the previous two offscreen builds. Keep costly experiments opt-in."
+      "resume": "2e76f97b passed 20 consumer and two renderer tests with 224 matching interactive frames. See docs/performance-text.md for matched row and Windows desktop results. Single-line editing remains inconclusive and the default desktop p95 varied."
     },
     {
       "id": "interactive-performance",
