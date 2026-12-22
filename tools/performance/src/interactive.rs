@@ -211,6 +211,67 @@ mod tests {
         }
     }
 
+    slint::slint! {
+        #[edition = "1.19"]
+        export component ElisionProbe inherits Window {
+            width: 240px;
+            height: 96px;
+            background: white;
+            in property <bool> neighbor;
+            in property <length> neighbor-size;
+            in property <string> sample;
+            if root.neighbor: Text {
+                x: 0px; y: 0px; width: 89px; height: 40px;
+                text: "A different label that also overflows";
+                font-size: root.neighbor-size;
+                overflow: elide;
+            }
+            Text {
+                x: 0px; y: 48px; width: 171px; height: 40px;
+                text: root.sample;
+                font-size: 18px;
+                overflow: elide;
+            }
+        }
+    }
+
+    #[test]
+    fn elision_matches_an_isolated_label_at_different_widths_and_sizes() {
+        let (adapter, _) = screen();
+        let ui = ElisionProbe::new().unwrap();
+        ui.show().unwrap();
+        ui.window().set_size(PhysicalSize::new(240, 96));
+        let mut pixels = vec![PremultipliedRgbaColor::default(); 240 * 96];
+        let mut draw = |sample: &str, size: f32| {
+            ui.set_neighbor(size != 0.);
+            ui.set_neighbor_size(size);
+            ui.set_sample(sample.into());
+            slint::platform::update_timers_and_animations();
+            assert!(adapter.draw_if_needed(|r| {
+                r.render(&mut pixels, 240);
+            }));
+            pixels[240 * 48..]
+                .iter()
+                .map(|p| [p.red, p.green, p.blue, p.alpha])
+                .collect::<Vec<_>>()
+        };
+        let labels = [
+            "A very long file name that definitely overflows.txt",
+            "اسم ملف طويل جدا لتجربة اقتصاص السطر",
+            "项目列表中需要截断的长文件名",
+        ];
+        let references: Vec<_> = labels.iter().map(|s| draw(s, 0.)).collect();
+        assert!(references[0] != references[1]);
+        for size in [18., 31., 12.] {
+            for (text, reference) in labels.iter().zip(&references) {
+                assert!(
+                    draw(text, size) == *reference,
+                    "label differs after {size}px neighbor"
+                );
+            }
+        }
+    }
+
     #[test]
     fn long_run_edits_keep_surrounding_clusters_and_byte_offsets() {
         let (adapter, _) = screen();

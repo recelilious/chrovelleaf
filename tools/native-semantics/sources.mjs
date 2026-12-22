@@ -13,7 +13,7 @@ import {listViewGridWidgets} from './listview-grid-patches.mjs';
 import {accessKitLicenses, applyChanges, isAccessKitPackage, upstream, widgets} from './patches.mjs';
 import {applyFastPaint} from './fast-paint.mjs';
 import {applyFastText} from './fast-text.mjs';
-import {installAsciiSelector, installRuns} from './paragraph-runs.mjs';
+import {installAsciiSelector, installRuns, installFrameEllipsis} from './paragraph-runs.mjs';
 import {windowsFlip, flipSource} from './windows-flip.mjs';
 
 export const chrovelleafDirectory = 'chrovelleaf-0.1.0';
@@ -261,6 +261,12 @@ export function prepareSources({archive, destination, registry, requirePointer =
     writeFileSync(join(directory, 'renderer/windows-flip.rs'), flipSource(), {flag: 'wx'});
     appendFileSync(join(directory, 'CHROVELLEAF-PATCH.md'),
       '\nChrovelleaf added optional Windows presentation in Cargo.toml, renderer/sw.rs and renderer/windows-flip.rs.\n');
+  }
+  if (incrementalText) {
+    const core = join(vendor, registry.find(input => input.name === 'i-slint-core').stem);
+    installFrameEllipsis(core);
+    appendFileSync(join(core, 'CHROVELLEAF-PATCH.md'),
+      '\nChrovelleaf added frame-local ellipsis reuse in textlayout/sharedparley.rs, sharedparley/shaping.rs and sharedparley/layout.rs.\n');
   }
 }
 

@@ -79,6 +79,39 @@ export function installRuns(directory) {
   writeFileSync(join(src, 'chrovelleaf-runs.rs'), read(new URL('./paragraph-runs.rs', import.meta.url)), {flag: 'wx'});
 }
 
+// An ellipsis is shaped independently of the elided string. Share only
+// that standalone glyph and its font. Placement and cuts remain item-local.
+export function installFrameEllipsis(directory) {
+  const parley = join(directory, 'textlayout/sharedparley');
+  const shaping = join(parley, 'shaping.rs');
+  const builder = 'pub(super) struct LayoutWithoutLineBreaksBuilder {';
+  if (!read(shaping).includes('#[derive(Clone, PartialEq)]\n' + builder)) {
+    patch(shaping, [[builder, '#[derive(Clone, PartialEq)]\n' + builder]]);
+  }
+  const file = parley + '.rs';
+  patch(file, [
+    ['    pub inner: parley::FontContext,', `    pub inner: parley::FontContext,
+    frame_ellipsis: Option<(LayoutWithoutLineBreaksBuilder, (parley::layout::Glyph, parley::FontData))>,`],
+    ['            resolved_fonts: HashMap::default(),', '            resolved_fonts: HashMap::default(),\n            frame_ellipsis: None,'],
+  ]);
+  const reset = '        self.resolved_fonts.clear();';
+  const source = read(file);
+  assert.equal(source.split(reset).length, 4, 'Check frame and font registration resets');
+  writeFileSync(file, source.replaceAll(reset, reset + '\n        self.frame_ellipsis = None;'));
+  patch(join(parley, 'layout.rs'), [
+    ['        let mut layout = layout_builder.build(font_context, "…", None, None);',
+      `        if let Some((key, pair)) = &font_context.frame_ellipsis {
+            if key == layout_builder {
+                return Some(pair.clone());
+            }
+        }
+        let mut layout = layout_builder.build(font_context, "…", None, None);`],
+    ['        Some((glyph, run.run().font().clone()))', `        let pair = (glyph, run.run().font().clone());
+        font_context.frame_ellipsis = Some((layout_builder.clone(), pair.clone()));
+        Some(pair)`],
+  ]);
+}
+
 export function installAsciiSelector(directory) {
   const src = join(directory, 'src/shape');
   patch(join(src, 'mod.rs'), [

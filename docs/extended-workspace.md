@@ -157,6 +157,8 @@ This option requires a Parley runtime. It stages [Parley and parley_engine 0.12.
 
 Use this option only where retaining plain text is acceptable. Each enabled shaper can retain the last eligible input (513–32,768 UTF-8 bytes) and up to two generations of glyph data, each limited to 2,048 runs and 32,768 glyphs. This data can outlive a control while the process is idle. Short inputs bypass the cache. A single run that changes is fully reshaped. Printable single-style ASCII gets a separate per-segment font lookup shortcut. Leave the option off in sensitive applications and measure before choosing it for a list-heavy workload.
 
+The incremental profile also reuses a standalone ellipsis glyph within a frame when shaping parameters match. This works independently of the run cache and retains no label text. See [whole-row scrolling measurements](performance-deadlines.md#listview).
+
 ### Continuous animation on Windows
 
 For a single **opaque, independent top-level window** that changes most of its pixels every frame, try `CHROVELLEAF_PRESENT=flip` before launch. Enable Slint's `unstable-winit-030` feature alongside winit and the software renderer. In an application with only opaque windows, select the backend before creating the UI.
