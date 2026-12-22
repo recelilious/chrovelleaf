@@ -143,6 +143,12 @@ For an application that paints many small rounded elements, build a fresh kit wi
 
 The prepared compiler inlines Divider without creating a clip for a constant visibility binding. Caller visibility still applies. The software renderer draws opaque, borderless rectangles with four one-physical-pixel radii and no clipped corners using solid spans and the pinned rasterizer's corner coverage. Other shapes use the general path. Keep normal damage tracking for forms and scrolling.
 
+### Reusing plain paragraphs
+
+The fast profile also handles contiguous glyph masks and avoids redundant vector font matching on the software Parley path. For repeated list labels or documents with many short paragraphs and a **fixed font collection**, set `CHROVELLEAF_REUSE_TEXT=1` before constructing the UI. Leave this variable unset for sensitive text or applications that modify a shared font collection independently of Slint.
+
+This process option applies to all users of the prepared Slint core. Each font context keeps up to 192 plain paragraphs of at most 512 UTF-8 bytes each, including their text and shaped layouts. Entries survive one unused frame and can remain in memory while idle. Registering fonts through the context or clearing its registrations discards them. Changes through external collection clones are invisible to this cache. Matching requires the exact text and shaping settings. Styled text, empty paragraphs and longer paragraphs take the original path. Line breaking, selection and paint still use the current item. See [the measurements and trade-offs](performance-text.md).
+
 ### Continuous animation on Windows
 
 For a single **opaque, independent top-level window** that changes most of its pixels every frame, try `CHROVELLEAF_PRESENT=flip` before launch. Enable Slint's `unstable-winit-030` feature alongside winit and the software renderer. In an application with only opaque windows, select the backend before creating the UI.

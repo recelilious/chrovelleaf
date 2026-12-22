@@ -169,6 +169,12 @@ export component InputProbeWindow inherits Window {
     title: "Chrovelleaf input and display benchmark";
     background: #e5e5e5;
 
+    in property <string> document;
+    if root.document != "": TextArea {
+        x: 20px; y: 96px; width: 560px; height: 185px;
+        text: root.document;
+    }
+
     in property <color> marker-color;
     in property <bool> phase;
 

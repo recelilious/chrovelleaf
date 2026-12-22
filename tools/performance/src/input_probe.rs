@@ -167,12 +167,18 @@ pub fn run(mut args: impl Iterator<Item = String>) -> Result<Value, Box<dyn Erro
         .renderer_name("software".into())
         .with_winit_window_attributes_hook(|attributes| {
             attributes
+                .with_transparent(false)
                 .with_resizable(false)
                 .with_active(false)
                 .with_window_level(WindowLevel::AlwaysOnTop)
         })
         .select()?;
     let window = InputProbeWindow::new()?;
+    let document = std::env::var("CHROVELLEAF_INPUT_DOCUMENT").as_deref() == Ok("1");
+    let seed = document.then(crate::interactive::document);
+    if let Some(text) = &seed {
+        window.set_document(text.as_str().into());
+    }
     update_marker(&window, 0);
 
     let handled = Rc::new(RefCell::new(Vec::with_capacity(keys.into())));
@@ -200,7 +206,11 @@ pub fn run(mut args: impl Iterator<Item = String>) -> Result<Value, Box<dyn Erro
         {
             let sequence = captured.len() as u8 + 1;
             let winit_qpc = qpc().expect("timestamp the winit key event");
-            update_marker(&weak.unwrap(), sequence);
+            let window = weak.unwrap();
+            if let Some(text) = &seed {
+                window.set_document(format!("{sequence:03} {text}").into());
+            }
+            update_marker(&window, sequence);
             captured.push(KeyHandled {
                 sequence,
                 f9,
@@ -255,14 +265,16 @@ pub fn run(mut args: impl Iterator<Item = String>) -> Result<Value, Box<dyn Erro
         .join()
         .map_err(|_| "the input probe worker panicked")?;
     let handled = handled.take();
-    Ok(report(
+    let mut result = report(
         keys,
         interval_ms_requested,
         frequency,
         monitor_refresh,
         &handled,
         output,
-    ))
+    );
+    result["document"] = json!(document);
+    Ok(result)
 }
 
 fn report(

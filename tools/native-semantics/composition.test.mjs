@@ -125,6 +125,15 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(presenter, /DXGI_SWAP_EFFECT_FLIP_DISCARD/);
   assert.match(prepared('vendor/i-slint-backend-winit-1.19.1/renderer/sw.rs'), /drop\(self.flip.take\(\)\)/);
   assert.match(prepared('vendor/i-slint-renderer-software-1.19.1/lib.rs'), /fast_paint_matches_the_general_rasterizer/);
+  const parley = 'vendor/i-slint-core-1.19.1/textlayout/sharedparley';
+  assert(!existsSync(join(stage, parley, 'chrovelleaf-shapes.rs')));
+  assert.doesNotMatch(staged(parley + '.rs'), /plain_shapes/);
+  assert.match(prepared(parley + '/chrovelleaf-shapes.rs'), /CHROVELLEAF_REUSE_TEXT/);
+  assert.equal(prepared(parley + '.rs').match(/self\.plain_shapes\.clear\(\)/g)?.length, 2);
+  assert.match(prepared(parley + '/shaping.rs'), /let plain = matches!\(&text, PlainOrStyledText::Plain/);
+  assert.match(prepared('vendor/i-slint-renderer-software-1.19.1/lib.rs'),
+    /!parley_disabled\(\) && fonts::no_bitmap_fonts\(\)/);
+  assert.match(prepared('vendor/i-slint-renderer-software-1.19.1/draw_functions.rs'), /mask\) in line_buffer/);
   const divider = 'chrovelleaf-0.1.0/ui/controls/divider.slint';
   const geometry = 'vendor/i-slint-compiler-1.19.1/passes/default_geometry.rs';
   assert.match(staged(divider), /component Divider inherits Rectangle/);

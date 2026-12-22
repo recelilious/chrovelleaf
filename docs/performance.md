@@ -1,6 +1,6 @@
 # Native performance benchmark
 
-Start with [editing, smooth scrolling and menu search](performance-interactive.md) for the latest application measurements, pixel checks and reproduction steps. For dense full-window animation, see [Windows presentation](#dense-animation-on-windows).
+Start with [text layout, whole-row scrolling and desktop response](performance-text.md) for the optional rendering profile. For the standard package, see [editing, smooth scrolling and menu search](performance-interactive.md). For dense full-window animation, see [Windows presentation](#dense-animation-on-windows).
 
 See the [packaged ListView benchmark](performance-listview.md) for wheel scrolling, End navigation, and idle measurements with the public collection controller.
 See the [packaged TableView and TreeView benchmark](performance-table-tree.md) for editing, column width, expansion, and million-row navigation measurements.
