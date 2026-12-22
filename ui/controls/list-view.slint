@@ -323,6 +323,13 @@ export component CollectionListView inherits Rectangle {
     out property <int> first-realized: measured ? max(0, measured-index(scroll-offset) - (scroll-offset < rows-height ? 1 : 0))
         : max(0, min(count, floor(scroll-offset / step) - 1));
 
+    // Slint propagates scroll invalidation even when the integer index
+    // stays the same. Only refresh delegate data when a row boundary
+    // moves. Keep geometry live for the wheel event's immediate hover pass.
+    private property <int> data-start;
+    init => { data-start = first-realized; }
+    changed first-realized => { data-start = first-realized; }
+
     private property <int> count: collection.rows.length;
     private property <length> edge: quiet ? 0px : CollectionsTokens.border;
     private property <length> step: max(1px, row-height);
@@ -600,7 +607,7 @@ export component CollectionListView inherits Rectangle {
         for slot in root.realized-count: ListViewItem {
             row-index: root.first-realized + slot;
             grid-row: true;
-            row-data: root.collection.rows[self.row-index];
+            row-data: root.collection.rows[root.data-start + slot];
             x: 0px;
             y: root.row-edge(self.row-index);
             width: view.width;
@@ -639,7 +646,10 @@ export component CollectionListView inherits Rectangle {
             row-touch := TouchArea {
                 width: parent.width;
                 height: parent.height;
-                enabled: root.enabled && !parent.row-data.disabled;
+                // The synthetic move following a wheel runs before changed
+                // handlers. Consult the destination row during that pass.
+                enabled: root.enabled && !(root.data-start == root.first-realized
+                    ? parent.row-data.disabled : root.collection.rows[parent.row-index].disabled);
                 property <string> pressed-key;
                 property <bool> checkbox-origin;
                 pointer-event(event) => {

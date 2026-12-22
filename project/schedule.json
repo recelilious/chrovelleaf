@@ -263,6 +263,18 @@
   ],
   "tasks": [
     {
+      "id": "interactive-performance",
+      "issue": 668,
+      "title": "Reduce input and projection costs in real application workloads",
+      "owner": "root",
+      "branch": "codex/interactive-performance",
+      "pr": null,
+      "needs": ["render-throughput"],
+      "status": "in-progress",
+      "acceptance": "Compare localized filtering, text editing and a mixed window. Preserve observable behavior and the public import contract.",
+      "resume": "Measure low-repetition searches and mixed control edits against 810a1758 before selecting optimizations."
+    },
+    {
       "id": "render-throughput",
       "issue": 666,
       "title": "Improve dense and ordinary application performance with behavior checks",

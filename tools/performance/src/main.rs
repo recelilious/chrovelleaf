@@ -16,6 +16,7 @@ use slint::winit_030 as native_winit;
 #[cfg(any(windows, target_os = "linux"))]
 mod card_view;
 mod divider_placement;
+mod interactive;
 #[cfg(windows)]
 mod input_probe;
 #[cfg(target_os = "linux")]
@@ -433,6 +434,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Err("unset SLINT_LINE_BY_LINE to measure the regular software renderer".into());
     }
     let mode = std::env::args().nth(1);
+    if mode.as_deref() == Some("interactive") {
+        return interactive::run();
+    }
     if mode.as_deref() == Some("menu-filter") {
         return menu_filter::run();
     }

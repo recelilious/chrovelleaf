@@ -445,10 +445,14 @@ component FieldBase inherits FieldMetrics {
                             }
                         }
 
-                        changed preferred-width => {
+                        // Only measure the scrollable axis. A wrapped edit does
+                        // not need a second, unconstrained line layout.
+                        private property <length> scroll-width: root.multiline ? 0px : self.preferred-width;
+                        private property <length> scroll-height: root.multiline ? self.preferred-height : 0px;
+                        changed scroll-width => {
                             clipper.content-x = min(0px, max(clipper.width - clipper.content-width, clipper.content-x));
                         }
-                        changed preferred-height => {
+                        changed scroll-height => {
                             clipper.content-y = min(0px, max(clipper.height - clipper.content-height, clipper.content-y));
                         }
 
