@@ -268,11 +268,11 @@
       "title": "Measure default Windows presentation deadlines and reduce whole-row paint cost",
       "owner": "root",
       "branch": "codex/default-presentation",
-      "pr": null,
+      "pr": 675,
       "needs": ["paragraph-runs"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare whole-row cost and pixels against both prior profiles. Account for every Windows marker and report total latency, post-submit time and misses at 8.33 ms.",
-      "resume": "Compare the 9a40a7c6 builds with frame-local ellipsis reuse. Keep the default Windows path unless a repeatable gain preserves behavior."
+      "resume": "83cd1817 improved row p50 in all nine groups. Six interactive tests and composition passed. The default 8.33 ms deadline remains open. See docs/performance-deadlines.md before considering further presenter work."
     },
     {
       "id": "paragraph-runs",
