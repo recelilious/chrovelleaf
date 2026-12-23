@@ -268,11 +268,11 @@
       "title": "Reduce long document input latency and measure DXGI private memory costs",
       "owner": "root",
       "branch": "codex/flip-tail",
-      "pr": null,
+      "pr": 679,
       "needs": ["retained-flip"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Account for 13 over-budget updates, preserve input and pixels, measure private memory and compare matched desktop traces.",
-      "resume": "Trace render and submission work against #677 and retain only verified improvements."
+      "resume": "9781a2bc passed seven interactive tests, 56 frame comparisons, 18 input hashes, desktop color checks and composition. The optional WARP path missed 4/160 deadlines. See docs/performance-document-tail.md for first-key dispatch and remaining display latency."
     },
     {
       "id": "retained-flip",
