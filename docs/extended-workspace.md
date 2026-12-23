@@ -143,6 +143,8 @@ For an application that paints many small rounded elements, build a fresh kit wi
 
 The prepared compiler inlines Divider without creating a clip for a constant visibility binding. Caller visibility still applies. The software renderer draws opaque, borderless rectangles with four one-physical-pixel radii and no clipped corners using solid spans and the pinned rasterizer's corner coverage. Other shapes use the general path. Keep normal damage tracking for forms and scrolling.
 
+The fast profile also recycles bounded thread-local storage for property dependencies. See [CPU time and allocations at 8,192 instances](performance-dense-updates.md). This does not change property notification order.
+
 ### Reusing plain paragraphs
 
 The fast profile also handles contiguous glyph masks and avoids redundant vector font matching on the software Parley path. For repeated list labels or documents with many short paragraphs and a **fixed font collection**, set `CHROVELLEAF_REUSE_TEXT=1` before constructing the UI. Leave this variable unset for sensitive text or applications that modify a shared font collection independently of Slint.
@@ -183,6 +185,8 @@ Keep transparent windows transparent. Owned windows, child windows, line-by-line
 | `flip-warp` | Sparse updates with lower process memory on the tested Windows PC | Same dirty uploads with the [Windows WARP software device](https://learn.microsoft.com/en-us/windows/win32/direct3darticles/directx-warp) |
 
 For a text-heavy editor, try `CHROVELLEAF_PRESENT=flip-warp` with the same opaque window hook. Check for `two buffers, dirty, WARP` in the trace. [Document input results](performance-document-tail.md) include memory and deadline misses. Measure CPU usage on your own workload before choosing WARP for animation.
+
+When upload volume matters, `CHROVELLEAF_TIGHT_DAMAGE=1` can narrow the largest recurring damage box for `flip-dirty` or `flip-warp`. It retains up to 512 KiB of extra pixel data per window. Leave it off for sensitive content and for general use. [Short tests](performance-dense-updates.md#optional-smaller-dxgi-updates) showed much smaller transfers with mixed latency results.
 
 The [Windows input comparison](performance-flip-dirty.md) found the largest savings on small changes. Set `CHROVELLEAF_FULL_REDRAW=1` to force full redraws and uploads on the sequential chain when diagnosing a difference. The setting does not switch presenters.
 

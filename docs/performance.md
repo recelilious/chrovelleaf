@@ -1,6 +1,6 @@
 # Native performance benchmark
 
-The [document input study](performance-document-tail.md) breaks down the 13 missed deadlines, measures paragraph reflow and compares hardware DXGI with WARP. The [Windows dirty rectangle study](performance-flip-dirty.md) covers sparse and text-heavy uploads. The [whole-row and Windows deadline study](performance-deadlines.md) covers ListView and two default presentation experiments.
+The [dense update study](performance-dense-updates.md) compares CPU time, Rust allocations and p99 for 8,192 Dividers and a 48-paragraph editor. The [document input study](performance-document-tail.md) covers paragraph reflow and WARP. See also [dirty rectangle uploads](performance-flip-dirty.md) and [ListView and default presentation](performance-deadlines.md).
 
 See [long paragraphs and Windows latency](performance-paragraphs.md) for the incremental text option and [whole-row scrolling and desktop response](performance-text.md) for the fast rendering profile. For the standard package, see [editing, smooth scrolling and menu search](performance-interactive.md). For dense full-window animation, see [Windows presentation](#dense-animation-on-windows).
 

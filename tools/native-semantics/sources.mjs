@@ -12,6 +12,7 @@ import {clockFormValidationWidgets} from './form-validation-patches.mjs';
 import {listViewGridWidgets} from './listview-grid-patches.mjs';
 import {accessKitLicenses, applyChanges, isAccessKitPackage, upstream, widgets} from './patches.mjs';
 import {applyFastPaint} from './fast-paint.mjs';
+import {applyFastBindings} from './fast-bindings.mjs';
 import {applyFastText} from './fast-text.mjs';
 import {installAsciiSelector, installRuns, installFrameEllipsis} from './paragraph-runs.mjs';
 import {windowsFlip, flipSource} from './windows-flip.mjs';
@@ -249,10 +250,13 @@ export function prepareSources({archive, destination, registry, requirePointer =
     applyFastPaint(renderer);
     const core = join(vendor, registry.find(input => input.name === 'i-slint-core').stem);
     applyFastText(core, renderer);
+    applyFastBindings(core);
+    appendFileSync(join(core, 'CHROVELLEAF-PATCH.md'),
+      '\nChrovelleaf reuses dependency storage in properties.rs and chrovelleaf-bindings.rs and the screen transform helper in partial_renderer.rs.\n');
     appendFileSync(join(core, 'CHROVELLEAF-PATCH.md'),
       '\nChrovelleaf added optional plain paragraph and line layout reuse in textlayout/sharedparley.rs, sharedparley/shaping.rs, sharedparley/layout.rs and sharedparley/chrovelleaf-shapes.rs.\n');
     appendFileSync(join(renderer, 'CHROVELLEAF-PATCH.md'),
-      '\nChrovelleaf optimized Parley dispatch in lib.rs and fonts.rs and contiguous alpha masks in draw_functions.rs.\n');
+      '\nChrovelleaf optimized Parley dispatch in lib.rs and fonts.rs, color table checks in fonts/vectorfont.rs and contiguous alpha masks in draw_functions.rs.\n');
     appendFileSync(join(renderer, 'CHROVELLEAF-PATCH.md'),
       '\nChrovelleaf optimized software rasterization in lib.rs. Original Git revision: ' + software.commit + '\n');
     const backend = registry.find(input => input.name === 'i-slint-backend-winit');

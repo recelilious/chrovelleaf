@@ -263,6 +263,18 @@
   ],
   "tasks": [
     {
+      "id": "dense-updates",
+      "issue": 680,
+      "title": "Reduce dense divider updates, heap traffic and text damage",
+      "owner": "root",
+      "branch": "codex/dense-updates",
+      "pr": null,
+      "needs": ["flip-tail"],
+      "status": "in-progress",
+      "acceptance": "Compare main-thread CPU, successful Rust allocations and p99 at 8192 items and during document edits. Check pixel and interaction parity.",
+      "resume": "Measure the same offscreen update sequences against 26417be2 before adopting optimizations."
+    },
+    {
       "id": "flip-tail",
       "issue": 678,
       "title": "Reduce long document input latency and measure DXGI private memory costs",

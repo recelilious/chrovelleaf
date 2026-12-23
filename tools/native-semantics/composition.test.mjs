@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {existsSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
+import {existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {test} from 'node:test';
@@ -131,6 +131,21 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(prepared('vendor/parley_engine-0.12.0/Cargo.toml'), /\[dependencies\.harfrust\]\nversion = "=0.12.0"/);
   assert(!existsSync(join(stage, 'vendor/i-slint-backend-winit-1.19.1/renderer/windows-flip.rs')));
   const presenter = prepared('vendor/i-slint-backend-winit-1.19.1/renderer/windows-flip.rs');
+  const props = 'vendor/i-slint-core-1.19.1/properties.rs';
+  assert.doesNotMatch(staged(props), /clear_dependencies|push_dependency/);
+  assert.equal(prepared(props).match(/\.clear_dependencies\(\)/g)?.length, 2);
+  assert.match(prepared(props), /dep_nodes\.push_dependency\(node\)/);
+  assert.match(presenter, /history\.refine\(/);
+  assert.match(presenter, /CHROVELLEAF_TIGHT_DAMAGE/);
+  // Exercise the exact rectangle logic without creating a display or D3D device.
+  const bounds = presenter.slice(presenter.indexOf('struct TextDamage {'), presenter.indexOf('impl Surface {'));
+  assert(bounds.startsWith('struct TextDamage {') && bounds.includes('fn refine('));
+  const probe = join(scratch, 'damage.rs');
+  const binary = join(scratch, process.platform === 'win32' ? 'damage.exe' : 'damage');
+  writeFileSync(probe, readFileSync(join(project, 'tools/native-semantics/text-damage.test.rs'), 'utf8')
+    + '\n#[derive(Default)]\n' + bounds);
+  execFileSync('rustc', ['--edition=2024', '--test', probe, '-o', binary]);
+  execFileSync(binary);
   assert.match(presenter, /CHROVELLEAF_PRESENT"/);
   assert.match(presenter, /DXGI_SWAP_EFFECT_FLIP_DISCARD/);
   assert.match(presenter, /DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL/);

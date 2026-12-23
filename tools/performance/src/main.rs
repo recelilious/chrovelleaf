@@ -16,6 +16,8 @@ use slint::winit_030 as native_winit;
 #[cfg(any(windows, target_os = "linux"))]
 mod card_view;
 mod divider_placement;
+#[cfg(all(windows, feature = "hot-path"))]
+mod hot_path;
 #[cfg(windows)]
 mod input_probe;
 mod interactive;
@@ -438,6 +440,10 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Err("unset SLINT_LINE_BY_LINE to measure the regular software renderer".into());
     }
     let mode = std::env::args().nth(1);
+    #[cfg(all(windows, feature = "hot-path"))]
+    if mode.as_deref() == Some("hot") {
+        return hot_path::run();
+    }
     if mode.as_deref() == Some("interactive") {
         return interactive::run();
     }

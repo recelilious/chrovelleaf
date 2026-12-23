@@ -6,6 +6,7 @@ publish = false
 
 [features]
 default = ["winit"]
+hot-path = ["windows-sys/Win32_System_WindowsProgramming"]
 skia-probe = ["slint/renderer-skia"]
 winit = ["slint/backend-winit"]
 wayland = ["slint/backend-winit-wayland"]

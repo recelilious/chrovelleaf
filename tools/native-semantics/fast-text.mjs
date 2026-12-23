@@ -54,7 +54,23 @@ pub(super) fn no_bitmap_fonts() -> bool {
 
 $&`],
   ]);
+  edit(join(renderer, 'fonts/vectorfont.rs'), [
+    ['pub struct VectorFont {', '$&\n    has_color_layers: core::cell::OnceCell<bool>,'],
+    ['            synthesis: fontique::Synthesis::default(),', '$&\n            has_color_layers: Default::default(),'],
+    [`                let has_layers =
+                    self.swash_font_ref().table(swash::tag_from_bytes(b"COLR")).is_some();`,
+      `                let has_layers = *self.has_color_layers.get_or_init(||
+                    self.swash_font_ref().table(swash::tag_from_bytes(b"COLR")).is_some());`],
+  ]);
   edit(join(renderer, 'lib.rs'), [
+    ['        let font_request = text_input.font_request(self_rc);\n        let font = {',
+      `        let font_request = text_input.font_request(self_rc);
+        #[cfg(feature = "systemfonts")]
+        if !parley_disabled() && fonts::no_bitmap_fonts() {
+            sharedparley::draw_text_input(self, text_input, self_rc, size, self.text_layout_cache);
+            return;
+        }
+        let font = {`],
     ['        let font_request = text.font_request(self_rc);\n\n        let font = {',
       `        let font_request = text.font_request(self_rc);
 
