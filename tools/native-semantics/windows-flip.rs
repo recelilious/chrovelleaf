@@ -27,6 +27,7 @@ pub(super) struct Flip {
     mode: Mode,
     valid: Option<(u32, u32, u32)>,
     rects: Vec<RECT>,
+    text_damage: Option<TextDamage>,
     trace: Option<RefreshTrace>,
 }
 
@@ -127,6 +128,9 @@ impl Flip {
                     mode,
                     valid: None,
                     rects: Vec::new(),
+                    text_damage: (mode != Mode::Full
+                        && std::env::var("CHROVELLEAF_TIGHT_DAMAGE").as_deref() == Ok("1"))
+                    .then(TextDamage::default),
                     trace: (std::env::var("CHROVELLEAF_PRESENT_TRACE").as_deref() == Ok("frames"))
                         .then(RefreshTrace::default),
                 })
@@ -179,6 +183,13 @@ impl Flip {
                 };
                 self.rects.push(rect);
             }
+        }
+        if let Some(history) = &mut self.text_damage {
+            history.refine(
+                &mut self.rects,
+                bytemuck::cast_slice(&self.pixels),
+                width as usize,
+            );
         }
         let surface = self.surface.as_mut().ok_or("missing DXGI surface")?;
         let visible =
@@ -253,6 +264,77 @@ fn checked_rect(left: i32, top: i32, w: u32, h: u32, width: u32, height: u32) ->
         right,
         bottom,
     })
+}
+
+// Slint invalidates the visible input rectangle even for a one-character
+// edit. Compare the largest stable box with the last frame before upload.
+// Never infer ink extents from byte positions or font metrics.
+#[derive(Default)]
+struct TextDamage {
+    last: Option<RECT>,
+    rows: Vec<u32>,
+}
+
+impl TextDamage {
+    fn refine(&mut self, rects: &mut Vec<RECT>, pixels: &[u32], stride: usize) {
+        let previous = self.last.take();
+        let area = |r: &RECT| (r.right - r.left) as usize * (r.bottom - r.top) as usize;
+        let Some((index, &rect)) = rects.iter().enumerate().max_by_key(|(_, r)| area(r)) else {
+            return;
+        };
+        // Bound retained storage to 512 KiB. Avoid adding work to tiny
+        // updates and dense animations. A gap invalidates the whole history.
+        let len = area(&rect);
+        if !(4096..=131072).contains(&len) || len > pixels.len() / 4 * 3 {
+            return;
+        }
+        let width = (rect.right - rect.left) as usize;
+        let source = |y: i32| {
+            let offset = y as usize * stride + rect.left as usize;
+            &pixels[offset..offset + width]
+        };
+        self.last = Some(rect);
+        if previous != Some(rect) {
+            self.rows.clear();
+            self.rows.reserve_exact(len);
+            for y in rect.top..rect.bottom {
+                self.rows.extend_from_slice(source(y));
+            }
+            return;
+        }
+        let mut changed = RECT {
+            left: rect.right,
+            top: rect.bottom,
+            right: rect.left,
+            bottom: rect.top,
+        };
+        for (y, old) in (rect.top..rect.bottom).zip(self.rows.chunks_exact_mut(width)) {
+            let row = source(y);
+            if row == old {
+                continue;
+            }
+            let first = row
+                .iter()
+                .zip(old.iter())
+                .position(|(a, b)| a != b)
+                .unwrap();
+            let last = row
+                .iter()
+                .zip(old.iter())
+                .rposition(|(a, b)| a != b)
+                .unwrap();
+            changed.left = changed.left.min(rect.left + first as i32);
+            changed.right = changed.right.max(rect.left + last as i32 + 1);
+            changed.top = changed.top.min(y);
+            changed.bottom = y + 1;
+            old[first..=last].copy_from_slice(&row[first..=last]);
+        }
+        if changed.top < changed.bottom {
+            rects[index] = changed;
+        } else if rects.len() > 1 {
+            rects.remove(index);
+        }
+    }
 }
 
 impl Surface {

@@ -151,6 +151,80 @@ pub fn run() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+fn dependency_reuse_unlinks_old_branches_across_nested_updates() {
+    use slint::private_unstable_api::re_exports::{Property, PropertyTracker};
+    let selector = Rc::pin(Property::new(false));
+    let left = Rc::pin(Property::new(10));
+    let right = Rc::pin(Property::new(20));
+    let derived = Box::pin(Property::<i32>::default());
+    derived.set_binding({
+        let (s, l, r) = (selector.clone(), left.clone(), right.clone());
+        move || {
+            if s.as_ref().get() {
+                l.as_ref().get()
+            } else {
+                r.as_ref().get()
+            }
+        }
+    });
+    let outer = Box::pin(<PropertyTracker>::default());
+    let inner = Box::pin(<PropertyTracker>::default());
+    let read = || {
+        outer
+            .as_ref()
+            .evaluate(|| inner.as_ref().evaluate(|| derived.as_ref().get()))
+    };
+    for i in 0..20 {
+        let use_left = i % 2 == 0;
+        selector.set(use_left);
+        let (active, idle) = if use_left {
+            (&left, &right)
+        } else {
+            (&right, &left)
+        };
+        assert_eq!(read(), active.as_ref().get());
+        idle.set(1000 + i);
+        assert!(!outer.is_dirty() && !inner.is_dirty() && !derived.is_dirty());
+        active.set(100 + i);
+        assert!(outer.is_dirty() && inner.is_dirty() && derived.is_dirty());
+        assert_eq!(read(), 100 + i);
+    }
+    drop(outer);
+    drop(inner);
+    drop(derived);
+    selector.set(true);
+    left.set(0);
+    right.set(0);
+}
+
+#[test]
+fn dependency_reuse_survives_overflow_and_shrink() {
+    use slint::private_unstable_api::re_exports::{Property, PropertyTracker};
+    let scope = Box::pin(<PropertyTracker>::default());
+    let sources: Vec<_> = (0..32770).map(|i| Box::pin(Property::new(i))).collect();
+    for n in [32770, 1, 8192, 0, 32770] {
+        scope.as_ref().evaluate(|| {
+            for source in &sources[..n] {
+                let _ = source.as_ref().get();
+            }
+        });
+        if n < sources.len() {
+            let other = &sources[n];
+            other.as_ref().set(other.as_ref().get() + 1);
+            assert!(!scope.is_dirty());
+        }
+        if n != 0 {
+            let watched = &sources[n - 1];
+            watched.as_ref().set(watched.as_ref().get() + 1);
+            assert!(scope.is_dirty());
+        }
+    }
+    drop(sources);
+    scope.as_ref().evaluate(|| ());
+    assert!(!scope.is_dirty());
+}
+
+#[test]
 fn repeated_dividers_keep_dynamic_visibility_and_centered_strokes() {
     let adapter = MinimalSoftwareWindow::new(RepaintBufferType::ReusedBuffer);
     slint::platform::set_platform(Box::new(PlatformWindow(adapter.clone()))).unwrap();
