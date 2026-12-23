@@ -263,6 +263,18 @@
   ],
   "tasks": [
     {
+      "id": "retained-flip",
+      "issue": 676,
+      "title": "Reduce Windows DXGI flip redraw and upload costs for sparse windows",
+      "owner": "root",
+      "branch": "codex/retained-flip",
+      "pr": null,
+      "needs": ["default-presentation"],
+      "status": "in-progress",
+      "acceptance": "Preserve default and full flip behavior. Require pixel parity, safe invalidation, matched Windows desktop latency and upload measurements.",
+      "resume": "Compare the two-buffer sequential presenter with full flip on the same document and marker sequence."
+    },
+    {
       "id": "default-presentation",
       "issue": 674,
       "title": "Measure default Windows presentation deadlines and reduce whole-row paint cost",
