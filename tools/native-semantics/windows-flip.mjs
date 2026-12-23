@@ -23,7 +23,7 @@ pub struct WinitSoftwareRenderer {
   [sw, '        let winit_window = surface.window().clone();', `        let winit_window = surface.window().clone();
         #[cfg(windows)]
         if let Some(flip) = self.flip.borrow_mut().as_mut() {
-            flip.draw(&self.renderer, &winit_window, size.width, size.height)
+            flip.draw(&self.renderer, &winit_window, size.width, size.height, window.scale_factor())
                 .map_err(|e| format!("DXGI presentation failed: {e}"))?;
             return Ok(DrawOutcome::Success);
         }`],

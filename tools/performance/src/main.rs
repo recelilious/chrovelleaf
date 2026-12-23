@@ -297,7 +297,11 @@ fn observe_gl(window: &slint::Window) -> Result<Rc<RefCell<Option<String>>>, Box
 }
 
 fn run(config: Rc<Config>) -> Result<Value, Box<dyn Error>> {
-    let opaque = !config.skia && std::env::var("CHROVELLEAF_PRESENT").as_deref() == Ok("flip");
+    let opaque = !config.skia
+        && matches!(
+            std::env::var("CHROVELLEAF_PRESENT").as_deref(),
+            Ok("flip" | "flip-dirty")
+        );
     let sample = matches!(config.workload, Workload::Population)
         && std::env::var("CHROVELLEAF_SAMPLE_DIVIDER").as_deref() == Ok("1");
     let attrs = move |a: winit::window::WindowAttributes| {

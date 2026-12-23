@@ -263,6 +263,18 @@
   ],
   "tasks": [
     {
+      "id": "retained-flip",
+      "issue": 676,
+      "title": "Reduce Windows DXGI flip redraw and upload costs for sparse windows",
+      "owner": "root",
+      "branch": "codex/retained-flip",
+      "pr": 677,
+      "needs": ["default-presentation"],
+      "status": "done",
+      "acceptance": "Preserve default and full flip behavior. Require pixel parity, safe invalidation, matched Windows desktop latency and upload measurements.",
+      "resume": "510255e3 passed damage replay, document pixel hashes, visible desktop checks and composition. Sparse uploads fell to 3,424 pixels. The default is unchanged. See docs/performance-flip-dirty.md for the remaining deadline and memory limits."
+    },
+    {
       "id": "default-presentation",
       "issue": 674,
       "title": "Measure default Windows presentation deadlines and reduce whole-row paint cost",

@@ -247,16 +247,17 @@ pub fn run(mut args: impl Iterator<Item = String>) -> Result<Value, Box<dyn Erro
             })
             .flatten();
         if let Some((hwnd, center, refresh_rate)) = target {
+            let warm_memory = crate::windows::ProcessSnapshot::read().ok();
             *held_worker.borrow_mut() =
                 Some(thread::spawn(move || measure(hwnd, center, keys, interval)));
-            *held_error.borrow_mut() = Some(Ok(refresh_rate));
+            *held_error.borrow_mut() = Some(Ok((refresh_rate, warm_memory)));
         } else {
             *held_error.borrow_mut() = Some(Err("winit did not expose the Win32 benchmark window"));
             let _ = slint::quit_event_loop();
         }
     });
     window.run()?;
-    let monitor_refresh = startup_error
+    let (monitor_refresh, warm_memory) = startup_error
         .take()
         .ok_or("the input window closed during warm-up")??;
     let output = worker
@@ -274,6 +275,7 @@ pub fn run(mut args: impl Iterator<Item = String>) -> Result<Value, Box<dyn Erro
         output,
     );
     result["document"] = json!(document);
+    result["before_desktop_capture"] = json!(warm_memory);
     Ok(result)
 }
 

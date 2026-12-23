@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Instrument a disposable Windows --performance workspace only. Run at 1x.
 import assert from 'node:assert/strict';
-import {readFileSync, writeFileSync} from 'node:fs';
+import {existsSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 
 const root = process.argv[2];
@@ -13,7 +13,7 @@ function after(anchor, lines) {
   assert.equal(source.split(anchor).length, 2);
   source = source.replace(anchor, '$&\n' + lines);
 }
-after('fn render(&self, window: &i_slint_core::api::Window) -> Result<DrawOutcome, PlatformError> {', `
+const clock = `
         fn clock() -> i64 {
             #[link(name = "kernel32")]
             unsafe extern "system" { fn QueryPerformanceCounter(t: *mut i64) -> i32; }
@@ -24,6 +24,8 @@ after('fn render(&self, window: &i_slint_core::api::Window) -> Result<DrawOutcom
         }
         static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
         let traced = *ENABLED.get_or_init(|| std::env::var("CHROVELLEAF_TRACE_INPUT").as_deref() == Ok("1"));
+`;
+after('fn render(&self, window: &i_slint_core::api::Window) -> Result<DrawOutcome, PlatformError> {', clock + `
         static FLUSH: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
         let flush = *FLUSH.get_or_init(|| std::env::var("CHROVELLEAF_TRACE_FLUSH").as_deref() == Ok("1"));
         static UNION: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
@@ -61,3 +63,48 @@ after('                .map_err(|e| format!("Error presenting softbuffer buffer:
                 eprintln!("input-paint {marker} {start} {pre} {returned} {flushed} {rects} {pixels}");
             }`);
 writeFileSync(path, source);
+
+const flip = join(root, 'vendor/i-slint-backend-winit-1.19.1/renderer/windows-flip.rs');
+if (existsSync(flip) && readFileSync(flip, 'utf8').includes('Ok("flip-dirty")')) {
+  source = readFileSync(flip, 'utf8').replaceAll('\r\n', '\n');
+  after('let pitch = width.checked_mul(4).ok_or("invalid BGRA row size")?;', clock + `
+        let entered = traced.then(clock);`);
+  after('let surface = self.surface.as_mut().ok_or("missing DXGI surface")?;', `
+        let before = traced.then(clock);`);
++  after('            self.valid = Some(key);\n        }', `
+        if let (Some(start), Some(pre)) = (entered, before) {
+            let returned = clock();
+            assert_eq!((width, height), (600, 300));
+            let marker = self.pixels[44 * 600 + 44].0 & 0xffffff;
+            let rects = self.rects.len().max(1);
+            let pixels = if self.rects.is_empty() { width * height } else {
+                self.rects.iter().map(|r| ((r.right-r.left)*(r.bottom-r.top)) as u32).sum()
+            };
+            eprintln!("input-paint {marker} {start} {pre} {returned} {returned} {rects} {pixels}");
+            if std::env::var_os("CHROVELLEAF_CHECK_FLIP").is_some() {
+                use std::hash::{DefaultHasher, Hasher};
+                let mut hash = DefaultHasher::new();
+                hash.write(bytemuck::cast_slice(&self.pixels));
+                eprintln!("input-hash {marker} {}", hash.finish());
+                // Reconstruct the next image using only the uploaded boxes.
+                thread_local! { static PREVIOUS: std::cell::RefCell<Vec<u32>> = const { std::cell::RefCell::new(Vec::new()) }; }
+                PREVIOUS.with_borrow_mut(|frame| {
+                    let src: &[u32] = bytemuck::cast_slice(&self.pixels);
+                    if self.rects.is_empty() {
+                        frame.clear();
+                        frame.extend_from_slice(src);
+                    } else {
+                        for rect in &self.rects {
+                            for y in rect.top..rect.bottom {
+                                let start = (y * 600 + rect.left) as usize;
+                                let end = (y * 600 + rect.right) as usize;
+                                frame[start..end].copy_from_slice(&src[start..end]);
+                            }
+                        }
+                        assert!(src == &frame[..], "incomplete frame damage");
+                    }
+                });
+            }
+        }`);
+  writeFileSync(flip, source);
+}

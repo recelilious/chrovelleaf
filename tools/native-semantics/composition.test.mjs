@@ -133,6 +133,10 @@ test('standard and specialized fixtures use the same combined native semantics',
   const presenter = prepared('vendor/i-slint-backend-winit-1.19.1/renderer/windows-flip.rs');
   assert.match(presenter, /CHROVELLEAF_PRESENT"/);
   assert.match(presenter, /DXGI_SWAP_EFFECT_FLIP_DISCARD/);
+  assert.match(presenter, /DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL/);
+  assert.match(presenter, /Ok\("flip-dirty"\) => true/);
+  assert.match(presenter, /\.Present1\(/);
+  assert.match(presenter, /CHROVELLEAF_FULL_REDRAW/);
   assert.match(prepared('vendor/i-slint-backend-winit-1.19.1/renderer/sw.rs'), /drop\(self.flip.take\(\)\)/);
   assert.match(prepared('vendor/i-slint-renderer-software-1.19.1/lib.rs'), /fast_paint_matches_the_general_rasterizer/);
   const parley = 'vendor/i-slint-core-1.19.1/textlayout/sharedparley';
@@ -213,4 +217,8 @@ test('standard and specialized fixtures use the same combined native semantics',
       assert.equal(readFileSync(join(alternate, path), 'utf8'), staged(path), path);
     }
   }
+  assert.doesNotMatch(presenter, /CHROVELLEAF_CHECK_FLIP/);
+  execFileSync(process.execPath, ['tools/performance/trace-softbuffer.mjs', optedIn], {cwd: project});
+  assert.match(prepared('vendor/i-slint-backend-winit-1.19.1/renderer/windows-flip.rs'),
+    /CHROVELLEAF_CHECK_FLIP/);
 });

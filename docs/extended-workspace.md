@@ -171,7 +171,15 @@ slint::BackendSelector::new()
     .select()?;
 ```
 
-Keep transparent windows transparent. Owned windows, child windows, line-by-line rendering and failed device initialization keep the usual presenter. Do not combine GDI drawing and flip presentation on the same window. The optional path rasterizes a full frame on the CPU, uploads BGRA pixels to a three-buffer D3D11 chain and presents at sync interval one with maximum frame latency one. It increases memory use. Remove the environment variable and restart to restore the usual presenter. See [Microsoft's DXGI flip model guide](https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/dxgi-flip-model).
+Keep transparent windows transparent. Owned windows, child windows, line-by-line rendering and failed device initialization keep the usual presenter. Do not combine GDI drawing and flip presentation on the same window. Both flip options use CPU rasterization, BGRA uploads, sync interval one and maximum frame latency one. Both increase process memory use. Remove the environment variable and restart to restore the usual presenter. See [Microsoft's DXGI flip model guide](https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/dxgi-flip-model).
+
+| `CHROVELLEAF_PRESENT` | Use case | Presentation |
+| --- | --- | --- |
+| Unset | General use and lower memory use | Default softbuffer path |
+| `flip` | Dense, continuous animation | Full upload to a three-buffer discard chain |
+| `flip-dirty` | Small changes to an otherwise stable opaque window | Retained CPU image and dirty rectangles on a two-buffer sequential chain |
+
+The [Windows input comparison](performance-flip-dirty.md) found the largest savings on small changes. Set `CHROVELLEAF_FULL_REDRAW=1` to force full redraws and uploads on the sequential chain when diagnosing a difference. The setting does not switch presenters.
 
 For a continuous animation, update the frame from elapsed time on `RedrawRequested` and request the next redraw only while active. Integrate this into the existing winit event handler and propagate the event to Slint. Keep input, business timers and motion preferences independent of redraw count. The benchmark toggles a color on every redraw to make skipped changes observable. The library never starts this loop for the application.
 

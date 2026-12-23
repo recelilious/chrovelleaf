@@ -2,10 +2,12 @@
 // Join the first paint for each marker to the winit and desktop QPC samples.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const [report, trace] = process.argv.slice(2);
+const [report, trace, option] = process.argv.slice(2);
+assert(option === undefined || option === '--marker-only');
 const input = JSON.parse(readFileSync(report, 'utf8'));
 const desktop = input.dxgi_desktop_duplication;
-assert(input.document && input.key_stream_matched && desktop.marker_zero_seen);
+assert.equal(input.document, option !== '--marker-only');
+assert(input.key_stream_matched && desktop.marker_zero_seen);
 assert.equal(input.handled.length, input.requested_keys);
 assert.equal(desktop.unobserved_handled_keys, 0);
 const times = new Map();

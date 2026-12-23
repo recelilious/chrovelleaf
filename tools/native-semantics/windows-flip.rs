@@ -4,12 +4,12 @@
 
 use super::{RepaintBufferType, SoftBufferPixel, SoftwareRenderer};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-use windows::core::Interface;
-use windows::Win32::Foundation::{HMODULE, HWND};
+use windows::Win32::Foundation::{HMODULE, HWND, RECT};
 use windows::Win32::Graphics::Direct3D::D3D_DRIVER_TYPE_HARDWARE;
 use windows::Win32::Graphics::Direct3D11::*;
 use windows::Win32::Graphics::Dxgi::{Common::*, *};
-use windows::Win32::UI::WindowsAndMessaging::{GetAncestor, GA_ROOTOWNER};
+use windows::Win32::UI::WindowsAndMessaging::{GA_ROOTOWNER, GetAncestor};
+use windows::core::Interface;
 use winit::window::Window;
 
 type Error = Box<dyn std::error::Error>;
@@ -17,6 +17,9 @@ type Error = Box<dyn std::error::Error>;
 pub(super) struct Flip {
     surface: Option<Surface>,
     pixels: Vec<SoftBufferPixel>,
+    dirty: bool,
+    valid: Option<(u32, u32, u32)>,
+    rects: Vec<RECT>,
     trace: Option<RefreshTrace>,
 }
 
@@ -81,10 +84,12 @@ impl Flip {
     // Called once on resume, before the first softbuffer present. Never mix
     // GDI and flip-model presentation on the same HWND.
     pub(super) fn open(window: &Window, opaque: bool) -> Option<Self> {
-        if !opaque
-            || std::env::var("CHROVELLEAF_PRESENT").as_deref() != Ok("flip")
-            || std::env::var_os("SLINT_LINE_BY_LINE").is_some()
-        {
+        let dirty = match std::env::var("CHROVELLEAF_PRESENT").as_deref() {
+            Ok("flip") => false,
+            Ok("flip-dirty") => true,
+            _ => return None,
+        };
+        if !opaque || std::env::var_os("SLINT_LINE_BY_LINE").is_some() {
             return None;
         }
         let RawWindowHandle::Win32(handle) = window.window_handle().ok()?.as_raw() else {
@@ -96,16 +101,24 @@ impl Flip {
             return None;
         }
         let size = window.inner_size();
-        match Surface::create(hwnd, size.width.max(1), size.height.max(1)) {
+        match Surface::create(hwnd, size.width.max(1), size.height.max(1), dirty) {
             Ok(presenter) => {
                 if std::env::var_os("CHROVELLEAF_PRESENT_TRACE").is_some() {
                     eprintln!(
-                        "Chrovelleaf: DXGI flip, D3D11, BGRA8, three buffers, maximum latency one"
+                        "Chrovelleaf: DXGI flip, D3D11, BGRA8, {}, maximum latency one",
+                        if dirty {
+                            "two buffers, dirty"
+                        } else {
+                            "three buffers"
+                        }
                     );
                 }
                 Some(Self {
                     surface: Some(presenter),
                     pixels: Vec::new(),
+                    dirty,
+                    valid: None,
+                    rects: Vec::new(),
                     trace: (std::env::var("CHROVELLEAF_PRESENT_TRACE").as_deref() == Ok("frames"))
                         .then(RefreshTrace::default),
                 })
@@ -123,6 +136,7 @@ impl Flip {
         window: &Window,
         width: u32,
         height: u32,
+        scale: f32,
     ) -> Result<(), Error> {
         let pitch = width.checked_mul(4).ok_or("invalid BGRA row size")?;
         let len = (width as usize)
@@ -131,38 +145,77 @@ impl Flip {
         self.pixels
             .try_reserve(len.saturating_sub(self.pixels.len()))?;
         self.pixels.resize(len, SoftBufferPixel(0));
-        renderer.set_repaint_buffer_type(RepaintBufferType::NewBuffer);
-        renderer.render(&mut self.pixels[..], width as usize);
+        // Only the CPU image persists across flips. The two DXGI buffers
+        // rotate independently. Equal areas can still have different strides.
+        let key = (width, height, scale.to_bits());
+        let reuse = self.dirty
+            && self.valid.take() == Some(key)
+            && std::env::var_os("CHROVELLEAF_FULL_REDRAW").as_deref()
+                != Some(std::ffi::OsStr::new("1"));
+        // The upstream occlusion hook sets NewBuffer. Switching back to
+        // ReusedBuffer clears the partial cache, as does taking a snapshot.
+        let partial = reuse && renderer.repaint_buffer_type() == RepaintBufferType::ReusedBuffer;
+        renderer.set_repaint_buffer_type(if reuse {
+            RepaintBufferType::ReusedBuffer
+        } else {
+            RepaintBufferType::NewBuffer
+        });
+        let region = renderer.render(&mut self.pixels[..], width as usize);
+        self.rects.clear();
+        if partial {
+            for (pos, size) in region.iter() {
+                let Some(rect) = checked_rect(pos.x, pos.y, size.width, size.height, width, height)
+                else {
+                    self.rects.clear();
+                    break;
+                };
+                self.rects.push(rect);
+            }
+        }
         let surface = self.surface.as_mut().ok_or("missing DXGI surface")?;
-        if let Err(error) = surface.present(window, width, height, &self.pixels, pitch) {
-            if !matches!(
-                error.code(),
-                DXGI_ERROR_DEVICE_REMOVED | DXGI_ERROR_DEVICE_RESET
-            ) {
-                return Err(error.into());
-            }
-            // A display change can invalidate the D3D device. Release the
-            // single chain allowed on this HWND, then retry the same pixels
-            // once. Do not run Slint bindings or application callbacks twice.
-            let Surface { chain, context, .. } = self.surface.take().unwrap();
-            drop(chain);
-            // SAFETY: the immediate context is ours, with no live back-buffer
-            // references. Drain deferred destruction before replacing the chain.
-            unsafe {
-                context.ClearState();
-                context.Flush();
-            }
-            drop(context);
-            let RawWindowHandle::Win32(handle) = window.window_handle()?.as_raw() else {
-                return Err("lost the Win32 window".into());
+        let visible =
+            match surface.present(window, width, height, &self.pixels, pitch, &mut self.rects) {
+                Ok(visible) => visible,
+                Err(error) => {
+                    if !matches!(
+                        error.code(),
+                        DXGI_ERROR_DEVICE_REMOVED | DXGI_ERROR_DEVICE_RESET
+                    ) {
+                        return Err(error.into());
+                    }
+                    // A display change can invalidate the D3D device. Release the
+                    // single chain allowed on this HWND, then retry the same pixels
+                    // once. Do not run Slint bindings or application callbacks twice.
+                    let Surface { chain, context, .. } = self.surface.take().unwrap();
+                    drop(chain);
+                    // SAFETY: the immediate context is ours, with no live back-buffer
+                    // references. Drain deferred destruction before replacing the chain.
+                    unsafe {
+                        context.ClearState();
+                        context.Flush();
+                    }
+                    drop(context);
+                    let RawWindowHandle::Win32(handle) = window.window_handle()?.as_raw() else {
+                        return Err("lost the Win32 window".into());
+                    };
+                    let mut restored = Surface::create(
+                        HWND(handle.hwnd.get() as *mut _),
+                        width,
+                        height,
+                        self.dirty,
+                    )?;
+                    let visible =
+                        restored.present(window, width, height, &self.pixels, pitch, &mut [])?;
+                    self.surface = Some(restored);
+                    if let Some(trace) = &mut self.trace {
+                        trace.previous = None;
+                        trace.unknown += 1;
+                    }
+                    visible
+                }
             };
-            let mut restored = Surface::create(HWND(handle.hwnd.get() as *mut _), width, height)?;
-            restored.present(window, width, height, &self.pixels, pitch)?;
-            self.surface = Some(restored);
-            if let Some(trace) = &mut self.trace {
-                trace.previous = None;
-                trace.unknown += 1;
-            }
+        if self.dirty && visible {
+            self.valid = Some(key);
         }
         if let Some(trace) = &mut self.trace {
             trace.sample(&self.surface.as_ref().unwrap().chain);
@@ -171,8 +224,31 @@ impl Flip {
     }
 }
 
+// Reject an entire partial update on invalid damage or full coverage. Empty
+// damage also presents a complete image, including on exposure redraws.
+fn checked_rect(left: i32, top: i32, w: u32, h: u32, width: u32, height: u32) -> Option<RECT> {
+    let right = left.checked_add_unsigned(w)?;
+    let bottom = top.checked_add_unsigned(h)?;
+    if left < 0
+        || top < 0
+        || w == 0
+        || h == 0
+        || right as u32 > width
+        || bottom as u32 > height
+        || (w, h) == (width, height)
+    {
+        return None;
+    }
+    Some(RECT {
+        left,
+        top,
+        right,
+        bottom,
+    })
+}
+
 impl Surface {
-    fn create(hwnd: HWND, width: u32, height: u32) -> Result<Self, Error> {
+    fn create(hwnd: HWND, width: u32, height: u32, dirty: bool) -> Result<Self, Error> {
         let mut device = None;
         let mut context = None;
         // SAFETY: use the default hardware adapter and valid output slots.
@@ -201,8 +277,12 @@ impl Surface {
                 Quality: 0,
             },
             BufferUsage: DXGI_USAGE_RENDER_TARGET_OUTPUT,
-            BufferCount: 3,
-            SwapEffect: DXGI_SWAP_EFFECT_FLIP_DISCARD,
+            BufferCount: if dirty { 2 } else { 3 },
+            SwapEffect: if dirty {
+                DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL
+            } else {
+                DXGI_SWAP_EFFECT_FLIP_DISCARD
+            },
             AlphaMode: DXGI_ALPHA_MODE_IGNORE,
             ..Default::default()
         };
@@ -229,8 +309,10 @@ impl Surface {
         height: u32,
         pixels: &[SoftBufferPixel],
         pitch: u32,
-    ) -> windows::core::Result<()> {
-        if self.size != (width, height) {
+        rects: &mut [RECT],
+    ) -> windows::core::Result<bool> {
+        let resized = self.size != (width, height);
+        if resized {
             // SAFETY: no previous back buffer is retained across frames.
             unsafe {
                 self.chain.ResizeBuffers(
@@ -243,19 +325,59 @@ impl Surface {
             }
             self.size = (width, height);
         }
+        let full = resized || rects.is_empty();
         // SAFETY: back buffer zero is BGRA8 at exactly this extent. Slint's
         // 0xAARRGGBB pixels are BGRA in Windows memory. UpdateSubresource
         // consumes the CPU data during the call, including all rows.
         unsafe {
             let back: ID3D11Texture2D = self.chain.GetBuffer(0)?;
-            self.context
-                .UpdateSubresource(&back, 0, None, pixels.as_ptr().cast(), pitch, 0);
+            if full {
+                self.context
+                    .UpdateSubresource(&back, 0, None, pixels.as_ptr().cast(), pitch, 0);
+            } else {
+                // checked_rect bounds every row against this CPU image. Keep
+                // the full source pitch even when copying a narrow strip.
+                for rect in rects.iter() {
+                    let area = D3D11_BOX {
+                        left: rect.left as u32,
+                        top: rect.top as u32,
+                        right: rect.right as u32,
+                        bottom: rect.bottom as u32,
+                        front: 0,
+                        back: 1,
+                    };
+                    let offset = rect.top as usize * width as usize + rect.left as usize;
+                    self.context.UpdateSubresource(
+                        &back,
+                        0,
+                        Some(&area),
+                        pixels[offset..].as_ptr().cast(),
+                        pitch,
+                        0,
+                    );
+                }
+            }
         }
         window.pre_present_notify();
-        // SAFETY: present only the fully uploaded frame on the owning thread.
-        unsafe {
-            self.chain.Present(1, DXGI_PRESENT(0)).ok()?;
-        }
-        Ok(())
+        // SAFETY: the sequential chain receives exactly the non-overlapping
+        // rectangles just overwritten from the authoritative CPU image. DXGI
+        // consumes the array synchronously. Never reuse a status-only frame.
+        let status = unsafe {
+            if full {
+                self.chain.Present(1, DXGI_PRESENT(0))
+            } else {
+                self.chain.Present1(
+                    1,
+                    DXGI_PRESENT(0),
+                    &DXGI_PRESENT_PARAMETERS {
+                        DirtyRectsCount: rects.len() as u32,
+                        pDirtyRects: rects.as_mut_ptr(),
+                        ..Default::default()
+                    },
+                )
+            }
+        };
+        status.ok()?;
+        Ok(status.0 == 0)
     }
 }

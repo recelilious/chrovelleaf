@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory)][string]$Program,
     [string[]]$ArgumentList = @(),
     [switch]$Flip,
+    [switch]$Dirty,
     [switch]$FrameStatistics
 )
 $ErrorActionPreference = 'Stop'
@@ -12,7 +13,8 @@ $previous = $env:CHROVELLEAF_PRESENT
 $previousTrace = $env:CHROVELLEAF_PRESENT_TRACE
 $trace = [System.IO.Path]::GetTempFileName()
 try {
-    $env:CHROVELLEAF_PRESENT = if ($Flip) { 'flip' } else { $null }
+    if ($Dirty -and !$Flip) { throw 'Dirty presentation requires -Flip.' }
+    $env:CHROVELLEAF_PRESENT = if ($Dirty) { 'flip-dirty' } elseif ($Flip) { 'flip' } else { $null }
     if ($FrameStatistics -and !$Flip) { throw 'Frame statistics require -Flip.' }
     $env:CHROVELLEAF_PRESENT_TRACE = if ($FrameStatistics) { 'frames' } else { '1' }
     $desktop = Join-Path (Split-Path -Parent $PSScriptRoot) 'with-desktop.ps1'
@@ -21,7 +23,8 @@ try {
     $messages = [string](Get-Content -Raw -LiteralPath $trace)
     if ($code -ne 0) { throw "Probe exited with code $code. $messages" }
     if ($Flip -and ($messages -notmatch 'Chrovelleaf: DXGI flip, D3D11' -or
-            $messages -match 'Chrovelleaf: DXGI unavailable')) {
+            $messages -match 'Chrovelleaf: DXGI unavailable' -or
+            [bool]$Dirty -ne ($messages -match 'two buffers, dirty'))) {
         throw "Could not confirm the flip presenter. Check --fast-rendering and the opaque window hook. $messages"
     }
     if ($FrameStatistics -and $messages -notmatch 'DXGI refresh pairs after 2 s: consecutive=[1-9]') {

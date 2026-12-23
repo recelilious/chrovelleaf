@@ -8,8 +8,8 @@ fn main() {
 
 #[cfg(windows)]
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
     use slint::winit_030::WinitWindowAccessor;
+    use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
     use slint::{ComponentHandle, PhysicalSize, Timer, TimerMode};
     use std::cell::Cell;
     use std::time::Duration;
@@ -25,6 +25,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             preferred-height: 240px;
             background: #213649;
             in property <bool> dark;
+            if root.dark: Rectangle {
+                x: 64px; y: 64px;
+                width: 16px; height: 16px;
+                background: #049ac5;
+            }
             Rectangle {
                 x: root.width - self.width;
                 y: root.height - self.height;
@@ -47,9 +52,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 HWND(handle.hwnd.get() as *mut _)
             })
             .expect("Win32 window");
-        // Only compare two known test pixels on our visible surface.
+        let center = (72.0 * window.scale_factor()).round() as i32;
+        // Only inspect known test pixels inside the visible client area.
         for (mut point, color) in [
             (POINT { x: 16, y: 16 }, 0x493621),
+            (
+                POINT {
+                    x: center,
+                    y: center,
+                },
+                if dark { 0xc59a04 } else { 0x493621 },
+            ),
             (
                 POINT {
                     x: expected.width as i32 - 12,
@@ -69,7 +82,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 ReleaseDC(None, dc);
                 value.0
             };
-            assert!(actual == color, "desktop color mismatch");
+            assert_eq!(actual, color, "desktop color mismatch");
         }
     }
 
@@ -87,6 +100,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ui.show()?;
     let small = PhysicalSize::new(320, 240);
     let large = PhysicalSize::new(491, 313);
+    let reshaped = PhysicalSize::new(384, 200);
     ui.window().set_size(small);
     let weak = ui.as_weak();
     let completed = std::rc::Rc::new(Cell::new(0));
@@ -116,6 +130,43 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             4 => {
                 verify(win, small, false);
+                ui.set_dark(true);
+            }
+            5 => {
+                verify(win, small, true);
+                // Let two changes reach the rotated buffers before a
+                // snapshot or resize can invalidate the partial cache.
+                ui.set_dark(false);
+            }
+            6 => {
+                verify(win, small, false);
+                ui.set_dark(true);
+            }
+            7 => {
+                verify(win, small, true);
+                ui.set_dark(false);
+                let _ = win.take_snapshot().expect("snapshot after removal");
+            }
+            8 => {
+                verify(win, small, false);
+                win.set_size(reshaped);
+                ui.set_dark(true);
+            }
+            9 => {
+                verify(win, reshaped, true);
+                let scale = if win.scale_factor() == 1.5 { 1.0 } else { 1.5 };
+                win.dispatch_event(slint::platform::WindowEvent::ScaleFactorChanged {
+                    scale_factor: scale,
+                });
+                assert_eq!(win.scale_factor(), scale);
+                // Mirror winit's logical resize at unchanged physical extent.
+                win.dispatch_event(slint::platform::WindowEvent::Resized {
+                    size: reshaped.to_logical(scale),
+                });
+                win.request_redraw();
+            }
+            10 => {
+                verify(win, reshaped, true);
                 slint::quit_event_loop().unwrap();
             }
             _ => unreachable!(),
@@ -125,7 +176,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     slint::run_event_loop()?;
     timer.stop();
     ui.hide()?;
-    assert_eq!(completed.get(), 5, "presentation probe exited early");
-    println!("Resize, minimize, restore and both colors passed.");
+    assert_eq!(completed.get(), 11, "presentation probe exited early");
+    println!("Resize, minimize, restore, removal, snapshot, equal-area reshape and scale passed.");
     Ok(())
 }
