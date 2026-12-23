@@ -134,7 +134,9 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(presenter, /CHROVELLEAF_PRESENT"/);
   assert.match(presenter, /DXGI_SWAP_EFFECT_FLIP_DISCARD/);
   assert.match(presenter, /DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL/);
-  assert.match(presenter, /Ok\("flip-dirty"\) => true/);
+  assert.match(presenter, /Ok\("flip-dirty"\) => Mode::Dirty/);
+  assert.match(presenter, /Ok\("flip-warp"\) => Mode::Warp/);
+  assert.match(presenter, /mode == Mode::Warp\s*\{\s*D3D_DRIVER_TYPE_WARP/);
   assert.match(presenter, /\.Present1\(/);
   assert.match(presenter, /CHROVELLEAF_FULL_REDRAW/);
   assert.match(prepared('vendor/i-slint-backend-winit-1.19.1/renderer/sw.rs'), /drop\(self.flip.take\(\)\)/);
@@ -146,6 +148,9 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.equal(prepared(parley + '.rs').match(/self\.frame_ellipsis = None;/g)?.length, 3);
   assert.match(prepared(parley + '/layout.rs'), /key == layout_builder/);
   assert.match(prepared(parley + '/chrovelleaf-shapes.rs'), /CHROVELLEAF_REUSE_TEXT/);
+  assert.match(prepared(parley + '/layout.rs'), /para\.layout\.break_and_align\(/);
+  assert.match(prepared(parley + '/shaping.rs'), /build_plain\(font_context, text, document\)/);
+  assert.doesNotMatch(staged(parley + '/layout.rs'), /break_and_align/);
   assert.equal(prepared(parley + '.rs').match(/self\.plain_shapes\.clear\(\)/g)?.length, 2);
   assert.match(prepared(parley + '/shaping.rs'), /let plain = matches!\(&text, PlainOrStyledText::Plain/);
   assert.match(prepared('vendor/i-slint-renderer-software-1.19.1/lib.rs'),

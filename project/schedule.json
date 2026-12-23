@@ -263,6 +263,18 @@
   ],
   "tasks": [
     {
+      "id": "flip-tail",
+      "issue": 678,
+      "title": "Reduce long document input latency and measure DXGI private memory costs",
+      "owner": "root",
+      "branch": "codex/flip-tail",
+      "pr": null,
+      "needs": ["retained-flip"],
+      "status": "in-progress",
+      "acceptance": "Account for 13 over-budget updates, preserve input and pixels, measure private memory and compare matched desktop traces.",
+      "resume": "Trace render and submission work against #677 and retain only verified improvements."
+    },
+    {
       "id": "retained-flip",
       "issue": 676,
       "title": "Reduce Windows DXGI flip redraw and upload costs for sparse windows",

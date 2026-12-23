@@ -250,7 +250,7 @@ export function prepareSources({archive, destination, registry, requirePointer =
     const core = join(vendor, registry.find(input => input.name === 'i-slint-core').stem);
     applyFastText(core, renderer);
     appendFileSync(join(core, 'CHROVELLEAF-PATCH.md'),
-      '\nChrovelleaf added optional plain paragraph reuse in textlayout/sharedparley.rs, sharedparley/shaping.rs and sharedparley/chrovelleaf-shapes.rs.\n');
+      '\nChrovelleaf added optional plain paragraph and line layout reuse in textlayout/sharedparley.rs, sharedparley/shaping.rs, sharedparley/layout.rs and sharedparley/chrovelleaf-shapes.rs.\n');
     appendFileSync(join(renderer, 'CHROVELLEAF-PATCH.md'),
       '\nChrovelleaf optimized Parley dispatch in lib.rs and fonts.rs and contiguous alpha masks in draw_functions.rs.\n');
     appendFileSync(join(renderer, 'CHROVELLEAF-PATCH.md'),
