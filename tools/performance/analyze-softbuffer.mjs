@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const [report, trace, option] = process.argv.slice(2);
-assert(option === undefined || option === '--marker-only');
+assert(option === undefined || option === '--marker-only' || option === '--rows');
 const input = JSON.parse(readFileSync(report, 'utf8'));
 const desktop = input.dxgi_desktop_duplication;
 assert.equal(input.document, option !== '--marker-only');
@@ -34,7 +34,9 @@ const stats = samples => Object.fromEntries(Object.keys(samples[0]).filter(k => 
 }));
 rows.sort((a,b) => b.total-a.total);
 console.log(JSON.stringify({count: rows.length, p50_p95: stats(rows),
+  rows: option === '--rows' ? rows : undefined,
   over_8_33_ms: {total: rows.filter(r => r.total > 8.33).length, after: rows.filter(r => r.after > 8.33).length},
+  late_updates: rows.filter(row => row.total > 8.33),
   damage_counts: [...new Set(rows.map(r => r.rects).filter(Number.isInteger))],
   damage_pixels: [...new Set(rows.map(r => r.pixels).filter(Number.isInteger))],
   tail: rows.slice(0, Math.ceil(rows.length / 20) + 1)}));

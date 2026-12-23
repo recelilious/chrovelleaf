@@ -147,7 +147,9 @@ The prepared compiler inlines Divider without creating a clip for a constant vis
 
 The fast profile also handles contiguous glyph masks and avoids redundant vector font matching on the software Parley path. For repeated list labels or documents with many short paragraphs and a **fixed font collection**, set `CHROVELLEAF_REUSE_TEXT=1` before constructing the UI. Leave this variable unset for sensitive text or applications that modify a shared font collection independently of Slint.
 
-This process option applies to all users of the prepared Slint core. Each font context keeps up to 192 plain paragraphs of at most 512 UTF-8 bytes each, including their text and shaped layouts. Entries survive one unused frame and can remain in memory while idle. Registering fonts through the context or clearing its registrations discards them. Changes through external collection clones are invisible to this cache. Matching requires the exact text and shaping settings. Styled text, empty paragraphs and longer paragraphs take the original path. Line breaking, selection and paint still use the current item. See [the measurements and trade-offs](performance-text.md).
+This process option applies to all users of the prepared Slint core. Each font context keeps up to 192 plain paragraphs of at most 512 UTF-8 bytes each, including their text and shaped layouts. Entries survive one unused frame and can remain in memory while idle. Registering fonts through the context or clearing its registrations discards them. Changes through external collection clones are invisible to this cache. Matching requires the exact text and shaping settings. Styled text, empty paragraphs and longer paragraphs take the original path.
+
+For plain documents containing newlines, unchanged paragraphs can also reuse their last line breaks and alignment when physical width and horizontal alignment match. Reflow at another width keeps the other item's geometry intact. Paragraph offsets, selection, truncation and vertical placement still use the current item. See [paragraph measurements](performance-text.md) and [line layout and Windows latency](performance-document-tail.md).
 
 ### Incremental text
 
@@ -171,13 +173,16 @@ slint::BackendSelector::new()
     .select()?;
 ```
 
-Keep transparent windows transparent. Owned windows, child windows, line-by-line rendering and failed device initialization keep the usual presenter. Do not combine GDI drawing and flip presentation on the same window. Both flip options use CPU rasterization, BGRA uploads, sync interval one and maximum frame latency one. Both increase process memory use. Remove the environment variable and restart to restore the usual presenter. See [Microsoft's DXGI flip model guide](https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/dxgi-flip-model).
+Keep transparent windows transparent. Owned windows, child windows, line-by-line rendering and failed device initialization keep the usual presenter. Do not combine GDI drawing and flip presentation on the same window. All three flip options use CPU rasterization, BGRA uploads, sync interval one and maximum frame latency one. Memory use varies by device. Remove the environment variable and restart to restore the usual presenter. See [Microsoft's DXGI flip model guide](https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/dxgi-flip-model).
 
 | `CHROVELLEAF_PRESENT` | Use case | Presentation |
 | --- | --- | --- |
 | Unset | General use and lower memory use | Default softbuffer path |
 | `flip` | Dense, continuous animation | Full upload to a three-buffer discard chain |
 | `flip-dirty` | Small changes to an otherwise stable opaque window | Retained CPU image and dirty rectangles on a two-buffer sequential chain |
+| `flip-warp` | Sparse updates with lower process memory on the tested Windows PC | Same dirty uploads with the [Windows WARP software device](https://learn.microsoft.com/en-us/windows/win32/direct3darticles/directx-warp) |
+
+For a text-heavy editor, try `CHROVELLEAF_PRESENT=flip-warp` with the same opaque window hook. Check for `two buffers, dirty, WARP` in the trace. [Document input results](performance-document-tail.md) include memory and deadline misses. Measure CPU usage on your own workload before choosing WARP for animation.
 
 The [Windows input comparison](performance-flip-dirty.md) found the largest savings on small changes. Set `CHROVELLEAF_FULL_REDRAW=1` to force full redraws and uploads on the sequential chain when diagnosing a difference. The setting does not switch presenters.
 

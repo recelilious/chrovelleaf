@@ -5,7 +5,7 @@
 use super::{RepaintBufferType, SoftBufferPixel, SoftwareRenderer};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows::Win32::Foundation::{HMODULE, HWND, RECT};
-use windows::Win32::Graphics::Direct3D::D3D_DRIVER_TYPE_HARDWARE;
+use windows::Win32::Graphics::Direct3D::{D3D_DRIVER_TYPE_HARDWARE, D3D_DRIVER_TYPE_WARP};
 use windows::Win32::Graphics::Direct3D11::*;
 use windows::Win32::Graphics::Dxgi::{Common::*, *};
 use windows::Win32::UI::WindowsAndMessaging::{GA_ROOTOWNER, GetAncestor};
@@ -14,10 +14,17 @@ use winit::window::Window;
 
 type Error = Box<dyn std::error::Error>;
 
+#[derive(Clone, Copy, PartialEq)]
+enum Mode {
+    Full,
+    Dirty,
+    Warp,
+}
+
 pub(super) struct Flip {
     surface: Option<Surface>,
     pixels: Vec<SoftBufferPixel>,
-    dirty: bool,
+    mode: Mode,
     valid: Option<(u32, u32, u32)>,
     rects: Vec<RECT>,
     trace: Option<RefreshTrace>,
@@ -84,9 +91,10 @@ impl Flip {
     // Called once on resume, before the first softbuffer present. Never mix
     // GDI and flip-model presentation on the same HWND.
     pub(super) fn open(window: &Window, opaque: bool) -> Option<Self> {
-        let dirty = match std::env::var("CHROVELLEAF_PRESENT").as_deref() {
-            Ok("flip") => false,
-            Ok("flip-dirty") => true,
+        let mode = match std::env::var("CHROVELLEAF_PRESENT").as_deref() {
+            Ok("flip") => Mode::Full,
+            Ok("flip-dirty") => Mode::Dirty,
+            Ok("flip-warp") => Mode::Warp,
             _ => return None,
         };
         if !opaque || std::env::var_os("SLINT_LINE_BY_LINE").is_some() {
@@ -101,22 +109,22 @@ impl Flip {
             return None;
         }
         let size = window.inner_size();
-        match Surface::create(hwnd, size.width.max(1), size.height.max(1), dirty) {
+        match Surface::create(hwnd, size.width.max(1), size.height.max(1), mode) {
             Ok(presenter) => {
                 if std::env::var_os("CHROVELLEAF_PRESENT_TRACE").is_some() {
                     eprintln!(
                         "Chrovelleaf: DXGI flip, D3D11, BGRA8, {}, maximum latency one",
-                        if dirty {
-                            "two buffers, dirty"
-                        } else {
-                            "three buffers"
+                        match mode {
+                            Mode::Full => "three buffers",
+                            Mode::Dirty => "two buffers, dirty",
+                            Mode::Warp => "two buffers, dirty, WARP",
                         }
                     );
                 }
                 Some(Self {
                     surface: Some(presenter),
                     pixels: Vec::new(),
-                    dirty,
+                    mode,
                     valid: None,
                     rects: Vec::new(),
                     trace: (std::env::var("CHROVELLEAF_PRESENT_TRACE").as_deref() == Ok("frames"))
@@ -148,7 +156,7 @@ impl Flip {
         // Only the CPU image persists across flips. The two DXGI buffers
         // rotate independently. Equal areas can still have different strides.
         let key = (width, height, scale.to_bits());
-        let reuse = self.dirty
+        let reuse = self.mode != Mode::Full
             && self.valid.take() == Some(key)
             && std::env::var_os("CHROVELLEAF_FULL_REDRAW").as_deref()
                 != Some(std::ffi::OsStr::new("1"));
@@ -202,7 +210,7 @@ impl Flip {
                         HWND(handle.hwnd.get() as *mut _),
                         width,
                         height,
-                        self.dirty,
+                        self.mode,
                     )?;
                     let visible =
                         restored.present(window, width, height, &self.pixels, pitch, &mut [])?;
@@ -214,7 +222,7 @@ impl Flip {
                     visible
                 }
             };
-        if self.dirty && visible {
+        if self.mode != Mode::Full && visible {
             self.valid = Some(key);
         }
         if let Some(trace) = &mut self.trace {
@@ -248,14 +256,20 @@ fn checked_rect(left: i32, top: i32, w: u32, h: u32, width: u32, height: u32) ->
 }
 
 impl Surface {
-    fn create(hwnd: HWND, width: u32, height: u32, dirty: bool) -> Result<Self, Error> {
+    fn create(hwnd: HWND, width: u32, height: u32, mode: Mode) -> Result<Self, Error> {
+        let dirty = mode != Mode::Full;
+        let driver = if mode == Mode::Warp {
+            D3D_DRIVER_TYPE_WARP
+        } else {
+            D3D_DRIVER_TYPE_HARDWARE
+        };
         let mut device = None;
         let mut context = None;
-        // SAFETY: use the default hardware adapter and valid output slots.
+        // SAFETY: both driver types take a null adapter and valid output slots.
         unsafe {
             D3D11CreateDevice(
                 None,
-                D3D_DRIVER_TYPE_HARDWARE,
+                driver,
                 HMODULE::default(),
                 D3D11_CREATE_DEVICE_BGRA_SUPPORT,
                 None,

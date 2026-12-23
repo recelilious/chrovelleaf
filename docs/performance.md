@@ -1,6 +1,6 @@
 # Native performance benchmark
 
-The [Windows dirty rectangle study](performance-flip-dirty.md) compares sparse and text-heavy updates, including memory use and the 8.33 ms target. The [whole-row and Windows deadline study](performance-deadlines.md) covers ListView and two default presentation experiments.
+The [document input study](performance-document-tail.md) breaks down the 13 missed deadlines, measures paragraph reflow and compares hardware DXGI with WARP. The [Windows dirty rectangle study](performance-flip-dirty.md) covers sparse and text-heavy uploads. The [whole-row and Windows deadline study](performance-deadlines.md) covers ListView and two default presentation experiments.
 
 See [long paragraphs and Windows latency](performance-paragraphs.md) for the incremental text option and [whole-row scrolling and desktop response](performance-text.md) for the fast rendering profile. For the standard package, see [editing, smooth scrolling and menu search](performance-interactive.md). For dense full-window animation, see [Windows presentation](#dense-animation-on-windows).
 

@@ -213,6 +213,23 @@ mod tests {
 
     slint::slint! {
         #[edition = "1.19"]
+        export component ParagraphProbe inherits Window {
+            width: 240px;
+            height: 224px;
+            background: white;
+            in property <length> measure;
+            in property <bool> centered;
+            in property <string> document;
+            Text {
+                y: 0px; x: 0px; width: root.measure; height: 112px;
+                horizontal-alignment: root.centered ? center : left;
+                text: root.document; font-size: 15px; wrap: word-wrap;
+            }
+            Text {
+                y: 112px; x: 0px; width: 215px; height: 112px;
+                text: root.document; font-size: 15px; wrap: word-wrap;
+            }
+        }
         export component ElisionProbe inherits Window {
             width: 240px;
             height: 96px;
@@ -233,6 +250,43 @@ mod tests {
                 overflow: elide;
             }
         }
+    }
+
+    #[test]
+    fn shared_paragraphs_keep_independent_widths_and_alignment() {
+        let (adapter, _) = screen();
+        let ui = ParagraphProbe::new().unwrap();
+        ui.show().unwrap();
+        ui.window().set_size(PhysicalSize::new(240, 224));
+        let mut pixels = vec![PremultipliedRgbaColor::default(); 240 * 224];
+        let mut draw = |width, centered, text: &str| {
+            ui.set_measure(width);
+            ui.set_centered(centered);
+            ui.set_document(text.into());
+            slint::platform::update_timers_and_animations();
+            assert!(adapter.draw_if_needed(|r| {
+                r.render(&mut pixels, 240);
+            }));
+            let image = pixels
+                .iter()
+                .map(|p| [p.red, p.green, p.blue, p.alpha])
+                .collect::<Vec<_>>();
+            let (top, bottom) = image.split_at(240 * 112);
+            (top.to_vec(), bottom.to_vec())
+        };
+        let text = "First row\nA longer line ملف 42 · 项目 · Résumé";
+        let (wide, reference) = draw(215., false, text);
+        assert!(wide == reference);
+        let (narrow, fixed) = draw(118., false, text);
+        assert!(narrow != wide && fixed == reference);
+        let (centered, fixed) = draw(118., true, text);
+        assert!(centered != narrow && fixed == reference);
+        let (edited, other) = draw(118., true, &text.replace("First", "Next"));
+        assert!(edited != centered && other != reference);
+        let (restored, fixed) = draw(118., true, text);
+        assert!(restored == centered && fixed == reference);
+        let (again, fixed) = draw(215., false, text);
+        assert!(again == reference && fixed == reference);
     }
 
     #[test]

@@ -24,14 +24,22 @@ export function applyFastText(core, renderer) {
   ]);
   edit(join(parley, 'shaping.rs'), [
     ['pub(super) struct LayoutWithoutLineBreaksBuilder {', '#[derive(Clone, PartialEq)]\n$&'],
-    ['    let paragraph_from_text =', '    let plain = matches!(&text, PlainOrStyledText::Plain(_));\n$&'],
+    ['    let paragraph_from_text =', `    let plain = matches!(&text, PlainOrStyledText::Plain(_));
+    let document = matches!(&text, PlainOrStyledText::Plain(value) if value.contains('\\n'));
+$&`],
     ['            let layout = layout_builder.build(font_context, text, formatting, Some(link_color));',
       `            let layout = if plain {
-                layout_builder.build_plain(font_context, text)
+                layout_builder.build_plain(font_context, text, document)
             } else {
-                layout_builder.build(font_context, text, formatting, Some(link_color))
+                ParagraphLayout::Direct(layout_builder.build(font_context, text, formatting, Some(link_color)))
             };`],
+    ['    pub(super) layout: parley::Layout<Brush>,', '    pub(super) layout: ParagraphLayout,'],
     ['use super::*;', '$&\n\ninclude!("chrovelleaf-shapes.rs");'],
+  ]);
+  edit(join(parley, 'layout.rs'), [
+    [`        para.layout.break_all_lines(max_physical_width.map(|width| width.get()));
+        para.layout.align(inputs.alignment, parley::AlignmentOptions::default());`,
+    '        para.layout.break_and_align(max_physical_width.map(|width| width.get()), inputs.alignment);'],
   ]);
   writeFileSync(join(parley, 'chrovelleaf-shapes.rs'),
     readFileSync(new URL('./text-cache.rs', import.meta.url), 'utf8').replaceAll('\r\n', '\n'), {flag: 'wx'});

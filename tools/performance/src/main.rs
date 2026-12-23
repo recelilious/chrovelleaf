@@ -300,7 +300,7 @@ fn run(config: Rc<Config>) -> Result<Value, Box<dyn Error>> {
     let opaque = !config.skia
         && matches!(
             std::env::var("CHROVELLEAF_PRESENT").as_deref(),
-            Ok("flip" | "flip-dirty")
+            Ok("flip" | "flip-dirty" | "flip-warp")
         );
     let sample = matches!(config.workload, Workload::Population)
         && std::env::var("CHROVELLEAF_SAMPLE_DIVIDER").as_deref() == Ok("1");

@@ -67,11 +67,42 @@ writeFileSync(path, source);
 const flip = join(root, 'vendor/i-slint-backend-winit-1.19.1/renderer/windows-flip.rs');
 if (existsSync(flip) && readFileSync(flip, 'utf8').includes('Ok("flip-dirty")')) {
   source = readFileSync(flip, 'utf8').replaceAll('\r\n', '\n');
+  // Only the disposable trace needs the extended process counters.
+  const manifest = join(root, 'vendor/i-slint-backend-winit-1.19.1/Cargo.toml');
+  const cargo = readFileSync(manifest, 'utf8');
+  assert.equal(cargo.split('"Win32_System_Threading",').length, 2);
+  writeFileSync(manifest, cargo.replace('"Win32_System_Threading",', '"Win32_System_ProcessStatus",\n    $&'));
+  after('impl Surface {', `
+    fn sample_memory(stage: &str) {
+        use windows::Win32::System::{ProcessStatus::*, Threading::GetCurrentProcess};
+        let size = std::mem::size_of::<PROCESS_MEMORY_COUNTERS_EX>() as u32;
+        let mut counters = PROCESS_MEMORY_COUNTERS_EX { cb: size, ..Default::default() };
+        // SAFETY: current process, correctly sized extended counter buffer.
+        unsafe {
+            GetProcessMemoryInfo(GetCurrentProcess(), (&raw mut counters).cast(), size).unwrap();
+        }
+        eprintln!("device-memory {stage} {} {}", counters.PrivateUsage, counters.WorkingSetSize);
+    }`);
+  after('let mut device = None;', `
+        let memory = std::env::var_os("CHROVELLEAF_TRACE_DEVICE").is_some();
+        if memory { Self::sample_memory("before"); }
+        let mut flags = D3D11_CREATE_DEVICE_BGRA_SUPPORT;
+        // This independent probe device is confined to the UI thread.
+        if std::env::var_os("CHROVELLEAF_TRACE_SINGLE_THREAD").is_some() {
+            flags |= D3D11_CREATE_DEVICE_SINGLETHREADED;
+            eprintln!("device-mode single-thread");
+        }`);
+  assert.equal(source.split('D3D11_CREATE_DEVICE_BGRA_SUPPORT,').length, 2);
+  source = source.replace('D3D11_CREATE_DEVICE_BGRA_SUPPORT,', 'flags,');
+  after('let device = device.ok_or("missing D3D11 device")?;',
+    '        if memory { Self::sample_memory("device"); }');
+  after('factory.CreateSwapChainForHwnd(&device, hwnd, &desc, None, None)?\n        };',
+    '        if memory { Self::sample_memory("chain"); }');
   after('let pitch = width.checked_mul(4).ok_or("invalid BGRA row size")?;', clock + `
         let entered = traced.then(clock);`);
   after('let surface = self.surface.as_mut().ok_or("missing DXGI surface")?;', `
         let before = traced.then(clock);`);
-+  after('            self.valid = Some(key);\n        }', `
+  after('            self.valid = Some(key);\n        }', `
         if let (Some(start), Some(pre)) = (entered, before) {
             let returned = clock();
             assert_eq!((width, height), (600, 300));
