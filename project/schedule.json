@@ -268,11 +268,11 @@
       "title": "Reduce dense divider updates, heap traffic and text damage",
       "owner": "root",
       "branch": "codex/dense-updates",
-      "pr": null,
+      "pr": 681,
       "needs": ["flip-tail"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare main-thread CPU, successful Rust allocations and p99 at 8192 items and during document edits. Check pixel and interaction parity.",
-      "resume": "Measure the same offscreen update sequences against 26417be2 before adopting optimizations."
+      "resume": "06af48ce passed 10 regressions, frame and damage checks and composition. Tracked 8192-item updates now allocate 17 times per frame. See docs/performance-dense-updates.md for remaining p99 and text raster limits."
     },
     {
       "id": "flip-tail",
