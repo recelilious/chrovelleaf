@@ -48,10 +48,10 @@ async function start() {
   if (!group) throw new Error('Unknown example');
   const style = document.createElement('link');
   style.rel = 'stylesheet';
-  style.href = './'+group+'.css';
+  style.href = './'+group+'.css?v='+DEMO_VERSION;
   const loaded = new Promise((resolve,reject)=>{style.onload=resolve;style.onerror=reject;});
   document.head.append(style);
-  const entry = './'+group+'.js';
+  const entry = './'+group+'.js?v='+DEMO_VERSION;
   const [module] = await Promise.all([import(entry),loaded]);
   if (typeof module.default[control] !== 'function') throw new Error('No example for '+control);
   root.render(<Example component={module.default[control]}/>);

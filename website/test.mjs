@@ -29,7 +29,8 @@ assert(html('agents/chrovelleaf.md').includes(readFileSync(new URL('../docs/wiki
 for (const path of controls) {
   const name = path.split('/').at(-2);
   assert(html('llms.txt').includes('chrovelleaf/components/'+name+'/'));
-  assert(files.get(path).includes('web/demo.html?control='+name+'"'),name);
+  const version=html('web/demo.html').match(/frame\.js\?v=([a-f0-9]{16})/)[1];
+  assert(files.get(path).includes('web/demo.html?control='+name+'&amp;v='+version+'"'),name);
   assert(files.get(path).includes('This demo runs in your browser'),name);
 }
 assert(html('web/notices.txt').includes('@react-spectrum/s2 1.8.2'));

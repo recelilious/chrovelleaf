@@ -2,6 +2,7 @@
 import {build} from '../reference/node_modules/esbuild/lib/main.js';
 import {mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
+import {createHash} from 'node:crypto';
 import {spectrumStyles} from './styles.mjs';
 import {resolve,join} from 'node:path';
 import assert from 'node:assert/strict';
@@ -78,9 +79,16 @@ export async function buildBrowser(entries) {
     }
   }
   mkdirSync('dist/web',{recursive:true});
+  // Keep old cached demo frames from accepting a new control protocol.
+  const digest=createHash('sha256');
+  for (const path of ['browser.mjs','playground.mjs','../reference/package-lock.json',
+      ...readdirSync('demos').sort().map(name=>'demos/'+name)]) {
+    digest.update(path).update(readFileSync(path));
+  }
+  const version=digest.digest('hex').slice(0,16);
   const common = {
     nodePaths:[modules],bundle:true,target:'es2022',external:['../assets/inter.woff2'],
-    define:{'process.env.NODE_ENV':'"production"'},
+    define:{'process.env.NODE_ENV':'"production"',DEMO_VERSION:JSON.stringify(version)},
     plugins:[spectrumStyles(),{name:'local-fonts',setup(builder){
       builder.onLoad({filter:/[\\/]s2[\\/]dist[\\/]private[\\/]Fonts\.mjs$/},()=>
         ({contents:'export const Fonts = () => null;',loader:'js'}));
@@ -111,8 +119,8 @@ export async function buildBrowser(entries) {
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
 <style>html,body{background:transparent}html[data-color-scheme=dark]{color-scheme:dark}</style>
-<title>Adobe Spectrum 2 · Web reference only</title><script src="groups.js"></script>
-<link rel="stylesheet" href="frame.css"><script src="frame.js" type="module"></script>
+<title>Adobe Spectrum 2 · Web reference only</title><script src="groups.js?v=${version}"></script>
+<link rel="stylesheet" href="frame.css?v=${version}"><script src="frame.js?v=${version}" type="module"></script>
 </head><body><div id="app"></div></body></html>`);
   console.log('Embedded '+Object.keys(groups).length+' web reference entries from '+s2.name+' '+s2.version+'.');
   return {groups,render:createRequire(import.meta.url)(renderer).render};

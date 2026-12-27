@@ -131,7 +131,7 @@ function Example({base,name,height}) {
       <div className="example-layout">
         <div className="example-preview">
           <iframe key={revision} ref={frame} onLoad={configure} title={name+' · Adobe Spectrum 2 web reference'}
-            loading="lazy" src={base+'web/demo.html?control='+name} height={height}/>
+            loading="lazy" src={base+'web/demo.html?control='+name+'&v='+DEMO_VERSION} height={height}/>
         </div>
         {configurable&&<ExampleControls name={name} settings={settings} onChange={setSettings}/>}
       </div>
