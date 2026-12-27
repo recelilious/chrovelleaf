@@ -26,6 +26,7 @@ export function pageMarkdown(title,url,fragment,releaseLabel) {
       case 'h2': case 'h3': return '\n\n'+(node.tagName==='h2'?'## ':'### ')+text.trim()+'\n\n';
       case 'a': return attrs.href ? '['+text.trim()+']('+new URL(attrs.href,url).href+')' : text;
       case 'p': case 'div': case 'section': case 'table': return '\n\n'+text.trim()+'\n\n';
+      case 'ul': case 'ol': return '\n\n'+children.filter(c=>c.tagName==='li').map(render).join('').trim()+'\n\n';
       case 'li': return '\n- '+text.trim();
       case 'br': return '\n';
       case 'blockquote': return '\n\n> '+text.trim()+'\n\n';
