@@ -9,7 +9,8 @@ function interrupted() {
   const leaf = [454, 272];
   const shield = [317, 25];
   const focus = 'Grand last';
-  const state = {levels, focus, screen, callbacks: [['open', true]]};
+  const state = {levels, focus, screen, callbacks: [['open', true]],
+    open: true, child: true, exiting: false, paint: [1, 1, 1]};
   const up = {type:'after-up', window:'menu', state:structuredClone(state)};
   return {
     name: 'lost-return', geometricReceiver: 'menu', screen, start: shield,
@@ -45,4 +46,22 @@ test('rejects a spurious command or a substituted release recipient', () => {
   trace.settled.callbacks.pop();
   trace.input.find(event => event.type === 'up').window = 'peer';
   assert.throws(() => checkNative(trace, true), /one queued release/);
+});
+
+test('a command closes logically during retained paint and releases its providers on settle', () => {
+  const trace = interrupted();
+  const callbacks = [['open', true], ['action', 'grand-last'], ['open', false]];
+  Object.assign(trace.up.state, {open:false, child:false, exiting:true, paint:[0.9, 0.9, 0.9], callbacks});
+  Object.assign(trace.settled, {open:false, child:false, paint:[null, null, null],
+    levels:[false, false, false], focus:'trigger', callbacks});
+  checkNative(trace, false);
+  trace.up.state.open = true;
+  assert.throws(() => checkNative(trace, false), /immediate release logical path/);
+  trace.up.state.open = false;
+  trace.up.state.levels[1] = false;
+  assert.throws(() => checkNative(trace, false), /enabled providers/);
+  trace.up.state.levels[1] = true;
+  trace.settled.levels[0] = true;
+  trace.settled.paint[0] = 0;
+  assert.throws(() => checkNative(trace, false), /native settled levels/);
 });

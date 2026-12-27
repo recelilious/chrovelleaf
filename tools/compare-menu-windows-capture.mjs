@@ -74,6 +74,19 @@ export function checkBrowser(report) {
   }
 }
 
+// add_panels records the Enabled property of each mounted provider, including
+// outgoing menus. The logical root and child close before their paint goes away.
+function checkPanels(state, expected, label) {
+  assert.deepEqual([state.open, state.child], expected.slice(0, 2), label + ' logical path');
+  assert.equal(state.paint.length, expected.length, label + ' panel count');
+  const mounted = state.paint.map(opacity => opacity !== null);
+  assert.deepEqual(state.levels, mounted, label + ' enabled providers');
+  for (const [i, active] of expected.entries()) {
+    if (active) assert.ok(mounted[i], label + ' missing active panel ' + i);
+  }
+  assert.equal(state.exiting, !state.open && state.paint[0] > 0, label + ' exit phase');
+}
+
 export function checkNative(trace, bridged) {
   const {name, input, ready, before, up, settled, screen, interruption} = trace;
   const want = expectation(name, bridged);
@@ -90,7 +103,7 @@ export function checkNative(trace, bridged) {
   assert.equal(before.capture, capture, note('Win32 capture before release'));
   assert.deepEqual(before.screen, screen, note('Win32 cursor at destination'));
   assert.deepEqual(before.callbacks, [open], note('callbacks while the button is held'));
-  assert.deepEqual(before.levels, want.beforeLevels, note('levels before release'));
+  checkPanels(before, want.beforeLevels, note('before release'));
   assert.equal(before.focus, want.beforeFocus, note('focus before release'));
   assert.equal(up.window, expectedOwner, note('release recipient'));
   const presses = input.filter(event => event.type === 'down');
@@ -120,8 +133,9 @@ export function checkNative(trace, bridged) {
   }
   assert.equal(up.state.focus, want.beforeFocus, note('immediate native focus'));
   assert.deepEqual(up.state.callbacks, want.events, note('native callback order at release'));
-  assert.deepEqual(up.state.levels, want.levels, note('native immediate levels'));
+  checkPanels(up.state, want.levels, note('immediate release'));
   assert.deepEqual(settled.callbacks, want.events, note('native settled callback order'));
+  checkPanels(settled, want.levels, note('settled release'));
   assert.deepEqual(settled.levels, want.levels, note('native settled levels'));
   assert.equal(settled.focus, want.finalFocus, note('native settled focus'));
 }
