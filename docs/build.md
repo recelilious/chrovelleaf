@@ -143,6 +143,7 @@ python3 tools/linux/atspi.py --activate Save --after after.json wayland before.j
 | Typography and nested themes | Import the content controls through the same library entry point. [Content and provider API](content-contract.md) |
 | Progress indicators | Keep `software-renderer-path` enabled for `ProgressCircle` with the software renderer. [Indicator API](indicators-contract.md) · [Example and verification](indicators-verification.md) |
 | Localized menu filtering and keyboard navigation | Add Chrovelleaf at the same revision to `[dependencies]` with its default features. Install `chrovelleaf::install_menu_logic!` after creating each window. [Menu setup](menus.md) |
+| Cancel interrupted menu presses on Windows | Enable `windows-menu-capture` on the runtime dependency. Follow the [Preview 8 or development startup path](menus.md#windows-host-capture-integration) for your version. |
 | Animated overlay dismissal | Enable the `overlay-exit-paint` runtime feature and register the window sampler. [Retained overlay paint](overlays.md#retained-exit-paint) |
 | Native appearance and accessibility preferences | Enable the host preference feature in a runtime dependency. [Native host preferences](preferences.md) |
 | To distribute the binary | Check the Slint license for your application and the notices for its dependencies. [Distribution guide](distribution.md#application-binaries) |

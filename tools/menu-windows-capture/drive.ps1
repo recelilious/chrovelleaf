@@ -294,7 +294,7 @@ try {
     $lifecycle = @{}
     if ($BridgeCaptureLoss) {
         $lifecycle.registration = (Request 'test-reinstall').lifecycle
-        if (!$lifecycle.registration.duplicateRejected -or !$lifecycle.registration.reinstalled) {
+        if (!$lifecycle.registration.duplicateRejected -or (!$CrossProcess -and !$lifecycle.registration.reinstalled)) {
             throw 'Expected duplicate rejection and successful installation after drop.'
         }
     }

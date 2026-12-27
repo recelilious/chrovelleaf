@@ -285,13 +285,13 @@
       "title": "Define the Beta 1 release criteria and downstream checks",
       "owner": "root",
       "branch": "codex/beta1-plan",
-      "pr": null,
+      "pr": 686,
       "needs": [
         "dense-updates"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Set the stock Windows acceptance criteria and recovery paths for the first beta. Keep Preview 8 provenance intact. Record upstream input limits, supported host paths and the Wiki handoff.",
-      "resume": "Review the scoped checks before dispatch."
+      "resume": "The criteria in docs/beta-1.md landed at a818bf16. The stock packet exception stays documented. Keep candidate identity unset until freeze."
     },
     {
       "id": "wiki-start",
@@ -328,14 +328,14 @@
       "title": "Simplify reliable Windows menu capture in stock winit applications",
       "owner": "root",
       "branch": "codex/beta1-capture",
-      "pr": null,
+      "pr": 687,
       "needs": [
         "beta1-plan",
         "menu-cross-process-capture"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Offer a short guarded startup path on stock Slint. Handle deferred creation and failure without global user state. Exercise capture interruption, ordinary activation, independent windows and cleanup from packaged code.",
-      "resume": "Start with the packaged WindowsMenuCapture and its two-window fixture."
+      "resume": "The packaged 533377c8 runner passed 24 Windows queue cases and the separate duplicate-startup probe. Use the development path in docs/menus.md. Direct Slint run still needs explicit capture integration."
     },
     {
       "id": "dense-updates",

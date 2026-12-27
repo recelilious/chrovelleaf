@@ -287,7 +287,9 @@ pub(crate) fn run(
         observe(peer.window(), "peer", trace.clone());
         peer.show()?;
     }
-    app.show()?;
+    if !bridge_loss {
+        app.show()?;
+    }
     let monitor = Rc::new(CaptureMonitor {
         trace: trace.clone(),
         primary_held: Cell::new(false),
@@ -295,8 +297,6 @@ pub(crate) fn run(
     });
     let installed = monitor.clone();
     let peer_window = peer.as_ref().map(ComponentHandle::as_weak);
-    #[cfg(feature = "windows-menu-capture-integration")]
-    let registration = RefCell::new(None);
     let timer = Timer::default();
     timer.start(TimerMode::Repeated, Duration::from_millis(10), move || {
         let app = trace.app.upgrade().unwrap();
@@ -322,12 +322,6 @@ pub(crate) fn run(
                 0,
                 "observe real Win32 capture transitions"
             );
-            #[cfg(feature = "windows-menu-capture-integration")]
-            if bridge_loss {
-                registration.replace(Some(
-                    WindowsMenuCapture::install(&app).expect("install from the archived package"),
-                ));
-            }
             fs::write(
                 directory.join("ready.json"),
                 json!({
@@ -381,10 +375,14 @@ pub(crate) fn run(
                 use std::io::ErrorKind;
                 let duplicate = WindowsMenuCapture::install(&app).err().map(|e| e.kind())
                     == Some(ErrorKind::AlreadyExists);
-                drop(registration.take());
-                let reinstalled = WindowsMenuCapture::install(&app).ok();
-                lifecycle = json!({"duplicateRejected":duplicate, "reinstalled":reinstalled.is_some()});
-                registration.replace(reinstalled);
+                // The runner owns the main registration. A second window can still
+                // install, drop and reinstall its own guard independently.
+                let reinstalled = peer_window.as_ref().map(|weak| {
+                    let peer = weak.upgrade().unwrap();
+                    drop(WindowsMenuCapture::install(&peer).expect("first peer install"));
+                    WindowsMenuCapture::install(&peer).is_ok()
+                });
+                lifecycle = json!({"duplicateRejected":duplicate, "reinstalled":reinstalled});
             }
             #[cfg(feature = "windows-menu-capture-integration")]
             "test-reentrant-destruction" => {
@@ -408,6 +406,13 @@ pub(crate) fn run(
     Timer::single_shot(Duration::from_secs(180), || {
         let _ = slint::quit_event_loop();
     });
+    #[cfg(feature = "windows-menu-capture-integration")]
+    let result = if bridge_loss {
+        WindowsMenuCapture::run(&app)
+    } else {
+        slint::run_event_loop()
+    };
+    #[cfg(not(feature = "windows-menu-capture-integration"))]
     let result = slint::run_event_loop();
     let [window, _] = monitor.trace.handles.get();
     if window != 0 {

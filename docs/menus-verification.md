@@ -919,6 +919,16 @@ Build the staged consumer from the extracted Cargo archive. Use the project Linu
 
 ## Windows mouse queue and capture
 
+### Single-window runner after Preview 8
+
+The [startup helper](menus.md#windows-host-capture-integration) was exercised from the stock crate built at `533377c8` (SHA-256 `cc8d6bbce61d7d14f34c98950ab5cf9c72ba77c42f62d02dc37b8f2bb43ee19f`). Windows 11 x64 build 26200, winit/software, scale 1, 640 × 420. The consumer ran the 12 queue paths twice with the capture feature. Both interrupted returns emitted zero commands. Each normal leaf and ancestor release emitted one action. The peer accepted independent installation, drop and reinstall, and destruction during dispatch. The driver restored the foreground window, cursor, buttons, keys and DPI context. Earlier interrupted attempts lost foreground ownership and are excluded.
+
+Use `tools/check-menu-windows-capture.ps1` with `-BridgeCaptureLoss -Repeats 2` and the archive under test. The comparison reads `open` and `child` for logical state. The `levels` array measures enabled providers, which follow mounted paint on the current command surface through exit. The comparator checks their removal and trigger focus after settling. The capture adapter still uses the same [Win32 and React Aria rules](menus-contract.md#windows-capture-and-cancellation). This rerun covered the new runner in one process. Existing stock, Chromium and separate-process results below refer to their own revisions.
+
+For the startup error path, build the `windows-menu-startup` example in the staged menus consumer with `--features windows-menu-capture-integration`. Run it with `SLINT_BACKEND=winit-software` through the [desktop guard](desktop-tests.md). It preinstalls a registration, then checks that the runner returns `AlreadyExists` and hides the window. This check passed with the same archive.
+
+### Earlier per-window registration checks
+
 Two locked Chromium 141.0.7390.37 runs revisit the 640 × 420 three-panel command menu. The real DOM release lands on Grand last, Alpha, Grand disabled, Inner, the Inner panel's padding or the document body. Grand last and Alpha emit a single action before close. A disabled or padding release and a release on the body after pressing the underlay dismiss without an action. Inner and a drag from a command onto the body retain the path. The comparison checks action order, immediate and settled focus and actual release target.
 
 The initial stock run imports the audited, unmodified `b7284bd0` archive containing #444. Its SHA-256 is `ff2f7dc4e29c0d486594f5e241c237dc76e6ba2faa6139660f50a6393f818a6e`. The initial paired external runs used the `6bd58272` archive with SHA-256 `dba8a0b984d5f65857d791b25151e74b0cac0e25103377eda99b128bea5c06a7`. The final paired runs use the integrated `8afeca69` archive with SHA-256 `ae9ae4d6558e2f0c0ad39c2855e83dc112c3fbfbe821b2c6dc6bf2b35ad6d5da`. One uses the stock configuration and the other installs the optional integration from that archive. The scale-1 driver uses Win32 `SendInput` and the actual winit window event stream. Both windows are owned by the fixture process. The driver records screen coordinates and the window under the pointer. The consumer independently records actual Win32 capture, `WM_CAPTURECHANGED`, winit's recipient and client-relative coordinates and the menu's focus and callbacks.
