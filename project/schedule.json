@@ -252,6 +252,12 @@
   "project": "https://github.com/users/recelilious/projects/1/views/1",
   "chats": [
     {
+      "alias": "beta1-readiness",
+      "parent": "root",
+      "model": "gpt-6.1-sol",
+      "effort": "medium"
+    },
+    {
       "alias": "beta2-package",
       "parent": "root",
       "model": "gpt-6.2-sol",
@@ -511,6 +517,64 @@
     }
   ],
   "tasks": [
+    {
+      "id": "release-010",
+      "issue": 744,
+      "title": "Prepare the first stable 0.1.0 release from RC2",
+      "owner": "root",
+      "branch": "codex/release-0.1.0",
+      "pr": null,
+      "needs": [
+        "release-010-package",
+        "release-010-runtime",
+        "release-010-audit"
+      ],
+      "status": "in-progress",
+      "acceptance": "Close confirmed release gaps, preserve the RC2 contract, freeze and verify the four stable artifacts and clean clients. No tag, publication, Pages switch or registry upload.",
+      "resume": "See #744 and docs/release-010.md."
+    },
+    {
+      "id": "release-010-package",
+      "issue": 745,
+      "title": "Prepare stable Cargo inputs and installation guides",
+      "owner": "beta2-package",
+      "branch": "codex/release-0.1.0",
+      "pr": null,
+      "needs": [
+        "publish-rc2"
+      ],
+      "status": "in-progress",
+      "acceptance": "Use 0.1.0 throughout current package inputs. Keep the public RC2 path separate, reject stale installation instructions and avoid collisions with historical preview archives.",
+      "resume": "See #745 and docs/release-010.md."
+    },
+    {
+      "id": "release-010-runtime",
+      "issue": 746,
+      "title": "Complete safe reverse focus traversal for the stable Windows adapter",
+      "owner": "beta2-runtime",
+      "branch": "codex/release-0.1.0",
+      "pr": null,
+      "needs": [
+        "publish-rc2"
+      ],
+      "status": "in-progress",
+      "acceptance": "Audit missing standard Slint items and focus eligibility after sibling clear. Fix confirmed issues with scoped regression coverage. Preserve ordinary input and unknown custom item behavior.",
+      "resume": "See #746 and docs/release-010.md."
+    },
+    {
+      "id": "release-010-audit",
+      "issue": 747,
+      "title": "Review unresolved supported-host issues against the RC2 contract",
+      "owner": "beta1-readiness",
+      "branch": "codex/release-0.1.0",
+      "pr": null,
+      "needs": [
+        "publish-rc2"
+      ],
+      "status": "in-progress",
+      "acceptance": "Reconcile existing evidence for ordinary Windows use. Identify concrete blocking regressions, evidence gaps and verified fixes. Reuse relevant comparisons.",
+      "resume": "See #747 and docs/release-010.md."
+    },
     {
       "id": "publish-rc2",
       "issue": 742,
