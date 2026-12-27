@@ -73,15 +73,21 @@ put('assets/search.js','window.docs = '+JSON.stringify(common)+';\n');
 const arrow = icon('arrow',18);
 function page(path,title,data={},description='A native Spectrum 2 component library for Rust and Slint. Browse controls, build a desktop app and run the examples.') {
   const base='../'.repeat(path.split('/').filter(Boolean).length) || './';
-  const props = {...common,base,path,title,...data};
+  const props = {...common,base,path,title,description,siteJS,...data};
   const markup = render(props);
   put(path+'index.html',`<!doctype html>
-<html lang="en" data-color-scheme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>{
+  let scheme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+  try{const t=localStorage.getItem('chrovelleaf.theme');if(t==='dark'||t==='light')scheme=t}catch{}
+  document.documentElement.dataset.theme=document.documentElement.dataset.colorScheme=scheme;
+}</script>
+<style>html[data-color-scheme=dark]{color-scheme:dark}html[data-color-scheme=light]{color-scheme:light}html{background:light-dark(#fff,#111)}</style>
 <title>${esc(title)} · Chrovelleaf</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${baseURL+path}"><link rel="icon" href="${base}assets/mark.svg" type="image/svg+xml">
 <link rel="preload" href="${base}assets/inter.woff2" as="font" type="font/woff2" crossorigin>
-<script>try{const t=localStorage.getItem('chrovelleaf.theme')==='dark'?'dark':'light';document.documentElement.dataset.theme=t;document.documentElement.dataset.colorScheme=t}catch{}</script>
 <link href="${base}${spectrumCSS}" rel="stylesheet">
 <link href="${base}${siteCSS}" rel="stylesheet">
 <script src="${base}${siteJS}" type="module"></script>

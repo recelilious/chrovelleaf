@@ -306,6 +306,18 @@
   ],
   "tasks": [
     {
+      "id": "spectrum-navigation",
+      "issue": 702,
+      "title": "Match Spectrum 2 navigation and eliminate light flashes in dark mode",
+      "owner": "root",
+      "branch": "codex/spectrum-navigation",
+      "pr": null,
+      "needs": ["docs-recovery"],
+      "status": "in-progress",
+      "acceptance": "Use pinned Spectrum navigation and motion. Keep dark mode stable from first paint through route changes. Check keyboard, reduced motion, responsive layout, history and static recovery on the live site.",
+      "resume": "Verify the local and public site in dark mode."
+    },
+    {
       "id": "docs-recovery",
       "issue": 700,
       "title": "Keep documentation visible during stale or failed client startup",

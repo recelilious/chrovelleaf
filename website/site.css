@@ -6,15 +6,15 @@
 body,h1,h2,h3,p,figure,pre,blockquote{margin:0}
 body{font-family:var(--s2-font-family-sans);color:var(--ink)}
 .site-provider{min-height:100vh}
-.site-provider main{min-height:70vh}
+.site-provider main{min-height:70vh;outline:none}
 .shell{width:min(1184px,90%);margin-inline:auto}
-:target{scroll-margin-top:96px}
+:target,.prose .section-heading,.catalog section[id]{scroll-margin-top:96px}
 html:not(.js) .js-only,[hidden]{display:none!important}
 .skip{position:fixed;top:-200px;left:16px;z-index:10}
 .skip:focus{top:10px}
 .ch-header{z-index:4}
 svg{vertical-align:middle}
-iframe{display:block;width:100%;border:0}
+iframe{display:block;width:100%;border:0;color-scheme:inherit;background:transparent}
 .doc{display:grid;grid-template-columns:229px minmax(0,1fr) 178px;gap:clamp(32px,3.9vw,62px);padding-block:42px 96px}
 .sidebar,.toc{position:sticky;top:98px;align-self:start;max-height:calc(100vh - 125px);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
 .sidebar{margin-inline-start:-10px;min-width:0}

@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {ActionButton} from '@react-spectrum/s2/ActionButton';
+import {pressScale} from '@react-spectrum/s2/pressScale';
+import {Divider} from '@react-spectrum/s2/Divider';
+import {Link as AriaLink} from 'react-aria-components/Link';
+import {Button as AriaButton} from 'react-aria-components/Button';
 import {Autocomplete} from '@react-spectrum/s2/Autocomplete';
 import {Content, Dialog, DialogTrigger, Heading} from '@react-spectrum/s2/Dialog';
 import {Keyboard} from '@react-spectrum/s2/Keyboard';
@@ -8,17 +12,39 @@ import {Link} from '@react-spectrum/s2/Link';
 import {Menu, MenuItem, MenuTrigger, Text} from '@react-spectrum/s2/Menu';
 import {SearchField} from '@react-spectrum/s2/SearchField';
 import ContrastIcon from '@react-spectrum/s2/icons/Contrast';
+import LightenIcon from '@react-spectrum/s2/icons/Lighten';
 import MenuIcon from '@react-spectrum/s2/icons/MenuHamburger';
 import SearchIcon from '@react-spectrum/s2/icons/Search';
 import {s} from 'site-styles';
 import {icon} from './graphics.mjs';
 import './chrome.css';
 
-function Brand({base}) {
-  return <Link href={base} variant="secondary" isStandalone isQuiet UNSAFE_className="ch-brand ">
+// Adobe s2-docs uses links with press feedback for destinations, not a tab list.
+function HeaderLink({className='',styles=s.navLink,...props}) {
+  const ref=useRef(null);
+  return <AriaLink {...props} ref={ref} className={state=>className+' '+styles(state)} style={pressScale(ref)}/>;
+}
+
+function Brand({base,header=false,current}) {
+  const content=<>
     <img alt="" width="34" height="34" src={base + 'assets/mark.svg'}/>
     <span className={s.brand}>Chrovelleaf</span>
-  </Link>;
+  </>;
+  return header
+    ? <HeaderLink href={base} aria-current={current} className="ch-brand" styles={s.navHome}>{content}</HeaderLink>
+    : <Link href={base} variant="secondary" isStandalone isQuiet UNSAFE_className="ch-brand ">{content}</Link>;
+}
+
+function ThemeButton({theme,onTheme}) {
+  const ref=useRef(null);
+  const next=theme==='dark'?'light':'dark';
+  return <AriaButton ref={ref} className={state=>'theme js-only '+s.themeButton(state)}
+    style={pressScale(ref)} aria-label={`Switch to ${next} theme`} onPress={()=>onTheme(next)}>
+    <span className="ch-theme-icon">
+      <ContrastIcon UNSAFE_className="ch-contrast "/>
+      <LightenIcon UNSAFE_className="ch-lighten "/>
+    </span>
+  </AriaButton>;
 }
 
 function currentLocation(path, url) {
@@ -60,11 +86,12 @@ function searchEntries(search, query) {
 
 // SearchField.tsx and the public Autocomplete export use the pinned React Aria virtual focus.
 // Exercise Ctrl or Cmd+K, type a component name, move with Up/Down, and activate with Enter.
-function DocumentationSearch({base, search}) {
+function DocumentationSearch({base, search, path}) {
   const [isOpen, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const triggerRef = useRef(null);
   const results = useMemo(() => searchEntries(search, query), [search, query]);
+  useEffect(()=>setOpen(false),[path]);
 
   function changeOpen(open) {
     if (open) setQuery('');
@@ -76,7 +103,7 @@ function DocumentationSearch({base, search}) {
       if (event.isComposing || event.altKey || event.shiftKey ||
           !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return;
       // Let open modal overlays own their input. The search shortcut may still close this dialog.
-      if (!isOpen && triggerRef.current?.UNSAFE_getDOMNode()?.closest('[aria-hidden="true"]')) return;
+      if (!isOpen && triggerRef.current?.closest('[aria-hidden="true"]')) return;
       event.preventDefault();
       event.stopPropagation();
       if (event.repeat) return;
@@ -88,16 +115,15 @@ function DocumentationSearch({base, search}) {
   }, [isOpen]);
 
   return <DialogTrigger isOpen={isOpen} onOpenChange={changeOpen}>
-    <ActionButton ref={triggerRef} aria-label="Search documentation" aria-keyshortcuts="Control+K Meta+K"
-      UNSAFE_className="search js-only " onPress={event => {
+    <AriaButton ref={triggerRef} aria-label="Search documentation" aria-keyshortcuts="Control+K Meta+K"
+      className={state=>'search js-only '+s.searchButton(state)} onPress={event => {
         // The embedded demos forward their shortcut by invoking click() on this button.
         if (event.pointerType === 'virtual') triggerRef.current?.focus();
       }}>
       <SearchIcon/>
-      <Text UNSAFE_className="ch-search-label ">
-        Search docs <Keyboard UNSAFE_className={'ch-shortcut ' + s.detail}>Ctrl / ⌘ K</Keyboard>
-      </Text>
-    </ActionButton>
+      <span className="ch-search-label">Search docs</span>
+      <kbd className={'ch-shortcut '+s.shortcut}>Ctrl / ⌘ K</kbd>
+    </AriaButton>
     <Dialog size="M" isDismissible aria-label="Search documentation">
       {({close}) => <>
         <Heading slot="title">Search documentation</Heading>
@@ -125,7 +151,7 @@ function DocumentationSearch({base, search}) {
                 autoFocus UNSAFE_className="ch-search-field "/>
               <div className="ch-search-results">
                 {!results.length && <p role="status" className={s.note}>No matches. Try a guide title or a component name.</p>}
-                <Menu aria-label="Search results" items={results}>
+                <Menu aria-label="Search results" items={results} onAction={close}>
                   {({name, path, category}) => <MenuItem id={path} href={base + path} textValue={name}>
                     <Text slot="label">{name}</Text>
                     <Text slot="description">{category===name?'Component':category}</Text>
@@ -144,27 +170,20 @@ function DocumentationSearch({base, search}) {
 }
 
 export function Header({base, path, nav, search, repo, theme, onTheme}) {
-  const nextTheme = theme === 'dark' ? 'light' : 'dark';
   return <header className={'ch-header ' + s.layer1}>
     <div className="shell ch-header-row">
-      <Brand base={base}/>
-      <nav id="nav" className="ch-nav" aria-label="Site navigation">
-        {nav.map(([url, label]) => {
-          const current = currentLocation(path, url);
-          return <Link key={url} href={base + url} aria-current={current}
-            variant={current ? 'primary' : 'secondary'} isStandalone isQuiet={!current}>{label}</Link>;
-        })}
-      </nav>
+      <Brand header base={base} current={currentLocation(path,'')}/>
+      <DocumentationSearch base={base} search={search} path={path}/>
       <div className="ch-header-tools">
-        <DocumentationSearch base={base} search={search}/>
-        <ActionButton UNSAFE_className="theme js-only " isQuiet aria-label={`Switch to ${nextTheme} theme`}
-          onPress={() => onTheme(nextTheme)}>
-          <ContrastIcon/>
-        </ActionButton>
-        <Link href={repo} aria-label="GitHub repository" variant="secondary" isStandalone isQuiet
-          UNSAFE_className="ch-repository ">
-          <span dangerouslySetInnerHTML={{__html: icon('github', 22)}}/>
-        </Link>
+        <nav id="nav" className="ch-nav" aria-label="Site navigation">
+          {nav.filter(([url])=>url).map(([url,label])=>
+            <HeaderLink key={url} href={base+url} aria-current={currentLocation(path,url)}>{label}</HeaderLink>)}
+        </nav>
+        <HeaderLink href={repo} aria-label="GitHub repository" styles={s.navIcon} className="ch-repository">
+          <span dangerouslySetInnerHTML={{__html: icon('github', 20)}}/>
+        </HeaderLink>
+        <Divider orientation="vertical" UNSAFE_className="ch-divider js-only "/>
+        <ThemeButton theme={theme} onTheme={onTheme}/>
         <MobileNavigation base={base} path={path} nav={nav} repo={repo}/>
       </div>
     </div>

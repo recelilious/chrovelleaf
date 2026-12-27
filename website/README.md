@@ -31,6 +31,10 @@ The tests serve the output on loopback under `/chrovelleaf/`, check internal lin
 
 Each HTML page embeds its complete startup data and uses content hashes in the script and stylesheet URLs. Older cached HTML may still request `assets/search.js` and the unversioned files. Current pages work with that request blocked. Only a successful mount enables interactive controls. If startup data is incomplete or React encounters a fatal error, the site retains the readable document. The browser tests replay these failure cases in dark mode.
 
+The header follows Adobe's [Header](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/dev/s2-docs/src/Header.tsx), [HeaderLink](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/dev/s2-docs/src/Link.tsx) and [search trigger](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/dev/s2-docs/src/SearchMenuTrigger.tsx). The brand links home. React Aria links use the S2 focus ring, interactive gray surface, `pressScale` and the default 150 ms transition. The theme icons rotate and fade over 200 ms. Reduced motion disables the header transitions and press transform. The search dialog and mobile menu use their S2 overlay behavior.
+
+The document applies the saved color scheme before loading CSS, defaulting to the system preference. Static content inherits the same scheme as the hydrated site. The Provider router in `navigation.jsx` keeps the header mounted and replaces the content when the next document is ready. There is no page-wide animation. A stale or incomplete destination falls back to ordinary navigation. `test-navigation.mjs` samples the surfaces with a delayed script, a light system and a saved dark preference. It covers keyboard activation, back and forward scrolling, anchors, interrupted requests and reduced motion.
+
 | Area | Source | Spectrum 2 components and checks |
 | --- | --- | --- |
 | Navigation and search | `chrome.jsx` | Link, ActionButton, Dialog, SearchField, Autocomplete and Menu. Check keyboard search, Escape and touch navigation. |

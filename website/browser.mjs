@@ -47,6 +47,8 @@ function notices(meta) {
     'Chrovelleaf documentation · Site and browser example notices',
     'The site and examples use Adobe React Spectrum 2, copyright Adobe and contributors.\n'+
     s2.repository+'/tree/'+s2.commit+'/packages/%40react-spectrum/s2\n'+
+    'Header styles and interaction patterns adapted from Adobe s2-docs (Apache-2.0).\n'+
+    s2.repository+'/tree/'+s2.commit+'/packages/dev/s2-docs/src\n'+
     'Spectrum UI and workflow icon components, Copyright 2024 Adobe. All rights reserved.\n'+
     'Compiled package modules under @react-spectrum/s2/icons/ (Apache-2.0)\n'+
     [...icons].sort().join(', ')+'\n'+
@@ -101,13 +103,16 @@ export async function buildBrowser(entries) {
     assert(!/typekit\.net|fonts\.adobe\.com/.test(readFileSync(file,'utf8')),file+' loads external fonts');
   }
   writeFileSync('dist/web/notices.txt',notices(metafile));
-  writeFileSync('dist/web/groups.js','window.demoGroups = '+JSON.stringify(groups)+';\n');
+  writeFileSync('dist/web/groups.js',
+    "try{document.documentElement.dataset.colorScheme=parent.document.documentElement.dataset.colorScheme||'light'}catch{}\n"+
+    'window.demoGroups = '+JSON.stringify(groups)+';\n');
   writeFileSync('dist/web/demo.html',`<!doctype html>
 <html lang="en-US"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
-<title>Adobe Spectrum 2 · Web reference only</title><link rel="stylesheet" href="frame.css">
-<script src="groups.js"></script><script src="frame.js" type="module"></script>
+<style>html,body{background:transparent}html[data-color-scheme=dark]{color-scheme:dark}</style>
+<title>Adobe Spectrum 2 · Web reference only</title><script src="groups.js"></script>
+<link rel="stylesheet" href="frame.css"><script src="frame.js" type="module"></script>
 </head><body><div id="app"></div></body></html>`);
   console.log('Embedded '+Object.keys(groups).length+' web reference entries from '+s2.name+' '+s2.version+'.');
   return {groups,render:createRequire(import.meta.url)(renderer).render};
