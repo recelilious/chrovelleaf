@@ -10,7 +10,7 @@ import {checkArticle} from './test-article.mjs';
 import {checkSearch} from './test-search.mjs';
 import {checkSidebar} from './test-sidebar.mjs';
 import {assertReleaseReferences} from './publication.mjs';
-import {anchors, archive, archiveName, bundleDigest, bundleName, digest, evidence, publication, release, releaseLabel, releaseNotes, revision, source, version} from './release.mjs';
+import {anchors, archive, archiveName, bundleDigest, bundleName, digest, evidence, publication, release, releaseLabel, releaseNotes, revision, source, version, windows} from './release.mjs';
 
 const root = fileURLToPath(new URL('./dist/', import.meta.url));
 const prefix = '/chrovelleaf/';
@@ -41,12 +41,12 @@ for (const path of ['guides/first-window/', 'agents/chrovelleaf.md']) {
 assert(html('agents/chrovelleaf.md').includes('version = "='+version+'"'));
 assert(html('agents/chrovelleaf.md').includes(bundleDigest));
 assert(html('examples/').includes('Both captures show Preview 7 controls'));
-const numberFieldRegression = source+'docs/numberfield-stock-tab.md#rc2-regression-with-a-decorative-image';
+const numberFieldRegression = source+'docs/numberfield-stock-tab.md#'+windows.regression;
 for (const path of ['platforms/', 'agents/chrovelleaf.md']) {
   for (const value of [archive+bundleName, evidence, releaseNotes, source+'docs/windows-host.md',
     source+'docs/overlays.md#stock-modal-commands', 'notify-on-fine-escape: false', 'remember_before_clear()',
     source+'docs/text-fields-verification.md#selection-replacement-history', numberFieldRegression,
-    source+'docs/tables-accessibility.md#adapter-limits'])
+    windows.table, source+'docs/tables-accessibility.md#adapter-limits'])
     assert(html(path).includes(value), path+' must point to '+value);
 }
 assert(html('components/NumberField/').includes(source+'docs/windows-host.md'));

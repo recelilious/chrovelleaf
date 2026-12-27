@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {packageIdentity} from '../tools/distribution/package-identity.mjs';
 import {assertFirstWindowRelease, assertReleaseReferences, preserveDownloadAnchors, releaseAnchors, repo,
-  selectPublishedRelease} from './publication.mjs';
+  selectPublishedRelease, windowsGuidance} from './publication.mjs';
 
 const schedule = JSON.parse(readFileSync(new URL('../project/schedule.json', import.meta.url), 'utf8'));
 const {rc1, beta1, beta2} = schedule;
@@ -20,6 +20,16 @@ const addRelease = (version, publishedAt, prerelease, published = true) => {
 };
 const rc2 = addRelease('0.1.0-rc.2', '2026-12-28T10:00:00Z', true);
 const stable = addRelease('0.1.0', '2026-12-29T10:00:00Z', false);
+
+test('Windows instructions switch with the published tag', () => {
+  const old = windowsGuidance(selectPublishedRelease({rc2}).version);
+  const current = windowsGuidance(selectPublishedRelease({stable, rc2}).version);
+  assert.match(old.table, /Both profiles lack/);
+  assert.match(old.regression, /^rc2-/);
+  assert.match(current.table, /extended TableView exposes realized headers/);
+  assert.match(current.focus, /scroller/);
+  assert.equal(current.regression, 'reverse-traversal-through-paths-and-scroll-clips');
+});
 
 test('Pages follows the dated accepted publication and ignores a developing candidate', () => {
   const local = addRelease('0.1.0-rc.2', '2026-12-28T10:00:00Z', true, false);

@@ -19,6 +19,10 @@ Use the [extended workspace instructions](extended-workspace.md) to prepare the 
 - Windows uses `tools/modal-provider-isolation/check-uia.ps1` under the [desktop guard](desktop-tests.md). Pass `-Executable`, an empty `-Output` directory and `-Profile stock` or `extended`.
 - Fedora uses `tools/modal-provider-isolation/check-atspi.py <wayland|x11> <executable> <new-output-directory> --profile <stock|extended> --wslg-focus` under the same guard via `tools/with-linux.ps1 -Desktop`. It uses an isolated AT-SPI bus and identifies each native window by process and title. The WSLg helper activates the newly projected host window by title before the provider check. The negative focus control transfers foreground to the sibling after the app reports restored internal focus.
 
+## Observed results
+
+On Windows the [guarded stock binding](#guarded-stock-consumer) kept covered commands disabled and rejected retained handles. The [earlier comparison](#earlier-results-without-the-guarded-stock-binding) shows what happens if the host omits the guards. The extended profile also hides covered providers on Windows and both tested WSLg paths.
+
 ## Guarded stock consumer
 
 Add `-GuardActions` to the Windows fixture driver when building the fixture and stock library from the same revision. Run Windows PowerShell 5.1 with the desktop guard and an empty output directory.

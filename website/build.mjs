@@ -14,7 +14,7 @@ import {agentGuide} from './agents.mjs';
 import {pageMarkdown} from './page-markdown.mjs';
 import {buildBrowser} from './browser.mjs';
 import {assertFirstWindowRelease, assertReleaseReferences, preserveDownloadAnchors, sectionId} from './publication.mjs';
-import {anchors, archive, bundleName, evidence, publication, readRelease, releaseLabel, releaseNotes, repo, revision, release, source, version, labels, targets} from './release.mjs';
+import {anchors, archive, bundleName, evidence, publication, readRelease, releaseLabel, releaseNotes, repo, revision, release, source, version, labels, targets, windows} from './release.mjs';
 
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
 const lessons = ['First-Window', 'Settings-Panel', 'Visual-Tour'].map(name => {
@@ -172,8 +172,8 @@ ${anchors.upgradeAliases.map(id=>`<a id="${id}"></a>`).join('')}<h2>Upgrading to
 <p>Keep the <code>@chrovelleaf</code> import and <code>library_paths()</code> build setup. Pin the resolved package to <code>${version}</code>.</p>
 <ul><li>Use the extended bundle for one-step undo of text replacement. Stock Slint 1.19.1 still records deletion and insertion separately. <a href="${source}docs/text-fields-verification.md#selection-replacement-history">Replacement history</a></li>
 <li>Set <code>notify-on-fine-escape: false</code> on <code>TableView</code> to dismiss a fine-pointer edit without a cancellation callback. The default preserves existing handlers. Explicit Cancel and coarse-pointer Escape still notify. <a href="${source}docs/tables-contract.md#model-and-input">Table editing rules</a></li>
-<li>On Windows, the opt-in NumberField handoff lets Shift+Tab pass a decorative image after a custom sibling explicitly clears focus. Call <code>remember_before_clear()</code> immediately before the clear through <code>windows-host</code> or the low-level adapter. Unknown custom items and fields wholly outside a Flickable can still fall back to ordinary Tab traversal. <a href="${source}docs/numberfield-stock-tab.md#rc2-regression-with-a-decorative-image">Windows regression</a> · <a href="${source}docs/windows-host.md">Windows host setup</a></li></ul>
-<p>Use the stock <a href="${source}docs/overlays.md#stock-modal-commands">guarded dialog setup</a> for background commands. Stock Slint may still expose covered content as disabled or readable. The extended profile provides full provider-tree isolation. Both profiles lack UI Automation Table and TableItem patterns and the AT-SPI Table interface. <a href="${source}docs/tables-accessibility.md#adapter-limits">Table accessibility limits</a></p>
+<li>On Windows, the opt-in NumberField handoff lets Shift+Tab pass ${windows.focus} after a custom sibling explicitly clears focus. Call <code>remember_before_clear()</code> immediately before the clear through <code>windows-host</code> or the low-level adapter. ${windows.fallback} <a href="${source}docs/numberfield-stock-tab.md#${windows.regression}">Windows regression</a> · <a href="${source}docs/windows-host.md">Windows host setup</a></li></ul>
+<p>Use the stock <a href="${source}docs/overlays.md#stock-modal-commands">guarded dialog setup</a> for background commands. Stock Slint may still expose covered content as disabled or readable. The extended profile provides full provider-tree isolation. ${windows.table} <a href="${source}docs/tables-accessibility.md#adapter-limits">Table accessibility limits</a></p>
 <p><a href="${releaseNotes}">Release notes and known limits ${icon('out',14)}</a> · <a href="${release}">GitHub downloads</a></p>`);
 page('components/','Components');
 const purpose = {
@@ -220,8 +220,8 @@ for (const f of families) for (const entry of f.controls) {
   const historyGuide = ['TextField','TextArea','SearchField'].includes(name)
     ? `<p>The extended workspace groups a selection replacement into one undo step. Stock Slint 1.19.1 keeps separate deletion and insertion steps. ${ref('text-fields-verification.md#selection-replacement-history','Replacement history')}</p>` : '';
   const interactionGuide = {
-    NumberField: `<p>On Windows, register the handoff immediately before a focused custom sibling clears its focus. Shift+Tab can then pass a decorative image to the previous eligible stop. ${ref('numberfield-stock-tab.md#when-the-host-explicitly-clears-a-sibling','Custom focus handoff')} · ${ref('numberfield-stock-tab.md#rc2-regression-with-a-decorative-image','Windows regression')}</p>`,
-    TableView: `<p>Set <code>notify-on-fine-escape: false</code> to dismiss a fine-pointer edit without calling <code>edit-canceled</code>. The default preserves existing handlers. ${ref('tables-contract.md#model-and-input','Table editing rules')}</p>`,
+    NumberField: `<p>On Windows, register the handoff immediately before a focused custom sibling clears its focus. Shift+Tab can then pass ${windows.focus}. ${ref('numberfield-stock-tab.md#when-the-host-explicitly-clears-a-sibling','Custom focus handoff')} · ${ref('numberfield-stock-tab.md#'+windows.regression,'Windows regression')}</p>`,
+    TableView: `<p>Set <code>notify-on-fine-escape: false</code> to dismiss a fine-pointer edit without calling <code>edit-canceled</code>. The default preserves existing handlers. ${ref('tables-contract.md#model-and-input','Table editing rules')}</p><p>${windows.table} ${ref('tables-accessibility.md#adapter-limits','Table accessibility limits')}</p>`,
   }[name] ?? '';
   doc(linkTo(name), name, f.title,`<p>${descriptions[name] || purpose[f.id]}</p>
   ${webExample(name,f.id)}

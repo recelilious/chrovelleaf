@@ -4,6 +4,22 @@ import {packageIdentity} from '../tools/distribution/package-identity.mjs';
 
 export const repo = 'https://github.com/recelilious/chrovelleaf';
 
+// Keep the public RC2 guidance accurate while stable downloads are staged.
+export function windowsGuidance(version) {
+  if (/^0\.(?:0\.|1\.0-)/.test(version)) return {
+    focus: 'a decorative image',
+    fallback: 'Unknown custom items and fields wholly outside a Flickable can still fall back to ordinary Tab traversal.',
+    regression: 'rc2-regression-with-a-decorative-image',
+    table: 'Both profiles lack UI Automation Table and TableItem patterns and the AT-SPI Table interface.',
+  };
+  return {
+    focus: 'a decorative image or path and reach a field that a scroller can reveal',
+    fallback: 'Unknown custom items may still fall back to ordinary Tab traversal.',
+    regression: 'reverse-traversal-through-paths-and-scroll-clips',
+    table: 'On Windows, the extended TableView exposes realized headers through UI Automation Table and TableItem. Query the current cells again after scrolling. Stock uses visible labels. Neither TableView profile exposes the AT-SPI Table interface.',
+  };
+}
+
 function label(version) {
   const match = /^\d+\.\d+\.\d+-(rc|beta|preview)\.(\d+)$/.exec(version);
   if (!match) return version;

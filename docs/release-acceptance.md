@@ -848,7 +848,7 @@ Run the example with `cargo run --locked --manifest-path examples/consumer/Cargo
 
 ### Full overlay geometry and native modalities
 
-**Recorded evidence** On Windows UIA and both WSLg AT-SPI paths the optional runtime isolated nested Dialog and AlertDialog providers, rejected covered actions, kept sibling windows usable and restored provider focus after both closes. Stock exposed the covered controls. In the optional 4afdc7c workspace, both modal close orders kept a sibling window actionable during ActionBar exit and restored provider focus on Windows UIA and both WSLg AT-SPI paths. The stock Windows comparison delivered three covered Copy callbacks.
+**Recorded evidence** On Windows UIA and both WSLg AT-SPI paths the optional runtime isolated nested Dialog and AlertDialog providers, rejected covered actions, kept sibling windows usable and restored provider focus after both closes. On Windows the guarded stock setup exposed disabled controls, rejected retained handles and delivered zero covered commands. An earlier unguarded comparison delivered three covered Copy callbacks. The stock guard has no equivalent Linux or macOS result.
 
 The comparison asserts interior and backdrop samples. Typography, warning glyphs, arrow shadow, decorated projected Wayland and Linux assistive-technology interactions have separate limits.
 
