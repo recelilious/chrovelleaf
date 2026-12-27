@@ -306,6 +306,18 @@
   ],
   "tasks": [
     {
+      "id": "docs-pages",
+      "issue": 694,
+      "title": "Publish a custom GitHub Pages documentation site for Chrovelleaf",
+      "owner": "root",
+      "branch": "codex/docs-pages",
+      "pr": null,
+      "needs": ["beta1-candidate", "wiki-start"],
+      "status": "in-progress",
+      "acceptance": "Build a self-contained site locally. Check Preview 8 guides, the searchable 137-import directory, native media, keyboard and mobile behavior and the public Pages URL. Preserve old Wiki links.",
+      "resume": "Check the deployed pages and update the project entry points."
+    },
+    {
       "id": "beta1-candidate",
       "issue": 691,
       "title": "Freeze and verify the internal Beta 1 source candidate",

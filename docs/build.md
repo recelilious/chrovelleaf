@@ -4,7 +4,7 @@ Build a native window with a **Save** button. You need Git, Rust 1.95 or newer a
 
 [Build the first window](#build-the-first-window) · [Use the release archive](#use-the-release-archive) · [Browse components](components.md)
 
-Prefer a guided project? The [Wiki walkthrough](https://github.com/recelilious/chrovelleaf/wiki/First-Window) starts with the Preview 8 archive. The [second lesson](https://github.com/recelilious/chrovelleaf/wiki/Settings-Panel) turns the same window into an export settings panel with a radio group, checkbox, switch and Apply button.
+Prefer a guided project? The [first window tutorial](https://recelilious.github.io/chrovelleaf/guides/first-window/) starts with the Preview 8 archive. The [second lesson](https://recelilious.github.io/chrovelleaf/guides/settings-panel/) turns the same window into an export settings panel with a radio group, checkbox, switch and Apply button.
 
 ## Platform support
 

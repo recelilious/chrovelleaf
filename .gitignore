@@ -1,5 +1,7 @@
 /target/
 /node_modules/
+/website/node_modules/
+/website/dist/
 /.project-local/
 /examples/consumer/target/
 /examples/collections/target/

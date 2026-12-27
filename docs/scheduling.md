@@ -8,11 +8,13 @@ The host resolves aliases in the main checkout's ignored `.project-local/chat-ma
 
 Root review includes package contents, behavior and rendering against the pinned reference, runtime dependency licensing, per-platform execution evidence and performance measurements. The maintainer retains publication authority. Release readiness and registry publication are separate events.
 
-## Update the GitHub Wiki
+## Update the documentation site
 
-Keep the [public Wiki](https://github.com/recelilious/chrovelleaf/wiki) focused on what someone can do with a released archive. Review the Markdown in `docs/wiki/` through a normal PR. Use extensionless page names in links between Wiki pages and pin source links to the revision that the lesson uses. Label earlier screenshots with the version they show. Keep detailed contracts and test evidence in the main repository.
+The [documentation site](https://recelilious.github.io/chrovelleaf/) is the starting point for released packages. Review site changes and the shared lessons under `docs/wiki/` through a normal PR. Pin source links to the revision used in the lesson and label earlier screenshots with the version they show. Keep detailed contracts and test evidence in the main repository.
 
-Before merging a lesson, compile its code in a separate consumer using the named archive. Then pull the Wiki repository at `git@github.com:recelilious/chrovelleaf.wiki.git`, check for independent edits and copy only the reviewed pages from the merge. Inspect the diff and push a normal fast-forward update. Check the rendered links, sidebar and images on GitHub, then record the Wiki revision in the schedule.
+Compile changed lesson code in a separate consumer using the named archive. Follow the [site build and deployment guide](../website/README.md) to test and publish locally generated pages. Verify the deployed revision and public routes, then record the deployment in the schedule.
+
+Keep old [Wiki links](https://github.com/recelilious/chrovelleaf/wiki) usable. When updating that mirror, pull `git@github.com:recelilious/chrovelleaf.wiki.git`, check for independent edits and copy only reviewed pages. Use extensionless links between Wiki lessons. Inspect the diff and push a normal fast-forward update.
 
 ## Sync the project board
 
