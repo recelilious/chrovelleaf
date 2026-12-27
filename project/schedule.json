@@ -314,6 +314,18 @@
   ],
   "tasks": [
     {
+      "id": "full-width-docs",
+      "issue": 708,
+      "title": "Use the full desktop width on the documentation site",
+      "owner": "root",
+      "branch": "codex/full-width-docs",
+      "pr": 709,
+      "needs": ["docs-interactions"],
+      "status": "done",
+      "acceptance": "Keep the sidebar and reading panel against the viewport edges on wide screens. Verify the CloseButton reference, header, code and table widths at 2556 px and check narrower layouts and history.",
+      "resume": "Published gh-pages a53d69b45749fdd8febe1579bb1d33d1d9479bcb from 97b828c3f8d04862cf833e46ebd8bde353b68ae9. Checked 14 live files, 5 corrected API tables and layouts at 390 to 2556 px in Windows headless Chrome 159 and Edge 159. At 2556 px the document fills the viewport and the code and table span 1957 px. Local 144-page and 137-demo checks passed. Safari and Firefox untested."
+    },
+    {
       "id": "beta1-draft",
       "issue": 706,
       "title": "Prepare the verified Beta 1 release draft",

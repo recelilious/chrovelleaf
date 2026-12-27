@@ -52,7 +52,8 @@ function declarations(root) {
     for (const line of body.split('\n')) {
       // Only list simple public signatures at the outer indentation. Preserve
       // complex bindings and multi-line declarations in the linked source.
-      const property = /^    (in-out|in|out) property\s*<(.+)>\s+([\w-]+)\s*[:;]/.exec(line);
+      // A binding may contain comparisons such as canvas.alpha > 0.
+      const property = /^    (in-out|in|out) property\s*<([^>]+)>\s+([a-zA-Z_][\w-]*)\s*[:;]/.exec(line);
       const callback = /^    (?:pure )?callback\s+([\w-]+)(\([^;{}]*\)[^;{}]*)?;/.exec(line);
       const field = decl[1] === 'struct' && /^    ([\w-]+)\s*:\s*([^,{}]+),?\s*$/.exec(line);
       if (property) members.push([property[3], property[2], property[1]]);

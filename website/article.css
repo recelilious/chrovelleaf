@@ -77,7 +77,7 @@
 .article-table.slint-api th:last-child { width: 19%; }
 
 @container example (min-width: 530px) {
-  .example-layout:has(.example-controls) { grid-template-columns: minmax(0,1fr) minmax(155px,28%); gap: 24px; }
+  .example-layout:has(.example-controls) { grid-template-columns: minmax(0,1fr) clamp(155px,28%,280px); gap: 24px; }
   .example-controls {
     grid-template-columns: minmax(0,1fr);
     gap: 16px;

@@ -17,10 +17,28 @@
 
 .ch-header-row {
   min-block-size: 64px;
-  width: min(1600px, 96%);
+  width: calc(100% - 24px);
   gap: clamp(12px, 2vw, 32px);
   justify-content: space-between;
   white-space: nowrap;
+}
+
+@media (min-width: 1680px) {
+  .ch-header-row {
+    display: grid;
+    column-gap: 24px;
+    grid-template-columns: 1fr 500px 1fr;
+  }
+  .ch-header .search { width: 100%; }
+  .ch-header-tools { grid-column: 3; justify-self: end; }
+}
+
+@media (min-width: 1680px) and (pointer: coarse) {
+  .ch-header-row { grid-template-columns: 1fr min(500px, calc(100% - 1400px)) 1fr; }
+}
+
+@media (max-width: 640px) {
+  .ch-header-row { width: 96%; }
 }
 
 .ch-brand {

@@ -10,6 +10,35 @@ export async function checkSidebar(browser,base,timeout=6000) {
   }));
   page.on('pageerror',error=>errors.push(error.message));
   try {
+    await page.setViewportSize({width:2556,height:1259});
+    await page.goto(base+'components/CloseButton/');
+    await page.waitForSelector('html[data-ready=true]');
+    await page.getByRole('rowheader',{name:'system-canvas-present',exact:true}).waitFor();
+    for (const width of [2556,1920,1680,1440,1024,390]) {
+      await page.setViewportSize({width,height:width===2556?1259:820});
+      const box=await page.evaluate(()=>{
+        const rect=selector=>document.querySelector(selector).getBoundingClientRect();
+        const viewport=document.documentElement.clientWidth;
+        const panel=document.querySelector('.doc-panel');
+        const sidebar=rect('.sidebar'), toc=rect('.toc'), header=rect('.ch-header-row');
+        const article=rect('.prose'), field=rect('.search');
+        return {
+          overflow:Math.max(document.documentElement.scrollWidth-viewport,panel.scrollWidth-panel.clientWidth),
+          edges:[sidebar.left,viewport-rect('.doc-panel').right,header.left,viewport-header.right],
+          gaps:[article.left-sidebar.right,toc.left-article.right,viewport-toc.right],
+          fills:['.reference','.code','table'].every(s=>Math.abs(rect(s).width-article.width)<2),
+          searchOffset:Math.abs(field.left+field.width/2-viewport/2)
+        };
+      });
+      assert(box.overflow<=1,'Horizontal overflow at '+width);
+      if (width>=1024) {
+        assert(box.edges.every(n=>n>=0 && n<=12),'Outer gutters at '+width);
+        assert(box.gaps.every(n=>n>=0 && n<=72),'Unused space in the reading panel at '+width);
+        assert(box.fills,'Reference content should fill its column at '+width);
+      }
+      if (width>=1680) assert(box.searchOffset<=1,'Search should be centered at '+width);
+    }
+    await page.setViewportSize({width:1366,height:820});
     const api=base+'components/Button/#api-reference';
     await page.goto(api);
     const current=page.locator('.toc a[aria-current]');

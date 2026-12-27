@@ -49,6 +49,10 @@ iframe{display:block;width:100%;border:0;color-scheme:inherit;background:transpa
 .directory .filter output{color:var(--sub);white-space:nowrap;padding-bottom:10px}
 .catalog h2{margin-block:36px 16px}
 .catalog .names{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(min-width:1320px){
+  .directory.shell,.site-provider:has(.directory) .ch-footer-row{width:calc(100% - 96px)}
+  .catalog .names{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+}
 .names>a{display:flex;align-items:center;overflow-wrap:anywhere}
 @media(max-width:1160px){
   .catalog .names{grid-template-columns:repeat(3,minmax(0,1fr))}
