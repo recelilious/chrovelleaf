@@ -384,6 +384,110 @@
   ],
   "tasks": [
     {
+      "id": "rc1",
+      "issue": 722,
+      "title": "Prepare RC1 and preserve Beta 2 application behavior",
+      "owner": "root",
+      "branch": "codex/rc1-stability",
+      "pr": null,
+      "needs": [
+        "publish-beta2"
+      ],
+      "status": "in-progress",
+      "acceptance": "Finish the three release prerequisites before the targeted input changes. Record evidence and limitations. Do not tag or publish.",
+      "resume": "Complete the RC1 prerequisites on the shared integration branch."
+    },
+    {
+      "id": "rc1-api",
+      "issue": 723,
+      "title": "Freeze the RC1 compatibility contract against Beta 2",
+      "owner": "beta2-runtime",
+      "branch": "codex/rc1-stability",
+      "pr": null,
+      "needs": [
+        "publish-beta2"
+      ],
+      "status": "in-progress",
+      "acceptance": "Pin the Beta 2 comparison independent of Pages, cover public Slint functions and Rust host use, and document stable and optional surfaces.",
+      "resume": "Complete the RC1 prerequisites on the shared integration branch."
+    },
+    {
+      "id": "rc1-rust",
+      "issue": 724,
+      "title": "Prove the minimum supported Rust toolchain",
+      "owner": "root",
+      "branch": "codex/rc1-stability",
+      "pr": null,
+      "needs": [
+        "publish-beta2"
+      ],
+      "status": "in-progress",
+      "acceptance": "Declare a verified Rust minimum and resolve a new Windows consumer against the RC archive, without a seed lockfile.",
+      "resume": "Complete the RC1 prerequisites on the shared integration branch."
+    },
+    {
+      "id": "rc1-package",
+      "issue": 725,
+      "title": "Version RC1 installation guides before packaging",
+      "owner": "beta2-package",
+      "branch": "codex/rc1-stability",
+      "pr": null,
+      "needs": [
+        "publish-beta2"
+      ],
+      "status": "in-progress",
+      "acceptance": "Use the RC version in Cargo and shipped instructions. Reject stale archive calls to action while keeping public downloads on Beta 2.",
+      "resume": "Complete the RC1 prerequisites on the shared integration branch."
+    },
+    {
+      "id": "rc1-undo",
+      "issue": 726,
+      "title": "Group a selection replacement into one undo operation",
+      "owner": "beta2-runtime",
+      "branch": "codex/rc1-stability",
+      "pr": null,
+      "needs": [
+        "rc1-api",
+        "rc1-rust",
+        "rc1-package"
+      ],
+      "status": "blocked",
+      "acceptance": "Match the pinned control for replacement and redo, preserving normal typing, callbacks and selection behavior.",
+      "resume": "Wait for all three P0 checks before editing."
+    },
+    {
+      "id": "rc1-table",
+      "issue": 727,
+      "title": "Distinguish Escape dismissal from explicit table cancellation",
+      "owner": "beta2-package",
+      "branch": "codex/rc1-stability",
+      "pr": null,
+      "needs": [
+        "rc1-api",
+        "rc1-rust",
+        "rc1-package"
+      ],
+      "status": "blocked",
+      "acceptance": "Compare fine-pointer Escape and explicit Cancel with the pinned source, preserving existing application handlers and keys.",
+      "resume": "Wait for all three P0 checks before editing."
+    },
+    {
+      "id": "rc1-focus",
+      "issue": 728,
+      "title": "Preserve the Tab origin after an explicit sibling focus clear",
+      "owner": "root",
+      "branch": "codex/rc1-stability",
+      "pr": null,
+      "needs": [
+        "rc1-api",
+        "rc1-rust",
+        "rc1-package"
+      ],
+      "status": "blocked",
+      "acceptance": "Keep the disabled editor handoff intact and cover both traversal directions with no stale origin after intervening input.",
+      "resume": "Wait for all three P0 checks before editing."
+    },
+    {
       "id": "publish-beta2",
       "issue": 720,
       "title": "Publish Beta 2 on GitHub and synchronize the documentation",
