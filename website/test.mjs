@@ -32,6 +32,12 @@ for (const path of controls) {
   const version=html('web/demo.html').match(/frame\.js\?v=([a-f0-9]{16})/)[1];
   assert(files.get(path).includes('web/demo.html?control='+name+'&amp;v='+version+'"'),name);
   assert(files.get(path).includes('This demo runs in your browser'),name);
+  const markdown=files.get(path+'page.md').toString();
+  assert(!/^\| `\d+` \|/m.test(markdown),name+' has a numeric API name');
+  if (['CloseButton','Card','AssetCard','ProductCard','UserCard'].includes(name)) {
+    const prop=name==='CloseButton'?'system-canvas-present':'preview-visible';
+    assert(markdown.includes('| `'+prop+'` | `bool` | in |'),name+' must parse comparisons after the property type');
+  }
 }
 assert(html('web/notices.txt').includes('@react-spectrum/s2 1.8.2'));
 assert(files.has(prefix+'.nojekyll'));

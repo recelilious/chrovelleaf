@@ -1,8 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* Layout and motion follow the pinned s2-docs Layout, Nav and MobileHeader. */
 .doc {
-  max-width: 1440px;
-  margin: auto;
   display: grid;
   grid-template-columns: clamp(220px, 19vw, 272px) minmax(0, 1fr);
   padding: 12px 12px 0 0;
@@ -34,7 +32,9 @@
   box-sizing: border-box;
 }
 .doc-flow { min-width: 0; flex: 1; height: fit-content; }
-.doc-flow .prose { max-width: 768px; margin-inline: auto; padding-bottom: 56px; }
+.doc-flow .prose { padding-bottom: 56px; }
+/* Keep paragraphs readable without constraining the example, code or table. */
+.doc-flow .prose > :is(p,ol,ul,blockquote) { max-inline-size: 80ch; }
 .doc-flow .prose>h1 { text-wrap: balance; margin: 0; }
 .doc-flow .prose>h1+p { margin: 8px 0 24px; }
 .doc-flow .ch-footer { background: transparent; }

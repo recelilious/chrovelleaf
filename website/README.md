@@ -44,6 +44,8 @@ The document applies the saved color scheme before loading CSS, defaulting to th
 
 ### Source comparisons
 
+Chrovelleaf uses a fluid desktop layout on wide displays. The sidebar and contents remain at the edges, and examples, code and tables fill the available reading panel. The 80ch limit applies to long paragraphs and lists. This differs from the fixed desktop and article width limits in the pinned Adobe layout.
+
 Use the [pinned Adobe documentation source](https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/dev/s2-docs/src) with the local S2 1.8.2 package. The tests below run as part of `npm --prefix website test`.
 
 - `Layout.tsx`, `Nav.tsx`, `ScrollableToc.tsx`, `OptimisticToc.tsx` and `MobileHeader.tsx` define the reading panel, independent scroll areas, 32 px edge masks and mobile section picker. `test-sidebar.mjs` checks deep links, retained groups, history and reduced motion. On stable React the sidebar uses the browser View Transition API with the 200 ms curve in S2 `SideNav.module.css`. Browsers without support expand instantly.
