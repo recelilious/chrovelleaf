@@ -1,0 +1,152 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.ch-header {
+  position: sticky;
+  inset-block-start: 0;
+  border-block-end: 1px solid var(--border);
+}
+
+.ch-header-row,
+.ch-brand,
+.ch-nav,
+.ch-header-tools,
+.ch-footer-row,
+.ch-footer-links {
+  display: flex;
+  align-items: center;
+}
+
+.ch-header-row {
+  min-block-size: 68px;
+  gap: clamp(20px, 3vw, 48px);
+}
+
+.ch-brand {
+  flex: none;
+  inline-size: max-content;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.ch-nav {
+  gap: clamp(12px, 1.75vw, 28px);
+  white-space: nowrap;
+}
+
+.ch-header-tools {
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.ch-shortcut {
+  margin-inline-start: 6px;
+}
+
+.ch-mobile-nav {
+  display: none;
+}
+
+.ch-search-body {
+  display: grid;
+  gap: 12px;
+  padding-block-end: 20px;
+}
+
+.ch-search-field {
+  inline-size: 100%;
+}
+
+.ch-search-results {
+  max-block-size: min(44dvh, 24rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.ch-search-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+  margin: 0;
+}
+
+.ch-search-hint kbd:not(:first-child) {
+  margin-inline-start: 8px;
+}
+
+.ch-footer {
+  border-block-start: 1px solid var(--border);
+  padding-block: 34px;
+}
+
+.ch-footer-row {
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px 32px;
+  flex-wrap: wrap;
+}
+
+.ch-footer-note {
+  margin-block-start: 8px;
+}
+
+.ch-footer-links {
+  min-block-size: 34px;
+  gap: 10px 20px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1160px) {
+  .ch-shortcut {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .ch-header-row {
+    min-block-size: 60px;
+  }
+
+  .js .ch-nav {
+    display: none;
+  }
+
+  .js .ch-mobile-nav {
+    display: block;
+  }
+
+  html:not(.js) .ch-header-row {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-block: 12px;
+  }
+
+  html:not(.js) .ch-nav {
+    flex: 1 0 100%;
+    order: 1;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 580px) {
+  .ch-header-row {
+    gap: 4px;
+  }
+
+  .ch-header .ch-brand img {
+    inline-size: 27px;
+    block-size: 27px;
+  }
+
+  .ch-header-tools {
+    gap: 2px;
+  }
+
+  .ch-search-label,
+  .js .ch-repository {
+    display: none;
+  }
+
+  .ch-footer {
+    padding-block: 24px;
+  }
+}

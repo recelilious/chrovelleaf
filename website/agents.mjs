@@ -62,11 +62,9 @@ ${entries.map(e=>'- ['+e.name+']('+baseURL+'components/'+e.name+'/)').join('\n')
 `);
   doc('agents/','Use with your agent','AI integration',`<p>Give your coding assistant the exact release, native build steps and a working example. Start with the prompt or attach the Markdown guide if your agent cannot open links.</p>
   <section class="agent-files"><div><strong>Chrovelleaf · Preview 8</strong><span>Setup, source files and checks</span></div>
-    <a class="primary" href="~/site/agents/chrovelleaf.md" download="chrovelleaf.md">${icon('download',16)} Download guide</a></section>
+    <a class="primary" href="~/site/agents/chrovelleaf.md" download="chrovelleaf.md">Download guide</a></section>
   <h2>Copy the prompt</h2>
-  <div class="code prompt"><div class="file"><span>${icon('agent',18)} Agent instructions</span>
-    <button class="copy" type="button" aria-label="Copy prompt">${icon('copy',16)}<span>Copy prompt</span></button></div>
-    <pre tabindex="0"><code>${esc(prompt)}</code></pre></div>
+  <div class="prompt" data-snippet="Agent instructions">${esc(prompt)}</div>
   <h2>Describe your app</h2>
   <p>Add the platform, the files your agent should edit, the controls you need and what should happen when someone uses them. For example, adapt the <a href="~/site/guides/settings-panel/">settings panel</a> to an existing project.</p>
   <blockquote>In my Windows 11 app, edit <code>ui/export.slint</code>. Use a radio group for PDF or PNG and a checkbox for metadata. Keep the existing export callback. Tab should reach Apply, and Space should commit the draft settings.</blockquote>

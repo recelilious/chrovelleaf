@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import {build} from '../reference/node_modules/esbuild/lib/main.js';
-import {existsSync,readFileSync,readdirSync,writeFileSync} from 'node:fs';
+import {mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import {spectrumStyles} from './styles.mjs';
 import {resolve,join} from 'node:path';
 import assert from 'node:assert/strict';
 
@@ -18,11 +20,13 @@ function checkPackage(name) {
 // actual JS/CSS output, including transitive dependencies and shared chunks.
 function notices(meta) {
   const names = new Set();
+  const icons = new Set();
   for (const output of Object.values(meta.outputs)) {
     for (const [input,{bytesInOutput}] of Object.entries(output.inputs)) {
       if (!bytesInOutput || !input.includes('node_modules/')) continue;
       const name = /node_modules\/((?:@[^/]+\/)?[^/]+)/.exec(input)[1];
       names.add(name);
+      if (input.includes('/@react-spectrum/s2/icons/')) icons.add(input.split('/').at(-1));
     }
   }
   const sections = new Map();
@@ -40,9 +44,12 @@ function notices(meta) {
   });
   assert(names.has(s2.name) && names.has('react') && names.has('react-dom'));
   return [
-    'Chrovelleaf documentation · Browser example notices',
-    'These examples use Adobe React Spectrum 2, copyright Adobe and contributors.\n'+
+    'Chrovelleaf documentation · Site and browser example notices',
+    'The site and examples use Adobe React Spectrum 2, copyright Adobe and contributors.\n'+
     s2.repository+'/tree/'+s2.commit+'/packages/%40react-spectrum/s2\n'+
+    'Spectrum UI and workflow icon components, Copyright 2024 Adobe. All rights reserved.\n'+
+    'Compiled package modules under @react-spectrum/s2/icons/ (Apache-2.0)\n'+
+    [...icons].sort().join(', ')+'\n'+
     'The local build bundles and minifies the modules. It omits the remote font loader and uses Inter.\n'+
     'This distribution is independent of Adobe. These browser packages are separate from the native library.',
     inventory.join('\n'),
@@ -55,7 +62,7 @@ export async function buildBrowser(entries) {
   assert.equal(checkPackage(s2.name).version,s2.version);
   assert.equal(lock['node_modules/'+s2.name].integrity,s2.integrity);
   const groups = {};
-  const entryPoints = {frame:'demos/frame.jsx'};
+  const entryPoints = {frame:'demos/frame.jsx',site:'site.jsx'};
   for (const filename of readdirSync('demos').filter(f=>f.endsWith('.jsx') && f!=='frame.jsx')) {
     const group = filename.slice(0,-4);
     entryPoints[group] = 'demos/'+filename;
@@ -68,16 +75,28 @@ export async function buildBrowser(entries) {
       groups[name] = group;
     }
   }
-  const {metafile} = await build({
-    entryPoints, outdir:'dist/web', bundle:true, splitting:true, format:'esm', minify:true,
-    chunkNames:'chunks/[name]-[hash]', metafile:true, legalComments:'eof',
-    nodePaths:[modules], target:'es2022', external:['../assets/inter.woff2'],
+  mkdirSync('dist/web',{recursive:true});
+  const common = {
+    nodePaths:[modules],bundle:true,target:'es2022',external:['../assets/inter.woff2'],
     define:{'process.env.NODE_ENV':'"production"'},
-    plugins:[{name:'local-fonts',setup(builder){
+    plugins:[spectrumStyles(),{name:'local-fonts',setup(builder){
       builder.onLoad({filter:/[\\/]s2[\\/]dist[\\/]private[\\/]Fonts\.mjs$/},()=>
         ({contents:'export const Fonts = () => null;',loader:'js'}));
     }}]
+  };
+  const {metafile} = await build({
+    ...common,entryPoints,outdir:'dist/web',splitting:true,format:'esm',minify:true,
+    chunkNames:'chunks/[name]-[hash]',metafile:true,legalComments:'eof'
   });
+  // Render exactly the same component tree into the initial HTML. Keep the
+  // Node renderer in the disposable local cache, outside the Pages output.
+  const renderer = resolve('node_modules/.cache/chrovelleaf-render.cjs');
+  await build({...common,platform:'node',conditions:['module'],mainFields:['module','main'],
+    stdin:{contents:`import React from 'react';
+      import {renderToString} from 'react-dom/server';
+      import {Site} from './site.jsx';
+      export const render = props=>renderToString(React.createElement(Site,props));`,resolveDir:process.cwd()},
+    loader:{'.css':'empty'},format:'cjs',outfile:renderer});
   for (const file of Object.keys(metafile.outputs)) {
     assert(!/typekit\.net|fonts\.adobe\.com/.test(readFileSync(file,'utf8')),file+' loads external fonts');
   }
@@ -91,5 +110,5 @@ export async function buildBrowser(entries) {
 <script src="groups.js"></script><script src="frame.js" type="module"></script>
 </head><body><div id="app"></div></body></html>`);
   console.log('Embedded '+Object.keys(groups).length+' web reference entries from '+s2.name+' '+s2.version+'.');
-  return groups;
+  return {groups,render:createRequire(import.meta.url)(renderer).render};
 }
