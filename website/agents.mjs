@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import {readFileSync} from 'node:fs';
-import {archive, archiveName, bundleName, bundleDigest, digest, evidence, release, releaseLabel, releaseNotes, repo, revision, source, version} from './release.mjs';
+import {anchors, archive, archiveName, bundleName, bundleDigest, digest, evidence, release, releaseLabel, releaseNotes, repo, revision, source, version} from './release.mjs';
 
 const task = `Use Chrovelleaf ${releaseLabel} to build a native Rust + Slint desktop UI with winit. Read the setup guide below before editing. If you cannot access it, ask me for chrovelleaf.md.
 
@@ -10,11 +9,10 @@ Verify the release archive. Pin Slint and slint-build to 1.19.1. Point the build
 
 Build locally. Check mouse and keyboard behavior where available. Report changed files, commands, results and anything you could not test.`;
 
-export function agentGuide({baseURL,entries,put,doc,icon,code,esc}) {
+export function agentGuide({baseURL,entries,put,doc,icon,code,esc,firstWindow}) {
   const contextURL = baseURL+'agents/chrovelleaf.md';
   const prompt = task.replace('below','at '+contextURL);
-  const lesson = readFileSync('../docs/wiki/First-Window.md','utf8').replaceAll('\r\n','\n')
-    .split('[Continue to the settings panel]')[0].trim();
+  const lesson = firstWindow.split('[Continue to the settings panel]')[0].trim();
   const snippets = [...lesson.matchAll(/```\w+\n([\s\S]*?)\n```/g)].map(m=>m[1]);
   if (snippets.length!==5) throw Error('First window example changed');
   const checks = `Compare each download with its filename entry in [SHA256SUMS](${archive}SHA256SUMS) before extraction. Use the GitHub Releases archive and pin the unpacked path to version \`=${version}\`.
@@ -97,5 +95,5 @@ ${entries.map(e=>'- ['+e.name+']('+baseURL+'components/'+e.name+'/)').join('\n')
   <p>Check that the app selects winit once. Run <code>cargo check</code> and then <code>cargo run --locked</code>. In the <a href="~/site/guides/first-window/">first window example</a>, press Tab and Space. The Save label should change to Saved.</p>
   <p>The live web examples show Adobe’s original behavior. The application uses Rust and Slint. It needs no React, browser or WebView.</p>
   <h2>More context</h2>
-  <p><a href="~/site/llms.txt">Agent link index</a> · <a href="~/site/components/">Slint APIs</a> · <a href="~/site/platforms/#upgrading-to-rc1">${releaseLabel} editing changes</a> · <a href="${source}docs/windows-host.md">Windows host</a> · <a href="${source}docs/overlays.md#stock-modal-commands">Guarded dialogs</a></p>`);
+  <p><a href="~/site/llms.txt">Agent link index</a> · <a href="~/site/components/">Slint APIs</a> · <a href="~/site/platforms/#${anchors.upgrade}">${releaseLabel} editing changes</a> · <a href="${source}docs/windows-host.md">Windows host</a> · <a href="${source}docs/overlays.md#stock-modal-commands">Guarded dialogs</a></p>`);
 }

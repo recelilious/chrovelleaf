@@ -446,6 +446,78 @@
   ],
   "tasks": [
     {
+      "id": "rc2",
+      "issue": 734,
+      "title": "Stabilize RC2 without adding features",
+      "owner": "root",
+      "branch": "codex/rc2-stability",
+      "pr": 739,
+      "needs": [
+        "publish-rc1"
+      ],
+      "status": "done",
+      "acceptance": "Land the two P0 fixes first, then limit P1 work to low-risk guidance and confirmed regressions. Reuse RC1 evidence. No freeze or publication.",
+      "resume": "Both blockers addressed. Integration archive 145d9b4e passed source, bundle and API checks. See docs/rc-2.md. Candidate freeze and downstream acceptance remain separate."
+    },
+    {
+      "id": "rc2-focus",
+      "issue": 735,
+      "title": "Restore reverse Tab past decorative Slint siblings",
+      "owner": "root",
+      "branch": "codex/rc2-stability",
+      "pr": 739,
+      "needs": [
+        "publish-rc1"
+      ],
+      "status": "done",
+      "acceptance": "Use the real NumberField fixture. A cleared host scope after an Image must reach the preceding eligible item on Shift+Tab, without duplicate blur, stale focus or a forward regression.",
+      "resume": "bd35526a. The decorated reverse walk reaches Amount. Six Windows desktop samples matched Chromium. See docs/numberfield-stock-tab.md."
+    },
+    {
+      "id": "rc2-distribution",
+      "issue": 736,
+      "title": "Remove stable-version assumptions from package checks",
+      "owner": "beta2-package",
+      "branch": "codex/rc2-stability",
+      "pr": 739,
+      "needs": [
+        "publish-rc1"
+      ],
+      "status": "done",
+      "acceptance": "Move development packages to 0.1.0-rc.2. Validate stable and prerelease archive names, version pins and stale guide mutations. Keep public RC1 downloads independent.",
+      "resume": "e8409fce. RC2 and stable install checks passed including stale RC1 mutations. Verify the final archive under #734."
+    },
+    {
+      "id": "rc2-site",
+      "issue": 737,
+      "title": "Select the published Pages release without hard-coded prerelease rules",
+      "owner": "beta2-runtime",
+      "branch": "codex/rc2-stability",
+      "pr": 739,
+      "needs": [
+        "publish-rc1"
+      ],
+      "status": "done",
+      "acceptance": "Check RC1, RC2 and stable release selection and stale asset rejection. Preserve the published RC1 site and all existing links.",
+      "resume": "07abb670. RC1, RC2 and stable publication checks passed. All 342 RC1 site files were byte-identical. No deployment."
+    },
+    {
+      "id": "rc2-integration",
+      "issue": 738,
+      "title": "Clarify host integration and stock versus extended behavior",
+      "owner": "root",
+      "branch": "codex/rc2-stability",
+      "pr": 739,
+      "needs": [
+        "rc2-focus",
+        "rc2-distribution",
+        "rc2-site"
+      ],
+      "status": "done",
+      "acceptance": "Document the native multiple-zone drop path, ActionBar and table provider limits, and profile differences. Avoid changes to working runtime defaults.",
+      "resume": "145d9b4e. See docs/build.md#choose-a-runtime and docs/transfer.md#incoming-windows-files. Existing provider limits remain documented."
+    },
+    {
       "id": "publish-rc1",
       "issue": 732,
       "title": "Publish the frozen RC1 pre-release and synchronize installation guides",

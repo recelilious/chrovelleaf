@@ -8,7 +8,7 @@ script for the `@chrovelleaf` import. The [quick start](build.md) covers that se
 
 ```toml
 [dependencies]
-chrovelleaf = { path = "../chrovelleaf-0.1.0-rc.1", version = "=0.1.0-rc.1", default-features = false, features = ["windows-host"] }
+chrovelleaf = { path = "../chrovelleaf-0.1.0-rc.2", version = "=0.1.0-rc.2", default-features = false, features = ["windows-host"] }
 ```
 
 Keep `[build-dependencies]` as shown in the quick start. When both dependency
@@ -94,7 +94,7 @@ replaces its event filter after `run` returns, install the next filter explicitl
 
 ## Run the checkout example
 
-From the root of a source checkout with package version `0.1.0-rc.1`, run the print preview with its own lockfile.
+From the root of a source checkout with package version `0.1.0-rc.2`, run the print preview with its own lockfile.
 
 ```sh
 cargo run --locked --manifest-path examples/windows-host/Cargo.toml
@@ -105,5 +105,5 @@ In the print preview, press F6 while editing Copies, then Tab or Shift+Tab. Revi
 ## When to add another adapter
 
 - **Dialogs.** In Slint, use the [guarded dialog pattern](overlays.md). A window event filter cannot disable commands invoked by accessibility clients. Keep your own enabled conditions when binding background controls and nested layers. Stock Slint can expose disabled content. Full provider isolation requires the extended workspace.
-- **Dropped files.** For a window with multiple drop zones, use the [native Windows recipient](transfer.md#incoming-windows-files) for signed client coordinates. Turn off winit's default OLE registration before window creation. Keep the recipient on the UI thread until just before the HWND is destroyed. Menu capture does not provide drop coordinates.
+- **Dropped files.** Add `"windows-drop-target"` alongside `"windows-host"` in the runtime feature list for multiple zones. Follow the [two-zone example](transfer.md#incoming-windows-files) before creating the window. The host's event filter alone receives file paths without pointer coordinates.
 - **Injected text.** For applications that inject supplementary Unicode characters through Win32 `SendInput`, use the [prepared winit fix](https://github.com/recelilious/chrovelleaf/blob/main/docs/windows-unicode-packets.md#prepare-a-downstream-workspace). The host leaves IME, clipboard and keyboard text dispatch to winit and Slint.

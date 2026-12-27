@@ -1,18 +1,18 @@
 # Quick start
 
-Use [Chrovelleaf RC1](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-rc.1) to build a native window with a **Save** button. You need Rust 1.95 or newer and the build tools for your target. On Windows use the MSVC toolchain with the Visual Studio C++ build tools and Windows SDK. Cargo loads Chrovelleaf from your local copy and fetches Slint 1.19.1 and its dependencies on the first build.
+Build a native window with a **Save** button using the local Chrovelleaf `0.1.0-rc.2` source. You need Rust 1.95 or newer and the build tools for your target. On Windows use the MSVC toolchain with the Visual Studio C++ build tools and Windows SDK. Cargo loads Chrovelleaf from your local copy and fetches Slint 1.19.1 and its dependencies on the first build.
 
-[Build the first window](#build-the-first-window) · [Use the release archive](#use-the-release-archive) · [Browse components](components.md)
+[Build the first window](#build-the-first-window) · [Choose a runtime](#choose-a-runtime) · [Use a local archive](#use-the-release-archive) · [Browse components](components.md) · [Published RC1 setup](#published-release-documentation)
 
 ## Platform support
 
-RC1 supports **Windows 11 x64** with Slint 1.19.1, winit and software rendering. The stock and extended applications also passed on Fedora 44 under WSLg with Wayland and XWayland. Earlier builds ran on private Weston and Xvfb. Linux remains **Beta** and physical Linux desktops remain untested. macOS is **unsupported**, with earlier Intel and Apple Silicon compile checks only. [RC1 downstream results](https://github.com/recelilious/chrovelleaf/blob/main/docs/rc-1.md#frozen-candidate) · [Earlier virtual display results](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-servers.md#local-results) · [Fedora build dependencies](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
+Published RC1 supports **Windows 11 x64** with Slint 1.19.1, winit and software rendering. The RC1 stock and extended applications also passed on Fedora 44 under WSLg with Wayland and XWayland. Earlier builds ran on private Weston and Xvfb. Linux remains **Beta** and physical Linux desktops remain untested. macOS is **unsupported**, with earlier Intel and Apple Silicon compile checks only. [RC1 downstream results](https://github.com/recelilious/chrovelleaf/blob/main/docs/rc-1.md#frozen-candidate) · [Earlier virtual display results](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-servers.md#local-results) · [Fedora build dependencies](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
 
 ## Build the first window
 
 ### 1. Create the application
 
-Start in the parent directory of your local Chrovelleaf source. With the Cargo archive, [verify and unpack it first](#use-the-release-archive). For a source checkout, substitute the name of your checkout directory for `chrovelleaf-0.1.0-rc.1` in the dependency path below. Create your application beside that directory.
+Start in the parent directory of your local Chrovelleaf source. With the Cargo archive, [verify and unpack it first](#use-the-release-archive). For a source checkout, substitute the name of your checkout directory for `chrovelleaf-0.1.0-rc.2` in the dependency path below. Create your application beside that directory.
 
 ```sh
 cargo new --bin spectrum-example
@@ -35,7 +35,7 @@ slint = { version = "=1.19.1", default-features = false, features = [
 ] }
 
 [build-dependencies]
-chrovelleaf = { path = "../chrovelleaf-0.1.0-rc.1", version = "=0.1.0-rc.1", default-features = false }
+chrovelleaf = { path = "../chrovelleaf-0.1.0-rc.2", version = "=0.1.0-rc.2", default-features = false }
 slint-build = "=1.19.1"
 ```
 
@@ -101,27 +101,27 @@ Click **Save**, or focus the button with Tab and press Space. Its label changes 
 
 ## Use the release archive
 
-Download [`chrovelleaf-0.1.0-rc.1.crate`](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-rc.1/chrovelleaf-0.1.0-rc.1.crate) and [`SHA256SUMS`](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-rc.1/SHA256SUMS) from the [RC1 pre-release](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-rc.1). Chrovelleaf RC1 is distributed through GitHub only. Compare the archive's SHA-256 with the entry for that exact filename. In PowerShell 7, run the following from the directory containing both files.
+These steps use a local `chrovelleaf-0.1.0-rc.2.crate` and its matching `SHA256SUMS`. For the public RC1 download, follow the [RC1 tutorial](#published-release-documentation). Compare the local archive's SHA-256 with the entry for that exact filename. In PowerShell 7, run the following from the directory containing both files.
 
 ```powershell
-$archive = 'chrovelleaf-0.1.0-rc.1.crate'
+$archive = 'chrovelleaf-0.1.0-rc.2.crate'
 $entry = @(Select-String -LiteralPath ./SHA256SUMS -Pattern ('^([0-9a-f]{64}) [ *]' + [regex]::Escape($archive) + '$'))
 if ($entry.Count -ne 1 -or (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $entry[0].Matches[0].Groups[1].Value) {
     throw "Missing or incorrect checksum for $archive"
 }
 ```
 
-On Linux, use `sha256sum chrovelleaf-0.1.0-rc.1.crate` and compare the result with that filename's entry. Once it matches, extract the archive beside the application directory.
+On Linux, use `sha256sum chrovelleaf-0.1.0-rc.2.crate` and compare the result with that filename's entry. Once it matches, extract the archive in a working directory that does not already contain `chrovelleaf-0.1.0-rc.2`. The command creates that folder beside your app directory.
 
 ```sh
-tar -xf chrovelleaf-0.1.0-rc.1.crate
+tar -xf chrovelleaf-0.1.0-rc.2.crate
 ```
 
-Continue with [Build the first window](#build-the-first-window). If your Rust code also uses a Chrovelleaf runtime feature, use the same path and exact version in `[dependencies]`. For the optional prepared workspace, download [`chrovelleaf-extended-0.1.0-rc.1-v1.tar.gz`](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-rc.1/chrovelleaf-extended-0.1.0-rc.1-v1.tar.gz), verify its own entry in `SHA256SUMS` and follow the README inside that bundle. [Generate the Rust API reference](distribution.md#generate-the-rust-api-reference)
+Continue with [Build the first window](#build-the-first-window). If your Rust code also uses a Chrovelleaf runtime feature, use the same path and exact version in `[dependencies]`. For the optional prepared workspace, use a local `chrovelleaf-extended-0.1.0-rc.2-v1.tar.gz`, verify its own entry in `SHA256SUMS` and follow the README inside that bundle. [Generate the Rust API reference](distribution.md#generate-the-rust-api-reference)
 
 ## Run the checkout examples
 
-From the root of a source checkout with package version `0.1.0-rc.1`, use the example's own lockfile.
+From the root of a source checkout with package version `0.1.0-rc.2`, use the example's own lockfile.
 
 ```sh
 cargo run --locked --manifest-path examples/consumer/Cargo.toml
@@ -158,6 +158,19 @@ printf '%s\n' '[{"role":"button","name":"Saved","count":1},{"name":"Save","count
 python3 tools/linux/atspi.py --activate Save --after after.json wayland before.json -- /absolute/path/to/spectrum-example
 ```
 
+## Choose a runtime
+
+Start with the stock archive for the first window. Use the [extended workspace](https://github.com/recelilious/chrovelleaf/blob/main/docs/extended-workspace.md) if you need one of the behaviors in the last column. It prepares matching patched dependencies for the whole application. Both use the same `@chrovelleaf` imports.
+
+| Interaction | Stock Slint 1.19.1 | Extended workspace |
+| --- | --- | --- |
+| [Undo a selection replacement and adjacent typing](https://github.com/recelilious/chrovelleaf/blob/main/docs/text-fields-verification.md#selection-replacement-history) | Two undo steps | One undo step |
+| [Open a modal dialog](overlays.md) | Guard background commands. Disabled controls can remain in the accessibility tree. | Keep the guards. The provider also excludes the background during the modal. |
+| [Inspect an exiting ActionBar](https://github.com/recelilious/chrovelleaf/blob/main/docs/action-bar-offscreen.md) | Fully clipped buttons can disappear before dismissal. | Retained buttons keep their identity and report offscreen until they reappear or the bar closes. |
+| [Find a table cell](https://github.com/recelilious/chrovelleaf/blob/main/docs/tables-accessibility.md#adapter-limits) | Query visible row and cell labels. | Use UI Automation Grid and GridItem or AT-SPI coordinate attributes. |
+
+Neither runtime implements the UI Automation Table and TableItem patterns or the AT-SPI Table interface. After scrolling a virtualized table, query the current cells again. A previous handle may now represent different data.
+
 ## Add features to your application
 
 For one Windows window, start with the [combined host](windows-host.md). It handles menu capture loss, NumberField input and system preferences on the same event loop. In Slint, bind covered controls to the [modal eligibility rules](overlays.md). The [print preview example](windows-host.md#run-the-checkout-example) shows the two parts together. Use the individual integrations below when managing several windows or installing your own event filters.
@@ -170,7 +183,8 @@ For one Windows window, start with the [combined host](windows-host.md). It hand
 | Combine menu capture, NumberField navigation and system preferences on Windows | Enable `windows-host` on the runtime dependency. [Single-window setup](windows-host.md) |
 | Cancel interrupted menu presses on Windows | Enable `windows-menu-capture` on the runtime dependency. Use `WindowsMenuCapture::run` for a single window or install a guard per window. [Windows menu setup](menus.md#windows-host-capture-integration) |
 | Disable ActionBar commands under a dialog | Bind `enabled` to the background's input eligibility or the guarded parent layer's `actions-enabled` output. [ActionBar binding](actions.md#actionbar-behind-a-modal) |
-| Hand off Tab from a disabled NumberField | Opt in to the stock keyboard adapter. [NumberField setup](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/numberfield-stock-tab.md#connect-the-host) |
+| Hand off Tab from a disabled NumberField | Opt in to the stock keyboard adapter. If a custom sibling clears itself, [save its Tab position first](https://github.com/recelilious/chrovelleaf/blob/main/docs/numberfield-stock-tab.md#when-the-host-explicitly-clears-a-sibling). [NumberField setup](windows-host.md) |
+| Drop files into several Windows zones | Enable `windows-drop-target` with either runtime. [Route files by pointer position](transfer.md#incoming-windows-files) |
 | Animated overlay dismissal | Enable the `overlay-exit-paint` runtime feature and register the window sampler. [Retained overlay paint](overlays.md#retained-exit-paint) |
 | Native appearance and accessibility preferences | Enable the host preference feature in a runtime dependency. [Native host preferences](preferences.md) |
 | To distribute the binary | Check the Slint license for your application and the notices for its dependencies. [Distribution guide](distribution.md#application-binaries) |
@@ -218,3 +232,7 @@ Use `--linux-servers ARTIFACTS --divider-reference REFERENCE` to build the consu
 The archive, compilation intermediates and executable are private to each invocation. Set `CARGO_TARGET_DIR` to choose where the temporary build directories are created. Cargo still uses its registry cache and any configured compiler wrapper. Use a clean checkout and pass `--save-archive DIRECTORY` to retain a verified archive and print its SHA-256. Pass `--archive FILE` to use an already-created archive from the matching source revision. The verifier requires the same package version and distribution inventory. [Package and binary license audit](distribution.md)
 
 </details>
+
+## Published release documentation
+
+Use the published RC1 tutorial with the RC1 download. It includes the correct archive name, checksum and dependency path for `0.1.0-rc.1`. [RC1 downloads and release notes](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-rc.1) · [RC1 first window](https://recelilious.github.io/chrovelleaf/guides/first-window/)
