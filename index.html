@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Native UI for Rust and Slint · Chrovelleaf</title>
+<meta name="description" content="A native Spectrum 2 component library for Rust and Slint. Browse controls, build a desktop app and run the examples.">
+<link rel="canonical" href="https://recelilious.github.io/chrovelleaf/"><link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+<link rel="preload" href="./assets/inter.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.className='js';try{document.documentElement.dataset.theme=localStorage.getItem('chrovelleaf.theme')||'light'}catch{}</script>
+<link href="./assets/site.css" rel="stylesheet">
+<script src="./assets/search.js" defer></script><script src="./assets/client.js" defer></script>
+</head><body data-base="./">
+<a href="#main" class="skip">Skip to content</a>
+<header><div class="shell bar"><a class="brand" href="./"><img alt="" width="34" height="34" src="./assets/mark.svg">Chrovelleaf</a><nav id="nav"><a href="./" aria-current="page">Overview</a><a href="./guides/first-window/" >Guides</a><a href="./components/" >Components</a><a href="./examples/" >Examples</a><a href="./platforms/" >Platforms</a></nav>
+<div class="tools">
+<button class="search js-only" aria-label="Search documentation" aria-haspopup="dialog"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"/></svg><span>Search docs</span><kbd>Ctrl K</kbd></button>
+<button class="theme icon js-only" aria-label="Switch to dark theme"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 14.3A9 9 0 0 1 9.7 3.2a9.1 9.1 0 1 0 11.1 11.1Z"/></svg><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
+<a class="icon git" aria-label="GitHub repository" href="https://github.com/recelilious/chrovelleaf"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21v-3c-3.5 1-4-1-5-2m11 5v-3.2c0-1-.2-1.6-.6-2 3-.4 5.6-1.5 5.6-6 0-1.4-.5-2.5-1.3-3.4.1-.4.5-1.7-.1-3.4-1.3-.1-3.1 1-3.8 1.4a12 12 0 0 0-5.6 0C8.5 4 6.7 2.9 5.4 3c-.6 1.7-.2 3-.1 3.4A5 5 0 0 0 4 9.8c0 4.5 2.6 5.6 5.6 6-.4.4-.6 1-.6 2"/></svg></a>
+<button class="hamburger icon" aria-label="Navigation" aria-controls="nav" aria-expanded="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div>
+</div></header>
+<main id="main">
+<section class="hero shell">
+  <div class="intro">
+    <a class="version" href="https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.8"><span></span>Preview 8 <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></a>
+    <h1>Native controls<br>for <em>Rust &amp; Slint.</em></h1>
+    <p>Build desktop apps with 136 controls inspired by Adobe Spectrum 2. Runs on winit without a web runtime.</p>
+    <div class="actions"><a class="primary" href="./guides/first-window/">Get started <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a><a class="secondary" href="./components/"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> Browse components</a></div>
+  </div>
+  <div class="studio" aria-label="Interactive color and opacity preview" role="group">
+  <img id="art" src="./assets/leaf.svg" alt="A fan of folded multicolor leaves" width="550" height="440">
+  <div class="shape glass js-only" role="group" aria-label="Illustration shape">
+    <button data-mode="leaf" aria-label="Leaf illustration" aria-pressed="true"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 15 9m-9 9C0 5 16 6 20 3c0 9-1 19-14 15Z"/></svg></button><button data-mode="flower" aria-label="Flower illustration" aria-pressed="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9C5 0 0 6 8 12c-10 5-3 13 4 3 6 10 14 3 4-3C26 6 18 0 12 9ZM14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg></button><button data-mode="layers" aria-label="Layers illustration" aria-pressed="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 8 10-5 10 5-10 5Zm0 4 10 5 10-5M2 16l10 5 10-5"/></svg></button>
+  </div>
+  <div class="palette glass js-only">
+    <div class="line"><strong>Color</strong><output id="hex">#6845F5</output></div>
+    <div class="swatches" role="group" aria-label="Color palette"><button style="--swatch:#6845F5" aria-label="Indigo" title="Indigo" data-hue="0" aria-pressed="true"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg></button><button style="--swatch:#337AFF" aria-label="Blue" title="Blue" data-hue="-28" aria-pressed="false"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg></button><button style="--swatch:#10BAA1" aria-label="Teal" title="Teal" data-hue="-94" aria-pressed="false"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg></button><button style="--swatch:#FFB536" aria-label="Gold" title="Gold" data-hue="144" aria-pressed="false"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg></button><button style="--swatch:#FF6255" aria-label="Coral" title="Coral" data-hue="104" aria-pressed="false"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg></button><button style="--swatch:#EF58AF" aria-label="Pink" title="Pink" data-hue="63" aria-pressed="false"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg></button></div>
+    <div class="line"><label for="opacity">Opacity</label><output for="opacity">100%</output></div>
+    <input id="opacity" type="range" min="0" max="100" value="100">
+  </div>
+</div>
+</section>
+<section class="play wrap"><div class="shell">
+  <div class="section-title"><h2>Component playground</h2><a class="text-link" href="./components/">All components <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div>
+  <p class="caption">Try these web previews, or <a href="./examples/">see the native app in action</a>.</p>
+  <div class="tiles">
+  <article class="tile"><div class="specimen"><div class="sample-buttons"><button id="discard">Reset</button><button id="save">Save changes</button></div></div><a href="./components/Button/">Button<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></article>
+  <article class="tile"><div class="specimen"><div class="switches"><label>Notifications<input type="checkbox" role="switch" checked></label><label>Auto-update<input type="checkbox" role="switch"></label></div></div><a href="./components/Switch/">Switch<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></article>
+  <article class="tile"><div class="specimen"><div class="slider"><div class="line"><label for="volume">Volume</label><output for="volume">65%</output></div><input type="range" id="volume" value="65" style="--value:65%"></div></div><a href="./components/Slider/">Slider<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></article>
+  </div>
+</div></section>
+<section class="shell learning">
+  <div><div class="eyebrow">Hands-on guide</div><h2>Build a settings panel</h2>
+  <p>Connect a radio group, a checkbox and a switch to your application state. Let people review their choices before applying them.</p>
+  <a class="text-link" href="./guides/settings-panel/">Follow the tutorial <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div>
+  <a href="./examples/"><img width="1600" height="1120" loading="lazy" src="./assets/preview.png" alt="See the native Preview 7 export settings demo on Windows"></a>
+</section></main>
+<footer><div class="shell"><div><a class="brand" href="./"><img alt="" width="34" height="34" src="./assets/mark.svg">Chrovelleaf</a><p>Independent implementation of Adobe Spectrum 2.</p></div>
+<div class="footlinks"><a href="./examples/#sources-and-credits">Credits</a><a href="./assets/license.txt">Apache 2.0</a><a href="./assets/inter-license.txt">Inter OFL</a><a href="https://github.com/recelilious/chrovelleaf">GitHub <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></a></div></div></footer>
+<dialog aria-label="Search documentation"><div class="query"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"/></svg><input type="search" aria-label="Search guides and components" placeholder="Search guides and components…" autocomplete="off"><button class="icon" aria-label="Close search"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+<div id="results"></div><div class="hint">↑ ↓ &nbsp; Navigate &nbsp; · &nbsp; Enter &nbsp; Open &nbsp; · &nbsp; Esc &nbsp; Close</div></dialog>
+<div id="announcement" role="status"></div>
+</body></html>
