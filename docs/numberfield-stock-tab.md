@@ -78,6 +78,16 @@ The RC2 Windows x64 software-window probe covered those four cases, one blur, si
 
 The adapter uses Slint 1.19.1's `items/image.rs` focus handlers for both ordinary and clipped images as the basis for treating them as inert. The extra type checks run only when resuming a saved scope in reverse. The [scoped desktop check](#windows) enables the decoration in the fixture.
 
+### Reverse traversal through paths and scroll clips
+
+The 0.1.0 follow-up covers two additional layouts on Windows x64 in an offscreen Slint window. Without the follow-up, a `Path` immediately before the cleared `FocusScope` made the adapter fall back to window-boundary traversal. An adjacent tab stop wholly clipped by a reachable `Flickable` was skipped. With the fix, both layouts reach the same preceding stop as native Shift+Tab from the focused scope. Disabled and hidden stops are still skipped. An outer clip hiding the entire scroller also rules out the stop. Forward Tab reaches the following stop, the explicit clear emits one blur and the saved position is consumed once.
+
+The `items/path.rs` and `items/flickable.rs` handlers ignore focus events in Slint 1.19.1. The adapter can use those items as inert cursors for the native reverse walk. For an adjacent eligible `FocusScope` or `TextInput`, the adapter follows the clipping and transform rules in `item_tree.rs` used by `window.rs` during Tab navigation. It applies those rules only when ordinary visibility excludes the adjacent stop. [Pinned Slint 1.19.1 core](https://github.com/slint-ui/slint/tree/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/core)
+
+```powershell
+cargo test --locked --offline --no-default-features --features 'numeric-window-input,slint/backend-winit,slint/renderer-software' --lib reverse_saved_scope
+```
+
 ### RC1 desktop result
 
 On Windows 11 x64, all **72 distinct observations** in the scoped comparison matched the saved Chromium 141.0.7390.37 reference. The run used winit, the software renderer, 96 DPI, scale 1 and simulated Windows input. The three routes were re-enabling the editor, moving focus to a sibling and clearing a focused sibling. Each ran forward and backward in light and dark.
@@ -169,7 +179,7 @@ Use the [socket and executable check](numberfield-stock-outline.md#reproduce-on-
 
 The [adapter](../src/numeric_window_input.rs) depends on the pinned Slint tree and `i-slint-core/window.rs`. At the first eligible press it materializes the current tree, checks ownership and identifies an inert boundary in the field. The body precedes the tab entries and the help text follows the steppers. Slint immediately takes this cursor for native traversal. Both items ignore focus loss and neither receives focus. A changed tree shape, popup generation, accepted owner or hidden field cancels the saved route. Recheck these assumptions when upgrading Slint or restructuring the field.
 
-The explicit handoff supports a visible `FocusScope`. Forward traversal begins at its next item. Reverse traversal uses Slint's previous-item walk from an inert neighbor or selects an adjacent enabled tab stop. An unknown custom neighbor can fall back to ordinary traversal. A field already scrolled wholly outside a Flickable can also fall back to the boundary. Slint's exact Flickable-aware visibility predicate is private. Physical input, standalone Linux and macOS remain unverified here.
+The explicit handoff supports a visible `FocusScope`. Forward traversal begins at its next item. Reverse traversal uses Slint's previous-item walk from a known inert neighbor or selects an adjacent eligible stop, including one that can be revealed by scrolling. An unknown custom neighbor can fall back to ordinary traversal. Hiding the saved origin still cancels the handoff. The path and scroll-clip follow-up was tested offscreen on Windows. Its desktop input, Linux and macOS behavior remain unverified.
 
 ### Build identity before the explicit handoff
 
