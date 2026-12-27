@@ -38,10 +38,14 @@ Fedora reported a systemd user-session startup warning. The WSLg probes connecte
 | Check | Result |
 | --- | --- |
 | Tag and release | The remote tag resolves to the accepted source. GitHub marks RC1 as a public pre-release. |
-| Downloads | Four source distribution files matched the frozen digests. The two embedded copies also matched. |
+| Downloads | All four published files matched the frozen digests. The two embedded copies also matched. |
 | Tutorials | Both the first window and the settings panel compiled on Windows from the public stock download in a fresh Cargo application. |
 | Compatibility | The stock setup was verified on Rust 1.95.0. The Beta 2 application contract and the targeted interaction results are recorded below. |
 | Distribution | GitHub only. The [license and attribution guide](distribution.md) covers the source package and applications. |
+| Documentation | The [RC1 site](https://recelilious.github.io/chrovelleaf/), [agent guide](https://recelilious.github.io/chrovelleaf/agents/) and [Wiki](https://github.com/recelilious/chrovelleaf/wiki) identify the released archive. The site reads declarations and examples from the frozen commit. |
+| Platform scope | Windows 11 x64 is supported. Linux is Beta under WSLg. macOS has earlier compile checks only. |
+
+The [Pages deployment](https://github.com/recelilious/chrovelleaf/commit/01df600e8e43dcde071ae3224ef7cbc91a491ac2) uses [these guide sources](https://github.com/recelilious/chrovelleaf/tree/9cad36f133b599022f696db33f074d8660e59e8c/website). Local checks covered 144 pages, 8,820 internal references, both tutorial listings and all 137 Adobe web demos. We compared 28 public file digests with the local build and checked the Wiki home and both lessons. Headless Chrome 159 at 1512 px in light mode and Edge 159 at 390 px in dark mode rendered the home, first window, NumberField, agent and platform pages. The NumberField browser example loaded on both. These demos show Adobe React Spectrum behavior. The native application checks above used Rust and Slint.
 
 ### What to check before a stable release
 

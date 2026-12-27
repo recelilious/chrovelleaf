@@ -53,7 +53,14 @@
       "publishedAt": "2026-12-27T12:56:37Z",
       "downloadedAssetsVerified": 4,
       "remoteTagCreated": true,
-      "registryUpload": false
+      "registryUpload": false,
+      "documentation": {
+        "source": "9cad36f133b599022f696db33f074d8660e59e8c",
+        "pages": "01df600e8e43dcde071ae3224ef7cbc91a491ac2",
+        "wiki": "9f5d44bbfbaba79cf4f2d2f9caa64f1399bf6214",
+        "verifiedFiles": 28,
+        "tutorialsBuilt": 2
+      }
     }
   },
   "beta2": {
@@ -444,13 +451,13 @@
       "title": "Publish the frozen RC1 pre-release and synchronize installation guides",
       "owner": "root",
       "branch": "codex/publish-rc1",
-      "pr": null,
+      "pr": 733,
       "needs": [
         "rc1-candidate"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Publish the four frozen files at the exact tested tag, verify anonymous downloads, build both tutorials and check the RC1 README, Pages and Wiki. No crates.io upload.",
-      "resume": "Tag and public release confirmed at 85367d70. Verified all four downloads and compiled the public lessons. Finish live Pages and Wiki verification."
+      "resume": "Public v0.1.0-rc.1 points to 85367d70. All four public assets and the two embedded copies matched. Verified Pages 01df600e and Wiki 9f5d44bb. See docs/rc-1.md#publication-checklist. No registry upload."
     },
     {
       "id": "rc1-candidate",
