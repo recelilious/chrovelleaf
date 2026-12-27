@@ -1,6 +1,25 @@
 {
   "format": 1,
   "repo": "recelilious/chrovelleaf",
+  "rc2": {
+    "plan": "docs/rc-2.md",
+    "trackingIssue": 734,
+    "candidateIssue": 740,
+    "candidate": {
+      "version": "0.1.0-rc.2",
+      "published": false,
+      "revision": "02e0b35e532ee26d4f05ca40a08863e7935cf273",
+      "sha256": {
+        "chrovelleaf-0.1.0-rc.2.crate": "8388db04470e9dc605928888fcedd6168bb8c2beee8f096e0118e15e990bb604",
+        "chrovelleaf-extended-0.1.0-rc.2-v1.tar.gz": "d46789c60d107b77096f3c7c5c36526d6b41b2d8072e171c9de31310466c899c",
+        "source-audit.json": "b7751db0a03a43ad8335481057393066b5d25eb6c50c9873182368b1c2742dd0",
+        "SHA256SUMS": "639c3ac9e1d7321f03d5cbdf24ea2a959f29c87f8a0fd2039ffd6daec7a899a2"
+      },
+      "acceptance": {
+        "result": "in-progress"
+      }
+    }
+  },
   "rc1": {
     "plan": "docs/rc-1.md",
     "trackingIssue": 722,
@@ -445,6 +464,20 @@
     }
   ],
   "tasks": [
+    {
+      "id": "rc2-candidate",
+      "issue": 740,
+      "title": "Freeze RC2 and verify both profiles in six clean downstream clients",
+      "owner": "root",
+      "branch": "codex/rc2-candidate",
+      "pr": null,
+      "needs": [
+        "rc2"
+      ],
+      "status": "in-progress",
+      "acceptance": "Verify the four frozen files and test separate stock and extended applications on Windows, WSLg Wayland and WSLg XWayland. Reuse valid evidence. No publication.",
+      "resume": "Preserve the four files from 02e0b35e. Check the local candidate record for completed runs and reuse the matching clients."
+    },
     {
       "id": "rc2",
       "issue": 734,
