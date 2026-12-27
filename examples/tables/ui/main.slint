@@ -34,6 +34,7 @@ export component TablesDemo inherits Window {
     in property <string> footer-text: "Summary";
     in property <bool> drag-enabled: true;
     in property <bool> table-enabled: true;
+    in property <bool> notify-on-fine-escape;
     in property <TableDensity> density;
 
     out property <int> realized-table-rows: table.realized-rows;
@@ -107,6 +108,7 @@ export component TablesDemo inherits Window {
         columns: root.columns;
         rows: root.rows;
         measured-rows: root.measured-rows;
+        notify-on-fine-escape: root.notify-on-fine-escape;
         overflow-mode: root.measured-rows ? TableOverflow.wrap : TableOverflow.truncate;
         footer-rows: root.footer;
         selection-mode: CollectionSelectionMode.multiple;

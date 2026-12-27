@@ -24,6 +24,7 @@ export component TableView inherits TablesInteraction {
     in property <bool> loading;
     in property <bool> loading-more;
     in property <bool> measured-rows;
+    in property <bool> notify-on-fine-escape: true;
     in property <bool> has-more;
     in property <int> load-generation;
     in property <TableSort> sort;
@@ -836,6 +837,7 @@ export component TableView inherits TablesInteraction {
         saving: root.edit-available && root.read-cell(root.rows[root.edit-row-index], root.edit-column-index).saving;
         editor-size: root.density == TableDensity.compact ? ControlSize.s : root.density == TableDensity.spacious ? ControlSize.l : ControlSize.m;
         enabled: root.enabled;
+        notify-on-escape: root.coarse-input || root.notify-on-fine-escape;
         canceled => { root.edit-canceled(root.edit-row-key, root.edit-column-key); }
         submitted(value) => { root.edit-submitted(root.edit-row-key, root.edit-column-key, value); }
         restore-focus => {

@@ -501,6 +501,7 @@ export component EditableCell inherits TablesSurface {
     in property <string> field-label: @tr("Edit cell");
     in property <bool> saving;
     in property <bool> enabled: true;
+    in property <bool> notify-on-escape: true;
     in property <ControlSize> editor-size: ControlSize.m;
     out property <bool> editing;
     in-out property <string> draft;
@@ -529,11 +530,13 @@ export component EditableCell inherits TablesSurface {
         }
     }
 
-    public function cancel() {
+    public function cancel() { close-without-saving(true); }
+
+    function close-without-saving(notify: bool) {
         if (editing) {
             editing = false;
             draft = "";
-            canceled();
+            if (notify) { canceled(); }
             restore-focus();
         }
     }
@@ -553,7 +556,7 @@ export component EditableCell inherits TablesSurface {
         forward-focus: field;
         key-pressed(event) => {
             if (event.text == Key.Escape) {
-                if (!event.repeat) { root.cancel(); }
+                if (!event.repeat) { root.close-without-saving(root.notify-on-escape); }
                 return accept;
             }
             return reject;
