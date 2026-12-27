@@ -5,6 +5,7 @@ import {readFileSync, readdirSync} from 'node:fs';
 import {extname, join, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from '../reference/node_modules/playwright/index.mjs';
+import {checkNavigation} from './test-navigation.mjs';
 
 const root = fileURLToPath(new URL('./dist/', import.meta.url));
 const prefix = '/chrovelleaf/';
@@ -77,6 +78,7 @@ const base = 'http://127.0.0.1:' + server.address().port + prefix;
 let browser;
 try {
   browser = await chromium.launch();
+  await checkNavigation(browser,base);
   const page = await browser.newPage({viewport:{width:1400,height:935}});
   page.setDefaultTimeout(4000);
   const errors = new Set();
@@ -219,6 +221,13 @@ try {
   await touch.locator('.hamburger').tap();
   await touch.getByRole('menuitem',{name:'For agents'}).tap();
   await touch.waitForURL(base+'agents/');
+  for (const width of [320,641,1201,1281]) {
+    await touch.setViewportSize({width,height:800});
+    assert(await touch.evaluate(()=>['.ch-header-row','.search'].every(selector=>{
+      const el=document.querySelector(selector);
+      return el.scrollWidth<=el.clientWidth+1;
+    })), 'Touch header overflow at '+width);
+  }
   await touch.close();
   await page.setViewportSize({width:390,height:840});
   await visit('components/Switch/');

@@ -79,7 +79,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  #art { transition: filter 240ms; }
+  #art { transition: filter 150ms cubic-bezier(.45, 0, .4, 1); }
 }
 
 .home-shape {

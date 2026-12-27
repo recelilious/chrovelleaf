@@ -16,29 +16,51 @@
 }
 
 .ch-header-row {
-  min-block-size: 68px;
-  gap: clamp(20px, 3vw, 48px);
+  min-block-size: 64px;
+  width: min(1600px, 96%);
+  gap: clamp(12px, 2vw, 32px);
+  justify-content: space-between;
+  white-space: nowrap;
 }
 
 .ch-brand {
   flex: none;
   inline-size: max-content;
-  gap: 6px;
   white-space: nowrap;
 }
 
-.ch-nav {
-  gap: clamp(12px, 1.75vw, 28px);
-  white-space: nowrap;
+.ch-footer .ch-brand { gap: 6px; }
+.ch-nav, .ch-header-tools { gap: 4px; }
+.ch-header .ch-divider { block-size: 24px; margin-inline: 4px; align-self: center; }
+.ch-header .search {
+  flex: 1 1 500px;
+  min-inline-size: 0;
+  max-inline-size: 500px;
 }
 
-.ch-header-tools {
-  gap: 8px;
-  margin-inline-start: auto;
+.ch-theme-icon {
+  position: relative;
+  width: 20px;
+  height: 20px;
 }
 
-.ch-shortcut {
-  margin-inline-start: 6px;
+.ch-theme-icon svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+
+.ch-theme-icon .ch-lighten { opacity: 0; transform: rotate(90deg) scale(.5); }
+[data-theme=dark] .ch-theme-icon .ch-lighten { opacity: 1; transform: rotate(0deg) scale(1); }
+[data-theme=dark] .ch-theme-icon .ch-contrast { opacity: 0; transform: rotate(-90deg) scale(.5); }
+@media (prefers-reduced-motion: no-preference) {
+  .ch-theme-icon svg { transition: opacity 200ms ease-out, transform 200ms ease-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-header :is(a,button) { transition: none; transform: none !important; }
 }
 
 .ch-mobile-nav {
@@ -95,13 +117,13 @@
   flex-wrap: wrap;
 }
 
-@media (max-width: 1160px) {
-  .ch-shortcut {
+@media (max-width: 1160px), (pointer: coarse) and (max-width: 1280px) {
+  .ch-header .ch-shortcut {
     display: none;
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 980px), (pointer: coarse) and (max-width: 1200px) {
   .ch-header-row {
     min-block-size: 60px;
   }
@@ -120,14 +142,13 @@
     padding-block: 12px;
   }
 
-  html:not(.js) .ch-nav {
+  html:not(.js) .ch-header-tools, html:not(.js) .ch-nav {
     flex: 1 0 100%;
-    order: 1;
     flex-wrap: wrap;
   }
 }
 
-@media (max-width: 580px) {
+@media (max-width: 640px) {
   .ch-header-row {
     gap: 4px;
   }
@@ -137,11 +158,23 @@
     block-size: 27px;
   }
 
+  .ch-header .ch-brand { padding-inline: 4px; column-gap: 6px; }
+  .ch-header .search {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
+    margin-inline-start: auto;
+    cursor: pointer;
+  }
+
   .ch-header-tools {
     gap: 2px;
   }
 
-  .ch-search-label,
+  .ch-header .ch-search-label,
+  .ch-header .ch-divider,
   .js .ch-repository {
     display: none;
   }

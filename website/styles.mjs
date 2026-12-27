@@ -2,12 +2,33 @@
 import {createRequire} from 'node:module';
 import {writeFileSync} from 'node:fs';
 const require = createRequire(new URL('../reference/package.json', import.meta.url));
-const {style, color} = require('@react-spectrum/s2/style');
+process.env.NODE_ENV = 'production';
+const {style, color, baseColor, focusRing, space} = require('@react-spectrum/s2/style');
 
 // Use Adobe's compiler in the local build. Only the generated classes and
 // stylesheet reach the page. The server and browser share one class map.
 export function spectrumStyles() {
+  // Adapted from Adobe's s2-docs Header, Link and SearchMenuTrigger (Apache-2.0).
+  // Keep React Aria interaction states in the S2 macro, including keyboard focus.
+  const surface = {
+    ...focusRing(), display:'flex', alignItems:'center', borderRadius:'lg',
+    transition:'default', textDecoration:'none', color:'neutral', font:'ui',
+    backgroundColor:{...baseColor('gray-100'),default:'transparent'}
+  };
   const rules = {
+    navLink:{...surface,height:32,paddingX:'edge-to-text'},
+    navIcon:{...surface,height:32,paddingX:space(6)},
+    navHome:{...surface,minHeight:48,paddingX:12,columnGap:space(10)},
+    themeButton:{...surface,size:32,borderWidth:0,justifyContent:'center'},
+    searchButton:{
+      ...focusRing(),height:40,boxSizing:'border-box',paddingStart:'pill',paddingEnd:8,
+      borderRadius:'full',borderWidth:2,borderStyle:'solid',transition:'default',
+      borderColor:{default:'gray-300',isHovered:'gray-400',isFocusVisible:'gray-900'},
+      backgroundColor:'gray-25',font:'ui-lg',color:'neutral-subdued',cursor:'text',
+      display:'flex',alignItems:'center',gap:'text-to-visual'
+    },
+    shortcut:{marginStart:'auto',font:'detail',color:'detail',backgroundColor:'layer-1',
+      paddingY:2,paddingX:8,borderRadius:'xl',borderWidth:1,borderStyle:'solid',borderColor:'gray-200'},
     display:{font:{default:'heading-xl',touch:'heading-lg',sm:'heading-2xl',md:'heading-3xl'},color:'heading'},
     brand:{font:{default:'heading-xs',touch:'heading-2xs',sm:'heading-sm'},color:'heading'},
     h1:{font:{default:'heading-xl',sm:'heading-2xl'},color:'heading'},
@@ -35,9 +56,11 @@ export function spectrumStyles() {
   };
   const css = new Set();
   const compiler = {addAsset(asset){css.add(asset.content);}};
-  const classes = Object.fromEntries(Object.entries(rules).map(([name,rule])=>[
-    name,style.call(compiler,rule).trim()
-  ]));
+  const classes = Object.entries(rules).map(([name,rule])=>{
+    const value=style.call(compiler,rule);
+    // The compiler returns a class resolver for rules with interactive states.
+    return name+':'+(typeof value==='function' ? value.toString() : JSON.stringify(value.trim()));
+  });
   const palette = {base:'gray-25',ink:'gray-900',sub:'gray-700',muted:'gray-600',
     accent:'accent-1000',well:'gray-50',paper:'gray-75',border:'gray-200',
     code:'indigo-1000',string:'green-1000',symbol:'red-1000',highlight:'blue-200',
@@ -46,6 +69,6 @@ export function spectrumStyles() {
   writeFileSync('dist/web/spectrum.css',':root{'+variables+'}\n'+[...css].join('\n'));
   return {name:'spectrum-classes',setup(builder){
     builder.onResolve({filter:/^site-styles$/},()=>({path:'site-styles',namespace:'spectrum'}));
-    builder.onLoad({filter:/.*/,namespace:'spectrum'},()=>({contents:'export const s='+JSON.stringify(classes)}));
+    builder.onLoad({filter:/.*/,namespace:'spectrum'},()=>({contents:'export const s={'+classes.join(',')+'}'}));
   }};
 }

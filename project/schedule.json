@@ -306,6 +306,18 @@
   ],
   "tasks": [
     {
+      "id": "spectrum-navigation",
+      "issue": 702,
+      "title": "Match Spectrum 2 navigation and eliminate light flashes in dark mode",
+      "owner": "root",
+      "branch": "codex/spectrum-navigation",
+      "pr": 703,
+      "needs": ["docs-recovery"],
+      "status": "done",
+      "acceptance": "Use pinned Spectrum navigation and motion. Keep dark mode stable from first paint through route changes. Check keyboard, reduced motion, responsive layout, history and static recovery on the live site.",
+      "resume": "Published gh-pages 139f3c160efb3cde5dda728039cb9288d72dd1dc from f47cabc27aed7e4149539afcb013d5c57b003048. Verified local 144-page build and all 137 demos, 23 deployed files and live Windows headless Chrome 159 and Edge 159. No light surfaces across 221 and 218 sampled frames respectively. Tested delayed scripts, navigation races, history, keyboard, fragments, reduced motion and fallback. Firefox and Safari not tested."
+    },
+    {
       "id": "docs-recovery",
       "issue": 700,
       "title": "Keep documentation visible during stale or failed client startup",

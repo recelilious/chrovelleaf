@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import React, {useEffect, useState} from 'react';
+import React, {useLayoutEffect, useState} from 'react';
 import {hydrateRoot} from 'react-dom/client';
 import {Provider} from '@react-spectrum/s2/Provider';
 import {Link} from '@react-spectrum/s2/Link';
@@ -16,6 +16,7 @@ import './site.css';
 import {Header, Footer} from './chrome.jsx';
 import {Home} from './home.jsx';
 import {Article} from './article.jsx';
+import {usePage,validPage} from './navigation.jsx';
 
 function Directory({base,groups}) {
   const [query,setQuery]=useState('');
@@ -89,24 +90,27 @@ function Guide(props) {
   </div>;
 }
 
-export function Site(props) {
+export function Site(initial) {
+  const {page:props,router}=usePage(initial);
   const {base,path,repo}=props;
-  const [theme,setTheme]=useState('light');
+  // Inherit page.css and the pre-paint scheme during SSR and hydration.
+  // An explicit light Provider here would override a saved dark preference.
+  const [theme,setTheme]=useState();
   function change(next) {
     document.documentElement.dataset.theme=next;
     document.documentElement.dataset.colorScheme=next;
     setTheme(next);
     try { localStorage.setItem('chrovelleaf.theme',next); } catch {}
   }
-  useEffect(()=>{
-    if(document.documentElement.dataset.theme==='dark') setTheme('dark');
+  useLayoutEffect(()=>{
+    setTheme(document.documentElement.dataset.colorScheme);
     document.documentElement.classList.add('js');
     document.documentElement.dataset.ready='true';
   },[]);
-  return <Provider colorScheme={theme} locale="en-US" background="base" UNSAFE_className={'site-provider '+s.body}>
+  return <Provider router={router} colorScheme={theme} locale="en-US" background="base" UNSAFE_className={'site-provider '+s.body}>
     <Link href="#main" UNSAFE_className={'skip '+s.note}>Skip to content</Link>
     <Header {...props} theme={theme} onTheme={change}/>
-    <main id="main">
+    <main id="main" key={path} tabIndex={-1}>
       {!path?<Home base={base} release={props.release}/>:path==='components/'?<Directory {...props}/>:<Guide {...props}/>}
     </main>
     <Footer base={base} repo={repo}/>
@@ -121,7 +125,10 @@ function start() {
   // React can remove the entire server tree on an uncaught render error.
   // Retain an inert snapshot so that even then the links and guides work.
   const backup=root.cloneNode(true);
+  const originalPath=location.pathname;
   function recover(error) {
+    // A later route has its own self-contained static document and snapshot.
+    if (location.pathname!==originalPath) return location.reload();
     html.classList.remove('js');
     html.dataset.ready='static';
     if (root.isConnected) root.replaceWith(backup);
@@ -132,8 +139,7 @@ function start() {
     // Old HTML supplied the shared data separately. Never hydrate an
     // incomplete tree, even if a previously cached script has the old shape.
     const props=data.nav ? data : {...window.docs,...data};
-    if (!['nav','guides','search','groups'].every(k=>Array.isArray(props[k])) ||
-        (props.path && props.path!=='components/' && !Array.isArray(props.blocks))) {
+    if (!validPage(props)) {
       throw new Error('Missing documentation data');
     }
     hydrateRoot(root,<Site {...props}/>,{onUncaughtError:recover});
