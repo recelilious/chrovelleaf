@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Project the same static article into Markdown, preserving the native source
 // verbatim. Never copy live form values or React preview output to an agent.
-export function pageMarkdown(title,url,fragment) {
+export function pageMarkdown(title,url,fragment,releaseLabel) {
   const raw=node=>node.value??node.childNodes?.map(raw).join('')??'';
   function render(node) {
     if (node.nodeName==='#text') return node.value.replace(/\s+/g,' ');
@@ -35,6 +35,6 @@ export function pageMarkdown(title,url,fragment) {
       default: return text;
     }
   }
-  return '# '+title+' · Chrovelleaf Beta 1\n\n'+url+'\n\n'+
+  return '# '+title+' · Chrovelleaf '+releaseLabel+'\n\n'+url+'\n\n'+
     fragment.childNodes.map(render).join('').trim().replace(/\n(?: *\n){2,}/g,'\n\n')+'\n';
 }

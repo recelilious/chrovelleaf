@@ -1,12 +1,12 @@
-# Beta 2 candidate and verification
+# Beta 2 release and verification
 
-[Tracking issue](https://github.com/recelilious/chrovelleaf/issues/712) · [Public Beta 1](beta-1.md)
+**[Download Beta 2](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-beta.2)** · [Release notes](beta-2-release-notes.md) · [First window](https://recelilious.github.io/chrovelleaf/guides/first-window/) · [Previous release](beta-1.md)
 
-`0.1.0-beta.2` keeps the build-only import and existing low-level host APIs. The new Windows host and modal action guards are opt-in. The public website and downloads remain on Beta 1 until a separate publication decision.
+`0.1.0-beta.2` keeps the build-only import and existing low-level host APIs. The new Windows host and modal action guards are opt-in. The GitHub pre-release provides the stock and extended sources. There is no crates.io upload.
 
 ## Frozen candidate
 
-**Ready for a GitHub pre-release.** [Issue #718](https://github.com/recelilious/chrovelleaf/issues/718) covers the frozen source at [`8d7736d0`](https://github.com/recelilious/chrovelleaf/commit/8d7736d01afac08d92515330426a41ffcf0f0eb7). Use that exact commit for the tag and the four retained files for distribution. The later verification record does not change those files. Publication and registry uploads are separate decisions.
+The public tag [`v0.1.0-beta.2`](https://github.com/recelilious/chrovelleaf/tree/v0.1.0-beta.2) points to the tested commit [`8d7736d0`](https://github.com/recelilious/chrovelleaf/commit/8d7736d01afac08d92515330426a41ffcf0f0eb7). We downloaded the four files anonymously and verified their SHA-256 digests against the read-only originals. The extended bundle contained the same crate and source audit as the standalone downloads. [Candidate verification](https://github.com/recelilious/chrovelleaf/issues/718) · [Publication](https://github.com/recelilious/chrovelleaf/issues/720)
 
 On December 27, 2026, six independent Cargo applications built offline in new directories outside the checkout. Each build used its own target, the extracted library as both build and runtime dependency, Slint 1.19.1 and winit with the software renderer. The extended applications used the bundle’s prepared sources with Divider placement and the Windows Unicode packet patch. Both hosts prepared that workspace from the same 12 checksum-verified inputs.
 

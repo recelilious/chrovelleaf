@@ -4,11 +4,11 @@ Build a native window with a **Save** button using the local Chrovelleaf `0.1.0-
 
 [Build the first window](#build-the-first-window) · [Use the release archive](#use-the-release-archive) · [Browse components](components.md)
 
-For the separately published Beta 1, use its [first window tutorial](https://recelilious.github.io/chrovelleaf/guides/first-window/) and [settings panel lesson](https://recelilious.github.io/chrovelleaf/guides/settings-panel/).
+For a guided tour of Beta 2, follow the [first window tutorial](https://recelilious.github.io/chrovelleaf/guides/first-window/) and [settings panel lesson](https://recelilious.github.io/chrovelleaf/guides/settings-panel/).
 
 ## Platform support
 
-Windows 11 x64 is **supported** for Beta 1. Linux is **Beta**. Both source packages passed on Fedora 44 under WSLg using Wayland and XWayland, and earlier builds ran on private Weston and Xvfb. Physical Linux desktop testing remains open. macOS is **unsupported**, with earlier Intel and Apple Silicon compile checks only. [Beta 1 downstream results](https://github.com/recelilious/chrovelleaf/blob/main/docs/beta-1.md#downstream-results) · [Earlier virtual display results](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-servers.md#local-results) · [Fedora build dependencies](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
+Windows 11 x64 is **supported** for Beta 2. Linux is **Beta**. Both source packages passed on Fedora 44 under WSLg using Wayland and XWayland, and earlier builds ran on private Weston and Xvfb. Physical Linux desktop testing remains open. macOS is **unsupported**, with earlier Intel and Apple Silicon compile checks only. [Beta 2 downstream results](https://github.com/recelilious/chrovelleaf/blob/main/docs/beta-2.md#frozen-candidate) · [Earlier virtual display results](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-servers.md#local-results) · [Fedora build dependencies](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
 
 ## Build the first window
 
@@ -99,11 +99,11 @@ From the application directory, run the following command.
 cargo run
 ```
 
-Click **Save**, or focus the button with Tab and press Space. Its label changes to **Saved**. Commit the `Cargo.lock` that Cargo creates on the first build. It records the versions of transitive dependencies for your application. Rebuild those versions with `cargo build --locked`. [Earlier Windows verification with Rust 1.95.0](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-verification.md#rust-195-on-windows) · [Runnable consumer example](https://github.com/recelilious/chrovelleaf/tree/161affc76d4dc2a9f3b2671119165b4a1ba0f245/examples/consumer) · [Find your next control](components.md)
+Click **Save**, or focus the button with Tab and press Space. Its label changes to **Saved**. Commit the `Cargo.lock` that Cargo creates on the first build. It records the versions of transitive dependencies for your application. Rebuild those versions with `cargo build --locked`. [Earlier Windows verification with Rust 1.95.0](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-verification.md#rust-195-on-windows) · [Runnable consumer example](https://github.com/recelilious/chrovelleaf/tree/8d7736d01afac08d92515330426a41ffcf0f0eb7/examples/consumer) · [Find your next control](components.md)
 
 ## Use the release archive
 
-Obtain `chrovelleaf-0.1.0-beta.2.crate` and the separate `SHA256SUMS` for that candidate. Compare the archive's SHA-256 with the entry for that exact filename in `SHA256SUMS`. In PowerShell 7, run the following from the directory containing both files.
+Download [`chrovelleaf-0.1.0-beta.2.crate`](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-beta.2/chrovelleaf-0.1.0-beta.2.crate) and [`SHA256SUMS`](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-beta.2/SHA256SUMS) from the [Beta 2 pre-release](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-beta.2). Compare the archive's SHA-256 with the entry for that exact filename in `SHA256SUMS`. In PowerShell 7, run the following from the directory containing both files.
 
 ```powershell
 $archive = 'chrovelleaf-0.1.0-beta.2.crate'
@@ -119,7 +119,7 @@ On Linux, use `sha256sum chrovelleaf-0.1.0-beta.2.crate` and compare the result 
 tar -xf chrovelleaf-0.1.0-beta.2.crate
 ```
 
-Continue with [Build the first window](#build-the-first-window). If your Rust code also uses a Chrovelleaf runtime feature, use the same path and exact version in `[dependencies]`. For the optional prepared workspace, obtain `chrovelleaf-extended-0.1.0-beta.2-v1.tar.gz` for the same candidate, verify its own entry in `SHA256SUMS` and follow the README inside that bundle. [Generate the Rust API reference](distribution.md#generate-the-rust-api-reference)
+Continue with [Build the first window](#build-the-first-window). If your Rust code also uses a Chrovelleaf runtime feature, use the same path and exact version in `[dependencies]`. For the optional prepared workspace, download [`chrovelleaf-extended-0.1.0-beta.2-v1.tar.gz`](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-beta.2/chrovelleaf-extended-0.1.0-beta.2-v1.tar.gz), verify its own entry in `SHA256SUMS` and follow the README inside that bundle. [Generate the Rust API reference](distribution.md#generate-the-rust-api-reference)
 
 ## Verify the first window on Windows
 
@@ -140,7 +140,7 @@ On Fedora under WSLg, Slint 1.19.1 selects X11 when both winit protocols are com
 
 ### Verify the first window on Fedora WSLg
 
-Earlier first-window runs changed the accessible button name from **Save** to **Saved** through AT-SPI on both WSLg protocols. The Beta 1 stock and extended downstream applications also opened and rendered on both WSLg protocols. [Earlier first-window runs](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-verification.md#source-preview-7-at-4afdc7c) · [Beta 1 downstream results](https://github.com/recelilious/chrovelleaf/blob/main/docs/beta-1.md#downstream-results)
+Earlier first-window runs changed the accessible button name from **Save** to **Saved** through AT-SPI on both WSLg protocols. The Beta 2 stock and extended downstream applications also opened and rendered on both WSLg protocols. [Earlier first-window runs](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-verification.md#source-preview-7-at-4afdc7c) · [Beta 2 downstream results](https://github.com/recelilious/chrovelleaf/blob/main/docs/beta-2.md#frozen-candidate)
 
 Build each protocol profile and keep its executable before switching profiles. From a source checkout with the Fedora desktop test dependencies, run the following in the serialized Fedora desktop session. Replace the executable path with the absolute path for that profile, and use `x11` for the XWayland build. The probe opens the application on an isolated accessibility bus, invokes **Save** and checks that the same process now exposes **Saved**. [Desktop test setup](https://github.com/recelilious/chrovelleaf/blob/main/docs/desktop-tests.md)
 
@@ -159,9 +159,10 @@ For one Windows window, start with the [combined host](windows-host.md). It hand
 | Typography and nested themes | Import the content controls through the same library entry point. [Content and provider API](content-contract.md) |
 | Progress indicators | Keep `software-renderer-path` enabled for `ProgressCircle` with the software renderer. [Indicator API](indicators-contract.md) · [Example and verification](indicators-verification.md) |
 | Localized menu filtering and keyboard navigation | Add Chrovelleaf at the same revision to `[dependencies]` with its default features. Install `chrovelleaf::install_menu_logic!` after creating each window. [Menu setup](menus.md) |
+| Combine menu capture, NumberField navigation and system preferences on Windows | Enable `windows-host` on the runtime dependency. [Single-window setup](windows-host.md) |
 | Cancel interrupted menu presses on Windows | Enable `windows-menu-capture` on the runtime dependency. Use `WindowsMenuCapture::run` for a single window or install a guard per window. [Windows menu setup](menus.md#windows-host-capture-integration) |
 | Disable ActionBar commands under a dialog | Bind `enabled` to the background's input eligibility or the guarded parent layer's `actions-enabled` output. [ActionBar binding](actions.md#actionbar-behind-a-modal) |
-| Hand off Tab from a disabled NumberField | Opt in to the stock keyboard adapter. [NumberField setup](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/numberfield-stock-tab.md#connect-the-host) |
+| Hand off Tab from a disabled NumberField | Opt in to the stock keyboard adapter. [NumberField setup](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/numberfield-stock-tab.md#connect-the-host) |
 | Animated overlay dismissal | Enable the `overlay-exit-paint` runtime feature and register the window sampler. [Retained overlay paint](overlays.md#retained-exit-paint) |
 | Native appearance and accessibility preferences | Enable the host preference feature in a runtime dependency. [Native host preferences](preferences.md) |
 | To distribute the binary | Check the Slint license for your application and the notices for its dependencies. [Distribution guide](distribution.md#application-binaries) |
