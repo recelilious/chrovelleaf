@@ -1,9 +1,12 @@
-Chrovelleaf documentation · Browser example notices
+Chrovelleaf documentation · Site and browser example notices
 
 ---------------------------------------------------------
 
-These examples use Adobe React Spectrum 2, copyright Adobe and contributors.
+The site and examples use Adobe React Spectrum 2, copyright Adobe and contributors.
 https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2
+Spectrum UI and workflow icon components, Copyright 2024 Adobe. All rights reserved.
+Compiled package modules under @react-spectrum/s2/icons/ (Apache-2.0)
+AIMark.mjs, AlertDiamond.mjs, AlertTriangle.mjs, Calendar.mjs, Checkmark.mjs, CheckmarkCircle.mjs, ChevronDown.mjs, ChevronLeft.mjs, ChevronRight.mjs, Close.mjs, Contrast.mjs, Copy.mjs, Download.mjs, FolderBreadcrumb.mjs, HelpCircle.mjs, Icon.css, Icon.mjs, InfoCircle.mjs, MenuHamburger.mjs, More.mjs, MoreVertical.mjs, Refresh.mjs, Search.mjs, Skeleton.css, Skeleton.mjs, SortDown.mjs, SortUp.mjs, ViewGrid.mjs, runtime.mjs, useMediaQuery.mjs, useSpectrumContextProps.mjs
 The local build bundles and minifies the modules. It omits the remote font loader and uses Inter.
 This distribution is independent of Adobe. These browser packages are separate from the native library.
 
