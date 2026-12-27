@@ -15,13 +15,8 @@ html:not(.js) .js-only,[hidden]{display:none!important}
 .ch-header{z-index:4}
 svg{vertical-align:middle}
 iframe{display:block;width:100%;border:0;color-scheme:inherit;background:transparent}
-.doc{display:grid;grid-template-columns:229px minmax(0,1fr) 178px;gap:clamp(32px,3.9vw,62px);padding-block:42px 96px}
-.sidebar,.toc{position:sticky;top:98px;align-self:start;max-height:calc(100vh - 125px);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
-.sidebar{margin-inline-start:-10px;min-width:0}
-.toc{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding-inline-start:18px;border-inline-start:1px solid var(--border);overflow-wrap:anywhere}
-.toc a{margin:1px}
 .prose{min-width:0;overflow-wrap:anywhere}
-.prose>h1,.directory>h1{margin-block:16px 20px;text-wrap:balance}
+.directory>h1{margin-block:16px 20px;text-wrap:balance}
 .prose .section-heading{margin-block:42px 16px}
 .prose>p,.prose>ol,.prose>ul,.prose>blockquote{margin-block:16px}
 .prose li+li{margin-top:10px}
@@ -34,7 +29,6 @@ iframe{display:block;width:100%;border:0;color-scheme:inherit;background:transpa
 .prose :is(.code,.reference){overflow:hidden}
 .prose .file{flex-wrap:wrap}
 .prose .file>span{min-width:0}
-.prose .reference p{padding:12px 16px}
 .prose .prompt pre,.prose .prompt pre code{white-space:pre-wrap;overflow-wrap:anywhere}
 .prose .table{overflow:auto}
 .prose table{width:100%;text-align:start;border-spacing:0}
@@ -57,17 +51,12 @@ iframe{display:block;width:100%;border:0;color-scheme:inherit;background:transpa
 .catalog .names{grid-template-columns:repeat(4,minmax(0,1fr))}
 .names>a{display:flex;align-items:center;overflow-wrap:anywhere}
 @media(max-width:1160px){
-  .doc{grid-template-columns:226px minmax(0,1fr)}
-  .toc{display:none}
   .catalog .names{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(max-width:915px){
-  .doc{display:block;max-width:720px;padding-block:32px 64px}
-  .sidebar{display:none}
   .catalog .names{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:620px){
-  .reference-label{display:none}
   .catalog .names{grid-template-columns:minmax(0,1fr)}
   .prose .evidence{grid-template-columns:repeat(2,minmax(0,1fr))}
   .directory .filter{gap:12px}

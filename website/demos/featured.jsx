@@ -5,17 +5,21 @@ import {ButtonGroup} from '@react-spectrum/s2/ButtonGroup';
 import {Switch} from '@react-spectrum/s2/Switch';
 import {Slider} from '@react-spectrum/s2/Slider';
 
-function Save() {
-  const [saved, setSaved] = useState(false);
+function Save({settings}) {
+  const [saved, setSaved] = useState(null);
+  const {children='Save changes',variant='accent',staticColor,...props}=settings || {};
   return <ButtonGroup>
-    <Button variant="secondary" fillStyle="outline" onPress={()=>setSaved(false)}>Reset</Button>
-    <Button variant="accent" onPress={()=>setSaved(true)}>{saved ? 'Saved' : 'Save changes'}</Button>
+    <Button variant="secondary" fillStyle="outline" staticColor={staticColor || undefined}
+      onPress={()=>setSaved(null)}>Reset</Button>
+    <Button {...props} variant={variant} staticColor={staticColor || undefined}
+      aria-label={children?undefined:'Save changes'} onPress={()=>setSaved(children)}>{saved===children?'Saved':children}</Button>
   </ButtonGroup>;
 }
-function Preferences() {
+function Preferences({settings}) {
+  const {children='Auto-update',isEmphasized=true,...props}=settings || {};
   return <div className="stack">
     <Switch isEmphasized defaultSelected>Notifications</Switch>
-    <Switch isEmphasized>Auto-update</Switch>
+    <Switch {...props} aria-label={children?undefined:'Auto-update'} isEmphasized={isEmphasized}>{children}</Switch>
   </div>;
 }
 function Volume() {

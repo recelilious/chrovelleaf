@@ -4,6 +4,11 @@
 :root,[class].example,.example *{--s2-font-family-sans:Inter,system-ui,sans-serif}
 .stage{display:grid;place-items:center;min-height:100svh;box-sizing:border-box;padding:10px;grid-template-columns:minmax(0,1fr)}
 .stage>*{max-width:100%}
+/* Static-color offsets use the example surfaces in s2-docs/ExampleOutput.tsx. */
+.stage[data-static-color=white]{background:linear-gradient(to right,#0f172a,#334155)}
+.stage[data-static-color=black]{background:linear-gradient(to right,#ddd6fe,#fbcfe8)}
+.divider-specimen.horizontal{width:min(310px,100%)}
+.divider-specimen.vertical{display:flex;height:80px}
 .stack{display:flex;flex-direction:column;align-items:flex-start;gap:12px;max-width:100%}
 .stack.wide{width:min(310px,100%)}
 .row{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}

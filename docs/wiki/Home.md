@@ -1,16 +1,14 @@
-# Chrovelleaf
+# [Open the Chrovelleaf documentation →](https://recelilious.github.io/chrovelleaf/)
 
-**[Open the documentation site](https://recelilious.github.io/chrovelleaf/)** · [Follow the tutorials](https://recelilious.github.io/chrovelleaf/guides/first-window/) · [Search components](https://recelilious.github.io/chrovelleaf/components/)
+Learn how to build native Spectrum 2 interfaces in Rust and Slint. The documentation site includes interactive Adobe web examples, native Slint imports and platform test results.
 
-Build a native desktop interface with Spectrum 2 controls for Rust and Slint. Import controls from `@chrovelleaf` and keep your application state, window and event loop in your own project.
-
-| I want to… | Start here |
+| Start here | What you'll find |
 | --- | --- |
-| See the controls in use | [Take the visual tour](Visual-Tour) |
-| Open a window from a new Cargo project | [Build your first window](First-Window) |
-| Bind settings to controls and apply changes | [Build a settings panel](Settings-Panel) |
-| Find an import or a runnable example | [Browse the Preview 8 component index](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/docs/components.md) |
+| [Build your first window](https://recelilious.github.io/chrovelleaf/guides/first-window/) | Add Chrovelleaf to a new Cargo project. |
+| [Explore components](https://recelilious.github.io/chrovelleaf/components/) | Search 137 imports, try controls and inspect their APIs. |
+| [Build a settings panel](https://recelilious.github.io/chrovelleaf/guides/settings-panel/) | Bind draft settings and handle Apply. |
+| [See the native application](https://recelilious.github.io/chrovelleaf/examples/) | Watch the Windows demo and read the source. |
+| [Use Chrovelleaf with an AI agent](https://recelilious.github.io/chrovelleaf/agents/) | Download the project context and copy a starter prompt. |
+| [Check platform support](https://recelilious.github.io/chrovelleaf/platforms/) | See tested configurations and known limitations. |
 
-Both lessons use the stock Preview 8 release with Slint 1.19.1. Preview 8 supports Windows 11 x64. Linux is in beta on Fedora 44 under WSLg (Wayland and XWayland). macOS is unsupported and has compile evidence only. [Preview 8 release and verification notes](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.8)
-
-Chrovelleaf is an independent implementation of Adobe Spectrum 2. [Adobe sources and license credits](Visual-Tour#sources-and-credits)
+The [documentation site](https://recelilious.github.io/chrovelleaf/) follows the latest public preview. Existing links to the [first window](First-Window), [settings panel](Settings-Panel) and [visual tour](Visual-Tour) remain available here.

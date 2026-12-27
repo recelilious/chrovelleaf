@@ -306,6 +306,18 @@
   ],
   "tasks": [
     {
+      "id": "docs-interactions",
+      "issue": 704,
+      "title": "Align documentation navigation, search and component details with Spectrum 2",
+      "owner": "root",
+      "branch": "codex/docs-interactions",
+      "pr": null,
+      "needs": ["spectrum-navigation"],
+      "status": "in-progress",
+      "acceptance": "Check the pinned Adobe sidebar, search, component pages, motion and keyboard behavior. Publish verified Pages and link the Wiki landing page.",
+      "resume": "Compare against s2-docs and verify the changes on a local server."
+    },
+    {
       "id": "spectrum-navigation",
       "issue": 702,
       "title": "Match Spectrum 2 navigation and eliminate light flashes in dark mode",

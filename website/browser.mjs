@@ -47,7 +47,7 @@ function notices(meta) {
     'Chrovelleaf documentation · Site and browser example notices',
     'The site and examples use Adobe React Spectrum 2, copyright Adobe and contributors.\n'+
     s2.repository+'/tree/'+s2.commit+'/packages/%40react-spectrum/s2\n'+
-    'Header styles and interaction patterns adapted from Adobe s2-docs (Apache-2.0).\n'+
+    'Header, navigation, search, section links, Markdown tools and example layouts adapted from Adobe s2-docs (Apache-2.0).\n'+
     s2.repository+'/tree/'+s2.commit+'/packages/dev/s2-docs/src\n'+
     'Spectrum UI and workflow icon components, Copyright 2024 Adobe. All rights reserved.\n'+
     'Compiled package modules under @react-spectrum/s2/icons/ (Apache-2.0)\n'+

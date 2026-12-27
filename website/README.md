@@ -27,7 +27,7 @@ The tests serve the output on loopback under `/chrovelleaf/`, check internal lin
 
 ## Site architecture
 
-`site.jsx` wraps all routes in the [pinned S2 Provider](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Provider.tsx). The local build renders React to HTML and hydrates that same tree in the browser. This keeps links, article text, code and semantic tables readable with JavaScript disabled. The browser enhances API tables with S2 TableView after it can measure the viewport.
+`site.jsx` wraps all routes in the [pinned S2 Provider](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Provider.tsx). The local build renders React to HTML and hydrates that same tree in the browser. Links, article text, code and semantic API tables remain readable with JavaScript disabled.
 
 Each HTML page embeds its complete startup data and uses content hashes in the script and stylesheet URLs. Older cached HTML may still request `assets/search.js` and the unversioned files. Current pages work with that request blocked. Only a successful mount enables interactive controls. If startup data is incomplete or React encounters a fatal error, the site retains the readable document. The browser tests replay these failure cases in dark mode.
 
@@ -37,10 +37,19 @@ The document applies the saved color scheme before loading CSS, defaulting to th
 
 | Area | Source | Spectrum 2 components and checks |
 | --- | --- | --- |
-| Navigation and search | `chrome.jsx` | Link, ActionButton, Dialog, SearchField, Autocomplete and Menu. Check keyboard search, Escape and touch navigation. |
+| Navigation and search | `chrome.jsx`, `search.jsx` | React Aria modal and grid, S2 SearchField, Autocomplete, TagGroup and Menu. Check typing, slash, Ctrl/Cmd+K, focus return, Escape and touch navigation. |
 | Overview | `home.jsx` | Badge, LinkButton, SegmentedControl, ColorSwatchPicker and Slider. Change shape, hue and opacity with pointer and keyboard. |
-| Directory and guides | `site.jsx` | SideNav, Breadcrumbs, Heading, SearchField and Divider. Filter the imports and follow a nested route. |
-| Article and agent tasks | `article.jsx` | ActionButton, ToastQueue, Button, LinkButton, TableView and LabeledValue. Copy a snippet, download the agent context and replay the recording. |
+| Directory and guides | `site.jsx`, `doc-nav.jsx` | SideNav, Picker, Heading, SearchField and Divider. Expand two families, follow nested routes, use history and jump to headings. |
+| Article and agent tasks | `article.jsx`, `page-markdown.mjs` | ActionButton, Tooltip, LinkButton, semantic tables and LabeledValue. Edit demo parameters, copy a snippet, open Markdown and replay the recording. |
+
+### Source comparisons
+
+Use the [pinned Adobe documentation source](https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/dev/s2-docs/src) with the local S2 1.8.2 package. The tests below run as part of `npm --prefix website test`.
+
+- `Layout.tsx`, `Nav.tsx`, `ScrollableToc.tsx`, `OptimisticToc.tsx` and `MobileHeader.tsx` define the reading panel, independent scroll areas, 32 px edge masks and mobile section picker. `test-sidebar.mjs` checks deep links, retained groups, history and reduced motion. On stable React the sidebar uses the browser View Transition API with the 200 ms curve in S2 `SideNav.module.css`. Browsers without support expand instantly.
+- `SearchMenuTrigger.tsx`, `SearchMenu.tsx` and `ComponentCardView.tsx` guide the search layout. `test-search.mjs` checks a 1400 × 880 desktop and a 390 × 844 touch viewport. Filter choices reflect the local index. Cards use bundled S2 family icons in place of Adobe's site illustrations. Named transitions cover the search panel, backdrop, field and brand. The fixed panel is visible at the first snapshot, even while React Aria waits for a possible on-screen keyboard.
+- `VisualExample.tsx`, `ExampleOutput.tsx`, `CodePlatter.tsx`, `CopyButton.tsx` and `Table.tsx` guide the example layout, copy feedback and reference tables. `test-article.mjs` checks dark mode, keyboard input, reset, 320 px layout and a script-free table. Button, Switch and Divider offer live parameter controls and React code. Each Slint import is separate. The other demos use fixed configurations.
+- `typography.tsx` and `MarkdownMenu.tsx` guide heading links and the copy action. Each guide and component has a local `page.md` generated from its article source. The menu offers viewing, downloading and opening the agent guide. Copying sends no content to an AI service.
 
 `styles.mjs` invokes the installed `@react-spectrum/s2/style` compiler at build time. It emits type, color, spacing and surface classes used by the server and browser. Local CSS positions the layout, formats highlighted code and draws the original brand presentation. Reserve component visuals and interaction behavior for the upstream package. Test changes at phone and desktop widths, in both color schemes and with touch input.
 

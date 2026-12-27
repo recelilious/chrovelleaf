@@ -1,0 +1,251 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Search layout from the pinned s2-docs SearchMenuTrigger, SearchMenu,
+   MobileSearchMenu and ComponentCardView. Illustration tiles use bundled S2 icons. */
+.ch-search-underlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  isolation: isolate;
+}
+
+.ch-search-panel {
+  position: fixed;
+  inset: 8px 0 auto;
+  width: min(1280px, 95vw);
+  height: min(90vh, calc(var(--visual-viewport-height, 100dvh) - 16px));
+  box-sizing: border-box;
+  margin-inline: auto;
+  padding: 8px 16px;
+}
+
+.ch-search-dialog,
+.ch-search-content {
+  height: 100%;
+  outline: none;
+}
+
+.ch-search-content {
+  position: relative;
+  display: grid;
+  grid-template:
+    "identity field close" auto
+    "identity tags tags" auto
+    "identity results results" minmax(0, 1fr) /
+    240px minmax(0, 1fr) auto;
+  align-items: start;
+  padding-block-start: 8px;
+  box-sizing: border-box;
+}
+
+.ch-search-identity {
+  grid-area: identity;
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  align-items: center;
+  column-gap: 12px;
+  margin-inline: 12px 20px;
+  padding-block: 4px;
+  border-inline-start: 2px solid var(--ink);
+  padding-inline-start: 10px;
+}
+
+.ch-search-description {
+  grid-column: 2;
+  color: var(--sub);
+}
+
+.ch-search-field {
+  grid-area: field;
+  margin-inline: 16px;
+  inline-size: min(500px, calc(100% - 32px));
+}
+
+.ch-search-close {
+  grid-area: close;
+  justify-self: end;
+}
+
+.ch-search-sections {
+  grid-area: tags;
+  margin-inline: 16px;
+  padding-block: 16px 8px;
+}
+
+.ch-search-results {
+  grid-area: results;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-auto-rows: max-content;
+  gap: 16px;
+  align-self: stretch;
+  min-inline-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  outline: none;
+  padding: 16px;
+  scroll-padding: 8px;
+}
+
+.ch-search-results[data-empty] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.ch-search-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--base);
+  text-decoration: none;
+  touch-action: manipulation;
+}
+
+.ch-search-card[data-hovered],
+.ch-search-card[data-pressed] {
+  border-color: var(--muted);
+  background: var(--well);
+}
+
+.ch-search-card[data-selected] {
+  border-color: var(--accent);
+}
+
+.ch-search-card:is([data-focus-visible], [data-focused]:not(:focus)) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ch-search-art {
+  aspect-ratio: 8 / 5;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--sky), var(--lilac));
+  color: var(--accent);
+}
+
+.ch-search-art:is([data-family=guide], [data-family=transfer], [data-family=selection], [data-family=menus]) {
+  background: linear-gradient(135deg, var(--mint), var(--sky));
+}
+
+.ch-search-art:is([data-family=colors], [data-family=cards], [data-family=overlays], [data-family=notifications]) {
+  background: linear-gradient(135deg, var(--lilac), var(--mint));
+}
+
+.ch-search-art:is([data-family=actions], [data-family=numbers], [data-family=dates], [data-family=identity]) {
+  background: linear-gradient(135deg, var(--highlight), var(--sky));
+}
+
+.ch-search-art svg {
+  width: 32px;
+  height: 32px;
+  fill: currentColor;
+}
+
+.ch-search-card-label {
+  display: grid;
+  gap: 2px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+
+.ch-header:has(.search[aria-expanded=true]) .ch-brand,
+.ch-header .search[aria-expanded=true] {
+  opacity: 0;
+}
+
+html.ch-search-transition { view-transition-name: none; }
+.ch-search-transition .ch-search-underlay { view-transition-name: ch-search-underlay; }
+.ch-search-transition .ch-search-panel { view-transition-name: ch-search-panel; }
+.ch-search-transition .ch-search-field,
+.ch-search-transition .search[aria-expanded=false] { view-transition-name: ch-search-field; }
+.ch-search-transition .ch-search-identity img,
+.ch-search-transition .ch-header:has(.search[aria-expanded=false]) .ch-brand img {
+  view-transition-name: ch-search-mark;
+}
+.ch-search-transition .ch-search-brand,
+.ch-search-transition .ch-header:has(.search[aria-expanded=false]) .ch-brand span {
+  view-transition-name: ch-search-brand;
+}
+
+html.ch-search-transition::view-transition { pointer-events: none; }
+::view-transition-group(ch-search-underlay) { z-index: 0; }
+::view-transition-group(ch-search-panel) { z-index: 1; }
+::view-transition-group(ch-search-field),
+::view-transition-group(ch-search-mark),
+::view-transition-group(ch-search-brand) { z-index: 2; }
+
+/* React Aria waits for a possible on-screen keyboard before revealing a
+   modal. A touch-capable desktop can therefore capture an invisible panel
+   for the entire transition. Our top edge is fixed and the height already
+   follows the visual viewport. Allow the first snapshot to see both layers. */
+.ch-search-underlay, .ch-search-panel {
+  opacity: 1 !important;
+  clip: auto !important;
+  clip-path: none !important;
+  mask-image: none !important;
+}
+
+@media (max-width: 980px), (pointer: coarse) and (max-width: 1200px) {
+  .ch-search-panel {
+    inset: 0;
+    width: 100%;
+    height: var(--visual-viewport-height, 100dvh);
+    border-radius: 0;
+    padding: 0;
+  }
+
+  .ch-search-content {
+    grid-template:
+      "identity close" auto
+      "field field" auto
+      "tags tags" auto
+      "results results" minmax(0, 1fr) /
+      minmax(0, 1fr) auto;
+    align-items: center;
+    padding-block-start: 0;
+  }
+
+  .ch-search-identity {
+    grid-template-columns: 20px 1fr;
+    padding: 8px 0;
+    border: 0;
+    margin: 4px 12px;
+  }
+
+  .ch-search-identity img {
+    width: 20px;
+    height: 20px;
+  }
+
+  .ch-search-description { display: none; }
+  .ch-search-close { margin-inline-end: 12px; }
+  .ch-search-field { margin-block-start: 8px; }
+
+  .ch-search-sections {
+    min-inline-size: 0;
+    padding-block: 8px;
+  }
+
+  .ch-search-results {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ch-search-results .ch-search-card { transition: none; transform: none !important; }
+}
+@media (forced-colors: active) {
+  .ch-search-card[data-selected] {
+    border-color: Highlight;
+  }
+
+  .ch-search-card:is([data-focus-visible], [data-focused]:not(:focus)) {
+    outline-color: Highlight;
+  }
+}

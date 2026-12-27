@@ -1,22 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
-import React, {useEffect, useMemo, useRef, useState} from 'react';
+import React, {useRef} from 'react';
 import {ActionButton} from '@react-spectrum/s2/ActionButton';
 import {pressScale} from '@react-spectrum/s2/pressScale';
 import {Divider} from '@react-spectrum/s2/Divider';
 import {Link as AriaLink} from 'react-aria-components/Link';
 import {Button as AriaButton} from 'react-aria-components/Button';
-import {Autocomplete} from '@react-spectrum/s2/Autocomplete';
-import {Content, Dialog, DialogTrigger, Heading} from '@react-spectrum/s2/Dialog';
-import {Keyboard} from '@react-spectrum/s2/Keyboard';
 import {Link} from '@react-spectrum/s2/Link';
 import {Menu, MenuItem, MenuTrigger, Text} from '@react-spectrum/s2/Menu';
-import {SearchField} from '@react-spectrum/s2/SearchField';
 import ContrastIcon from '@react-spectrum/s2/icons/Contrast';
 import LightenIcon from '@react-spectrum/s2/icons/Lighten';
 import MenuIcon from '@react-spectrum/s2/icons/MenuHamburger';
-import SearchIcon from '@react-spectrum/s2/icons/Search';
 import {s} from 'site-styles';
 import {icon} from './graphics.mjs';
+import {DocumentationSearch} from './search.jsx';
 import './chrome.css';
 
 // Adobe s2-docs uses links with press feedback for destinations, not a tab list.
@@ -69,111 +65,12 @@ function MobileNavigation({base, path, nav, repo}) {
   </div>;
 }
 
-function searchEntries(search, query) {
-  const term = query.trim().toLowerCase();
-  const words = term.split(/\s+/);
-  function rank({name}) {
-    const match = name.toLowerCase();
-    if (match === term) return 0;
-    if (match.startsWith(term)) return 1;
-    return match.includes(term) ? 2 : 3;
-  }
-  return search.filter(({name, category}) => {
-    const text = `${name} ${category}`.toLowerCase();
-    return words.every(word => text.includes(word));
-  }).sort((a, b) => rank(a) - rank(b));
-}
-
-// SearchField.tsx and the public Autocomplete export use the pinned React Aria virtual focus.
-// Exercise Ctrl or Cmd+K, type a component name, move with Up/Down, and activate with Enter.
-function DocumentationSearch({base, search, path}) {
-  const [isOpen, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const triggerRef = useRef(null);
-  const results = useMemo(() => searchEntries(search, query), [search, query]);
-  useEffect(()=>setOpen(false),[path]);
-
-  function changeOpen(open) {
-    if (open) setQuery('');
-    setOpen(open);
-  }
-
-  useEffect(() => {
-    function shortcut(event) {
-      if (event.isComposing || event.altKey || event.shiftKey ||
-          !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return;
-      // Let open modal overlays own their input. The search shortcut may still close this dialog.
-      if (!isOpen && triggerRef.current?.closest('[aria-hidden="true"]')) return;
-      event.preventDefault();
-      event.stopPropagation();
-      if (event.repeat) return;
-      if (!isOpen) triggerRef.current?.focus();
-      changeOpen(!isOpen);
-    }
-    document.addEventListener('keydown', shortcut, true);
-    return () => document.removeEventListener('keydown', shortcut, true);
-  }, [isOpen]);
-
-  return <DialogTrigger isOpen={isOpen} onOpenChange={changeOpen}>
-    <AriaButton ref={triggerRef} aria-label="Search documentation" aria-keyshortcuts="Control+K Meta+K"
-      className={state=>'search js-only '+s.searchButton(state)} onPress={event => {
-        // The embedded demos forward their shortcut by invoking click() on this button.
-        if (event.pointerType === 'virtual') triggerRef.current?.focus();
-      }}>
-      <SearchIcon/>
-      <span className="ch-search-label">Search docs</span>
-      <kbd className={'ch-shortcut '+s.shortcut}>Ctrl / ⌘ K</kbd>
-    </AriaButton>
-    <Dialog size="M" isDismissible aria-label="Search documentation">
-      {({close}) => <>
-        <Heading slot="title">Search documentation</Heading>
-        <Content>
-          <div className="ch-search-body" onKeyDownCapture={event => {
-            if (event.nativeEvent.isComposing) return;
-            if (event.key === 'Escape') {
-              // SearchField normally clears a nonempty input on Escape. Dismiss the whole search instead.
-              event.preventDefault();
-              event.stopPropagation();
-              close();
-            }
-            if (event.key === 'Enter' && event.target.matches('input') &&
-                !event.target.getAttribute('aria-activedescendant')) {
-              const first = event.currentTarget.querySelector('[role="menuitem"]');
-              if (first) {
-                event.preventDefault();
-                event.stopPropagation();
-                first.click();
-              }
-            }
-          }}>
-            <Autocomplete inputValue={query} onInputChange={setQuery}>
-              <SearchField aria-label="Search guides and components" placeholder="Search guides and components…"
-                autoFocus UNSAFE_className="ch-search-field "/>
-              <div className="ch-search-results">
-                {!results.length && <p role="status" className={s.note}>No matches. Try a guide title or a component name.</p>}
-                <Menu aria-label="Search results" items={results} onAction={close}>
-                  {({name, path, category}) => <MenuItem id={path} href={base + path} textValue={name}>
-                    <Text slot="label">{name}</Text>
-                    <Text slot="description">{category===name?'Component':category}</Text>
-                  </MenuItem>}
-                </Menu>
-              </div>
-            </Autocomplete>
-            <p className={'ch-search-hint ' + s.small + ' ' + s.muted}>
-              <Keyboard>↑ ↓</Keyboard> Navigate <Keyboard>Enter</Keyboard> Open <Keyboard>Esc</Keyboard> Close
-            </p>
-          </div>
-        </Content>
-      </>}
-    </Dialog>
-  </DialogTrigger>;
-}
-
-export function Header({base, path, nav, search, repo, theme, onTheme}) {
+export function Header({base, path, nav, search, groups, repo, theme, onTheme, children}) {
   return <header className={'ch-header ' + s.layer1}>
     <div className="shell ch-header-row">
       <Brand header base={base} current={currentLocation(path,'')}/>
-      <DocumentationSearch base={base} search={search} path={path}/>
+      {children}
+      <DocumentationSearch base={base} search={search} groups={groups} path={path}/>
       <div className="ch-header-tools">
         <nav id="nav" className="ch-nav" aria-label="Site navigation">
           {nav.filter(([url])=>url).map(([url,label])=>
