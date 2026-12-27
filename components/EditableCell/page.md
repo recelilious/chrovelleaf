@@ -1,4 +1,4 @@
-# EditableCell · Chrovelleaf RC2
+# EditableCell · Chrovelleaf 0.1.0
 
 https://recelilious.github.io/chrovelleaf/components/EditableCell/
 
@@ -16,7 +16,7 @@ New to Slint? [Register the library in your application.](https://recelilious.gi
 
 ## In context
 
-See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/examples/tables/ui/main.slint#L199-L199).
+See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/examples/tables/ui/main.slint#L199-L199).
 
 Slint example excerpt
 
@@ -26,7 +26,7 @@ standalone := EditableCell { value: "Editable cell"; height: 84px; }
 
 ## API reference
 
-Selected Slint declarations from RC2, including inherited members. See the family guide for defaults and usage.
+Selected Slint declarations from 0.1.0, including inherited members. See the family guide for defaults and usage.
 
 | Name | Type or signature | Kind |
 | --- | --- | --- |
@@ -61,11 +61,11 @@ Selected Slint declarations from RC2, including inherited members. See the famil
 | `highlight-fill` | `color` | out |
 | `highlight-active` | `color` | out |
 
-[Family guide](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/tables-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/ui/controls/table-parts.slint)
+[Family guide](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/docs/tables-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/ui/controls/table-parts.slint)
 
 ## Run the example
 
-From the root of the [RC2 source checkout](https://github.com/recelilious/chrovelleaf/tree/02e0b35e532ee26d4f05ca40a08863e7935cf273), run the family example with its lockfile.
+From the root of the [0.1.0 source checkout](https://github.com/recelilious/chrovelleaf/tree/3c5a87da4c948e0526312185ce010a08a9eae4ac), run the family example with its lockfile.
 
 Shell
 
@@ -73,7 +73,7 @@ Shell
 cargo run --locked --manifest-path examples/tables/Cargo.toml
 ```
 
-[Example source](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/examples/tables/ui/main.slint#L199)
+[Example source](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/examples/tables/ui/main.slint#L199)
 
 ## Platform evidence
 
@@ -86,7 +86,7 @@ These are the strongest recorded checks for this import. “Compared” covers s
 - Linux Wayland — Untested
 - Linux X11 — Untested
 
-[Test conditions](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/tables-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/tables-verification.md#known-differences)
+[Test conditions](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/docs/tables-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/docs/tables-verification.md#known-differences)
 
 ## Related imports
 

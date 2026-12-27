@@ -1,4 +1,4 @@
-# Header · Chrovelleaf RC2
+# Header · Chrovelleaf 0.1.0
 
 https://recelilious.github.io/chrovelleaf/components/Header/
 
@@ -16,7 +16,7 @@ New to Slint? [Register the library in your application.](https://recelilious.gi
 
 ## In context
 
-See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/examples/content-consumer/ui/main.slint#L111-L114).
+See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/examples/content-consumer/ui/main.slint#L111-L114).
 
 Slint example excerpt
 
@@ -29,7 +29,7 @@ Header {
 
 ## API reference
 
-Selected Slint declarations from RC2, including inherited members. See the family guide for defaults and usage.
+Selected Slint declarations from 0.1.0, including inherited members. See the family guide for defaults and usage.
 
 | Name | Type or signature | Kind |
 | --- | --- | --- |
@@ -39,11 +39,11 @@ Selected Slint declarations from RC2, including inherited members. See the famil
 | `spacing` | `length` | in |
 | `content-padding` | `length` | in |
 
-[Family guide](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/content-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/ui/content/composition.slint)
+[Family guide](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/docs/content-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/ui/content/composition.slint)
 
 ## Run the example
 
-From the root of the [RC2 source checkout](https://github.com/recelilious/chrovelleaf/tree/02e0b35e532ee26d4f05ca40a08863e7935cf273), run the family example with its lockfile.
+From the root of the [0.1.0 source checkout](https://github.com/recelilious/chrovelleaf/tree/3c5a87da4c948e0526312185ce010a08a9eae4ac), run the family example with its lockfile.
 
 Shell
 
@@ -51,7 +51,7 @@ Shell
 cargo run --locked --manifest-path examples/content-consumer/Cargo.toml
 ```
 
-[Example source](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/examples/content-consumer/ui/main.slint#L78)
+[Example source](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/examples/content-consumer/ui/main.slint#L78)
 
 ## Platform evidence
 
@@ -64,7 +64,7 @@ These are the strongest recorded checks for this import. “Compared” covers s
 - Linux Wayland — Untested
 - Linux X11 — Untested
 
-[Test conditions](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/content-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/content-verification.md#differences-and-platform-evidence)
+[Test conditions](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/docs/content-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/docs/content-verification.md#differences-and-platform-evidence)
 
 ## Related imports
 

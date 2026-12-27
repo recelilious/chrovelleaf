@@ -1,4 +1,4 @@
-# TabList · Chrovelleaf RC2
+# TabList · Chrovelleaf 0.1.0
 
 https://recelilious.github.io/chrovelleaf/components/TabList/
 
@@ -16,7 +16,7 @@ New to Slint? [Register the library in your application.](https://recelilious.gi
 
 ## API reference
 
-Selected Slint declarations from RC2, including inherited members. See the family guide for defaults and usage.
+Selected Slint declarations from 0.1.0, including inherited members. See the family guide for defaults and usage.
 
 | Name | Type or signature | Kind |
 | --- | --- | --- |
@@ -45,11 +45,11 @@ Selected Slint declarations from RC2, including inherited members. See the famil
 | `indicator-height` | `length` | out |
 | `select` | `(string)` | callback |
 
-[Family guide](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/disclosure-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/ui/controls/tabs.slint)
+[Family guide](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/docs/disclosure-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/ui/controls/tabs.slint)
 
 ## Run the example
 
-From the root of the [RC2 source checkout](https://github.com/recelilious/chrovelleaf/tree/02e0b35e532ee26d4f05ca40a08863e7935cf273), run the family example with its lockfile.
+From the root of the [0.1.0 source checkout](https://github.com/recelilious/chrovelleaf/tree/3c5a87da4c948e0526312185ce010a08a9eae4ac), run the family example with its lockfile.
 
 Shell
 
@@ -57,7 +57,7 @@ Shell
 cargo run --locked --manifest-path examples/disclosure/Cargo.toml
 ```
 
-[Example source](https://github.com/recelilious/chrovelleaf/tree/02e0b35e532ee26d4f05ca40a08863e7935cf273/examples/disclosure)
+[Example source](https://github.com/recelilious/chrovelleaf/tree/3c5a87da4c948e0526312185ce010a08a9eae4ac/examples/disclosure)
 
 ## Platform evidence
 
@@ -70,7 +70,7 @@ These are the strongest recorded checks for this import. “Compared” covers s
 - Linux Wayland — Untested
 - Linux X11 — Untested
 
-[Test conditions](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/disclosure-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/disclosure-verification.md#known-differences)
+[Test conditions](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/docs/disclosure-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/docs/disclosure-verification.md#known-differences)
 
 ## Related imports
 
