@@ -12,6 +12,7 @@ import tempfile
 import time
 
 SLOWDOWN = 128
+STOCK_EARLY_CLOSE_MS = 60
 HOST = "Chrovelleaf modal collection host"
 SIBLING = "Chrovelleaf modal collection sibling"
 COPY = "Collection Copy"
@@ -172,7 +173,7 @@ class LinuxProvider:
             return error.message
 
 
-def exercise(process, directory, provider, profile, require_offscreen, diagnose_keyboard_focus):
+def exercise(process, directory, provider, profile, require_offscreen, diagnose_keyboard_focus, guard_actions=False):
     state_path = directory / "state.json"
     extended = profile == "extended"
 
@@ -223,6 +224,37 @@ def exercise(process, directory, provider, profile, require_offscreen, diagnose_
         assert actual and actual["copies"] == baseline, (label, baseline, actual)
         return actual
 
+    def guarded_requests(slots, before):
+        def disabled_toolbar():
+            current = toolbar(details=True)
+            if any(current[name]["enabled"] for name in (COPY, CLEAR) if name in current):
+                return None
+            return {"covered": current}
+
+        result = wait("covered toolbar commands disabled", disabled_toolbar)
+        result["held"] = {slot: held(slot) for slot in slots}
+        result["fresh"] = {name: provider.invoke(name) for name in (COPY, CLEAR)}
+        actual = assert_counter("covered Copy requests", before["copies"])
+        assert actual["clears"] == before["clears"], (result, before, actual)
+        assert actual["modalOpen"] and actual["modalFocus"], actual
+        assert actual["shown"] == before["shown"] and actual["presented"], actual
+        return {**result, "countersAfter": actual}
+
+    def commands_in_clip(current, clip_bottom):
+        return all((item := current.get(name)) and not item["offscreen"]
+                   and (bounds := item["bounds"]) and bounds["height"] > 0 and bounds["y"] < clip_bottom
+                   for name in (COPY, CLEAR))
+
+    def uncovered_toolbar(clip_bottom=None):
+        current = toolbar(details=require_offscreen or clip_bottom is not None)
+        if set(current) != {COPY, CLEAR, COUNT}:
+            return None
+        if guard_actions and not all(current[name]["enabled"] and current[name]["invoke"] for name in (COPY, CLEAR)):
+            return None
+        if clip_bottom is not None and not commands_in_clip(current, clip_bottom):
+            return None
+        return current
+
     def request_fixture(operation):
         pending = directory / "fixture-request.tmp"
         pending.write_text(operation, encoding="ascii")
@@ -237,6 +269,22 @@ def exercise(process, directory, provider, profile, require_offscreen, diagnose_
     wait("sibling window", lambda: provider.window(SIBLING))
     wait("host foreground", provider.activate)
     absent(COPY)
+    guarded_shown = None
+    if guard_actions:
+        invoke(SELECT)
+        app("shown toolbar", lambda data: data["shown"])
+        assert node(COPY, "shown-copy")["invoke"]
+        assert node(CLEAR, "shown-clear")["invoke"]
+        invoke(OPEN)
+        before = app("modal over a shown toolbar", lambda data:
+                     data["modalOpen"] and data["modalFocus"] and data["shown"])
+        guarded_shown = guarded_requests(("shown-copy", "shown-clear"), before)
+        invoke(CLOSE)
+        app("dialog closed over the unchanged selection", lambda data: not data["modalOpen"] and data["shown"])
+        wait("uncovered shown toolbar", uncovered_toolbar)
+        invoke(CLEAR)
+        app("uncovered Clear callback", lambda data: data["clears"] == before["clears"] + 1 and not data["shown"])
+        app("toolbar removed after uncovered Clear", lambda data: not data["presented"])
     clipping = None
     if require_offscreen:
         invoke(SELECT)
@@ -363,9 +411,14 @@ def exercise(process, directory, provider, profile, require_offscreen, diagnose_
         assert provider.request("open", "invoke") is True
         app("open Copy callback", lambda data: data["copies"] == before + 1)
         assert node(OPEN, "opener")["invoke"]
+        if guard_actions:
+            assert node(CLEAR, "open-clear")["invoke"]
         invoke(CLEAR)
         app("retained exiting toolbar", lambda data: data["presented"] and not data["shown"])
         before_coverage = {COPY: node(COPY, "exiting")}
+        if guard_actions:
+            before_coverage[CLEAR] = node(CLEAR, "exiting-clear")
+            assert before_coverage[CLEAR]["invoke"], before_coverage
         before_modal_time = snapshot()["exitMs"]
         assert before_coverage[COPY]["invoke"], before_coverage
         assert provider.request("opener", "invoke") is True
@@ -373,18 +426,22 @@ def exercise(process, directory, provider, profile, require_offscreen, diagnose_
                       lambda data: data["modalOpen"] and data["presented"] and not data["shown"])
         dialog = node(DIALOG)
         assert dialog["modal"] == extended, (provider.name, profile, dialog)
-        covered = toolbar()
-        if extended and covered:
-            wait("covered toolbar removed from provider tree", lambda: not toolbar())
-            covered = {}
-        after_held = {}
-        for slot in ("open", "exiting"):
-            prior = snapshot()["copies"]
-            response = held(slot)
-            time.sleep(0.15)
-            observed = snapshot()["copies"]
-            after_held[slot] = {"response": response, "copyBefore": prior, "copyAfter": observed}
-        fresh = provider.invoke(COPY) if COPY in covered else None
+        if guard_actions:
+            guarded = guarded_requests(("open", "exiting", "open-clear", "exiting-clear"), overlap)
+            covered, after_held, fresh = (guarded[key] for key in ("covered", "held", "fresh"))
+        else:
+            covered = toolbar()
+            if extended and covered:
+                wait("covered toolbar removed from provider tree", lambda: not toolbar())
+                covered = {}
+            after_held = {}
+            for slot in ("open", "exiting"):
+                prior = snapshot()["copies"]
+                response = held(slot)
+                time.sleep(0.15)
+                observed = snapshot()["copies"]
+                after_held[slot] = {"response": response, "copyBefore": prior, "copyAfter": observed}
+            fresh = provider.invoke(COPY) if COPY in covered else None
         invoke(ACTION)
         invoke(SIDE_ACTION, SIBLING)
         modal_and_sibling = app("both modal and sibling callbacks", lambda data: data["modalActions"] == len(profiles) + 1
@@ -396,10 +453,25 @@ def exercise(process, directory, provider, profile, require_offscreen, diagnose_
                 assert observation["copyBefore"] == observation["copyAfter"] == before + 1, observation
             assert_counter("covered Copy requests", before + 1)
             assert not covered, covered
+        elif guard_actions:
+            assert modal_and_sibling["copies"] == overlap["copies"] == before + 1, modal_and_sibling
+            assert modal_and_sibling["clears"] == overlap["clears"], modal_and_sibling
         else:
             assert COPY in covered and fresh is True and modal_and_sibling["copies"] > before + 1, (covered, fresh, modal_and_sibling)
+        early_close = None
         late = None
-        if extended:
+        if guard_actions and not after_removal:
+            sample = app("early exit under modal", lambda data: data["modalOpen"] and data["presented"]
+                         and not data["shown"] and data["exitMs"] >= STOCK_EARLY_CLOSE_MS * SLOWDOWN)
+            ordinary = provider.lookup(OPEN, details=True)
+            assert ordinary and ordinary["bounds"], ordinary
+            # At scale 1, the opener sits at y=16 and the collection clip ends at y=282.
+            clip_bottom = ordinary["bounds"]["y"] - 16 + 282
+            visible = toolbar(details=True)
+            assert commands_in_clip(visible, clip_bottom), (sample, clip_bottom, visible)
+            assert all(not visible[name]["enabled"] for name in (COPY, CLEAR)), visible
+            early_close = {"sample": sample, "clipBottom": clip_bottom, "coveredToolbar": visible}
+        if extended or (guard_actions and after_removal):
             late = app("late exit under modal", lambda data:
                        data["modalOpen"] and data["presented"]
                        and data["exitMs"] >= (150 if require_offscreen else 145) * SLOWDOWN)
@@ -420,15 +492,20 @@ def exercise(process, directory, provider, profile, require_offscreen, diagnose_
         assert restored["presented"] != after_removal, (phase, restored)
         focus(OPEN)
         current = toolbar()
-        if extended and not after_removal:
+        if (extended or guard_actions) and not after_removal:
             current = wait("uncovered retained toolbar",
-                           lambda: (data := toolbar(details=require_offscreen)) and len(data) == 3 and data, timeout=1.5)
+                           lambda: uncovered_toolbar(early_close["clipBottom"] if early_close else None), timeout=1.5)
             if require_offscreen:
                 assert all(item["offscreen"] for item in current.values()), current
             before_uncovered = snapshot()["copies"]
             invoke(COPY)
-            app("restored late Copy callback", lambda data: data["copies"] == before_uncovered + 1
+            app("restored Copy callback during exit", lambda data: data["copies"] == before_uncovered + 1
                 and data["exitingCopies"] >= 1)
+            if guard_actions:
+                before_clear = snapshot()["clears"]
+                invoke(CLEAR)
+                app("restored Clear callback during exit", lambda data: data["clears"] == before_clear + 1
+                    and data["presented"] and not data["shown"])
         if not after_removal:
             app("toolbar still exiting before reversal", lambda data: data["presented"] and not data["shown"])
             invoke(SELECT)
@@ -449,8 +526,13 @@ def exercise(process, directory, provider, profile, require_offscreen, diagnose_
             "held": after_held, "freshCoveredInvoke": fresh, "activeCounters": modal_and_sibling,
             "late": late, "restored": restored, "restoredToolbar": current, "stale": stale, "final": final,
         }
-    return {"provider": provider.name, "animationSlowdown": SLOWDOWN, "dialogMotion": "instant", "profile": profile,
-            "offscreen": clipping, "scenarios": profiles}
+        if early_close:
+            profiles[phase]["earlyClose"] = early_close
+    result = {"provider": provider.name, "animationSlowdown": SLOWDOWN, "dialogMotion": "instant", "profile": profile,
+              "offscreen": clipping, "scenarios": profiles}
+    if guard_actions:
+        result["guardedShown"] = guarded_shown
+    return result
 
 
 def main():
@@ -459,10 +541,13 @@ def main():
     parser.add_argument("executable", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--profile", choices=("stock", "extended"), required=True)
+    parser.add_argument("--guard-actions", action="store_true", help="exercise the opt-in stock ActionBar binding")
     parser.add_argument("--require-offscreen", action="store_true")
     parser.add_argument("--diagnose-keyboard-focus", action="store_true",
                         help="record directed input on XWayland when provider focus cannot be confirmed")
     args = parser.parse_args()
+    if args.guard_actions and (args.protocol != "windows" or args.profile != "stock"):
+        parser.error("--guard-actions requires Windows and the stock profile")
     if args.require_offscreen and args.profile != "extended":
         parser.error("--require-offscreen requires the extended profile")
     if args.diagnose_keyboard_focus and (args.protocol != "x11" or not args.require_offscreen):
@@ -474,6 +559,8 @@ def main():
     # The retained-toolbar assertions need that clock to remain slowed across
     # modal closure. A normally animated Dialog has its own close-focus probe.
     client_args = [executable, str(args.output), "--instant-dialog"]
+    if args.guard_actions:
+        client_args.append("--guard-actions")
     if args.protocol == "windows":
         with (args.output / "client.log").open("w", encoding="utf-8") as log:
             process = subprocess.Popen(client_args, stdout=log, stderr=subprocess.STDOUT,
@@ -481,7 +568,8 @@ def main():
             try:
                 provider = WindowsProvider(process, args.output)
                 try:
-                    result = exercise(process, args.output, provider, args.profile, args.require_offscreen, False)
+                    result = exercise(process, args.output, provider, args.profile, args.require_offscreen, False,
+                                      args.guard_actions)
                 finally:
                     provider.close()
             finally:

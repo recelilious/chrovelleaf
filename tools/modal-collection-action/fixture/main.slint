@@ -10,6 +10,7 @@ export component MainWindow inherits Window {
     height: 440px;
     in property <bool> frameless;
     in property <bool> instant-dialog;
+    in property <bool> guard-actions;
     no-frame: root.frameless;
     in property <[ListViewRow]> rows;
     out property <bool> shown: bar.shown;
@@ -27,6 +28,7 @@ export component MainWindow inherits Window {
     out property <bool> restore-accepted;
     out property <int> opener-activations;
     out property <int> copies;
+    out property <int> clears;
     out property <int> exiting-copies;
     out property <int> modal-actions;
     private property <int> selected-count;
@@ -42,7 +44,7 @@ export component MainWindow inherits Window {
         }
     }
 
-    OverlayFocusHost {
+    focus-host := OverlayFocusHost {
         modal-active: root.modal-open;
         focus-request(request) => { modal.handle-focus-request(request); }
 
@@ -86,6 +88,7 @@ export component MainWindow inherits Window {
                 }
                 bar := ActionBar {
                     collection-hosted: true;
+                    enabled: self.presented && (!root.guard-actions || focus-host.background-enabled);
                     x: 8px;
                     y: view.height - self.height;
                     width: view.width - 16px;
@@ -100,7 +103,10 @@ export component MainWindow inherits Window {
                             if (self.presented && !self.shown) { root.exiting-copies += 1; }
                         }
                     }
-                    clear-selection => { root.set-fixture-selection(false); }
+                    clear-selection => {
+                        root.clears += 1;
+                        root.set-fixture-selection(false);
+                    }
                     restore-focus => { origin.focus(); }
                 }
             }

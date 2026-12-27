@@ -24,6 +24,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let sibling = SiblingWindow::new()?;
     host.set_frameless(frameless);
     host.set_instant_dialog(flags.iter().any(|arg| arg == "--instant-dialog"));
+    host.set_guard_actions(flags.iter().any(|arg| arg == "--guard-actions"));
     sibling.set_frameless(frameless);
     let rows: Vec<_> = (0..16)
         .map(|i| ListViewRow {
@@ -97,12 +98,12 @@ fn main() -> Result<(), Box<dyn Error>> {
         };
         let payload = format!(
             concat!("{{\"shown\":{},\"presented\":{},\"modalOpen\":{},\"modalFocus\":{},\"originFocus\":{},",
-                "\"copies\":{},\"exitingCopies\":{},\"modalActions\":{},\"siblingActions\":{},\"exitMs\":{},",
+                "\"copies\":{},\"clears\":{},\"exitingCopies\":{},\"modalActions\":{},\"siblingActions\":{},\"exitMs\":{},",
                 "\"modalPresented\":{},\"modalOpacity\":{},\"modalY\":{},\"modalCloses\":{},",
                 "\"toolbarExitingAtClose\":{},\"restoreRequests\":{},",
                 "\"openerEligible\":{},\"restoreAccepted\":{},\"openerActivations\":{},\"elapsedMs\":{}}}"),
             shown, presented, main.get_modal_open(), main.get_modal_focus(), main.get_origin_focus(),
-            main.get_copies(), main.get_exiting_copies(), main.get_modal_actions(), side.get_actions(), exit_ms,
+            main.get_copies(), main.get_clears(), main.get_exiting_copies(), main.get_modal_actions(), side.get_actions(), exit_ms,
             main.get_modal_presented(), main.get_modal_opacity(), main.get_modal_y(), main.get_modal_closes(),
             main.get_toolbar_exiting_at_close(),
             main.get_restore_requests(), main.get_opener_eligible(), main.get_restore_accepted(),
