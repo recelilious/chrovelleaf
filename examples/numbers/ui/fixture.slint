@@ -67,6 +67,7 @@ export component NumericBehavior inherits Window {
     callback number-event(NumericValue);
     callback remember-tab-origin();
     callback remember-before-clear();
+    in property <bool> tab-decoration;
     out property <int> explicit-blurs;
     private property <bool> counting-blurs;
     callback clear-tab-origin();
@@ -167,6 +168,13 @@ export component NumericBehavior inherits Window {
         x: 352px; y: 105px; width: 40px; height: 30px;
         accessible-role: button;
         accessible-label: "Inserted";
+    }
+
+    // Keep the same tab stops as the browser while exercising the native
+    // reverse walk across an ordinary non-focusable sibling.
+    if root.tab-decoration: Image {
+        x: 340px; y: 72px; width: 12px; height: 12px;
+        source: @image-url("tab-decoration.svg");
     }
 
     after-amount := FocusScope {

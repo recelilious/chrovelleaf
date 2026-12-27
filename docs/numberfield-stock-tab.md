@@ -70,6 +70,14 @@ With the low-level adapter, call `origin.remember_before_clear(app.window(), app
 
 On Windows x64 the [numeric fixture](../examples/numbers/ui/fixture.slint) exercised both themes on a Slint software window. After disabling and re-enabling Amount, focusing After amount and clearing it, the forward walk reached **Last** and the reverse walk reached **Amount**. The fixture saw one blur per clear, consumed the position once and rejected stale generations and subsequent owners.
 
+### RC2 regression with a decorative image
+
+Place a non-focusable `Image` immediately before **After amount** in tree order. Focus that scope and let the host save and clear it. On RC1, Shift+Tab landed on **Last**. Without the clear it reached **Amount**. Both paths now reach **Amount**. Tab still reaches **Last**, and inserting an eligible stop before the decoration takes precedence over Amount.
+
+The RC2 Windows x64 software-window probe covered those four cases, one blur, single consumption and invalidation by a new owner or generation. A separate Windows desktop run checked just the changed light-theme `host-clear/reverse` route. All six samples matched the saved Chromium reference. UI Automation reported **Amount** on both key down and key up, with a 2 px ring, draft and value 3 and no change callback. The winit trace confirmed the Shift and Tab edges. The RC1 results below used the original layout.
+
+The adapter uses Slint 1.19.1's `items/image.rs` focus handlers for both ordinary and clipped images as the basis for treating them as inert. The extra type checks run only when resuming a saved scope in reverse. The [scoped desktop check](#windows) enables the decoration in the fixture.
+
 ### RC1 desktop result
 
 On Windows 11 x64, all **72 distinct observations** in the scoped comparison matched the saved Chromium 141.0.7390.37 reference. The run used winit, the software renderer, 96 DPI, scale 1 and simulated Windows input. The three routes were re-enabling the editor, moving focus to a sibling and clearing a focused sibling. Each ran forward and backward in light and dark.
@@ -130,7 +138,7 @@ $run = $probe + @('-Output', $capture, '-TabOrigin', '-ReuseChromium', $browser)
 & ./tools/with-desktop.ps1 -RequireQuotaGate -Program pwsh.exe -ArgumentList $run
 node reference/compare-numberfield-tab-after-blur.mjs stock-integrated $capture
 
-# For the RC1 sibling handoff alone, use a fresh output directory and the saved browser recording.
+# For the sibling handoff with the RC2 decoration, use a fresh output directory and the saved browser recording.
 $scope = $probe + @('-Output', $scopeCapture, '-TabOrigin', '-TabScopeOnly', '-ReuseChromium', $browser)
 & ./tools/with-desktop.ps1 -RequireQuotaGate -Program pwsh.exe -ArgumentList $scope
 node reference/compare-numberfield-tab-after-blur.mjs stock-integrated $scopeCapture
@@ -163,9 +171,9 @@ The [adapter](../src/numeric_window_input.rs) depends on the pinned Slint tree a
 
 The explicit handoff supports a visible `FocusScope`. Forward traversal begins at its next item. Reverse traversal uses Slint's previous-item walk from an inert neighbor or selects an adjacent enabled tab stop. An unknown custom neighbor can fall back to ordinary traversal. A field already scrolled wholly outside a Flickable can also fall back to the boundary. Slint's exact Flickable-aware visibility predicate is private. Physical input, standalone Linux and macOS remain unverified here.
 
-### Build identity
+### Build identity before the explicit handoff
 
-Development package from [`efaf36ec`](https://github.com/recelilious/chrovelleaf/commit/efaf36eccf00369e9d37607ed875f2d056575bf2). Subsequent changes affect verification and documentation only.
+Development package from [`efaf36ec`](https://github.com/recelilious/chrovelleaf/commit/efaf36eccf00369e9d37607ed875f2d056575bf2). These digests apply to the earlier editor routes only.
 
 | Artifact | SHA-256 |
 | --- | --- |

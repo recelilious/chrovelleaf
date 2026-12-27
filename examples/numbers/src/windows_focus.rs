@@ -73,6 +73,7 @@ pub fn run(
     let retained = std::env::args_os().any(|flag| flag == "--retained-outline");
     let tab_origin = std::env::args_os().any(|flag| flag == "--tab-origin");
     let tab_scope = std::env::args_os().any(|flag| flag == "--tab-scope");
+    app.set_tab_decoration(tab_scope);
     if tab_scope && !tab_origin {
         return Err("--tab-scope requires --tab-origin".into());
     }

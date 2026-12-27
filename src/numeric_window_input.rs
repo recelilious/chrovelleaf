@@ -390,10 +390,7 @@ impl NumberFieldTabOrigin {
         reverse: bool,
         available: impl Fn() -> bool,
     ) -> bool {
-        use i_slint_core::items::{
-            BasicBorderRectangle, BorderRectangle, ComplexText, FocusReason, FocusScope,
-            SimpleText, TextInput, TouchArea,
-        };
+        use i_slint_core::items::{FocusReason, FocusScope, TextInput};
         // Never put the cleared scope back into focus_item. Slint would send a
         // second FocusOut to the host. Its set_focus_item walks forward from
         // the supplied item, so forward Tab can start at the immediate neighbor.
@@ -410,12 +407,7 @@ impl NumberFieldTabOrigin {
                     stop.as_pin_ref().enabled() && stop.as_pin_ref().focus_on_tab_navigation()
                 } else if let Some(input) = cursor.downcast::<TextInput>() {
                     input.as_pin_ref().enabled()
-                } else if cursor.downcast::<BasicBorderRectangle>().is_some()
-                    || cursor.downcast::<BorderRectangle>().is_some()
-                    || cursor.downcast::<SimpleText>().is_some()
-                    || cursor.downcast::<ComplexText>().is_some()
-                    || cursor.downcast::<TouchArea>().is_some()
-                {
+                } else if Self::is_inert_tab_cursor(&cursor) {
                     if !available() {
                         return false;
                     }
@@ -439,6 +431,30 @@ impl NumberFieldTabOrigin {
         inner.set_focus_item(&cursor, true, FocusReason::TabNavigation);
         inner.ensure_tree_instantiated();
         true
+    }
+
+    // Slint consumes the cursor by sending FocusOut before walking backwards.
+    // Only use built-ins whose focus_event ignores that message in 1.19.1.
+    // In particular, Image can lower to either item in items/image.rs.
+    fn is_inert_tab_cursor(item: &i_slint_core::item_tree::ItemRc) -> bool {
+        use i_slint_core::items::{
+            BasicBorderRectangle, BorderRectangle, BoxShadow, Clip, ClippedImage, ComplexText,
+            Empty, ImageItem, Layer, Opacity, Rectangle, SimpleText, TouchArea, Transform,
+        };
+        item.downcast::<BasicBorderRectangle>().is_some()
+            || item.downcast::<BorderRectangle>().is_some()
+            || item.downcast::<SimpleText>().is_some()
+            || item.downcast::<ComplexText>().is_some()
+            || item.downcast::<TouchArea>().is_some()
+            || item.downcast::<ImageItem>().is_some()
+            || item.downcast::<ClippedImage>().is_some()
+            || item.downcast::<Rectangle>().is_some()
+            || item.downcast::<Empty>().is_some()
+            || item.downcast::<Clip>().is_some()
+            || item.downcast::<Opacity>().is_some()
+            || item.downcast::<Layer>().is_some()
+            || item.downcast::<Transform>().is_some()
+            || item.downcast::<BoxShadow>().is_some()
     }
 }
 
