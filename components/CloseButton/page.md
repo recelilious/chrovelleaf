@@ -34,7 +34,7 @@ Selected Slint declarations from Preview 8, including inherited members. See the
 | Name | Type or signature | Kind |
 | --- | --- | --- |
 | `size` | `ControlSize` | in |
-| `0` | `bool> system-canvas-present: ChrovelleafTheme.canvas.alpha ` | in |
+| `system-canvas-present` | `bool` | in |
 | `static-color` | `StaticColor` | in |
 | `container-color` | `color` | in |
 | `dark` | `bool` | in |

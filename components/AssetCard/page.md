@@ -48,7 +48,7 @@ Selected Slint declarations from Preview 8, including inherited members. See the
 | `illustration` | `image` | in |
 | `thumbnail` | `image` | in |
 | `thumbnail-alt` | `string` | in |
-| `0` | `bool> preview-visible: media.source.width > 0 \|\| media-tiles.length > 0 \|\| illustration.width ` | in |
+| `preview-visible` | `bool` | in |
 | `coordinated-reveal` | `bool` | in |
 | `enabled` | `bool` | in |
 | `skeleton` | `bool` | in |
