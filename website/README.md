@@ -29,6 +29,8 @@ The tests serve the output on loopback under `/chrovelleaf/`, check internal lin
 
 `site.jsx` wraps all routes in the [pinned S2 Provider](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Provider.tsx). The local build renders React to HTML and hydrates that same tree in the browser. This keeps links, article text, code and semantic tables readable with JavaScript disabled. The browser enhances API tables with S2 TableView after it can measure the viewport.
 
+Each HTML page embeds its complete startup data and uses content hashes in the script and stylesheet URLs. Older cached HTML may still request `assets/search.js` and the unversioned files. Current pages work with that request blocked. Only a successful mount enables interactive controls. If startup data is incomplete or React encounters a fatal error, the site retains the readable document. The browser tests replay these failure cases in dark mode.
+
 | Area | Source | Spectrum 2 components and checks |
 | --- | --- | --- |
 | Navigation and search | `chrome.jsx` | Link, ActionButton, Dialog, SearchField, Autocomplete and Menu. Check keyboard search, Escape and touch navigation. |

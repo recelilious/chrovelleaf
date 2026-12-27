@@ -100,6 +100,7 @@ export function Site(props) {
   }
   useEffect(()=>{
     if(document.documentElement.dataset.theme==='dark') setTheme('dark');
+    document.documentElement.classList.add('js');
     document.documentElement.dataset.ready='true';
   },[]);
   return <Provider colorScheme={theme} locale="en-US" background="base" UNSAFE_className={'site-provider '+s.body}>
@@ -113,7 +114,31 @@ export function Site(props) {
   </Provider>;
 }
 
-if (typeof document!=='undefined') {
-  const props=JSON.parse(document.getElementById('page-data').textContent);
-  hydrateRoot(document.getElementById('docs'),<Site {...window.docs} {...props}/>);
+function start() {
+  const root=document.getElementById('docs');
+  if (!root) return;
+  const html=document.documentElement;
+  // React can remove the entire server tree on an uncaught render error.
+  // Retain an inert snapshot so that even then the links and guides work.
+  const backup=root.cloneNode(true);
+  function recover(error) {
+    html.classList.remove('js');
+    html.dataset.ready='static';
+    if (root.isConnected) root.replaceWith(backup);
+    console.error('Interactive documentation unavailable. Restored the static page.',error);
+  }
+  try {
+    const data=JSON.parse(document.getElementById('page-data').textContent);
+    // Old HTML supplied the shared data separately. Never hydrate an
+    // incomplete tree, even if a previously cached script has the old shape.
+    const props=data.nav ? data : {...window.docs,...data};
+    if (!['nav','guides','search','groups'].every(k=>Array.isArray(props[k])) ||
+        (props.path && props.path!=='components/' && !Array.isArray(props.blocks))) {
+      throw new Error('Missing documentation data');
+    }
+    hydrateRoot(root,<Site {...props}/>,{onUncaughtError:recover});
+  } catch(error) {
+    recover(error);
+  }
 }
+if (typeof document!=='undefined') start();
