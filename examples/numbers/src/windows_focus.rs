@@ -72,6 +72,10 @@ pub fn run(
     app.set_frameless(frameless);
     let retained = std::env::args_os().any(|flag| flag == "--retained-outline");
     let tab_origin = std::env::args_os().any(|flag| flag == "--tab-origin");
+    let tab_scope = std::env::args_os().any(|flag| flag == "--tab-scope");
+    if tab_scope && !tab_origin {
+        return Err("--tab-scope requires --tab-origin".into());
+    }
     if tab_origin && (!window_input || !tab_blur || retained) {
         return Err("--tab-origin requires --window-input --tab-blur alone".into());
     }
@@ -219,6 +223,12 @@ pub fn run(
             "sample" | "inactive" | "quit" => {}
             _ => panic!("Unknown desktop focus command {action:?}"),
         }
+        if tab_scope && app.get_explicit_blurs() != 0 {
+            assert_eq!(app.get_explicit_blurs(), 1, "Tab sent a second FocusOut to the cleared sibling");
+        }
+        if tab_scope && action == "outside-clear" {
+            assert_eq!(app.get_explicit_blurs(), 1, "the sibling must actually blur");
+        }
         let target = inner.focus_item.borrow().upgrade();
         let focus = if target.as_ref() == Some(&amount) { "editor" }
             else if target.as_ref() == Some(&increase) { "increase" }
@@ -266,6 +276,15 @@ fn watch_window(
     let mut trace = fs::File::create(output.join("winit.log"))?;
     let mut state = WindowInput::default();
     let origin = tab_origin.then(|| crate::window_input::install_tab_origin(app));
+    if std::env::args_os().any(|flag| flag == "--tab-scope") {
+        let pending = origin.as_ref().expect("scope requires tab handoff").clone();
+        let owner = app.as_weak();
+        app.on_remember_before_clear(move || {
+            if let Some(app) = owner.upgrade() {
+                pending.remember_before_clear(app.window(), app.get_focus_generation());
+            }
+        });
+    }
     let (modality, repeat) = bindings(state.state());
     app.set_window_modality(modality);
     app.set_window_stepper_repeat(repeat);

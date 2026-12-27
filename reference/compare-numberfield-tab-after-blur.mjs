@@ -71,18 +71,21 @@ function checkBrowserKeys(events, frame, key, label) {
   assert.deepEqual(actual, expectedKeys, label + ' DOM key edges');
 }
 
-export function checkTabBlurRows(rows, profile, theme, endpoint = 'win32') {
+const scopeFrames = () => tabBlurFrames().filter(({route}) =>
+  ['direct-reenabled','host-focus','host-clear'].includes(route));
+
+export function checkTabBlurRows(rows, profile, theme, endpoint = 'win32', scopeOnly = false) {
   assert(profile === 'chromium' || profiles.includes(profile), 'unknown profile');
   assert(themes.includes(theme), 'unknown theme');
-  const frames = tabBlurFrames(endpoint === 'win32');
-  const routeLabel = profile + '/' + endpoint + '/' + theme;
+  const frames = scopeOnly ? scopeFrames() : tabBlurFrames(endpoint === 'win32');
+  const routeLabel = profile + '/' + endpoint + '/' + theme + (scopeOnly ? '/explicit-scope' : '');
   assert.deepEqual(rows.map(row => row.phase), frames.map(frame => frame.id), routeLabel + ' frame sequence');
   const differences = [];
   const process = rows[0].provider?.process;
   for (const [index, frame] of frames.entries()) {
     const {state, foreground, provider, input} = rows[index];
     const label = routeLabel + '/' + frame.id;
-    const {focus, ring, border, disabled, key, draft} = expected(frame, profile, theme);
+    const {focus, ring, border, disabled, key, draft} = expected(frame, scopeOnly ? 'chromium' : profile, theme);
     assert.deepEqual({focus: state.focus, ring: state.ring, border: state.border,
       disabled: state.disabled, draft: state.draft, value: state.value, changes: state.changes},
     {focus, ring, border, disabled, draft, value: 3, changes: []}, label + ' focused item, paint and value');
@@ -135,12 +138,13 @@ function winitNavigationEdges(lines) {
   });
 }
 
-export function checkTabWinit(log, includeDraft, rows) {
+export function checkTabWinit(log, includeDraft, rows, scopeOnly = false) {
   const lines = log.trimEnd().split(/\r?\n/);
-  assert.deepEqual(winitNavigationEdges(lines), navigationEdges(includeDraft), 'delivered native Tab and Shift key edges');
+  const frames = scopeOnly ? scopeFrames() : tabBlurFrames(includeDraft);
+  assert.deepEqual(winitNavigationEdges(lines), frames.flatMap(frameEdges), 'delivered native Tab and Shift key edges');
   if (!rows) return;
   let start = 0;
-  for (const [index, frame] of tabBlurFrames(includeDraft).entries()) {
+  for (const [index, frame] of frames.entries()) {
     const end = rows[index]?.winit_lines;
     assert(Number.isInteger(end) && end >= start && end <= lines.length, frame.id + ' native trace offset');
     assert.deepEqual(winitNavigationEdges(lines.slice(start, end)), frameEdges(frame), frame.id + ' native key edges before sample');
@@ -288,6 +292,16 @@ export async function compareTabBlur(profile, output) {
     reports.push(checkTabBlurRows(browserRows, 'chromium', theme));
     const nativeRows = await read(join(native, 'rows.json'));
     if (integrated) await verifyTabOriginFixture(native, nativeRows[0]?.provider?.process);
+    if (receipt.tabScopeOnly === true) {
+      assert(integrated, 'explicit sibling clear requires stock host integration');
+      reports.push(checkTabBlurRows(nativeRows, profile, theme, 'win32', true));
+      checkTabWinit(await readFile(join(native, 'winit.log'), 'utf8'), true, nativeRows, true);
+      const states = new Map(browserRows.map(row => [row.phase, row.state]));
+      for (const {phase, state} of nativeRows) {
+        for (const key of comparedState) assert.deepEqual(state[key], states.get(phase)[key], phase + ' ' + key);
+      }
+      continue;
+    }
     reports.push(checkTabBlurRows(nativeRows, profile, theme));
     await verifyWinit(native, true, integrated ? nativeRows : undefined);
     if (integrated) checkIntegratedChromium(nativeRows, browserRows);

@@ -62,7 +62,10 @@ host.run(
 properties and feedback bindings used by the Rust callbacks. For a custom
 sibling, clone the origin and call `clear()` when that control accepts focus,
 before redirecting or clearing focus. If the field retains paint, clear that
-paint from the same accepted focus callback. [NumberField handoff](https://github.com/recelilious/chrovelleaf/blob/main/docs/numberfield-stock-tab.md) ·
+paint from the same accepted focus callback. To preserve a custom `FocusScope`'s
+place in the Tab order, call `remember_before_clear()` on the handle immediately
+before explicitly clearing that focused scope. Omit it to resume at the window
+boundary. [NumberField handoff](https://github.com/recelilious/chrovelleaf/blob/main/docs/numberfield-stock-tab.md) ·
 [Retained outline](https://github.com/recelilious/chrovelleaf/blob/main/docs/numberfield-stock-outline.md) ·
 [Theme mapping](https://github.com/recelilious/chrovelleaf/blob/main/docs/preferences.md)
 

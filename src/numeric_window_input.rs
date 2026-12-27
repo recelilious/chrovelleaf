@@ -208,7 +208,7 @@ impl StepperKeys {
     }
 }
 
-/// The last NumberField editor disabled while focused in one window.
+/// One pending Tab position in a window, normally a disabled NumberField editor.
 ///
 /// Clones refer to the same origin. Keep a separate handle per window. No
 /// component or window is kept alive by the saved position.
@@ -222,7 +222,7 @@ struct TabMemory {
 }
 
 struct TabPosition {
-    editor: i_slint_core::item_tree::ItemWeak,
+    item: i_slint_core::item_tree::ItemWeak,
     generation: i32,
     popups: u32,
 }
@@ -245,7 +245,28 @@ impl NumberFieldTabOrigin {
         }
         self.clear();
         self.0.position.replace(Some(TabPosition {
-            editor: editor.downgrade(),
+            item: editor.downgrade(),
+            generation,
+            popups: inner.popups_generation(),
+        }));
+    }
+
+    /// Call synchronously just before a custom Slint FocusScope calls
+    /// `clear-focus()` on itself. Keep calling `clear` on accepted sibling focus.
+    /// This saves the new scope, never the previously disabled editor.
+    /// A host that wants Slint's window-boundary behavior can omit this call.
+    pub fn remember_before_clear(&self, window: &slint::Window, generation: i32) {
+        use i_slint_core::{items::FocusScope, window::WindowInner};
+        let inner = WindowInner::from_pub(window);
+        let Some(item) = inner.focus_item.borrow().upgrade() else {
+            return;
+        };
+        if item.downcast::<FocusScope>().is_none() || !inner.active_popups().is_empty() {
+            return;
+        }
+        self.clear();
+        self.0.position.replace(Some(TabPosition {
+            item: item.downgrade(),
             generation,
             popups: inner.popups_generation(),
         }));
@@ -294,7 +315,7 @@ impl NumberFieldTabOrigin {
         if !available() {
             return false;
         }
-        let Some(editor) = saved.editor.upgrade() else {
+        let Some(item) = saved.item.upgrade() else {
             return false;
         };
         let Some(tree) = inner.try_component() else {
@@ -302,10 +323,10 @@ impl NumberFieldTabOrigin {
         };
         let root = ItemRc::new_root(tree);
         // A removed repeater can still have an external strong reference.
-        if !root.is_root_item_of(editor.item_tree())
+        if !root.is_root_item_of(item.item_tree())
             && root
-                .visit_descendants(|item| {
-                    if item == &editor {
+                .visit_descendants(|child| {
+                    if child == &item {
                         ControlFlow::Break(())
                     } else {
                         ControlFlow::Continue(())
@@ -315,7 +336,13 @@ impl NumberFieldTabOrigin {
         {
             return false;
         }
-        let Some(body) = editor.parent_item(ParentItemTraversalMode::StopAtPopups) else {
+        if item.downcast::<i_slint_core::items::FocusScope>().is_some() {
+            if !item.is_visible() || generation() != saved.generation || !available() {
+                return false;
+            }
+            return Self::advance_from_scope(inner, &item, reverse, available);
+        }
+        let Some(body) = item.parent_item(ParentItemTraversalMode::StopAtPopups) else {
             return false;
         };
         if (body.downcast::<BasicBorderRectangle>().is_none()
@@ -353,6 +380,63 @@ impl NumberFieldTabOrigin {
         } else {
             inner.focus_next_item();
         }
+        inner.ensure_tree_instantiated();
+        true
+    }
+
+    fn advance_from_scope(
+        inner: &i_slint_core::window::WindowInner,
+        scope: &i_slint_core::item_tree::ItemRc,
+        reverse: bool,
+        available: impl Fn() -> bool,
+    ) -> bool {
+        use i_slint_core::items::{
+            BasicBorderRectangle, BorderRectangle, ComplexText, FocusReason, FocusScope,
+            SimpleText, TextInput, TouchArea,
+        };
+        // Never put the cleared scope back into focus_item. Slint would send a
+        // second FocusOut to the host. Its set_focus_item walks forward from
+        // the supplied item, so forward Tab can start at the immediate neighbor.
+        let mut cursor = if reverse {
+            scope.previous_focus_item()
+        } else {
+            scope.next_focus_item()
+        };
+        if reverse {
+            // For reverse traversal let Slint walk back from the first inert
+            // neighbor. A directly adjacent tab stop must not be skipped.
+            while &cursor != scope {
+                let accepts = if let Some(stop) = cursor.downcast::<FocusScope>() {
+                    stop.as_pin_ref().enabled() && stop.as_pin_ref().focus_on_tab_navigation()
+                } else if let Some(input) = cursor.downcast::<TextInput>() {
+                    input.as_pin_ref().enabled()
+                } else if cursor.downcast::<BasicBorderRectangle>().is_some()
+                    || cursor.downcast::<BorderRectangle>().is_some()
+                    || cursor.downcast::<SimpleText>().is_some()
+                    || cursor.downcast::<ComplexText>().is_some()
+                    || cursor.downcast::<TouchArea>().is_some()
+                {
+                    if !available() {
+                        return false;
+                    }
+                    inner.focus_item.replace(cursor.downgrade());
+                    inner.focus_previous_item();
+                    inner.ensure_tree_instantiated();
+                    return true;
+                } else {
+                    // A custom item may process focus. Do not synthesize blur.
+                    return false;
+                };
+                if accepts && cursor.is_visible() {
+                    break;
+                }
+                cursor = cursor.previous_focus_item();
+            }
+        }
+        if !available() {
+            return false;
+        }
+        inner.set_focus_item(&cursor, true, FocusReason::TabNavigation);
         inner.ensure_tree_instantiated();
         true
     }
