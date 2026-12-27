@@ -208,10 +208,11 @@ export function checkProvenance(inventory, root) {
 export function checkPackagedGuides(root) {
   const inventory = readJson(join(root, inventoryFile));
   const files = new Set(Object.keys(inventory.files).filter(path => !inventory.files[path].optional));
+  const identity = files.has('docs/build.md') ? readPackageIdentity(root) : null;
   for (const path of files) {
-    if (path.endsWith('.md')) checkReferences(path, readFileSync(join(root, path), 'utf8'), files);
+    if (path.endsWith('.md')) checkReferences(path, readFileSync(join(root, path), 'utf8'), files, identity);
   }
-  if (files.has('docs/build.md')) checkLocalSetup(root, readPackageIdentity(root));
+  if (identity) checkLocalSetup(root, identity);
 }
 
 export function checkLocalSetup(root, {archive, bundle, directory, version}) {
@@ -243,7 +244,15 @@ export function checkLocalSetup(root, {archive, bundle, directory, version}) {
   }
 }
 
-function checkReferences(path, contents, files) {
+function checkReferences(path, contents, files, identity) {
+  if (identity && path.endsWith('.md')) {
+    for (const line of contents.split('\n')) {
+      if (!/\bnode tools\/[\w/-]+\.mjs\b|\btar -xf\b/.test(line)) continue;
+      for (const name of line.match(/chrovelleaf-\d[\w.+-]*\.crate\b/g) ?? []) {
+        if (name !== identity.archive) throw Error(`Stale archive in ${path}: ${name}, expected ${identity.archive}`);
+      }
+    }
+  }
   if (path.endsWith('.md')) {
     for (const [, link] of contents.matchAll(/\]\(([^\s)]+)\)/g)) {
       if (/^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i.test(link)) continue;
@@ -306,7 +315,7 @@ export function inspectArchive(archive, archiveRoot, root, scratch, command) {
     if (path === inventoryFile && !isDeepStrictEqual(JSON.parse(text), inventory)) {
       throw new Error('Archive and checkout distribution inventories differ. Use the checkout for the archive source revision.');
     }
-    checkReferences(path, text, files);
+    checkReferences(path, text, files, identity);
     return {path, kind, origins, ...(references ? {references} : {}), bytes: bytes.length, sha256: digest};
   });
   const vcs = files.has('.cargo_vcs_info.json')
