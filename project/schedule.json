@@ -314,6 +314,18 @@
   ],
   "tasks": [
     {
+      "id": "publish-beta1",
+      "issue": 710,
+      "title": "Publish Beta 1 on GitHub and synchronize the documentation",
+      "owner": "root",
+      "branch": "codex/publish-beta1",
+      "pr": null,
+      "needs": ["beta1-draft", "full-width-docs"],
+      "status": "in-progress",
+      "acceptance": "Publish the approved GitHub Pre-release at the frozen commit. Verify the tag and four downloads. Update README, the generated index, tutorials, Wiki and Pages. No registry upload.",
+      "resume": "Verify the draft against retained evidence and check downstream examples and documentation."
+    },
+    {
       "id": "full-width-docs",
       "issue": 708,
       "title": "Use the full desktop width on the documentation site",

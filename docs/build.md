@@ -1,14 +1,14 @@
 # Quick start
 
-Build a native window with a **Save** button. You need Git, Rust 1.95 or newer and the build tools for your target. On Windows use the MSVC toolchain with the Visual Studio C++ build tools and Windows SDK. Cargo fetches the pinned preview and Slint 1.19.1 on the first build.
+Build a native window with a **Save** button using Chrovelleaf Beta 1. You need Rust 1.95 or newer and the build tools for your target. On Windows use the MSVC toolchain with the Visual Studio C++ build tools and Windows SDK. For the Git setup, Cargo fetches the pinned Beta 1 source and Slint 1.19.1 on the first build.
 
 [Build the first window](#build-the-first-window) · [Use the release archive](#use-the-release-archive) · [Browse components](components.md)
 
-Prefer a guided project? The [first window tutorial](https://recelilious.github.io/chrovelleaf/guides/first-window/) starts with the Preview 8 archive. The [second lesson](https://recelilious.github.io/chrovelleaf/guides/settings-panel/) turns the same window into an export settings panel with a radio group, checkbox, switch and Apply button.
+Prefer a guided project? The [first window tutorial](https://recelilious.github.io/chrovelleaf/guides/first-window/) starts with the Beta 1 archive. The [second lesson](https://recelilious.github.io/chrovelleaf/guides/settings-panel/) turns the same window into an export settings panel with a radio group, checkbox, switch and Apply button.
 
 ## Platform support
 
-Windows 11 x64 is supported for Preview 8. Linux is **Beta**, with runs on Fedora 44 under WSLg (Wayland and XWayland). macOS is **unsupported**, with Intel and Apple Silicon compile checks only. [Platform details](https://github.com/recelilious/chrovelleaf/blob/main/docs/platform-gaps.md#platform-support-for-preview-8) · [Fedora build dependencies](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
+Windows 11 x64 is **supported** for Beta 1. Linux is **Beta**. Both source packages passed on Fedora 44 under WSLg using Wayland and XWayland, and earlier builds ran on private Weston and Xvfb. Physical Linux desktop testing remains open. macOS is **unsupported**, with earlier Intel and Apple Silicon compile checks only. [Beta 1 downstream results](https://github.com/recelilious/chrovelleaf/blob/main/docs/beta-1.md#downstream-results) · [Earlier virtual display results](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-servers.md#local-results) · [Fedora build dependencies](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
 
 ## Build the first window
 
@@ -20,7 +20,7 @@ cd spectrum-example
 mkdir ui
 ```
 
-In `Cargo.toml`, keep the generated `[package]` section and replace the empty `[dependencies]` table with these two tables. The pinned revision is the source used for Preview 8.
+In `Cargo.toml`, keep the generated `[package]` section and replace the empty `[dependencies]` table with these two tables. The Git dependency pins the source for `v0.1.0-beta.1`.
 
 ```toml
 [dependencies]
@@ -35,7 +35,7 @@ slint = { version = "=1.19.1", default-features = false, features = [
 ] }
 
 [build-dependencies]
-chrovelleaf = { git = "https://github.com/recelilious/chrovelleaf", rev = "3d3ed4f76a6848f28ac4eca8c3fbcc231647761a", default-features = false }
+chrovelleaf = { git = "https://github.com/recelilious/chrovelleaf", rev = "161affc76d4dc2a9f3b2671119165b4a1ba0f245", default-features = false }
 slint-build = "=1.19.1"
 ```
 
@@ -97,17 +97,19 @@ From the application directory, run the following command.
 cargo run
 ```
 
-Click **Save**, or focus the button with Tab and press Space. Its label changes to **Saved**. Commit the `Cargo.lock` that Cargo creates on the first build. It records the versions of transitive dependencies for your application. Rebuild those versions with `cargo build --locked`. [Windows verification with Rust 1.95.0](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-verification.md#rust-195-on-windows) · [Runnable consumer example](https://github.com/recelilious/chrovelleaf/tree/main/examples/consumer) · [Find your next control](components.md)
+Click **Save**, or focus the button with Tab and press Space. Its label changes to **Saved**. Commit the `Cargo.lock` that Cargo creates on the first build. It records the versions of transitive dependencies for your application. Rebuild those versions with `cargo build --locked`. [Earlier Windows verification with Rust 1.95.0](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-verification.md#rust-195-on-windows) · [Runnable consumer example](https://github.com/recelilious/chrovelleaf/tree/161affc76d4dc2a9f3b2671119165b4a1ba0f245/examples/consumer) · [Find your next control](components.md)
 
 ## Use the release archive
 
-Download `chrovelleaf-0.1.0.crate` and the checksum list from the prerelease. Verify the archive against its listed SHA-256, then unpack it with `tar -xf chrovelleaf-0.1.0.crate` beside the application directory. In `[build-dependencies]`, replace the Git dependency with this line. [Preview 8 release assets](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.8)
+Download `chrovelleaf-0.1.0.crate` and `SHA256SUMS` from the Beta 1 GitHub prerelease. The Cargo package version stays at `0.1.0` and earlier previews used the same filename. Check the downloaded archive against the Beta 1 checksum `7e3331af239feda43e05ae36224e44c9dafe97d55f1ea33b1370f8c22718c6c6`. [Beta 1 release assets](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-beta.1)
+
+Unpack the archive with `tar -xf chrovelleaf-0.1.0.crate` beside the application directory. In `[build-dependencies]`, replace the Git dependency with this line.
 
 ```toml
 chrovelleaf = { path = "../chrovelleaf-0.1.0", default-features = false }
 ```
 
-The extracted package also supports browsing the Rust API locally. [Generate the Rust API reference](distribution.md#generate-the-rust-api-reference)
+If your Rust code also uses a Chrovelleaf runtime feature, use the same source in `[dependencies]`. For the optional prepared workspace, download `chrovelleaf-extended-0.1.0-v1.tar.gz` from the same release and verify it against `SHA256SUMS`. [Extended workspace setup](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/extended-workspace.md) · [Generate the Rust API reference](distribution.md#generate-the-rust-api-reference)
 
 ## Verify the first window on Windows
 
@@ -128,7 +130,7 @@ On Fedora under WSLg, Slint 1.19.1 selects X11 when both winit protocols are com
 
 ### Verify the first window on Fedora WSLg
 
-Both profiles built the guide from the public Git revision above with Cargo locked and offline after fetching dependencies. Each changed the accessible button name from **Save** to **Saved** through AT-SPI. WSLg Wayland configured a toplevel and committed a buffer. XWayland mapped the window for the tested process.
+Earlier first-window runs changed the accessible button name from **Save** to **Saved** through AT-SPI on both WSLg protocols. The Beta 1 stock and extended downstream applications also opened and rendered on both WSLg protocols. [Earlier first-window runs](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-verification.md#source-preview-7-at-4afdc7c) · [Beta 1 downstream results](https://github.com/recelilious/chrovelleaf/blob/main/docs/beta-1.md#downstream-results)
 
 Build each protocol profile and keep its executable before switching profiles. From a source checkout with the Fedora desktop test dependencies, run the following in the serialized Fedora desktop session. Replace the executable path with the absolute path for that profile, and use `x11` for the XWayland build. The probe opens the application on an isolated accessibility bus, invokes **Save** and checks that the same process now exposes **Saved**. [Desktop test setup](https://github.com/recelilious/chrovelleaf/blob/main/docs/desktop-tests.md)
 
@@ -145,7 +147,9 @@ python3 tools/linux/atspi.py --activate Save --after after.json wayland before.j
 | Typography and nested themes | Import the content controls through the same library entry point. [Content and provider API](content-contract.md) |
 | Progress indicators | Keep `software-renderer-path` enabled for `ProgressCircle` with the software renderer. [Indicator API](indicators-contract.md) · [Example and verification](indicators-verification.md) |
 | Localized menu filtering and keyboard navigation | Add Chrovelleaf at the same revision to `[dependencies]` with its default features. Install `chrovelleaf::install_menu_logic!` after creating each window. [Menu setup](menus.md) |
-| Cancel interrupted menu presses on Windows | Enable `windows-menu-capture` on the runtime dependency. Follow the [Preview 8 or development startup path](menus.md#windows-host-capture-integration) for your version. |
+| Cancel interrupted menu presses on Windows | Enable `windows-menu-capture` on the runtime dependency. Use `WindowsMenuCapture::run` for a single Beta 1 window or install a guard per window. [Windows menu setup](menus.md#windows-host-capture-integration) |
+| Disable ActionBar commands under a dialog | Bind `enabled` to the background's input eligibility or the parent layer's `interactive` output. [ActionBar binding](actions.md#actionbar-behind-a-modal) |
+| Hand off Tab from a disabled NumberField | Opt in to the stock keyboard adapter. [NumberField setup](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/numberfield-stock-tab.md#connect-the-host) |
 | Animated overlay dismissal | Enable the `overlay-exit-paint` runtime feature and register the window sampler. [Retained overlay paint](overlays.md#retained-exit-paint) |
 | Native appearance and accessibility preferences | Enable the host preference feature in a runtime dependency. [Native host preferences](preferences.md) |
 | To distribute the binary | Check the Slint license for your application and the notices for its dependencies. [Distribution guide](distribution.md#application-binaries) |

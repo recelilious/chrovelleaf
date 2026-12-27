@@ -121,7 +121,7 @@ export function Home({base = './', release}) {
       <div className="home-intro">
         <div className="home-release">
           <Link href={release} isStandalone>
-            <span className="home-link-content"><Badge variant="indigo" fillStyle="subtle">Preview 8</Badge><ChevronRight /></span>
+            <span className="home-link-content"><Badge variant="indigo" fillStyle="subtle">Beta 1</Badge><ChevronRight /></span>
           </Link>
         </div>
         <h1 id="home-title" className={s.display}>Native controls<br />for <em>Rust &amp; Slint.</em></h1>

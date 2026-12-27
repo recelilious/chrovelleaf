@@ -11,4 +11,4 @@ Learn how to build native Spectrum 2 interfaces in Rust and Slint. The documenta
 | [Use Chrovelleaf with an AI agent](https://recelilious.github.io/chrovelleaf/agents/) | Download the project context and copy a starter prompt. |
 | [Check platform support](https://recelilious.github.io/chrovelleaf/platforms/) | See tested configurations and known limitations. |
 
-The [documentation site](https://recelilious.github.io/chrovelleaf/) follows the latest public preview. Existing links to the [first window](First-Window), [settings panel](Settings-Panel) and [visual tour](Visual-Tour) remain available here.
+The [documentation site](https://recelilious.github.io/chrovelleaf/) covers [Beta 1](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-beta.1). Existing links to the [first window](First-Window), [settings panel](Settings-Panel) and [visual tour](Visual-Tour) remain available here.

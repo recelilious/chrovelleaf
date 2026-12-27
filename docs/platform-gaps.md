@@ -1,16 +1,16 @@
 # Platform support and test results
 
-## Platform support for Preview 8
+## Platform support for Beta 1
 
-Both the [stock archive and extended kit](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.8) passed the [six downstream checks](next-preview.md#downstream-results) at `3d3ed4f7`. Each application used winit and the software renderer to display 136 controls across 20 pages and verify the Collection binding.
+Both the [stock archive and extended kit](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-beta.1) passed the [six downstream checks](beta-1.md#downstream-results) at `161affc7`. Each application used winit and the software renderer to display 136 controls across 20 pages and verify the Collection binding.
 
 | Platform | Release status | Evidence |
 | --- | --- | --- |
-| Windows | **Supported** | Windows 11 x64. In the stock starter, Tab focused Save and Space changed its label to Saved without losing focus. |
+| Windows | **Supported** | Windows 11 x64. Both profiles displayed a window and produced a frame report. Both tutorials compiled with the stock archive. |
 | Linux | **Beta** | Fedora 44 under WSLg on Wayland and XWayland. The Weston and Xvfb runs below used earlier builds. Physical desktop testing remains open. |
 | macOS | **Unsupported** | Earlier Intel and Apple Silicon compile checks only. No runtime tests on a Mac. |
 
-See the [known keyboard limitations](next-preview.md#track-separately) before integrating NumberField.
+See the [NumberField focus adapter](numberfield-stock-tab.md) and [Windows menu capture setup](menus.md#windows-host-capture-integration) for optional host integrations.
 
 ## Platform support for preview 7
 

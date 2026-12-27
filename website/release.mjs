@@ -7,8 +7,12 @@ import {join, posix} from 'node:path';
 import {parseNamedExports, readDeliveryStatus, readPublicExports, stripSlintComments} from '../tools/delivery-status.mjs';
 
 export const repo = 'https://github.com/recelilious/chrovelleaf';
-export const revision = '3d3ed4f76a6848f28ac4eca8c3fbcc231647761a';
-export const release = repo + '/releases/tag/v0.1.0-preview.8';
+const {candidate} = JSON.parse(readFileSync(new URL('../project/schedule.json', import.meta.url), 'utf8')).beta1;
+assert.equal(candidate.version, '0.1.0-beta.1');
+export const revision = candidate.revision;
+export const release = repo + '/releases/tag/v' + candidate.version;
+export const archive = repo + '/releases/download/v' + candidate.version + '/';
+export const digest = candidate.sha256['chrovelleaf-0.1.0.crate'];
 export const source = repo + '/blob/' + revision + '/';
 export const targets = {
   'windows-winit': 'Windows', 'linux-wslg-wayland': 'WSLg Wayland',

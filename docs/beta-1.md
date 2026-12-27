@@ -1,14 +1,14 @@
-# 0.1.0-beta.1 candidate
+# Beta 1 release and verification
 
-**Unpublished GitHub draft · six downstream checks passed.** The verified source is [`161affc7`](https://github.com/recelilious/chrovelleaf/commit/161affc76d4dc2a9f3b2671119165b4a1ba0f245). [Preview 8](next-preview.md) remains the public release. No beta tag or registry upload has been made.
+**[Download Beta 1](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-beta.1)** · [Release notes](beta-1-release-notes.md) · [Build your first window](https://recelilious.github.io/chrovelleaf/guides/first-window/)
 
-The draft targets the frozen revision and uses the [Beta 1 release notes](beta-1-release-notes.md). We downloaded all four assets from GitHub and matched their sizes and SHA-256 digests to the retained distribution. We also matched the embedded stock crate, the source and tool revisions, the six build and launch records and their page logs. The documentation update did not change the accepted source. No native rebuild was required.
+The GitHub Pre-release tag [`v0.1.0-beta.1`](https://github.com/recelilious/chrovelleaf/tree/v0.1.0-beta.1) points to [`161affc7`](https://github.com/recelilious/chrovelleaf/commit/161affc76d4dc2a9f3b2671119165b4a1ba0f245). The four GitHub downloads match the sizes and SHA-256 digests of the frozen files. We also checked the embedded stock crate, the source and tool revisions, the six build and launch records and their page logs. This release is distributed on GitHub only.
 
 ## Downstream results
 
 On December 27, 2026, each of six external Rust applications built from the retained archives with Slint 1.19.1 and winit. Each rendered all 20 pages with the software renderer, mounted 136 visual controls, checked the `Collection` data model and exited successfully. The launcher matched each process to its offscreen build by executable SHA-256. The comparison verified the same dependency lock across platforms within each profile and the same page log across all six applications.
 
-| Client | Stock | Extended | Observed on this candidate |
+| Client | Stock | Extended | Observed on Beta 1 |
 | --- | --- | --- | --- |
 | Windows 11 x64 · supported | Pass | Pass | Each process owned a visible window and produced a frame report. |
 | Fedora 44 under WSLg · Linux Beta | Pass | Pass | Native Wayland clients connected to the projected socket, committed shared-memory buffers and received compositor frame callbacks. |
@@ -28,7 +28,7 @@ The first attempt at `3bf24baa` failed during independent preparation. The exten
 | `source-audit.json` | `434745156ecb479dace7896c9c69e21f401264051ccf7f907cbbf6c138bde8fa` |
 | `SHA256SUMS` | `4ad34e2b331567e87f8aa464f7f2e2bf371b5b3340695ebaa1b06cfaf87915b2` |
 
-See the [machine-readable record](../project/schedule.json) for the page log digest. Use the retained bytes for any release decision. Later documentation and scheduling commits are outside the candidate.
+See the [machine-readable record](../project/schedule.json) for the page log digest. The tag preserves the tested source. Later documentation and scheduling changes live on the main branch.
 
 ## What an application must be able to do
 
@@ -36,7 +36,7 @@ See the [machine-readable record](../project/schedule.json) for the page log dig
 | --- | --- | --- |
 | [Cancel a menu press](https://github.com/recelilious/chrovelleaf/issues/685) | An application can start a menu window without writing thread-local setup. Losing capture mid-press commits nothing. A normal release commits exactly once. Installation errors reach the host. Existing per-window registrations stay independent. | Exercise the [capture contract](menus-contract.md#windows-capture-and-cancellation) from a separate packaged consumer. Check cleanup and the next valid press. |
 | [Protect covered actions](https://github.com/recelilious/chrovelleaf/issues/684) | A host can bind an ActionBar to the background's input eligibility. A modal blocks command and clear actions even during retained exit. Keep selection, layout, timing and other windows independent. Closing the dialog restores eligible commands. | Exercise the guarded and unguarded paths separately, including UI Automation. Record whether covered nodes are still visible to a reader. |
-| [Learn from a clean checkout](https://github.com/recelilious/chrovelleaf/issues/683) | A visitor can find a visual tour, create a first window and build a settings panel. Examples specify their release and required features. | Compile the lessons outside the library and check Wiki navigation, downloads and media. Repeat with the frozen beta when updating the lessons for it. |
+| [Learn from a clean checkout](https://github.com/recelilious/chrovelleaf/issues/683) | A visitor can find a visual tour, create a first window and build a settings panel. Examples specify their release and required features. | Compile the lessons outside the library and check Wiki navigation, downloads and media. Check both lessons with the frozen archive. |
 
 The stock host must explicitly wire the documented integrations. Keep the existing `@chrovelleaf` import, low-level adapters and build-only dependency usable. Test the optional patched workspace separately. Its extra provider isolation cannot establish stock behavior.
 
@@ -45,9 +45,9 @@ The stock host must explicitly wire the documented integrations. Keep the existi
 - **Menus on Windows.** Enable `windows-menu-capture` on the runtime dependency. Use [the single-window runner](menus.md#windows-host-capture-integration) in place of `ui.run()` or keep one low-level guard per managed window. An application that only imports the Slint controls does not receive Win32 capture-loss events. [Packaged input results](menus-verification.md#single-window-runner-after-preview-8)
 - **Selection commands under a dialog.** Bind the [ActionBar enabled state](actions.md#actionbar-behind-a-modal) to the background or parent layer. Stock Slint can still expose disabled text and controls. For provider-tree isolation use the extended workspace. [Windows provider results](modal-collection-action.md#stock-actionbar-binding)
 - **Keyboard input.** Stock hosts can opt into the [NumberField Tab handoff](numberfield-stock-tab.md). Injecting supplementary characters as Windows Unicode packets requires the prepared winit repair. Regular IME composition and clipboard input follow separate paths. [Packet evidence](windows-unicode-packets.md)
-- **Tutorials.** The [documentation site](https://recelilious.github.io/chrovelleaf/) teaches the published Preview 8 API. Both lessons compiled with its archived crate in a separate Windows project. The new startup helper requires Beta 1. Recheck the lessons with the frozen archive before updating the public guides.
+- **Tutorials.** The [first window](https://recelilious.github.io/chrovelleaf/guides/first-window/) and [settings panel](https://recelilious.github.io/chrovelleaf/guides/settings-panel/) lessons both compiled with the Beta 1 stock archive in a separate Windows x64 project. This check used Rust 1.96.0, Slint 1.19.1, the existing lesson lockfile and a warm Cargo cache.
 
-The internal candidate uses the existing `0.1.0` source package naming convention. Identify the build by its Git revision and SHA-256, since the archive filename alone also matches earlier previews. The extended configuration retains fractional Divider placement and the Unicode packet repair. Experimental rendering and incremental text profiles remain separate opt-ins.
+Beta 1 uses the existing `0.1.0` source package naming convention. Identify the build by its Git revision and SHA-256, since the archive filename alone also matches earlier previews. The extended configuration retains fractional Divider placement and the Unicode packet repair. Experimental rendering and incremental text profiles remain separate opt-ins.
 
 ## Verification procedure
 
@@ -55,4 +55,4 @@ The internal candidate uses the existing `0.1.0` source package naming conventio
 2. Check the archive inventory, feature and license notices, upgrade instructions and platform claims. Keep Windows supported, Linux Beta (WSLg Wayland and XWayland, plus the documented virtual display checks) and macOS unsupported (compile checks only).
 3. Freeze a single revision and record the SHA-256 of each deliverable. Run one clean downstream pass against those exact bytes for both profiles on the three available client paths, following the [Preview 8 verification procedure](next-preview.md). Reuse earlier comparisons where their inputs are unchanged. Keep pixel differences, extreme loads and unavailable physical desktops in the [follow-up record](release-acceptance.md).
 
-The coordinator records the candidate and evidence in [the schedule](../project/schedule.json). Publication and registry upload are separate decisions.
+The [schedule](../project/schedule.json) records the tag, archive digests and acceptance evidence. No package was uploaded to crates.io.

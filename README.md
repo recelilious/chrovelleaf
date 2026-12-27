@@ -2,11 +2,11 @@
 
 Native controls based on [Adobe's Spectrum 2](#adobe-spectrum-2-sources) for **Rust and Slint**. Import buttons, menus, tables and date pickers into your own Slint UI. Your application owns the window and state, and runs on winit without a browser or JavaScript runtime.
 
-**[Documentation](https://recelilious.github.io/chrovelleaf/)** · [Build your first window](docs/build.md#build-the-first-window) · [Browse the components](docs/components.md) · [Download Preview 8](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.8)
+**[Download Beta 1](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-beta.1)** · [Build your first window](docs/build.md#build-the-first-window) · [Browse the components](docs/components.md) · [Documentation](https://recelilious.github.io/chrovelleaf/)
 
 <img src="https://raw.githubusercontent.com/recelilious/chrovelleaf/main/docs/media/preview.png" width="800" alt="Export settings in a native Slint app. PDF is selected, project metadata is checked and the progress bar shows the preview is complete.">
 
-[Watch the 7.5-second interaction (GIF)](https://raw.githubusercontent.com/recelilious/chrovelleaf/main/docs/media/interaction.gif) to see the radio buttons, checkbox, switch and export button in use. Both images use the preview 7 controls and Slint's software renderer on Windows. The example simulates export progress.
+[Watch the 7.5-second interaction (GIF)](https://raw.githubusercontent.com/recelilious/chrovelleaf/main/docs/media/interaction.gif) to see the radio buttons, checkbox, switch and export button in use. The screenshot and GIF were captured with Preview 7 and Slint's software renderer on Windows. The example simulates export progress.
 
 ## Use a control
 
@@ -22,23 +22,29 @@ export component SaveButton inherits Button {
 }
 ```
 
-For Preview 8, use the pinned Git dependency or unpack the Cargo source archive beside your application. The quick start shows both options. [Git setup](docs/build.md#build-the-first-window) · [Archive setup](docs/build.md#use-the-release-archive)
+Use the pinned Beta 1 Git dependency or unpack the Cargo source archive beside your application. The GitHub prerelease is tagged `v0.1.0-beta.1` and the Cargo package version remains `0.1.0`. [Git setup](docs/build.md#build-the-first-window) · [Archive setup](docs/build.md#use-the-release-archive)
 
-## Platform support for Preview 8
+## What changed in Beta 1
+
+- Windows menu hosts can cancel an interrupted press when the window loses mouse capture. Single-window applications can opt in with `WindowsMenuCapture::run`. [Windows menu setup](docs/menus.md#windows-host-capture-integration)
+- Hosts can disable ActionBar commands while a dialog covers the bar. An optional NumberField adapter hands off Tab and Shift+Tab after a focused editor is disabled. [ActionBar binding](docs/actions.md#actionbar-behind-a-modal) · [NumberField adapter](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/numberfield-stock-tab.md)
+- Keyed selection and ListView viewport updates do less work on large collections. [Performance measurements](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/performance-listview.md)
+
+## Platform support for Beta 1
 
 | Platform | Status | Tested environment |
 | --- | --- | --- |
-| Windows | **Supported** | Windows 11 x64, winit and the software renderer. |
-| Linux | **Beta** | Fedora 44 under WSLg on Wayland and XWayland. Physical desktop testing is pending. |
-| macOS | **Unsupported** | Intel and Apple Silicon compile checks only. |
+| Windows | **Supported** | Stock and extended applications passed on Windows 11 x64 with winit and the software renderer. |
+| Linux | **Beta** | Both profiles passed on Fedora 44 under WSLg using Wayland and XWayland. Earlier builds also ran under private Weston and Xvfb. Physical desktop testing is pending. |
+| macOS | **Unsupported** | Earlier Intel and Apple Silicon compile checks only. |
 
-[See the platform test conditions and known gaps](https://github.com/recelilious/chrovelleaf/blob/main/docs/platform-gaps.md#platform-support-for-preview-8)
+All six Beta 1 downstream applications rendered 20 pages, mounted 136 visual controls, checked the `Collection` model and exited successfully. [Beta 1 downstream results](https://github.com/recelilious/chrovelleaf/blob/main/docs/beta-1.md#downstream-results) · [Earlier virtual display results](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-servers.md#local-results)
 
 ## Explore the library
 
 | I want to… | Start here |
 | --- | --- |
-| See an example and follow along | [Visual tour](https://recelilious.github.io/chrovelleaf/examples/) → [First window](https://recelilious.github.io/chrovelleaf/guides/first-window/) → [Build a settings panel](https://recelilious.github.io/chrovelleaf/guides/settings-panel/) |
+| Follow a Beta 1 example | [Visual tour](https://recelilious.github.io/chrovelleaf/examples/) → [First window](https://recelilious.github.io/chrovelleaf/guides/first-window/) → [Build a settings panel](https://recelilious.github.io/chrovelleaf/guides/settings-panel/) |
 | Find a Slint import, callback or example | [Search the component directory](https://recelilious.github.io/chrovelleaf/components/) or start with [Button](https://recelilious.github.io/chrovelleaf/components/Button/) |
 | Give a coding agent the native setup | [Copy the agent prompt](https://recelilious.github.io/chrovelleaf/agents/) or [download the Markdown guide](https://recelilious.github.io/chrovelleaf/agents/chrovelleaf.md) |
 | Find a control or try its example | [136 visual controls and the Collection data model](docs/components.md) |
@@ -50,7 +56,7 @@ For Preview 8, use the pinned Git dependency or unpack the Cargo source archive 
 
 ## Adobe Spectrum 2 sources
 
-Chrovelleaf is an independent implementation of Adobe's Spectrum 2 design system. Preview 8 uses the following official Adobe sources.
+Chrovelleaf is an independent implementation of Adobe's Spectrum 2 design system. Beta 1 uses the following official Adobe sources.
 
 | Official repository | How Chrovelleaf uses it | Pinned source |
 | --- | --- | --- |
@@ -64,7 +70,7 @@ The respective authors hold copyright in original Chrovelleaf code and documenta
 
 Adobe design data, derived styles and the six workflow icons carry upstream copyright and attribution. Unicode locale data has its own notices. If you distribute an application, choose a Slint license for your use and retain the notices for the dependencies and assets you ship. [Third-party credits](docs/distribution.md#cargo-source-package) · [Application licensing](docs/distribution.md#application-binaries)
 
-**Redistributing the extended source tree?** Preparing the optional kit extracts Slint’s copy of the Inter font, © 2020 The Inter Project Authors. Include its copyright notice and the full SIL Open Font License 1.1 in your distribution. The [Preview 8 kit](https://github.com/recelilious/chrovelleaf/blob/v0.1.0-preview.8/docs/extended-workspace.md#inter-font-notices-in-prepared-sources) includes both. Preview 7 requires a separate license download. [Preview 7 instructions and checksum](https://github.com/recelilious/chrovelleaf/blob/baa4fcafef357c8c2e64933133a0378730fb7710/docs/extended-workspace.md#inter-font-notices-in-prepared-sources)
+**Redistributing the extended source tree?** Preparing the optional kit extracts Slint’s copy of the Inter font, © 2020 The Inter Project Authors. Include its copyright notice and the full SIL Open Font License 1.1 in your distribution. The [Beta 1 kit](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/extended-workspace.md#inter-font-notices-in-prepared-sources) includes both. Preview 7 requires a separate license download. [Preview 7 instructions and checksum](https://github.com/recelilious/chrovelleaf/blob/baa4fcafef357c8c2e64933133a0378730fb7710/docs/extended-workspace.md#inter-font-notices-in-prepared-sources)
 
 ## AI participation
 
