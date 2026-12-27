@@ -527,11 +527,26 @@
       "needs": [
         "release-010-package",
         "release-010-runtime",
-        "release-010-audit"
+        "release-010-audit",
+        "release-010-uia"
       ],
       "status": "in-progress",
       "acceptance": "Close confirmed release gaps, preserve the RC2 contract, freeze and verify the four stable artifacts and clean clients. No tag, publication, Pages switch or registry upload.",
       "resume": "See #744 and docs/release-010.md."
+    },
+    {
+      "id": "release-010-uia",
+      "issue": 748,
+      "title": "Expose TableView header relationships through Windows UI Automation",
+      "owner": "root",
+      "branch": "codex/release-0.1.0",
+      "pr": null,
+      "needs": [
+        "publish-rc2"
+      ],
+      "status": "in-progress",
+      "acceptance": "Expose Table and TableItem on the prepared Windows TableView with realized row and column headers. Preserve provider identity, the stock profile and the existing headerless ListView behavior.",
+      "resume": "See docs/table-cell-accessibility.md and #748."
     },
     {
       "id": "release-010-package",
