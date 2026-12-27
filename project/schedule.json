@@ -1,6 +1,11 @@
 {
   "format": 1,
   "repo": "recelilious/chrovelleaf",
+  "beta1": {
+    "plan": "docs/beta-1.md",
+    "trackingIssue": 682,
+    "candidate": null
+  },
   "nextPreview": {
     "plan": "docs/next-preview.md",
     "owner": "root",
@@ -32,6 +37,18 @@
   },
   "project": "https://github.com/users/recelilious/projects/1/views/1",
   "chats": [
+    {
+      "alias": "wiki-start",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "beta1-modal",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
     {
       "alias": "root",
       "parent": "launch",
@@ -262,6 +279,64 @@
     }
   ],
   "tasks": [
+    {
+      "id": "beta1-plan",
+      "issue": 682,
+      "title": "Define the Beta 1 release criteria and downstream checks",
+      "owner": "root",
+      "branch": "codex/beta1-plan",
+      "pr": null,
+      "needs": [
+        "dense-updates"
+      ],
+      "status": "in-progress",
+      "acceptance": "Set the stock Windows acceptance criteria and recovery paths for the first beta. Keep Preview 8 provenance intact. Record upstream input limits, supported host paths and the Wiki handoff.",
+      "resume": "Review the scoped checks before dispatch."
+    },
+    {
+      "id": "wiki-start",
+      "issue": 683,
+      "title": "Teach a first window and a settings panel in the GitHub Wiki",
+      "owner": "wiki-start",
+      "branch": "codex/wiki-start",
+      "pr": null,
+      "needs": [
+        "beta1-plan"
+      ],
+      "status": "in-progress",
+      "acceptance": "Provide an English Wiki home, sidebar, visual tour and progressive tutorials using the released Preview 8 archive. Check the snippets in a separate consumer and verify media and links. The root publishes the reviewed pages.",
+      "resume": "Check the Preview 8 download and write the first two lessons under docs/wiki."
+    },
+    {
+      "id": "beta1-modal",
+      "issue": 684,
+      "title": "Prevent covered ActionBar commands in a stock modal host",
+      "owner": "beta1-modal",
+      "branch": "codex/beta1-modal",
+      "pr": null,
+      "needs": [
+        "beta1-plan",
+        "modal-collection-close-focus"
+      ],
+      "status": "in-progress",
+      "acceptance": "Provide a supported way to disable a covered ActionBar, including a retained exit. Test that Copy and clear cannot fire, preserve exit timing and sibling actions, and verify the uncovered path. Document host bindings and remaining provider limits.",
+      "resume": "Start with the stock host in tools/modal-collection-action. Keep the unguarded baseline."
+    },
+    {
+      "id": "beta1-capture",
+      "issue": 685,
+      "title": "Simplify reliable Windows menu capture in stock winit applications",
+      "owner": "root",
+      "branch": "codex/beta1-capture",
+      "pr": null,
+      "needs": [
+        "beta1-plan",
+        "menu-cross-process-capture"
+      ],
+      "status": "in-progress",
+      "acceptance": "Offer a short guarded startup path on stock Slint. Handle deferred creation and failure without global user state. Exercise capture interruption, ordinary activation, independent windows and cleanup from packaged code.",
+      "resume": "Start with the packaged WindowsMenuCapture and its two-window fixture."
+    },
     {
       "id": "dense-updates",
       "issue": 680,
