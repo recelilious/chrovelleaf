@@ -1,4 +1,812 @@
 :root{--base:light-dark(rgb(255, 255, 255), rgb(17, 17, 17));--ink:light-dark(rgb(19, 19, 19), rgb(242, 242, 242));--sub:light-dark(rgb(80, 80, 80), rgb(175, 175, 175));--muted:light-dark(rgb(113, 113, 113), rgb(138, 138, 138));--accent:light-dark(rgb(39, 77, 234), rgb(105, 149, 254));--well:light-dark(rgb(248, 248, 248), rgb(27, 27, 27));--paper:light-dark(rgb(243, 243, 243), rgb(34, 34, 34));--border:light-dark(rgb(225, 225, 225), rgb(50, 50, 50));--code:light-dark(rgb(99, 56, 238), rgb(139, 141, 254));--string:light-dark(rgb(3, 110, 69), rgb(14, 175, 98));--symbol:light-dark(rgb(183, 40, 24), rgb(255, 103, 86));--highlight:light-dark(rgb(229, 240, 254), rgb(15, 28, 82));--lilac:light-dark(rgb(247, 248, 255), rgb(30, 0, 93));--sky:light-dark(rgb(245, 249, 255), rgb(14, 23, 63));--mint:light-dark(rgb(235, 251, 246), rgb(0, 30, 27));}
+@layer _.prose, _.a;
+
+@layer _.a {
+  .g8182 {
+    background-color: rgba(0, 0, 0, 0.44);
+  }
+}
+
+
+@layer _.prose, _.a;
+
+@layer _.a {
+  .gqlRAZb182 {
+    background-color: light-dark(rgb(248, 248, 248), rgb(27, 27, 27));
+  }
+
+
+  ._nLeasBb182 {
+    box-shadow: 0px 4px 12px light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.24)), 0px 2px 6px light-dark(rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.12)), 0px 0px 2px light-dark(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.36));
+  }
+
+
+  .oe182 {
+    border-start-start-radius: 1rem;
+  }
+
+
+  .ne182 {
+    border-start-end-radius: 1rem;
+  }
+
+
+  .ke182 {
+    border-end-start-radius: 1rem;
+  }
+
+
+  .je182 {
+    border-end-end-radius: 1rem;
+  }
+
+
+  ._Lf182 {
+    outline-style: solid;
+  }
+
+
+  ._Mb182 {
+    outline-width: 1px;
+  }
+
+
+  .ODhBXDd182 {
+    outline-color: light-dark(rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.11));
+  }
+}
+
+
+@layer _.prose, _.a;
+
+@layer _.a {
+  .Yd182 {
+    transition-property: color, background-color, var(--gp, color), border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, translate, scale, rotate, filter, backdrop-filter;
+  }
+
+
+  .Xb182 {
+    transition-duration: 150ms;
+  }
+
+
+  ._2b182 {
+    transition-timing-function: cubic-bezier(0.45, 0, 0.4, 1);
+  }
+}
+
+
+@layer _.prose, _.a;
+
+@layer _.a {
+  .gX182 {
+    background-color: light-dark(rgb(255, 255, 255), rgb(17, 17, 17));
+  }
+
+
+  .oe182 {
+    border-start-start-radius: 1rem;
+  }
+
+
+  .ne182 {
+    border-start-end-radius: 1rem;
+  }
+
+
+  .ke182 {
+    border-end-start-radius: 1rem;
+  }
+
+
+  .je182 {
+    border-end-end-radius: 1rem;
+  }
+
+
+  ._n4zCLMe182 {
+    box-shadow: 0px 2px 8px light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.24)), 0px 1px 4px light-dark(rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.12)), 0px 0px 1px light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.24));
+  }
+}
+
+
+@layer _.prose, _.a, _.b, _.c, _.d, _.e, _.f, _.g, _.h, _.i, _.j, _.k, _.l, _.m, _.n, _.o, _.p, _.q, _.r;
+
+@layer _.a {
+  .uk182 {
+    font-family: var(--s2-font-family-sans, adobe-clean-spectrum-vf), adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif;
+  }
+
+
+  .-_6BNtrc-snabcc182 {
+    --fs: pow(1.125, 10);
+  }
+
+
+  .vx182 {
+    font-size: round(var(--s2-font-size-base, 14) * var(--fs) / 16 * 1rem, 1px);
+  }
+
+
+  .xe182 {
+    font-weight: 800;
+  }
+
+
+  ._xa182 {
+    font-synthesis-weight: none;
+  }
+
+
+  ._Fd182 {
+    line-height: round(1em * (1.15 + (1 - ((min(32, var(--s2-font-size-base, 14) * var(--fs)) - 10)) / 22) * 0.15), 2px);
+  }
+
+
+  .po182 {
+    color: light-dark(rgb(19, 19, 19), rgb(242, 242, 242));
+  }
+}
+
+@layer _.b {
+  .ucJ9TBTb182:lang(ar) {
+    font-family: adobe-clean-arabic, myriad-arabic, ui-sans-serif, system-ui, sans-serif;
+  }
+
+
+  .xX0cczbd182:lang(ja, ko, zh) {
+    font-weight: 700;
+  }
+
+
+  ._xX0cczba182:lang(ja, ko, zh) {
+    font-synthesis-weight: none;
+  }
+
+
+  ._FnuYUweb182:lang(ja, ko, zh, zh-Hant, zh-Hans, zh-CN, zh-SG) {
+    line-height: 1.5;
+  }
+}
+
+@layer _.c {
+  .ud3Euai182:lang(he) {
+    font-family: adobe-clean-hebrew, myriad-hebrew, ui-sans-serif, system-ui, sans-serif;
+  }
+
+
+  .xfe182:lang(ja, ko, zh, zh-Hant, zh-Hans) {
+    font-weight: 800;
+  }
+
+
+  ._xfa182:lang(ja, ko, zh, zh-Hant, zh-Hans) {
+    font-synthesis-weight: none;
+  }
+}
+
+@layer _.d {
+  .uea182:lang(ja) {
+    font-family: adobe-clean-han-japanese, 'Hiragino Kaku Gothic ProN', 'ヒラギノ角ゴ ProN W3', Osaka, YuGothic, 'Yu Gothic', 'メイリオ', Meiryo, 'ＭＳ Ｐゴシック', 'MS PGothic', sans-serif;
+  }
+
+
+  .xfX0cczbd182:lang(ja, ko, zh):lang(ja, ko, zh, zh-Hant, zh-Hans) {
+    font-weight: 700;
+  }
+
+
+  ._xfX0cczba182:lang(ja, ko, zh):lang(ja, ko, zh, zh-Hant, zh-Hans) {
+    font-synthesis-weight: none;
+  }
+
+
+  @media (min-width: 64rem) {
+    ._FpnuYUweb182:lang(ja, ko, zh, zh-Hant, zh-Hans, zh-CN, zh-SG) {
+      line-height: 1.5;
+    }
+  }
+}
+
+@layer _.e {
+  .ugb182:lang(ko) {
+    font-family: adobe-clean-han-korean, source-han-korean, 'Malgun Gothic', 'Apple Gothic', sans-serif;
+  }
+}
+
+@layer _.f {
+  .uhd182:lang(zh) {
+    font-family: adobe-clean-han-traditional, source-han-traditional, 'MingLiu', 'Heiti TC Light', sans-serif;
+  }
+
+
+  @media (min-width: 64rem) {
+    .xpX0cczbd182:lang(ja, ko, zh) {
+      font-weight: 700;
+    }
+  }
+
+
+  @media (min-width: 64rem) {
+    ._xpX0cczba182:lang(ja, ko, zh) {
+      font-synthesis-weight: none;
+    }
+  }
+}
+
+@layer _.g {
+  .uje182:lang(zh-hant) {
+    font-family: adobe-clean-han-traditional, source-han-traditional, 'MingLiu', 'Microsoft JhengHei UI', 'Microsoft JhengHei', 'Heiti TC Light', sans-serif;
+  }
+
+
+  @media (min-width: 64rem) {
+    .xpfe182:lang(ja, ko, zh, zh-Hant, zh-Hans) {
+      font-weight: 800;
+    }
+  }
+
+
+  @media (min-width: 64rem) {
+    ._xpfa182:lang(ja, ko, zh, zh-Hant, zh-Hans) {
+      font-synthesis-weight: none;
+    }
+  }
+}
+
+@layer _.h {
+  .u2NhKxcl182:lang(zh-HK) {
+    font-family: adobe-clean-han-hong-kong, source-han-hong-kong, 'MingLiu', 'Microsoft JhengHei UI', 'Microsoft JhengHei', 'Heiti TC Light', sans-serif;
+  }
+
+
+  @media (min-width: 64rem) {
+    .xpfX0cczbd182:lang(ja, ko, zh):lang(ja, ko, zh, zh-Hant, zh-Hans) {
+      font-weight: 700;
+    }
+  }
+
+
+  @media (min-width: 64rem) {
+    ._xpfX0cczba182:lang(ja, ko, zh):lang(ja, ko, zh, zh-Hant, zh-Hans) {
+      font-synthesis-weight: none;
+    }
+  }
+}
+
+@layer _.i {
+  .uic182:lang(zh-Hans, zh-CN, zh-SG) {
+    font-family: adobe-clean-han-simplified-c, source-han-simplified-c, 'SimSun', 'Heiti SC Light', sans-serif;
+  }
+}
+
+@layer _.j.p {
+  @media (min-width: 64rem) {
+    .upk182 {
+      font-family: var(--s2-font-family-sans, adobe-clean-spectrum-vf), adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif;
+    }
+  }
+}
+
+@layer _.k {
+  @media (min-width: 64rem) {
+    .upcJ9TBTb182:lang(ar) {
+      font-family: adobe-clean-arabic, myriad-arabic, ui-sans-serif, system-ui, sans-serif;
+    }
+  }
+}
+
+@layer _.l {
+  @media (min-width: 64rem) {
+    .upd3Euai182:lang(he) {
+      font-family: adobe-clean-hebrew, myriad-hebrew, ui-sans-serif, system-ui, sans-serif;
+    }
+  }
+}
+
+@layer _.m {
+  @media (min-width: 64rem) {
+    .upea182:lang(ja) {
+      font-family: adobe-clean-han-japanese, 'Hiragino Kaku Gothic ProN', 'ヒラギノ角ゴ ProN W3', Osaka, YuGothic, 'Yu Gothic', 'メイリオ', Meiryo, 'ＭＳ Ｐゴシック', 'MS PGothic', sans-serif;
+    }
+  }
+}
+
+@layer _.n {
+  @media (min-width: 64rem) {
+    .upgb182:lang(ko) {
+      font-family: adobe-clean-han-korean, source-han-korean, 'Malgun Gothic', 'Apple Gothic', sans-serif;
+    }
+  }
+}
+
+@layer _.o {
+  @media (min-width: 64rem) {
+    .uphd182:lang(zh) {
+      font-family: adobe-clean-han-traditional, source-han-traditional, 'MingLiu', 'Heiti TC Light', sans-serif;
+    }
+  }
+}
+
+@layer _.p {
+  @media (min-width: 64rem) {
+    .upje182:lang(zh-hant) {
+      font-family: adobe-clean-han-traditional, source-han-traditional, 'MingLiu', 'Microsoft JhengHei UI', 'Microsoft JhengHei', 'Heiti TC Light', sans-serif;
+    }
+  }
+}
+
+@layer _.q {
+  @media (min-width: 64rem) {
+    .up2NhKxcl182:lang(zh-HK) {
+      font-family: adobe-clean-han-hong-kong, source-han-hong-kong, 'MingLiu', 'Microsoft JhengHei UI', 'Microsoft JhengHei', 'Heiti TC Light', sans-serif;
+    }
+  }
+}
+
+@layer _.r {
+  @media (min-width: 64rem) {
+    .upic182:lang(zh-Hans, zh-CN, zh-SG) {
+      font-family: adobe-clean-han-simplified-c, source-han-simplified-c, 'SimSun', 'Heiti SC Light', sans-serif;
+    }
+  }
+}
+
+@layer _.b.p {
+  @media (min-width: 64rem) {
+    .-_6BNtrc-pwoabcc182 {
+      --fs: pow(1.125, 12);
+    }
+  }
+
+
+  @media (min-width: 64rem) {
+    .vpx182 {
+      font-size: round(var(--s2-font-size-base, 14) * var(--fs) / 16 * 1rem, 1px);
+    }
+  }
+}
+
+@layer _.e.p {
+  @media (min-width: 64rem) {
+    .xpe182 {
+      font-weight: 800;
+    }
+  }
+
+
+  @media (min-width: 64rem) {
+    ._xpa182 {
+      font-synthesis-weight: none;
+    }
+  }
+}
+
+@layer _.c.p {
+  @media (min-width: 64rem) {
+    ._Fpd182 {
+      line-height: round(1em * (1.15 + (1 - ((min(32, var(--s2-font-size-base, 14) * var(--fs)) - 10)) / 22) * 0.15), 2px);
+    }
+  }
+}
+
+
+@layer _.prose, _.a, _.b, _.c, _.d, _.e, _.f, _.g, _.h, _.i;
+
+@layer _.a {
+  .uk182 {
+    font-family: var(--s2-font-family-sans, adobe-clean-spectrum-vf), adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif;
+  }
+
+
+  .-_6BNtrc-d182 {
+    --fs: pow(1.125, 1);
+  }
+
+
+  .vx182 {
+    font-size: round(var(--s2-font-size-base, 14) * var(--fs) / 16 * 1rem, 1px);
+  }
+
+
+  .xd182 {
+    font-weight: 700;
+  }
+
+
+  ._xa182 {
+    font-synthesis-weight: none;
+  }
+
+
+  ._Fd182 {
+    line-height: round(1em * (1.15 + (1 - ((min(32, var(--s2-font-size-base, 14) * var(--fs)) - 10)) / 22) * 0.15), 2px);
+  }
+
+
+  .po182 {
+    color: light-dark(rgb(19, 19, 19), rgb(242, 242, 242));
+  }
+}
+
+@layer _.b {
+  .ucJ9TBTb182:lang(ar) {
+    font-family: adobe-clean-arabic, myriad-arabic, ui-sans-serif, system-ui, sans-serif;
+  }
+
+
+  .xX0cczbc182:lang(ja, ko, zh) {
+    font-weight: 500;
+  }
+
+
+  ._xX0cczba182:lang(ja, ko, zh) {
+    font-synthesis-weight: none;
+  }
+
+
+  ._FnuYUweb182:lang(ja, ko, zh, zh-Hant, zh-Hans, zh-CN, zh-SG) {
+    line-height: 1.5;
+  }
+}
+
+@layer _.c {
+  .ud3Euai182:lang(he) {
+    font-family: adobe-clean-hebrew, myriad-hebrew, ui-sans-serif, system-ui, sans-serif;
+  }
+
+
+  .xfd182:lang(ja, ko, zh, zh-Hant, zh-Hans) {
+    font-weight: 700;
+  }
+
+
+  ._xfa182:lang(ja, ko, zh, zh-Hant, zh-Hans) {
+    font-synthesis-weight: none;
+  }
+}
+
+@layer _.d {
+  .uea182:lang(ja) {
+    font-family: adobe-clean-han-japanese, 'Hiragino Kaku Gothic ProN', 'ヒラギノ角ゴ ProN W3', Osaka, YuGothic, 'Yu Gothic', 'メイリオ', Meiryo, 'ＭＳ Ｐゴシック', 'MS PGothic', sans-serif;
+  }
+
+
+  .xfX0cczbc182:lang(ja, ko, zh):lang(ja, ko, zh, zh-Hant, zh-Hans) {
+    font-weight: 500;
+  }
+
+
+  ._xfX0cczba182:lang(ja, ko, zh):lang(ja, ko, zh, zh-Hant, zh-Hans) {
+    font-synthesis-weight: none;
+  }
+}
+
+@layer _.e {
+  .ugb182:lang(ko) {
+    font-family: adobe-clean-han-korean, source-han-korean, 'Malgun Gothic', 'Apple Gothic', sans-serif;
+  }
+}
+
+@layer _.f {
+  .uhd182:lang(zh) {
+    font-family: adobe-clean-han-traditional, source-han-traditional, 'MingLiu', 'Heiti TC Light', sans-serif;
+  }
+}
+
+@layer _.g {
+  .uje182:lang(zh-hant) {
+    font-family: adobe-clean-han-traditional, source-han-traditional, 'MingLiu', 'Microsoft JhengHei UI', 'Microsoft JhengHei', 'Heiti TC Light', sans-serif;
+  }
+}
+
+@layer _.h {
+  .u2NhKxcl182:lang(zh-HK) {
+    font-family: adobe-clean-han-hong-kong, source-han-hong-kong, 'MingLiu', 'Microsoft JhengHei UI', 'Microsoft JhengHei', 'Heiti TC Light', sans-serif;
+  }
+}
+
+@layer _.i {
+  .uic182:lang(zh-Hans, zh-CN, zh-SG) {
+    font-family: adobe-clean-han-simplified-c, source-han-simplified-c, 'SimSun', 'Heiti SC Light', sans-serif;
+  }
+}
+
+
+@layer _.prose, _.a, _.b, _.c, _.d, _.e, _.f, _.g, _.h, _.i;
+
+@layer _.a {
+  ._Le182 {
+    outline-style: none;
+  }
+
+
+  ._Lf182 {
+    outline-style: solid;
+  }
+
+
+  .Oh182 {
+    outline-color: light-dark(rgb(75, 117, 255), rgb(64, 105, 253));
+  }
+
+
+  ._Mc182 {
+    outline-width: 2px;
+  }
+
+
+  ._Kd182 {
+    outline-offset: 2px;
+  }
+
+
+  .Mi182 {
+    min-height: calc(2rem * var(--s2-scale));
+  }
+
+
+  ._oa182 {
+    box-sizing: border-box;
+  }
+
+
+  .Sp182 {
+    padding-inline-start: 4px;
+  }
+
+
+  .Rp182 {
+    padding-inline-end: 4px;
+  }
+
+
+  .sd182 {
+    display: flex;
+  }
+
+
+  .eb182 {
+    align-items: center;
+  }
+
+
+  .UWJpoB182 {
+    row-gap: 0.375rem;
+  }
+
+
+  .qWJpoB182 {
+    column-gap: 0.375rem;
+  }
+
+
+  .uk182 {
+    font-family: var(--s2-font-family-sans, adobe-clean-spectrum-vf), adobe-clean-variable, adobe-clean, ui-sans-serif, system-ui, sans-serif;
+  }
+
+
+  .-_6BNtrc-c182 {
+    --fs: pow(1.125, 0);
+  }
+
+
+  .vx182 {
+    font-size: round(var(--s2-font-size-base, 14) * var(--fs) / 16 * 1rem, 1px);
+  }
+
+
+  .xb182 {
+    font-weight: 400;
+  }
+
+
+  ._xa182 {
+    font-synthesis-weight: none;
+  }
+
+
+  .xd182 {
+    font-weight: 700;
+  }
+
+
+  ._xa182 {
+    font-synthesis-weight: none;
+  }
+
+
+  ._Fd182 {
+    line-height: round(1em * (1.15 + (1 - ((min(32, var(--s2-font-size-base, 14) * var(--fs)) - 10)) / 22) * 0.15), 2px);
+  }
+
+
+  .pt182 {
+    color: light-dark(rgb(41, 41, 41), rgb(219, 219, 219));
+  }
+
+
+  ._Xa182 {
+    text-decoration: none;
+  }
+
+
+  .ob182 {
+    border-start-start-radius: 0.5rem;
+  }
+
+
+  .nb182 {
+    border-start-end-radius: 0.5rem;
+  }
+
+
+  .kb182 {
+    border-end-start-radius: 0.5rem;
+  }
+
+
+  .jb182 {
+    border-end-end-radius: 0.5rem;
+  }
+
+
+  .Yd182 {
+    transition-property: color, background-color, var(--gp, color), border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, translate, scale, rotate, filter, backdrop-filter;
+  }
+
+
+  .Xb182 {
+    transition-duration: 150ms;
+  }
+
+
+  ._2b182 {
+    transition-timing-function: cubic-bezier(0.45, 0, 0.4, 1);
+  }
+}
+
+@layer _.b.l {
+  @media (forced-colors: active) {
+    .Olc182 {
+      outline-color: Highlight;
+    }
+  }
+}
+
+@layer _.b {
+  .ucJ9TBTb182:lang(ar) {
+    font-family: adobe-clean-arabic, myriad-arabic, ui-sans-serif, system-ui, sans-serif;
+  }
+
+
+  .xX0cczbc182:lang(ja, ko, zh) {
+    font-weight: 500;
+  }
+
+
+  ._xX0cczba182:lang(ja, ko, zh) {
+    font-synthesis-weight: none;
+  }
+
+
+  ._FnuYUweb182:lang(ja, ko, zh, zh-Hant, zh-Hans, zh-CN, zh-SG) {
+    line-height: 1.5;
+  }
+}
+
+@layer _.c {
+  .ud3Euai182:lang(he) {
+    font-family: adobe-clean-hebrew, myriad-hebrew, ui-sans-serif, system-ui, sans-serif;
+  }
+}
+
+@layer _.d {
+  .uea182:lang(ja) {
+    font-family: adobe-clean-han-japanese, 'Hiragino Kaku Gothic ProN', 'ヒラギノ角ゴ ProN W3', Osaka, YuGothic, 'Yu Gothic', 'メイリオ', Meiryo, 'ＭＳ Ｐゴシック', 'MS PGothic', sans-serif;
+  }
+}
+
+@layer _.e {
+  .ugb182:lang(ko) {
+    font-family: adobe-clean-han-korean, source-han-korean, 'Malgun Gothic', 'Apple Gothic', sans-serif;
+  }
+}
+
+@layer _.f {
+  .uhd182:lang(zh) {
+    font-family: adobe-clean-han-traditional, source-han-traditional, 'MingLiu', 'Heiti TC Light', sans-serif;
+  }
+}
+
+@layer _.g {
+  .uje182:lang(zh-hant) {
+    font-family: adobe-clean-han-traditional, source-han-traditional, 'MingLiu', 'Microsoft JhengHei UI', 'Microsoft JhengHei', 'Heiti TC Light', sans-serif;
+  }
+}
+
+@layer _.h {
+  .u2NhKxcl182:lang(zh-HK) {
+    font-family: adobe-clean-han-hong-kong, source-han-hong-kong, 'MingLiu', 'Microsoft JhengHei UI', 'Microsoft JhengHei', 'Heiti TC Light', sans-serif;
+  }
+}
+
+@layer _.i {
+  .uic182:lang(zh-Hans, zh-CN, zh-SG) {
+    font-family: adobe-clean-han-simplified-c, source-han-simplified-c, 'SimSun', 'Heiti SC Light', sans-serif;
+  }
+}
+
+
+@layer _.prose, _.a;
+
+@layer _.a {
+  .Zf182 {
+    width: calc(0.125rem * var(--s2-scale));
+  }
+
+
+  .FObNfn182 {
+    height: 1lh;
+  }
+
+
+  ._va182 {
+    flex-shrink: 0;
+  }
+
+
+  .og182 {
+    border-start-start-radius: 9999px;
+  }
+
+
+  .ng182 {
+    border-start-end-radius: 9999px;
+  }
+
+
+  .kg182 {
+    border-end-start-radius: 9999px;
+  }
+
+
+  .jg182 {
+    border-end-end-radius: 9999px;
+  }
+
+
+  .Yd182 {
+    transition-property: color, background-color, var(--gp, color), border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, translate, scale, rotate, filter, backdrop-filter;
+  }
+
+
+  .Xb182 {
+    transition-duration: 150ms;
+  }
+
+
+  ._2b182 {
+    transition-timing-function: cubic-bezier(0.45, 0, 0.4, 1);
+  }
+
+
+  .g9182 {
+    background-color: transparent;
+  }
+
+
+  .gw182 {
+    background-color: light-dark(rgb(198, 198, 198), rgb(68, 68, 68));
+  }
+
+
+  .g0182 {
+    background-color: light-dark(rgb(41, 41, 41), rgb(219, 219, 219));
+  }
+}
+
+
 @layer _.prose, _.a, _.b, _.c, _.d, _.e, _.f, _.g, _.h, _.i;
 
 @layer _.a {

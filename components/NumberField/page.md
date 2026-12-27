@@ -1,0 +1,105 @@
+# NumberField · Chrovelleaf Preview 8
+
+https://recelilious.github.io/chrovelleaf/components/NumberField/
+
+Let people edit a numeric value or choose a range.
+
+[Interactive Adobe Spectrum 2 example](https://recelilious.github.io/chrovelleaf/components/NumberField/) (browser only). Use the Slint import below in native applications.
+
+Slint import
+
+```slint
+import { NumberField } from "@chrovelleaf";
+```
+
+New to Slint? [Register the library in your application.](https://recelilious.github.io/chrovelleaf/guides/first-window/)
+
+## In context
+
+See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/examples/numbers/ui/fixture.slint#L272-L278).
+
+Slint example excerpt
+
+```slint
+fractional-number := NumberField {
+    visible: !root.tab-blur-fixture;
+    x: 508px; y: 40px; width: 216px;
+    label: "Fractional field";
+    minimum: 0.15; maximum: 1.15; step: 0.1;
+    value: { has-value: true, value: 0.15 };
+}
+```
+
+## API reference
+
+Selected Slint declarations from Preview 8, including inherited members. See the family guide for defaults and usage.
+
+| Name | Type or signature | Kind |
+| --- | --- | --- |
+| `value` | `NumericValue` | in-out |
+| `minimum` | `float` | in |
+| `maximum` | `float` | in |
+| `step` | `float` | in |
+| `commit-behavior` | `NumericCommitBehavior` | in |
+| `label` | `string` | in |
+| `name` | `string` | in |
+| `placeholder` | `string` | in |
+| `prefix` | `string` | in |
+| `description` | `string` | in |
+| `error-message` | `string` | in |
+| `increment-label` | `string` | in |
+| `decrement-label` | `string` | in |
+| `size` | `ControlSize` | in |
+| `enabled` | `bool` | in |
+| `read-only` | `bool` | in |
+| `required` | `bool` | in |
+| `invalid` | `bool` | in |
+| `hide-stepper` | `bool` | in |
+| `wheel-disabled` | `bool` | in |
+| `focus-entry-modality` | `NumericFocusModality` | in |
+| `stepper-repeat-state` | `NumericStepperRepeatState` | in |
+| `dark` | `bool` | in |
+| `font-family` | `string` | in |
+| `rtl` | `bool` | in |
+| `label-position` | `NumericLabelPosition` | in |
+| `locale` | `string` | in |
+| `format-options` | `NumericFormat` | in |
+| `grouping-mode` | `NumericGroupingMode` | in |
+| `has-focus` | `bool` | out |
+| `draft-text` | `string` | out |
+| `value-invalid` | `bool` | out |
+| `changed` | `(NumericValue)` | callback |
+| `format-number` | `(float) -> string` | callback |
+| `parse-number` | `(string) -> NumericParse` | callback |
+
+[Family guide](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/docs/numbers-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/ui/controls/number-field.slint)
+
+## Run the example
+
+From the root of the [Preview 8 source checkout](https://github.com/recelilious/chrovelleaf/tree/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a), run the family example with its lockfile.
+
+Shell
+
+```sh
+cargo run --locked --manifest-path examples/numbers/Cargo.toml
+```
+
+[Example source](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/examples/numbers/ui/currency.slint#L42)
+
+## Platform evidence
+
+These are the strongest recorded checks for this import. “Compared” covers specific cases against the pinned reference. See [platform support](https://recelilious.github.io/chrovelleaf/platforms/) for release status.
+
+ - Windows — Compared
+- WSLg Wayland — Compared
+- WSLg XWayland — Compared
+- macOS — Untested
+- Linux Wayland — Untested
+- Linux X11 — Untested
+
+[Test conditions](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/docs/numbers-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/docs/numbers-verification.md#known-differences)
+
+## Related imports
+
+- [RangeSlider](https://recelilious.github.io/chrovelleaf/components/RangeSlider/)
+- [Slider](https://recelilious.github.io/chrovelleaf/components/Slider/)
