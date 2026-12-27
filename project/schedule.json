@@ -311,11 +311,11 @@
       "title": "Show upstream web behavior and teach agents the native Preview 8 import",
       "owner": "root",
       "branch": "codex/pages-agent",
-      "pr": null,
+      "pr": 697,
       "needs": ["docs-pages"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Label and isolate official S2 examples, provide their notices and keep the consumer native. Link a copyable agent guide on the homepage. Verify the guide, browser interactions, keyboard and phone navigation and public deployment.",
-      "resume": "Build the site locally, test the web references and agent instructions, then check the deployed files."
+      "resume": "Published gh-pages c1251f9c86a2c6a2e090461d7c147a50ec0aef2e from a494bf1ccedca272fd382f3b640539c5477188bb. Chromium checked 137 reference frames and the guide download locally. Verified 22 deployed file hashes, homepage controls, agent download, search and dialog interaction on the public site. Refresh website/agents.mjs and the pinned reference together with the next documented release."
     },
     {
       "id": "docs-pages",
