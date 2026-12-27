@@ -62,15 +62,15 @@ pub fn verify(app: &FieldWindow, private_clipboard: bool) {
     }
     key(window, "Z");
     assert_eq!(app.get_title_value(), "Alpha Z");
-    key_with_modifiers(window, "z", true, false);
-    assert_eq!(app.get_title_value(), "Alpha ");
-    key_with_modifiers(window, "z", true, false);
+    undo(window);
+    let separate_deletion = app.get_title_value() == "Alpha ";
+    if separate_deletion {
+        undo(window);
+    }
     assert_eq!(app.get_title_value(), "Alpha Beta");
-    for _ in 0..2 {
-        #[cfg(target_os = "windows")]
-        key_with_modifiers(window, "y", true, false);
-        #[cfg(not(target_os = "windows"))]
-        key_with_modifiers(window, "z", true, true);
+    redo(window);
+    if separate_deletion {
+        redo(window);
     }
     assert_eq!(app.get_title_value(), "Alpha Z");
 
@@ -322,6 +322,154 @@ pub fn verify(app: &FieldWindow, private_clipboard: bool) {
     assert_eq!(app.get_note_value(), "First line\nSecond line");
     assert_eq!(events(app)[before..], ["form-reset"]);
     println!("Native caret, selection, field actions, composition and form checks passed.");
+}
+
+pub fn verify_selection_history(app: &FieldWindow, extended: bool) {
+    let window = app.window();
+    app.set_title_value("Alpha Beta".into());
+    app.invoke_focus_title();
+    key(window, Key::End);
+    key_with_modifiers(window, Key::LeftArrow, true, true);
+    assert_eq!(selection(window), (10, 6));
+
+    let initial = events(app).len();
+    key(window, "Z");
+    assert_eq!(app.get_title_value(), "Alpha Z");
+    assert_eq!(selection(window), (7, 7));
+    key(window, "Y");
+    assert_eq!(app.get_title_value(), "Alpha ZY");
+    undo(window);
+    if !extended {
+        assert_eq!(app.get_title_value(), "Alpha ");
+        undo(window);
+        assert_eq!(app.get_title_value(), "Alpha Beta");
+        redo(window);
+        assert_eq!(app.get_title_value(), "Alpha ");
+        redo(window);
+        assert_eq!(app.get_title_value(), "Alpha ZY");
+        println!("Stock negative control observed separate deletion and insertion history.");
+        return;
+    }
+    assert_eq!(app.get_title_value(), "Alpha Beta");
+    assert_eq!(selection(window), (10, 6));
+    redo(window);
+    assert_eq!(app.get_title_value(), "Alpha ZY");
+    assert_eq!(selection(window), (8, 8));
+    assert_eq!(
+        events(app)[initial..],
+        [
+            "title-edit:Alpha Z",
+            "title-edit:Alpha ZY",
+            "title-edit:Alpha Beta",
+            "title-edit:Alpha ZY",
+        ]
+    );
+
+    // After undo, a fresh edit at another position discards the old redo branch.
+    undo(window);
+    key(window, Key::End);
+    key(window, "a");
+    key(window, "b");
+    let before_redo = events(app).len();
+    redo(window);
+    assert_eq!(app.get_title_value(), "Alpha Betaab");
+    assert_eq!(events(app).len(), before_redo);
+    undo(window);
+    assert_eq!(app.get_title_value(), "Alpha Beta");
+    redo(window);
+    assert_eq!(app.get_title_value(), "Alpha Betaab");
+    app.set_title_read_only(true);
+    let readonly = events(app).len();
+    undo(window);
+    key(window, "R");
+    assert_eq!(events(app).len(), readonly);
+    assert_eq!(app.get_title_value(), "Alpha Betaab");
+
+    app.set_note_value("top\nBêta\nend".into());
+    app.invoke_focus_note();
+    node(app, "Notes").set_accessible_selection_offsets(4, 9);
+    assert_eq!(selection(window), (4, 9));
+    WindowInner::from_pub(window)
+        .context()
+        .platform()
+        .set_clipboard_text("猫\nnext", Clipboard::DefaultClipboard);
+    let before_paste = events(app).len();
+    key_with_modifiers(window, "v", true, false);
+    assert_eq!(selection(window), (12, 12));
+    undo(window);
+    assert_eq!(selection(window), (4, 9));
+    redo(window);
+    assert_eq!(selection(window), (12, 12));
+    assert_eq!(
+        events(app)[before_paste..],
+        [
+            "note-edit:top\n猫\nnext\nend",
+            "note-edit:top\nBêta\nend",
+            "note-edit:top\n猫\nnext\nend",
+        ]
+    );
+
+    app.set_search_value("oak maps".into());
+    app.invoke_focus_search();
+    key(window, Key::End);
+    key_with_modifiers(window, Key::LeftArrow, true, true);
+    assert_eq!(selection(window), (8, 4));
+    let before_ime = events(app).len();
+    window.dispatch_event(WindowEvent::internal(InternalKeyEvent {
+        event_type: KeyEventType::UpdateComposition,
+        preedit_text: "にほん".into(),
+        preedit_selection: Some(9..9),
+        ..Default::default()
+    }));
+    assert_eq!(events(app).len(), before_ime);
+    assert_eq!(app.get_search_value(), "oak maps");
+    let mut commit = InternalKeyEvent {
+        event_type: KeyEventType::CommitComposition,
+        ..Default::default()
+    };
+    commit.key_event.text = "日本".into();
+    window.dispatch_event(WindowEvent::internal(commit));
+    assert_eq!(selection(window), (10, 10));
+    undo(window);
+    assert_eq!(selection(window), (8, 4));
+    redo(window);
+    assert_eq!(selection(window), (10, 10));
+    assert_eq!(
+        events(app)[before_ime..],
+        [
+            "search-edit:oak 日本",
+            "search-edit:oak maps",
+            "search-edit:oak 日本",
+        ]
+    );
+    println!("Extended selection replacement, typing, paste, composition and redo passed.");
+}
+
+fn selection(window: &Window) -> (i32, i32) {
+    let editor = WindowInner::from_pub(window)
+        .focus_item
+        .borrow()
+        .upgrade()
+        .expect("focused editor");
+    let input = editor
+        .downcast::<i_slint_core::items::TextInput>()
+        .expect("focused TextInput");
+    let input = input.as_pin_ref();
+    (
+        input.anchor_position_byte_offset(),
+        input.cursor_position_byte_offset(),
+    )
+}
+
+fn undo(window: &Window) {
+    key_with_modifiers(window, "z", true, false);
+}
+
+fn redo(window: &Window) {
+    #[cfg(target_os = "windows")]
+    key_with_modifiers(window, "y", true, false);
+    #[cfg(not(target_os = "windows"))]
+    key_with_modifiers(window, "z", true, true);
 }
 
 pub fn verify_form_revalidation(app: &FieldWindow) {

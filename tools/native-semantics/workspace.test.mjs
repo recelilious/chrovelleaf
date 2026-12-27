@@ -56,6 +56,21 @@ test('assembly rejects a stale output filename before inspecting the candidate',
   assert.match(result.stderr, /extended bundle filename must use the Cargo archive version/);
 });
 
+test('the retained bundle inventory matches its release generation', {
+  skip: !bundle ? 'Supply the retained release bundle' : false,
+}, () => {
+  const options = {input: readFileSync(bundle), encoding: 'utf8'};
+  const read = path => JSON.parse(execFileSync('tar', ['-xOf', '-', path], options));
+  const listing = execFileSync('tar', ['-tzf', '-'], options).trim().split(/\r?\n/);
+  const audit = read('bundle.json');
+  const {version} = archiveIdentity(read('source-audit.json').archive);
+  const legacy = /^0\.1\.0-(?:preview|beta)\.\d+$/.test(version);
+  const files = bundleFiles(version, audit.windowsUnicodePackets)
+    .filter(file => audit.crateVersion || file !== 'tools/distribution/package-identity.mjs')
+    .filter(file => !legacy || file !== 'tools/native-semantics/text-replacement-patches.mjs');
+  assert.deepEqual(listing.sort(), [...files, 'bundle.json'].sort());
+});
+
 test('the shipped bundle prepares and verifies independently owned Cargo workspaces', {
   skip: !bundle || !inputs ? 'Supply the retained release bundle and fetched overlay archives' : false,
 }, t => {
@@ -66,13 +81,10 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
   const prepared = join(scratch, 'préparé 构建');
   mkdirSync(release);
   const archive = readFileSync(bundle);
-  const listing = execFileSync('tar', ['-tzf', '-'], {...options, input: archive}).trim().split(/\r?\n/);
   execFileSync('tar', ['-xzf', '-'], {...options, cwd: release, input: archive});
   const audit = JSON.parse(readFileSync(join(release, 'bundle.json'), 'utf8'));
   const sourceAudit = JSON.parse(readFileSync(join(release, 'source-audit.json'), 'utf8'));
   const identity = archiveIdentity(sourceAudit.archive);
-  assert.deepEqual(listing.sort(), [...bundleFiles(identity.version, audit.windowsUnicodePackets)
-    .filter(file => audit.crateVersion || file !== 'tools/distribution/package-identity.mjs'), 'bundle.json'].sort());
   const linkedRelease = join(scratch, 'linked release');
   symlinkSync(release, linkedRelease, 'junction');
   const cli = join(linkedRelease, 'tools', 'native-semantics', 'workspace.mjs');
