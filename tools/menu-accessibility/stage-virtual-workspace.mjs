@@ -5,6 +5,7 @@ import {copyFileSync, cpSync, mkdirSync, readFileSync, writeFileSync} from 'node
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {relocateManifest} from '../distribution/manifest.mjs';
+import {preparedPackage} from '../distribution/package-identity.mjs';
 import {cachedRegistryArchives} from '../native-semantics/sources.mjs';
 
 const [bundle, destination, ...extra] = process.argv.slice(2);
@@ -31,7 +32,7 @@ for (const entry of ['build.rs', 'src', 'ui', 'examples']) {
 }
 const manifest = readFileSync(join(source, 'Cargo.toml'), 'utf8');
 const relocated = relocateManifest(manifest, new Set(['chrovelleaf']),
-  path => resolve(source, path) === resolve(root), '../../prepared/chrovelleaf-0.1.0');
+  path => resolve(source, path) === resolve(root), '../../prepared/' + preparedPackage(prepared).directory);
 assert.notEqual(relocated, manifest, 'Expected the fixture to import Chrovelleaf from the checkout');
 writeFileSync(join(member, 'Cargo.toml'), relocated);
 writeFileSync(join(workspace, 'Cargo.toml'), '[workspace]\nresolver = "2"\nmembers = ["menu-app"]\n');

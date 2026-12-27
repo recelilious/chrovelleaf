@@ -1,6 +1,6 @@
 [package]
 name = "chrovelleaf"
-version = "0.1.0"
+version = "0.1.0-beta.2"
 edition = "2021"
 description = "Import Adobe Spectrum 2 controls into a native Slint application"
 license = "Apache-2.0"
@@ -23,6 +23,8 @@ include = [
     "/src/collection.rs",
     "/src/notifications.rs",
     "/src/numeric_window_input.rs",
+    "/src/windows_host.rs",
+    "/docs/windows-host.md",
     "/src/overlays.rs",
     "/src/preferences/*.rs",
     "/src/transfer.rs",
@@ -86,6 +88,7 @@ native-preferences = ["dep:slint", "dep:mundy", "dep:windows-sys"]
 numeric-window-input = ["dep:slint", "dep:i-slint-backend-winit", "dep:i-slint-core", "dep:windows-sys"]
 overlay-exit-paint = ["dep:slint"]
 windows-menu-capture = ["dep:slint", "dep:raw-window-handle", "slint/raw-window-handle-06"]
+windows-host = ["windows-menu-capture", "numeric-window-input", "native-preferences"]
 file-dialog = ["dep:mime_guess", "dep:raw-window-handle", "dep:rfd"]
 clipboard-paste = ["dep:i-slint-core"]
 windows-drag-source = ["dep:windows"]

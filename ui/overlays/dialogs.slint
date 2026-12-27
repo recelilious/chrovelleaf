@@ -64,7 +64,7 @@ export component Dialog inherits ModalSurface {
         root.focus-content-last();
     }
 
-    public function focus-close-button() { if (root.dismissible && root.interactive) { close-control.focus(); } }
+    public function focus-close-button() { if (close-control.enabled) { close-control.focus(); } }
     header := Rectangle {
         min-height: max(title.preferred-height, root.dismissible ? 20px : 0px)
             + (root.heading == "" && !root.dismissible ? 0px : SpectrumOverlayTokens.dialog-title-gap);
@@ -109,7 +109,7 @@ export component Dialog inherits ModalSurface {
             width: 32px;
             height: 32px;
             visible: root.dismissible;
-            enabled: root.dismissible && root.interactive;
+            enabled: root.dismissible && root.actions-enabled;
             dark: root.dark;
             label: root.close-label;
             activated => { root.close-overlay(OverlayDismissReason.close-button); }
@@ -191,7 +191,7 @@ export component AlertDialog inherits Dialog {
             alignment: root.rtl ? start : end;
             cancel-action := Button {
                 visible: root.cancel-label != "";
-                enabled: self.visible && root.interactive;
+                enabled: self.visible && root.actions-enabled;
                 width: self.visible ? self.preferred-width : 0px;
                 text: root.cancel-label;
                 variant: ButtonVariant.secondary;
@@ -204,7 +204,7 @@ export component AlertDialog inherits Dialog {
             }
             secondary := Button {
                 visible: root.secondary-action-label != "";
-                enabled: self.visible && root.secondary-action-enabled && root.interactive;
+                enabled: self.visible && root.secondary-action-enabled && root.actions-enabled;
                 width: self.visible ? self.preferred-width : 0px;
                 text: root.secondary-action-label;
                 variant: ButtonVariant.secondary;
@@ -218,7 +218,7 @@ export component AlertDialog inherits Dialog {
             primary := Button {
                 text: root.primary-action-label;
                 visible: root.primary-action-label != "";
-                enabled: self.visible && root.primary-action-enabled && root.interactive;
+                enabled: self.visible && root.primary-action-enabled && root.actions-enabled;
                 dark: root.dark;
                 variant: root.variant == AlertDialogVariant.destructive ? ButtonVariant.negative
                     : root.variant == AlertDialogVariant.confirmation ? ButtonVariant.accent : ButtonVariant.primary;

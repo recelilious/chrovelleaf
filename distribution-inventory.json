@@ -284,6 +284,14 @@
       "kind": "rust",
       "origins": ["chrovelleaf"]
     },
+    "src/windows_host.rs": {
+      "kind": "rust",
+      "origins": ["chrovelleaf"]
+    },
+    "docs/windows-host.md": {
+      "kind": "documentation",
+      "origins": ["chrovelleaf"]
+    },
     "src/date_locale/mod.rs": {
       "kind": "rust",
       "origins": [
@@ -2096,6 +2104,9 @@
     }
   },
   "defaultRuntimeFeatures": ["menu-locale"],
+  "runtimeFeatureGroups": {
+    "windows-host": ["windows-menu-capture", "numeric-window-input", "native-preferences"]
+  },
   "runtimeFeatures": {
     "numeric-window-input": [
       {"name": "i-slint-core", "version": "1.19.1", "target": "cfg(any(target_os = \"windows\", target_os = \"macos\", target_os = \"linux\"))", "license": "GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0"},

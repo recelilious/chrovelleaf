@@ -7,7 +7,8 @@ import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath, pathToFileURL} from 'node:url';
-import {bundleFiles, digest} from './workspace.mjs';
+import {bundleFiles, digest, verifyBundleIdentity} from './workspace.mjs';
+import {archiveIdentity, readPackageIdentity} from '../distribution/package-identity.mjs';
 import {verifyPreparedAccessKitNotices, windowsPacketWinitLicenseSha256} from './sources.mjs';
 
 const bundle = process.env.CHROVELLEAF_TEST_EXTENDED_BUNDLE;
@@ -17,16 +18,42 @@ const stage = fileURLToPath(new URL('./stage-external-app.mjs', import.meta.url)
 test('the base kit loads its preparation modules outside the checkout', async t => {
   const scratch = mkdtempSync(join(tmpdir(), 'chrovelleaf-kit-'));
   t.after(() => rmSync(scratch, {recursive: true, force: true}));
-  const scripts = bundleFiles(false).filter(file => file.startsWith('tools/'));
+  const {version} = readPackageIdentity(fileURLToPath(new URL('../../', import.meta.url)));
+  const scripts = bundleFiles(version, false).filter(file => file.startsWith('tools/'));
   for (const file of scripts) {
     cpSync(new URL('../../' + file, import.meta.url), join(scratch, file));
   }
   const base = join(scratch, 'tools', 'native-semantics');
   const sources = await import(pathToFileURL(join(base, 'sources.mjs')));
   assert.equal(typeof sources.prepareSources, 'function');
+  const workspace = await import(pathToFileURL(join(base, 'workspace.mjs')));
+  assert.equal(typeof workspace.verifyBundleIdentity, 'function');
   // The JS loader is imported for every profile. Its Rust source is opened
   // lazily when a host explicitly opts into fast rendering.
   assert.ok(statSync(join(base, 'fast-bindings.rs')).isFile());
+});
+
+test('the extended manifest rejects an audit from another crate version or digest', () => {
+  const version = '0.1.0-beta.2';
+  const archive = 'chrovelleaf-0.1.0-beta.2.crate';
+  const audit = {archive, sourceRevision: 'a'.repeat(40), sha256: 'b'.repeat(64)};
+  const manifest = {crateVersion: version, sourceRevision: audit.sourceRevision, files: {[archive]: audit.sha256}};
+  const identity = verifyBundleIdentity(manifest, audit);
+  assert.equal(identity.bundle, 'chrovelleaf-extended-0.1.0-beta.2-v1.tar.gz');
+  assert.equal(identity.directory, 'chrovelleaf-0.1.0-beta.2');
+  assert.deepEqual(identity, archiveIdentity(archive));
+  assert(bundleFiles(version).includes(archive));
+  assert(!bundleFiles(version).includes('chrovelleaf-0.1.0.crate'));
+  assert.throws(() => verifyBundleIdentity(manifest, {...audit, archive: 'chrovelleaf-0.1.0.crate'}), /archive names differ/);
+  assert.throws(() => verifyBundleIdentity(manifest, {...audit, sha256: 'c'.repeat(64)}), /archive digests differ/);
+});
+
+test('assembly rejects a stale output filename before inspecting the candidate', () => {
+  const cli = fileURLToPath(new URL('./bundle.mjs', import.meta.url));
+  const result = spawnSync(process.execPath, [cli, 'chrovelleaf-0.1.0-beta.2.crate',
+    'chrovelleaf-extended-0.1.0-v1.tar.gz'], {encoding: 'utf8'});
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /extended bundle filename must use the Cargo archive version/);
 });
 
 test('the shipped bundle prepares and verifies independently owned Cargo workspaces', {
@@ -42,7 +69,10 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
   const listing = execFileSync('tar', ['-tzf', '-'], {...options, input: archive}).trim().split(/\r?\n/);
   execFileSync('tar', ['-xzf', '-'], {...options, cwd: release, input: archive});
   const audit = JSON.parse(readFileSync(join(release, 'bundle.json'), 'utf8'));
-  assert.deepEqual(listing.sort(), [...bundleFiles(audit.windowsUnicodePackets), 'bundle.json'].sort());
+  const sourceAudit = JSON.parse(readFileSync(join(release, 'source-audit.json'), 'utf8'));
+  const identity = archiveIdentity(sourceAudit.archive);
+  assert.deepEqual(listing.sort(), [...bundleFiles(identity.version, audit.windowsUnicodePackets)
+    .filter(file => audit.crateVersion || file !== 'tools/distribution/package-identity.mjs'), 'bundle.json'].sort());
   const linkedRelease = join(scratch, 'linked release');
   symlinkSync(release, linkedRelease, 'junction');
   const cli = join(linkedRelease, 'tools', 'native-semantics', 'workspace.mjs');
@@ -54,6 +84,8 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
     assert.match(result.stderr, message);
   }
 
+  fail(['prepare'], /Usage: node workspace\.mjs/);
+  run(['prepare', prepared, resolve(inputs)]);
   const manifests = new Map();
   for (const layout of ['single', 'workspace']) {
     const directory = join(scratch, `${layout} app`);
@@ -66,9 +98,7 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
     for (const file of entries) manifests.set(join(directory, file), readFileSync(join(directory, file)));
   }
 
-  fail(['prepare'], /Usage: node workspace\.mjs/);
-  run(['prepare', prepared, resolve(inputs)]);
-  assert.match(readFileSync(join(prepared, 'chrovelleaf-0.1.0/ui/controls/action-bar.slint'), 'utf8'),
+  assert.match(readFileSync(join(prepared, identity.directory, 'ui/controls/action-bar.slint'), 'utf8'),
     /keep-clipped-accessibility: root\.retain-clipped-actions;/);
   assert.match(readFileSync(join(prepared, 'vendor/i-slint-backend-winit-1.19.1/accesskit.rs'), 'utf8'),
     /if item\.retain_accessibility_when_clipped\(\)[\s\S]*?node\.set_offscreen\(\);/);
@@ -124,7 +154,7 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
   fail(['prepare', prepared, resolve(inputs)], /Changed Cargo overlay link paths/);
   writeFileSync(config, originalConfig);
 
-  const notice = join(prepared, 'chrovelleaf-0.1.0', 'CHROVELLEAF-PATCH.md');
+  const notice = join(prepared, identity.directory, 'CHROVELLEAF-PATCH.md');
   const originalNotice = readFileSync(notice);
   appendFileSync(notice, 'changed prepared source');
   fail(['prepare', prepared, resolve(inputs)], /Prepared extended sources differ/);

@@ -30,11 +30,22 @@ test('audit rejects broken packaged links and altered generated content in real 
     const members = stdout.trim().split(/\r?\n/);
     await run('tar', ['-xf', original, '-C', unpacked]);
     const packageDir = join(unpacked, crate.slice(0, -'.crate'.length));
-    const rebuilt = join(scratch, 'rebuilt.crate');
+    const rebuiltDirectory = join(scratch, 'rebuilt');
+    await mkdir(rebuiltDirectory);
+    const rebuilt = join(rebuiltDirectory, crate);
     const repack = (files = members) => run('tar', ['-czf', rebuilt, '-C', unpacked, ...files]);
     const audit = path => run(process.execPath, [cli, '--audit', '--archive', path], {cwd: root, env});
 
     const originalReport = JSON.parse((await audit(original)).stdout);
+    const staleFilename = join(scratch, 'chrovelleaf-0.1.0.crate');
+    await writeFile(staleFilename, await readFile(original));
+    await assert.rejects(audit(staleFilename), /Expected the archive filename/);
+    const lock = join(packageDir, 'Cargo.lock');
+    const lockText = await readFile(lock, 'utf8');
+    await writeFile(lock, lockText.replace(/(name = "chrovelleaf"\r?\nversion = ")[^"]+/, '$10.1.0'));
+    await repack();
+    await assert.rejects(audit(rebuilt), /archive and lockfile Cargo versions differ/);
+    await writeFile(lock, lockText);
     if (process.platform === 'win32' || process.platform === 'linux') {
       const check = join(root, 'tools/native-semantics/check-public-api.mjs');
       const backend = process.platform === 'linux' ? ['wayland'] : [];

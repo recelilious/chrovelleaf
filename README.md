@@ -2,7 +2,7 @@
 
 Native controls based on [Adobe's Spectrum 2](#adobe-spectrum-2-sources) for **Rust and Slint**. Import buttons, menus, tables and date pickers into your own Slint UI. Your application owns the window and state, and runs on winit without a browser or JavaScript runtime.
 
-**[Download Beta 1](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-beta.1)** · [Build your first window](docs/build.md#build-the-first-window) · [Browse the components](docs/components.md) · [Documentation](https://recelilious.github.io/chrovelleaf/)
+**[Build your first window with this copy](docs/build.md#build-the-first-window)** · [Browse the components](docs/components.md) · [Download the public Beta 1](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-beta.1) · [Beta 1 documentation](https://recelilious.github.io/chrovelleaf/)
 
 <img src="https://raw.githubusercontent.com/recelilious/chrovelleaf/main/docs/media/preview.png" width="800" alt="Export settings in a native Slint app. PDF is selected, project metadata is checked and the progress bar shows the preview is complete.">
 
@@ -22,7 +22,11 @@ export component SaveButton inherits Button {
 }
 ```
 
-Use the pinned Beta 1 Git dependency or unpack the Cargo source archive beside your application. The GitHub prerelease is tagged `v0.1.0-beta.1` and the Cargo package version remains `0.1.0`. [Git setup](docs/build.md#build-the-first-window) · [Archive setup](docs/build.md#use-the-release-archive)
+Use the `0.1.0-beta.2` source in this checkout or unpack `chrovelleaf-0.1.0-beta.2.crate` beside your application. Cargo will build Chrovelleaf from that local copy. [Local setup](docs/build.md#build-the-first-window) · [Verify and unpack the Beta 2 archive](docs/build.md#use-the-release-archive)
+
+## In development for Beta 2
+
+The [single-window Windows host](docs/windows-host.md) combines menu press cancellation, NumberField keyboard navigation and system preferences. The [print preview example](https://github.com/recelilious/chrovelleaf/tree/main/examples/windows-host) shows how to use it with [guarded dialogs](docs/overlays.md). The existing build-only import still works. Beta 1 remains the public download.
 
 ## What changed in Beta 1
 

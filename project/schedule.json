@@ -341,7 +341,7 @@
       "title": "Beta 2 release readiness and Windows integration",
       "owner": "root",
       "branch": "codex/beta2-host",
-      "pr": null,
+      "pr": 717,
       "needs": [
         "publish-beta1"
       ],
@@ -355,7 +355,7 @@
       "title": "Align the version, package guides and archive checks",
       "owner": "beta2-package",
       "branch": "codex/beta2-host",
-      "pr": null,
+      "pr": 717,
       "needs": [
         "publish-beta1"
       ],
@@ -369,7 +369,7 @@
       "title": "Protect stock modal commands and focus",
       "owner": "beta2-modal",
       "branch": "codex/beta2-host",
-      "pr": null,
+      "pr": 717,
       "needs": [
         "publish-beta1"
       ],
@@ -383,7 +383,7 @@
       "title": "Provide a combined Windows runtime entry point",
       "owner": "beta2-runtime",
       "branch": "codex/beta2-host",
-      "pr": null,
+      "pr": 717,
       "needs": [
         "publish-beta1"
       ],
@@ -397,7 +397,7 @@
       "title": "Verify independent Windows integration and compatibility",
       "owner": "root",
       "branch": "codex/beta2-host",
-      "pr": null,
+      "pr": 717,
       "needs": [
         "beta2-package",
         "beta2-modal",

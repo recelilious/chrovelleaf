@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Executable, [Parameter(Mandatory)][string]$Output,
-    [ValidateSet('stock', 'extended')][string]$Profile = 'extended')
+    [ValidateSet('stock', 'extended')][string]$Profile = 'extended', [switch]$GuardActions)
 
 $ErrorActionPreference = 'Stop'
+if ($GuardActions -and $Profile -ne 'stock') { throw '-GuardActions tests stock Slint.' }
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 Add-Type -TypeDefinition @'
 using System.Runtime.InteropServices;
@@ -18,6 +19,7 @@ public static class ModalUiaProperty {
     }
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr window);
     [DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, System.UIntPtr extra);
 }
 '@
 $uia = [Windows.Automation.AutomationElement]
@@ -27,6 +29,7 @@ if (!$dialogFlag) { throw 'Windows UI Automation did not register IsDialog.' }
 $nativeNode = $uia.GetField('_hnode', [Reflection.BindingFlags]'NonPublic,Instance')
 if (!$nativeNode) { throw 'Cannot read the Windows PowerShell UI Automation node handle.' }
 $start = [Diagnostics.ProcessStartInfo]::new((Resolve-Path $Executable).Path, ('"' + (Resolve-Path $Output).Path + '"'))
+if ($GuardActions) { $start.Arguments += ' --guard-actions' }
 $start.UseShellExecute = $false
 $start.EnvironmentVariables['SLINT_SLOW_ANIMATIONS'] = '12'
 $client = [Diagnostics.Process]::Start($start)
@@ -72,6 +75,15 @@ function Try-Held($Node, $InvokePattern) {
     $result
 }
 
+function Try-FreshInvoke($Node) {
+    $pattern = $null
+    if (!$Node.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) {
+        return 'unavailable'
+    }
+    try { $pattern.Invoke(); return 'returned' }
+    catch { return $_.Exception.GetBaseException().GetType().Name }
+}
+
 function Assert-Role($Window, $Name, $AriaRole = 'dialog') {
     $node = Button $Window $Name
     $type = $node.Current.ControlType.ProgrammaticName
@@ -93,8 +105,15 @@ function Assert-Covered($Window, $Name) {
     $null = Until "coverage of $Name" { [bool](Find-Name $Window $Name) -ne $extended }
 }
 
+function Covered-Command($Window, $Name) {
+    Until "$Name disabled in the provider tree" {
+        $node = Find-Name $Window $Name
+        if ($node -and !$node.Current.IsEnabled) { $node }
+    }
+}
+
 function Provider-Focus($Window, $Name, $Phase = 'after close') {
-    if ($extended) {
+    if ($extended -or $GuardActions) {
         return Until "UIA focus on $Name ($Phase)" {
             $node = Find-Name $Window $Name
             $node -and $node.Current.HasKeyboardFocus
@@ -110,6 +129,28 @@ function Set-HostForeground([IntPtr]$Handle) {
     }
 }
 
+function Set-Key([byte]$Key, [bool]$Released = $false) {
+    if (!$Released -and [ModalUiaProperty]::GetForegroundWindow() -ne $handle) {
+        throw 'Keyboard probe lost the guarded host foreground.'
+    }
+    $flags = if ($Released) { 2 } else { 0 }
+    [ModalUiaProperty]::keybd_event($Key, 0, $flags, [UIntPtr]::Zero)
+}
+
+function Open-WithHeldSpace($Start, $StartName, $Target, $NextFocus) {
+    $Start.SetFocus()
+    $null = Provider-Focus $hostWindow $StartName 'before Space down'
+    Set-Key 0x20
+    try {
+        # Give the input queue time to route Space before posting a provider action.
+        Start-Sleep -Milliseconds 80
+        Invoke-Provider $Target
+        $null = Provider-Focus $hostWindow $NextFocus 'with Space still down'
+    } finally {
+        Set-Key 0x20 $true
+    }
+}
+
 try {
     $hostWindow = Until 'host window' { Find-Name $root 'Chrovelleaf modal provider host' ([Windows.Automation.TreeScope]::Children) }
     $siblingWindow = Until 'sibling window' { Find-Name $root 'Chrovelleaf modal provider sibling' ([Windows.Automation.TreeScope]::Children) }
@@ -120,24 +161,30 @@ try {
     Set-HostForeground $handle
     $heldBackground = Button $hostWindow 'Provider background'
     $heldBackgroundInvoke = $heldBackground.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern)
-    Invoke-Provider (Button $hostWindow 'Open provider outer')
+    $openOuter = Button $hostWindow 'Open provider outer'
+    if ($GuardActions) { Open-WithHeldSpace $heldBackground 'Provider background' $openOuter 'Open provider inner' }
+    else { Invoke-Provider $openOuter }
     $outer = Assert-Role $hostWindow 'Provider outer'
     Assert-Covered $hostWindow 'Provider background'
     $null = Provider-Focus $hostWindow 'Open provider inner' 'before the retained request'
     $backgroundAttempt = Try-Held $heldBackground $heldBackgroundInvoke
+    if ($GuardActions) { $backgroundAttempt.freshInvoke = Try-FreshInvoke (Covered-Command $hostWindow 'Provider background') }
     $backgroundAttempt.focusStayedInModal = Provider-Focus $hostWindow 'Open provider inner' 'after the retained request'
     Invoke-Provider (Button $siblingWindow 'Provider sibling action')
     $null = Until 'first sibling action' { (Read-State).sibling -eq 1 }
     Set-HostForeground $handle
     $heldOuter = Button $hostWindow 'Provider outer action'
     $heldOuterInvoke = $heldOuter.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern)
-    Invoke-Provider (Button $hostWindow 'Open provider inner')
+    $openInner = Button $hostWindow 'Open provider inner'
+    if ($GuardActions) { Open-WithHeldSpace $heldOuter 'Provider outer action' $openInner 'Confirm provider inner' }
+    else { Invoke-Provider $openInner }
     $inner = Assert-Role $hostWindow 'Provider inner' 'alertdialog'
     Assert-Covered $hostWindow 'Provider outer action'
     Assert-Covered $hostWindow 'Provider outer'
     Assert-Covered $hostWindow 'Provider background'
     $null = Provider-Focus $hostWindow 'Confirm provider inner' 'before the retained request'
     $outerAttempt = Try-Held $heldOuter $heldOuterInvoke
+    if ($GuardActions) { $outerAttempt.freshInvoke = Try-FreshInvoke (Covered-Command $hostWindow 'Provider outer action') }
     $outerAttempt.focusStayedInModal = Provider-Focus $hostWindow 'Confirm provider inner' 'after the retained request'
     Invoke-Provider (Button $siblingWindow 'Provider sibling action')
     $null = Until 'second sibling action' { (Read-State).sibling -eq 2 }
@@ -149,13 +196,34 @@ try {
             }
         }
     }
-    Invoke-Provider (Button $hostWindow 'Confirm provider inner')
+    if ($GuardActions) {
+        $null = Provider-Focus $hostWindow 'Confirm provider inner' 'before Tab'
+        Set-Key 0x09
+        Set-Key 0x09 $true
+        $null = Provider-Focus $hostWindow 'Cancel provider inner' 'after Tab wraps'
+        Set-Key 0x10
+        try {
+            Set-Key 0x09
+            Set-Key 0x09 $true
+        } finally {
+            Set-Key 0x10 $true
+        }
+        $null = Provider-Focus $hostWindow 'Confirm provider inner' 'after Shift+Tab wraps'
+    }
+    $confirm = Button $hostWindow 'Confirm provider inner'
+    $confirmAction = $confirm.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern)
+    $confirmAction.Invoke()
+    $exitingConfirm = $null
+    if ($GuardActions) {
+        $null = Until 'inner logical close' { !(Read-State).innerOpen }
+        $exitingConfirm = Try-Held $confirm $confirmAction
+    }
     $null = Until 'inner closed and returned focus' { $s = Read-State; $s.inner -eq 1 -and !$s.innerOpen -and $s.nestedFocus }
     $restored = Assert-Role $hostWindow 'Provider outer'
     Assert-Covered $hostWindow 'Provider background'
     $nestedProviderFocus = Provider-Focus $hostWindow 'Open provider inner'
     $coveredCounters = Read-State
-    $expectedCoveredCount = if ($extended) { 0 } else { 1 }
+    $expectedCoveredCount = if ($extended -or $GuardActions) { 0 } else { 1 }
     if ($coveredCounters.background -ne $expectedCoveredCount -or $coveredCounters.outer -ne $expectedCoveredCount) {
         throw "Unexpected covered action counts: background=$($coveredCounters.background), outer=$($coveredCounters.outer)."
     }
@@ -170,21 +238,57 @@ try {
 
     Invoke-Provider (Button $hostWindow 'Open provider outer')
     $null = Assert-Role $hostWindow 'Provider outer'
+    $beforeReversal = Read-State
+    if ($GuardActions) {
+        $beforeReversal = Until 'settled outer paint before reversal' {
+            $s = Read-State
+            if ($s.outerOpacity -ge 0.99 -and $s.nestedFocus) { $s }
+        }
+    }
     Invoke-Provider (Button $hostWindow 'Close provider outer')
     $null = Until 'logical close before reversal' { !(Read-State).outerOpen }
+    $exitingOuter = $null
+    if ($GuardActions) {
+        $exitingOuter = Try-Held $heldOuter $heldOuterInvoke
+        (Button $hostWindow 'Provider background').SetFocus()
+        $null = Provider-Focus $hostWindow 'Provider background' 'during outer exit'
+        $s = Read-State
+        if (!$s.backgroundFocus -or $s.outerOpacity -le 0 -or $s.outerRestores -ne $beforeReversal.outerRestores) {
+            throw 'The outer dialog finished before the deliberate focus transfer and reversal.'
+        }
+    }
     Set-Content -LiteralPath $commandPath 'reverse-outer' -Encoding ascii
     $null = Until 'reversed open' { (Read-State).outerOpen }
     $null = Assert-Role $hostWindow 'Provider outer'
     Assert-Covered $hostWindow 'Provider background'
-    Invoke-Provider (Button $hostWindow 'Close provider outer')
-    $null = Until 'return focus after reversal' { (Read-State).originFocus }
+    if ($GuardActions) {
+        $null = Provider-Focus $hostWindow 'Open provider inner' 'after reopening from outside focus'
+        $null = Covered-Command $hostWindow 'Provider background'
+        $s = Read-State
+        if ($s.outerRestores -ne $beforeReversal.outerRestores -or $s.outer -ne $coveredCounters.outer + 1) {
+            throw 'The interrupted exit restored focus or accepted a command.'
+        }
+        Set-Content -LiteralPath $commandPath 'disable-origin' -Encoding ascii
+        $null = Until 'disabled origin' { (Read-State).originDisabled }
+        Set-Key 0x1b
+        Set-Key 0x1b $true
+        $null = Until 'return focus to the eligible fallback' {
+            $s = Read-State
+            !$s.outerOpen -and $s.backgroundFocus -and $s.outerRestores -eq $beforeReversal.outerRestores + 1
+        }
+        $null = Provider-Focus $hostWindow 'Provider background' 'after final Escape'
+    } else {
+        Invoke-Provider (Button $hostWindow 'Close provider outer')
+        $null = Until 'return focus after reversal' { (Read-State).originFocus }
+    }
     Invoke-Provider (Button $hostWindow 'Open provider popover')
     Invoke-Provider (Button $hostWindow 'Provider popover action')
     $null = Button $hostWindow 'Provider background'
     $null = Until 'nonmodal action' { (Read-State).popover -eq 1 }
-    @{profile = $Profile; provider = 'UIA'; outer = $outer; inner = $inner; restored = $restored;
+    @{profile = $Profile; guardActions = [bool]$GuardActions; provider = 'UIA'; outer = $outer; inner = $inner; restored = $restored;
         heldBackground = $backgroundAttempt; heldOuter = $outerAttempt; whileCovered = $coveredCounters;
         nestedProviderFocus = $nestedProviderFocus; originProviderFocus = $originProviderFocus;
+        exitingConfirm = $exitingConfirm; exitingOuter = $exitingOuter;
         final = (Read-State); reversal = $true; backgroundWithPopover = $true} | ConvertTo-Json -Depth 6 -Compress
     Set-Content -LiteralPath $commandPath 'quit' -Encoding ascii
     if (!$client.WaitForExit(2500) -or $client.ExitCode -ne 0) { throw 'Client did not exit normally.' }

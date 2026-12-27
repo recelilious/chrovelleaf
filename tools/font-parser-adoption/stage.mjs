@@ -4,11 +4,12 @@ import {readFileSync, writeFileSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {stageFixture} from '../distribution/consumer.mjs';
+import {preparedPackage} from '../distribution/package-identity.mjs';
 
 const [destination, ...extra] = process.argv.slice(2);
 assert(destination && !extra.length, 'Usage: node stage.mjs DIRECTORY_WITH_UNPACKED_CHROVELLEAF');
 const checkout = fileURLToPath(new URL('../../', import.meta.url));
-const {consumer} = stageFixture(checkout, 'text-fields', resolve(destination), 'chrovelleaf-0.1.0');
+const {consumer} = stageFixture(checkout, 'text-fields', resolve(destination), preparedPackage(destination).directory);
 
 function replaceOnce(file, previous, next) {
   const path = join(consumer, file);

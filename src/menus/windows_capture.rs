@@ -3,12 +3,18 @@
 
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use slint::{platform::WindowEvent, ComponentHandle};
+#[cfg(feature = "windows-host")]
+use std::cell::RefCell;
 use std::{
     cell::Cell,
     io::{Error, ErrorKind, Result as IoResult},
     panic::{catch_unwind, AssertUnwindSafe},
     ptr,
     rc::Rc,
+};
+#[cfg(feature = "windows-host")]
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    WM_SETTINGCHANGE, WM_SYSCOLORCHANGE, WM_THEMECHANGED,
 };
 
 type WindowProc = unsafe extern "system" fn(isize, u32, usize, isize, usize, usize) -> isize;
@@ -62,6 +68,13 @@ impl WindowsMenuCapture {
     ///
     /// For an existing event loop or independently managed windows, use [Self::install].
     pub fn run<C: ComponentHandle + 'static>(component: &C) -> Result<(), slint::PlatformError> {
+        Self::run_with_install(component, Self::install)
+    }
+
+    pub(crate) fn run_with_install<C: ComponentHandle + 'static>(
+        component: &C,
+        install: impl FnOnce(&C) -> IoResult<Self> + 'static,
+    ) -> Result<(), slint::PlatformError> {
         let outcome = Rc::new(Cell::new(None));
         let pending = outcome.clone();
         let window = component.as_weak();
@@ -69,7 +82,7 @@ impl WindowsMenuCapture {
         // resumes. Keeping the task handle lets us cancel it on an early startup exit.
         let setup = slint::spawn_local(async move {
             if let Some(window) = window.upgrade() {
-                let registration = Self::install(&window);
+                let registration = install(&window);
                 if registration.is_err() {
                     let _ = window.hide();
                     let _ = slint::quit_event_loop();
@@ -94,6 +107,25 @@ impl WindowsMenuCapture {
     /// A duplicate install returns [ErrorKind::AlreadyExists]. A window with no native
     /// handle yet returns [ErrorKind::NotFound].
     pub fn install<C: ComponentHandle + 'static>(component: &C) -> IoResult<Self> {
+        Self::install_inner(
+            component,
+            #[cfg(feature = "windows-host")]
+            None,
+        )
+    }
+
+    #[cfg(feature = "windows-host")]
+    pub(crate) fn install_with_preference_hook<C: ComponentHandle + 'static>(
+        component: &C,
+        notify: impl Fn() + 'static,
+    ) -> IoResult<Self> {
+        Self::install_inner(component, Some(Rc::new(notify)))
+    }
+
+    fn install_inner<C: ComponentHandle + 'static>(
+        component: &C,
+        #[cfg(feature = "windows-host")] preference_changed: Option<Rc<dyn Fn()>>,
+    ) -> IoResult<Self> {
         let handle = component.window().window_handle();
         let raw = handle
             .window_handle()
@@ -128,6 +160,8 @@ impl WindowsMenuCapture {
             native_reference: Cell::new(ptr::null()),
             primary_held: Cell::new(false),
             in_primary_release: Cell::new(false),
+            #[cfg(feature = "windows-host")]
+            preference_changed: RefCell::new(preference_changed),
             cancel: Box::new(move || {
                 if let Some(component) = weak.upgrade() {
                     let _ = component
@@ -161,11 +195,15 @@ struct State {
     primary_held: Cell<bool>,
     in_primary_release: Cell<bool>,
     cancel: Box<dyn Fn()>,
+    #[cfg(feature = "windows-host")]
+    preference_changed: RefCell<Option<Rc<dyn Fn()>>>,
 }
 
 impl State {
     fn detach(&self) {
         self.active.set(false);
+        #[cfg(feature = "windows-host")]
+        self.preference_changed.take();
         if !self.native_reference.get().is_null()
             && unsafe { RemoveWindowSubclass(self.window, window_proc, SUBCLASS_ID) } != 0
         {
@@ -233,6 +271,18 @@ unsafe extern "system" fn window_proc(
         // Slint focus callbacks may run host code. Keep Rust unwinding on this
         // side of the Win32 callback boundary.
         let _ = catch_unwind(AssertUnwindSafe(|| (state.cancel)()));
+    }
+    #[cfg(feature = "windows-host")]
+    if matches!(
+        message,
+        WM_SETTINGCHANGE | WM_SYSCOLORCHANGE | WM_THEMECHANGED
+    ) {
+        // DefSubclassProc may have destroyed the window or detached the guard.
+        // Release the borrow before queuing the refresh.
+        let notify = state.preference_changed.borrow().clone();
+        if let Some(notify) = notify {
+            let _ = catch_unwind(AssertUnwindSafe(|| notify()));
+        }
     }
     result
 }

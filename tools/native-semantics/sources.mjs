@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import {homedir} from 'node:os';
 import {dirname, join} from 'node:path';
+import {archiveIdentity, readPackageIdentity} from '../distribution/package-identity.mjs';
 import {applyPointerGate} from '../overlay-pointer-gate/apply.mjs';
 import {actionBarWidgets} from './action-bar-patches.mjs';
 import {numberFieldFocusWidgets} from './numberfield-focus-patches.mjs';
@@ -17,7 +18,6 @@ import {applyFastText} from './fast-text.mjs';
 import {installAsciiSelector, installRuns, installFrameEllipsis} from './paragraph-runs.mjs';
 import {windowsFlip, flipSource} from './windows-flip.mjs';
 
-export const chrovelleafDirectory = 'chrovelleaf-0.1.0';
 
 // A tightly sized stroke can paint its root. Derive it after the separator
 // semantics patch so it shares the exact palette, sizing and accessible role.
@@ -148,10 +148,13 @@ export function prepareSources({archive, destination, registry, requirePointer =
     interLicense = readFileSync(interLicensePath);
     assert.equal(sha256(interLicense), interFontLicenseSha256, 'Pinned Inter OFL text differs');
   }
+  const identity = archiveIdentity(archive);
+  const {directory: chrovelleafDirectory} = identity;
   extract(archive, destination);
   const chrovelleaf = join(destination, chrovelleafDirectory);
-  assert(existsSync(join(chrovelleaf, 'ui', 'chrovelleaf.slint')), 'Expected the Chrovelleaf 0.1.0 Cargo archive');
-  if (!registry) return;
+  assert(existsSync(join(chrovelleaf, 'ui', 'chrovelleaf.slint')), `Expected the ${identity.archive} Cargo archive`);
+  assert.equal(readPackageIdentity(chrovelleaf).version, identity.version, 'The archive filename and Cargo version differ');
+  if (!registry) return identity;
 
   const vendor = join(destination, 'vendor');
   mkdirSync(vendor);
@@ -243,7 +246,7 @@ export function prepareSources({archive, destination, registry, requirePointer =
     });
   }
   if (dividerPlacement) {
-    applyDividerPlacement(destination, revision);
+    applyDividerPlacement(destination, chrovelleafDirectory, revision);
   }
   if (fastRendering) {
     const renderer = join(vendor, software.stem);
@@ -272,6 +275,7 @@ export function prepareSources({archive, destination, registry, requirePointer =
     appendFileSync(join(core, 'CHROVELLEAF-PATCH.md'),
       '\nChrovelleaf added frame-local ellipsis reuse in textlayout/sharedparley.rs, sharedparley/shaping.rs and sharedparley/layout.rs.\n');
   }
+  return identity;
 }
 
 export function applyWindowsUnicodePackets(directory) {
@@ -292,7 +296,7 @@ export function applyWindowsUnicodePackets(directory) {
   return sha256(patch);
 }
 
-function applyDividerPlacement(destination, revision) {
+function applyDividerPlacement(destination, chrovelleafDirectory, revision) {
   const patch = readFileSync(new URL('./divider-placement-1.19.1.patch', import.meta.url), 'utf8')
     .replaceAll('\r\n', '\n');
   const options = {cwd: destination, input: patch, stdio: ['pipe', 'inherit', 'inherit'],

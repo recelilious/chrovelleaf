@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+import { readPackageIdentity } from './package-identity.mjs';
 
 const inventoryFile = 'distribution-inventory.json';
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
@@ -210,6 +211,36 @@ export function checkPackagedGuides(root) {
   for (const path of files) {
     if (path.endsWith('.md')) checkReferences(path, readFileSync(join(root, path), 'utf8'), files);
   }
+  if (files.has('docs/build.md')) checkLocalSetup(root, readPackageIdentity(root));
+}
+
+export function checkLocalSetup(root, {archive, bundle, directory, version}) {
+  const read = path => readFileSync(join(root, path), 'utf8').replaceAll('\r\n', '\n');
+  const readme = read('README.md');
+  const build = read('docs/build.md');
+  const section = title => build.split(/^## /m).find(part => part.startsWith(title + '\n')) ?? '';
+  const firstWindow = section('Build the first window');
+  const archiveSetup = section('Use the release archive');
+  const windowsHost = read('docs/windows-host.md').match(/^chrovelleaf\s*=.+$/gm);
+  if (windowsHost?.length !== 1 || windowsHost[0].trim() !==
+      `chrovelleaf = { path = "../${directory}", version = "=${version}", default-features = false, features = ["windows-host"] }`) {
+    throw Error('The Windows runtime and build script must use the same versioned local package.');
+  }
+  const dependency = firstWindow.match(/^chrovelleaf\s*=.+$/gm);
+  if (dependency?.length !== 1 || dependency[0].trim() !==
+      `chrovelleaf = { path = "../${directory}", version = "=${version}", default-features = false }`) {
+    throw Error(`First-window setup must use the local ${directory} dependency and exact Cargo version.`);
+  }
+  if (!readme.includes('](docs/build.md#build-the-first-window)') || !readme.includes(`\`${archive}\``)) {
+    throw Error(`README must link to the local first-window setup and name ${archive}.`);
+  }
+  if (!archiveSetup.includes(`$archive = '${archive}'\n`) || !archiveSetup.includes(`tar -xf ${archive}\n`) ||
+      !archiveSetup.includes(`\`${bundle}\``)) {
+    throw Error(`Archive setup must name ${archive} and ${bundle}.`);
+  }
+  if (!archiveSetup.includes('SHA256SUMS') || /\b[0-9a-f]{64}\b/i.test(archiveSetup)) {
+    throw Error('Archive setup must use a separate SHA256SUMS without embedding a release checksum.');
+  }
 }
 
 function checkReferences(path, contents, files) {
@@ -233,6 +264,9 @@ function checkReferences(path, contents, files) {
 }
 
 export function inspectArchive(archive, archiveRoot, root, scratch, command) {
+  if (readPackageIdentity(root).directory !== archiveRoot) {
+    throw Error('The archive root and checkout Cargo version differ. Use the matching checkout.');
+  }
   const inventory = readJson(join(root, inventoryFile));
   checkProvenance(inventory, root);
   const listing = flag => command('tar', [flag, archive], root, {capture: true}).trim().split(/\r?\n/);
@@ -245,6 +279,17 @@ export function inspectArchive(archive, archiveRoot, root, scratch, command) {
   checkMembers(inventory.files, names);
   if (listing('-tvf').some(entry => !entry.startsWith('-'))) throw new Error('The crate must contain only regular files.');
   command('tar', ['-xf', archive, '-C', scratch], root);
+
+  const packageDirectory = join(scratch, archiveRoot);
+  const identity = readPackageIdentity(packageDirectory);
+  if (identity.directory !== archiveRoot) throw Error('The archive root and Cargo version differ.');
+  if (readPackageIdentity(packageDirectory, 'Cargo.toml.orig').version !== identity.version) {
+    throw Error('The packaged Cargo manifests disagree about the version.');
+  }
+  checkLocalSetup(packageDirectory, identity);
+  const lock = readFileSync(join(packageDirectory, 'Cargo.lock'), 'utf8');
+  const versions = [...lock.matchAll(/^name = "chrovelleaf"\r?\nversion = "([^"]+)"$/gm)].map(match => match[1]);
+  if (versions.length !== 1 || versions[0] !== identity.version) throw Error('The archive and lockfile Cargo versions differ.');
 
   const files = new Set(names);
   const entries = names.sort().map(path => {
@@ -274,6 +319,7 @@ export function inspectArchive(archive, archiveRoot, root, scratch, command) {
     origins: inventory.origins,
     referenceInputs: inventory.referenceInputs,
     defaultRuntimeFeatures: inventory.defaultRuntimeFeatures,
+    runtimeFeatureGroups: inventory.runtimeFeatureGroups,
     runtimeFeatures: inventory.runtimeFeatures,
     embeddedArtwork: inventory.embeddedArtwork,
   };

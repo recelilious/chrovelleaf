@@ -33,6 +33,11 @@ export component OverlayFocusHost inherits Rectangle {
     width: 100%;
     height: 100%;
 
+    /// Forward requests from background and covered layers to the current modal.
+    public function route-focus(request: OverlayFocusRequest) {
+        if (root.modal-active) { root.focus-request(request); }
+    }
+
     function enter-boundary(request: OverlayFocusRequest) {
         root.boundary-request = request;
         root.boundary-pending = true;
@@ -53,7 +58,7 @@ export component OverlayFocusHost inherits Rectangle {
         focus-gained(reason) => {
             if (reason != FocusReason.window-activation) { root.enter-boundary(OverlayFocusRequest.forward); }
         }
-        focus-request(request) => { root.focus-request(request); }
+        focus-request(request) => { root.route-focus(request); }
     }
 
     @children
@@ -67,7 +72,7 @@ export component OverlayFocusHost inherits Rectangle {
         focus-gained(reason) => {
             if (reason != FocusReason.window-activation) { root.enter-boundary(OverlayFocusRequest.backward); }
         }
-        focus-request(request) => { root.focus-request(request); }
+        focus-request(request) => { root.route-focus(request); }
     }
 
     Timer {
@@ -76,7 +81,7 @@ export component OverlayFocusHost inherits Rectangle {
         triggered => {
             root.boundary-pending = false;
             if (forward-entry.has-focus || backward-entry.has-focus) {
-                root.focus-request(root.boundary-request);
+                root.route-focus(root.boundary-request);
             }
         }
     }

@@ -5,10 +5,12 @@ import {createHash} from 'node:crypto';
 import {mkdirSync, readFileSync, renameSync, writeFileSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {applyPointerGate} from './apply.mjs';
+import {archiveIdentity} from '../distribution/package-identity.mjs';
 
 assert.equal(process.argv.length, 5,
-  'Usage: node prepare.mjs <Slint crate cache> <chrovelleaf-0.1.0.crate> <new output directory>');
+  'Usage: node prepare.mjs <Slint crate cache> <chrovelleaf-VERSION.crate> <new output directory>');
 const [cache, chrovelleaf, output] = process.argv.slice(2).map(path => resolve(path));
+const {directory: packageDirectory} = archiveIdentity(chrovelleaf);
 const slintVersion = '1.19.1';
 const slintRevision = '5d235f5fbf237c74d18c1c6af4dd1821fe46acd0';
 const locked = {
@@ -30,7 +32,7 @@ for (const [crate, checksum] of Object.entries(locked)) {
   const vcs = JSON.parse(readFileSync(join(output, crate, '.cargo_vcs_info.json'), 'utf8'));
   assert.equal(vcs.git.sha1, slintRevision, name);
 }
-unpack(chrovelleaf, 'chrovelleaf-0.1.0', 'chrovelleaf');
+unpack(chrovelleaf, packageDirectory, 'chrovelleaf');
 applyPointerGate(output, {core: 'core', compiler: 'compiler', chrovelleaf: 'chrovelleaf'});
 
 const config = join(output, 'popover-pointer-gate.toml');

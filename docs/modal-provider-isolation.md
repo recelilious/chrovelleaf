@@ -19,7 +19,23 @@ Use the [extended workspace instructions](extended-workspace.md) to prepare the 
 - Windows uses `tools/modal-provider-isolation/check-uia.ps1` under the [desktop guard](desktop-tests.md). Pass `-Executable`, an empty `-Output` directory and `-Profile stock` or `extended`.
 - Fedora uses `tools/modal-provider-isolation/check-atspi.py <wayland|x11> <executable> <new-output-directory> --profile <stock|extended> --wslg-focus` under the same guard via `tools/with-linux.ps1 -Desktop`. It uses an isolated AT-SPI bus and identifies each native window by process and title. The WSLg helper activates the newly projected host window by title before the provider check. The negative focus control transfers foreground to the sibling after the app reports restored internal focus.
 
-## Observed results
+## Guarded stock consumer
+
+Add `-GuardActions` to the Windows fixture driver when building the fixture and stock library from the same revision. Run Windows PowerShell 5.1 with the desktop guard and an empty output directory.
+
+~~~powershell
+& ./tools/with-desktop.ps1 -RequireQuotaGate -Program powershell.exe -ArgumentList @(
+  '-NoProfile', '-File', 'tools/modal-provider-isolation/check-uia.ps1',
+  '-Executable', '<modal-provider-fixture.exe>', '-Output', '<empty-output-directory>',
+  '-Profile', 'stock', '-GuardActions'
+)
+~~~
+
+The probe checks disabled nodes in fresh lookup and command delivery through retained handles separately. It holds Space across both modal openings, wraps Tab in both directions in the inner dialog, and checks that the sibling accepts actions at both depths. It attempts the retained confirmation shortly after logical close. For the outer reversal, it waits for fully open paint, moves focus to the uncovered background during exit, then reopens before completion. After reopening, Escape dismisses the dialog and the disabled opener gives way to its eligible fallback. The JSON records application counters and focus independently of the provider's return codes.
+
+The Beta 2 development run passed on Windows 11 x64 build 26200. The separate downstream fixture used the local library checkout, stock Slint 1.19.1, winit/software and 12× slower animations. Fresh lookup found covered commands in their disabled state. Fresh and retained Invoke requests, and retained SetFocus requests, returned `ElementNotEnabledException`. Both covered action counters stayed at zero and provider focus stayed in the active modal. The exiting confirmation and outer command handles also reported disabled. The sibling received both requests. Focus returned to both openers on dismissal, reentered the outer dialog on reversal, and reached the background fallback after the final Escape. The guarded binding has not been exercised in this probe on Linux or macOS. The earlier extended tests below cover provider tree isolation.
+
+## Earlier results without the guarded stock binding
 
 | Provider | Stock Slint 1.19.1 | Extended runtime |
 | --- | --- | --- |

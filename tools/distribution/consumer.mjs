@@ -4,7 +4,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { isAbsolute, join, relative, resolve } from 'node:path';
+import { basename, isAbsolute, join, relative, resolve } from 'node:path';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { inspectArchive, inventoryPaths, sha256, verifySourceEndings } from './inventory.mjs';
 import { relocateManifest } from './manifest.mjs';
@@ -215,7 +215,13 @@ function retainArchive(archive, name, directory) {
   return path;
 }
 
-export function hasReviewedDependencies(pkg, policy, defaults = []) {
+export function hasReviewedDependencies(pkg, policy, defaults = [], groups = {}) {
+  // A convenience feature may only combine independently audited features.
+  for (const [feature, members] of Object.entries(groups)) {
+    if (!Array.isArray(members) || !members.length || Object.hasOwn(policy, feature) ||
+        members.some(name => !Object.hasOwn(policy, name)) ||
+        !isDeepStrictEqual([...(pkg.features[feature] ?? [])].sort(), [...members].sort())) return false;
+  }
   // Cargo declares a shared optional dependency once across features.
   const declarations = new Map();
   for (const {dependencyFeatures = [], ...member} of Object.values(policy).flat()) {
@@ -249,7 +255,8 @@ export function unpackConsumerArchive(root, archive, scratch, pkg = packageMetad
   const packaged = packageMetadata(join(scratch, archiveRoot));
   if (packaged.name !== pkg.name || packaged.version !== pkg.version ||
       packaged.license !== report.origins.chrovelleaf.license ||
-      !hasReviewedDependencies(packaged, report.runtimeFeatures, report.defaultRuntimeFeatures)) {
+      !hasReviewedDependencies(packaged, report.runtimeFeatures, report.defaultRuntimeFeatures,
+        report.runtimeFeatureGroups)) {
     throw new Error('The packaged build helper differs from the reviewed version, license or runtime features.');
   }
   return {report, archiveRoot};
@@ -263,6 +270,9 @@ export function verifyConsumer(root, options) {
   const pkg = packageMetadata(root);
   const archiveRoot = `${pkg.name}-${pkg.version}`;
   const archiveName = archiveRoot + '.crate';
+  if (options.archive && basename(options.archive) !== archiveName) {
+    throw new Error(`Expected the archive filename ${archiveName}. Use the matching checkout and download.`);
+  }
   const targetBase = process.env.CARGO_TARGET_DIR ?? process.env.CARGO_BUILD_TARGET_DIR;
   const stagingRoot = targetBase ? resolve(root, targetBase, 'distribution-runs') : tmpdir();
   mkdirSync(stagingRoot, {recursive: true});

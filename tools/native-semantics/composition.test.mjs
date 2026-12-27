@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
+import {readPackageIdentity} from '../distribution/package-identity.mjs';
 
 const project = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -16,7 +17,8 @@ test('standard and specialized fixtures use the same combined native semantics',
   const cargoTarget = join(scratch, 'target');
   execFileSync('cargo', ['package', '--offline', '--locked', '--no-verify', '--target-dir', cargoTarget],
     {cwd: project});
-  const archive = join(cargoTarget, 'package', 'chrovelleaf-0.1.0.crate');
+  const identity = readPackageIdentity(project);
+  const archive = join(cargoTarget, 'package', identity.archive);
   const stage = join(scratch, 'standard');
   execFileSync(process.execPath, ['tools/native-semantics/prepare.mjs', 'extended', archive, stage],
     {cwd: project, env: {...process.env, GIT_CONFIG_COUNT: '1',
@@ -71,10 +73,10 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(staged('vendor/accesskit-0.25.2/src/lib.rs'), /\(Offscreen, is_offscreen, set_offscreen, clear_offscreen\)/);
   assert.match(staged('vendor/accesskit_windows-0.35.2/src/node.rs'), /UIA_IsOffscreenPropertyId, offscreen/);
   assert.match(staged('vendor/accesskit_atspi_common-0.21.1/src/node.rs'), /!state\.data\(\)\.is_offscreen\(\)/);
-  assert.match(staged('chrovelleaf-0.1.0/ui/controls/disclosure.slint'), /accessible-disclosure-part: "title"/);
-  assert.match(staged('chrovelleaf-0.1.0/ui/controls/table-view.slint'), /accessible-column-count: column-count/);
+  assert.match(staged(`${identity.directory}/ui/controls/disclosure.slint`), /accessible-disclosure-part: "title"/);
+  assert.match(staged(`${identity.directory}/ui/controls/table-view.slint`), /accessible-column-count: column-count/);
   const listViewPath = 'ui/controls/list-view.slint';
-  const listView = staged('chrovelleaf-0.1.0/' + listViewPath);
+  const listView = staged(`${identity.directory}/${listViewPath}`);
   assert.match(listView, /accessible-table-role: 5/);
   const sourceListView = readFileSync(join(project, listViewPath), 'utf8');
   if (sourceListView.includes('private property <bool> checkbox-focus-visible:')) {
@@ -88,30 +90,30 @@ test('standard and specialized fixtures use the same combined native semantics',
     assert.doesNotMatch(listView, /accessible-list-view-checkbox-focus|clear-checkbox-focus/);
     assert.match(listView, /focus-visible: root\.keyboard-focus-visible && root\.provider-focus-index == self\.row-index;/);
   }
-  assert.match(staged('chrovelleaf-0.1.0/ui/controls/tree-view.slint'), /accessible-tree-level: max\(1, item\.level\)/);
-  assert.match(staged('chrovelleaf-0.1.0/ui/controls/text-fields.slint'), /accessible-form-invalid: root\.is-invalid/);
-  assert.match(staged('chrovelleaf-0.1.0/ui/controls/table-parts.slint'), /accessible-focusable-table-cell: root\.cell-focus-enabled/);
-  assert.match(staged('chrovelleaf-0.1.0/ui/controls/action-bar.slint'), /keep-clipped-accessibility: root\.retain-clipped-actions;/);
-  assert.match(staged('chrovelleaf-0.1.0/ui/controls/action-groups.slint'), /accessible-expose-when-clipped: root\.styling\.keep-clipped-accessibility;/);
-  assert.match(staged('chrovelleaf-0.1.0/ui/overlays/popovers.slint'), /live-content-exit: true/);
-  assert.match(staged('chrovelleaf-0.1.0/ui/overlays/layer.slint'), /accessible-modal: root\.modal && root\.open && root\.active-layer/);
+  assert.match(staged(`${identity.directory}/ui/controls/tree-view.slint`), /accessible-tree-level: max\(1, item\.level\)/);
+  assert.match(staged(`${identity.directory}/ui/controls/text-fields.slint`), /accessible-form-invalid: root\.is-invalid/);
+  assert.match(staged(`${identity.directory}/ui/controls/table-parts.slint`), /accessible-focusable-table-cell: root\.cell-focus-enabled/);
+  assert.match(staged(`${identity.directory}/ui/controls/action-bar.slint`), /keep-clipped-accessibility: root\.retain-clipped-actions;/);
+  assert.match(staged(`${identity.directory}/ui/controls/action-groups.slint`), /accessible-expose-when-clipped: root\.styling\.keep-clipped-accessibility;/);
+  assert.match(staged(`${identity.directory}/ui/overlays/popovers.slint`), /live-content-exit: true/);
+  assert.match(staged(`${identity.directory}/ui/overlays/layer.slint`), /accessible-modal: root\.modal && root\.open && root\.active-layer/);
   assert.match(staged('vendor/i-slint-compiler-1.19.1/builtin_elements.rs'), /in property <bool> pointer-pass-through/);
   assert.match(staged('vendor/i-slint-core-1.19.1/window.rs'), /self\.notify_outside_focus_observers\(item\)/);
   assert.match(staged('vendor/i-slint-core-1.19.1/api.rs'), /pub fn set_clear_focus_on_unhandled_primary_press/);
   assert.match(staged('vendor/i-slint-core-1.19.1/window.rs'), /clear_focus_on_unhandled_primary_press: Cell::new\(false\)/);
   const focusItems = staged('vendor/i-slint-core-1.19.1/items/input_items.rs');
   assert.match(focusItems, /if \*reason != FocusReason::WindowActivation \{\n\s*WindowInner::from_pub\(window_adapter\.window\(\)\)\n\s*\.notify_outside_focus_observers\(self_rc\);\n\s*}\n\s*Self::FIELD_OFFSETS.focus_changed_event/);
-  assert.match(staged('chrovelleaf-0.1.0/ui/controls/number-field.slint'), /outside-focus-observer := FocusOutsideObserver/);
-    assert.match(staged('chrovelleaf-0.1.0/ui/controls/number-field.slint'),
+  assert.match(staged(`${identity.directory}/ui/controls/number-field.slint`), /outside-focus-observer := FocusOutsideObserver/);
+    assert.match(staged(`${identity.directory}/ui/controls/number-field.slint`),
       /if editor\.has-focus \{ outside-focus-observer\.remember-tab-origin\(\); \}\n\s*editor\.clear-focus\(\)/);
     const window = staged('vendor/i-slint-core-1.19.1/window.rs');
     assert.match(window, /\.or_else\(\|\| self\.take_numberfield_tab_start\(next_focus_item\)\)/);
     assert.match(window, /\.or_else\(\|\| self\.take_numberfield_tab_start\(previous_focus_item\)\)/);
     assert.match(window, /MouseEvent::Pressed \{ touch_finger_id: 0, \.\. \}\) \{\n\s*self\.update_retained_numberfield_outlines\(false\)/);
     assert.match(window, /self\.update_retained_numberfield_outlines\(true\)/);
-    assert.match(staged('chrovelleaf-0.1.0/ui/controls/number-field.slint'),
+    assert.match(staged(`${identity.directory}/ui/controls/number-field.slint`),
       /root\.has-retained-focus-paint && outside-focus-observer\.retained-outline/);
-    assert.match(staged('chrovelleaf-0.1.0/ui/controls/number-field.slint'),
+    assert.match(staged(`${identity.directory}/ui/controls/number-field.slint`),
       /outside-focus-observer\.retained-outline = visible;/);
   assert.doesNotMatch(staged('vendor/i-slint-core-1.19.1/input.rs'), /\r\n/,
     'Prepared pointer sources should have the same bytes with Windows checkout settings');
@@ -171,7 +173,7 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(prepared('vendor/i-slint-renderer-software-1.19.1/lib.rs'),
     /!parley_disabled\(\) && fonts::no_bitmap_fonts\(\)/);
   assert.match(prepared('vendor/i-slint-renderer-software-1.19.1/draw_functions.rs'), /mask\) in line_buffer/);
-  const divider = 'chrovelleaf-0.1.0/ui/controls/divider.slint';
+  const divider = `${identity.directory}/ui/controls/divider.slint`;
   const geometry = 'vendor/i-slint-compiler-1.19.1/passes/default_geometry.rs';
   assert.match(staged(divider), /component Divider inherits Rectangle/);
   const stroke = staged(divider).split('export component DividerStroke inherits Rectangle {')[1];
@@ -181,7 +183,7 @@ test('standard and specialized fixtures use the same combined native semantics',
   assert.match(stroke, /accessible-orientation: vertical/);
   assert.match(stroke, /background: ChrovelleafTheme.forced-colors/);
   assert.match(stroke, /border-radius: min\(self.width, self.height\)/);
-  assert.match(staged('chrovelleaf-0.1.0/ui/chrovelleaf.slint'), /DividerStroke/);
+  assert.match(staged(`${identity.directory}/ui/chrovelleaf.slint`), /DividerStroke/);
   assert.match(stroke, /visible: true;/);
   assert.doesNotMatch(prepared(divider), /visible: true;/);
   assert.match(prepared('vendor/i-slint-compiler-1.19.1/passes/inlining.rs'), /prop == "chrovelleaf-intrinsic-minor-size"/);
@@ -228,12 +230,12 @@ test('standard and specialized fixtures use the same combined native semantics',
     for (const path of ['vendor/i-slint-backend-winit-1.19.1/accesskit.rs',
       'vendor/i-slint-backend-winit-1.19.1/event_loop.rs', 'vendor/accesskit_windows-0.35.2/src/adapter.rs',
       'vendor/i-slint-renderer-skia-1.19.1/lib.rs',
-      'vendor/i-slint-backend-winit-1.19.1/CHROVELLEAF-PATCH.md', 'chrovelleaf-0.1.0/ui/controls/table-view.slint',
-      'chrovelleaf-0.1.0/ui/controls/text-fields.slint', 'chrovelleaf-0.1.0/ui/controls/table-parts.slint',
+      'vendor/i-slint-backend-winit-1.19.1/CHROVELLEAF-PATCH.md', `${identity.directory}/ui/controls/table-view.slint`,
+      `${identity.directory}/ui/controls/text-fields.slint`, `${identity.directory}/ui/controls/table-parts.slint`,
       'vendor/i-slint-core-1.19.1/input.rs', 'vendor/i-slint-core-1.19.1/CHROVELLEAF-PATCH.md',
       'vendor/i-slint-core-1.19.1/api.rs', 'vendor/i-slint-core-1.19.1/window.rs',
-      'vendor/i-slint-core-1.19.1/item_tree.rs', 'chrovelleaf-0.1.0/ui/controls/action-bar.slint',
-      'chrovelleaf-0.1.0/ui/overlays/popovers.slint']) {
+      'vendor/i-slint-core-1.19.1/item_tree.rs', `${identity.directory}/ui/controls/action-bar.slint`,
+      `${identity.directory}/ui/overlays/popovers.slint`]) {
       assert.equal(readFileSync(join(alternate, path), 'utf8'), staged(path), path);
     }
   }
