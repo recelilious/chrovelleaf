@@ -204,13 +204,20 @@ After building the feature-enabled example, run `tools/check-transfer-windows.ps
 
 ### Incoming Windows files
 
-Enable `windows-drop-target` and run the example below. Drop a file from Explorer into either zone. The example replaces winit's file-drop registration for this HWND and forwards the OLE pointer's logical position to the selected DropZone. Add `--disable-right` to show the rejecting right zone.
+**One fixed destination.** The winit file events carry paths. The example's basic bridge sends them to the first destination and uses its center. That point cannot tell you which zone was under the pointer.
+
+**Several destinations.** Enable `windows-drop-target` on your Chrovelleaf runtime dependency. This works with stock Slint and the extended workspace. From a matching source checkout, run the two-zone example and drag a file from Explorer across both zones. Release over the second zone. Only that zone should receive the batch. Append `--disable-right` to check that dropping there is rejected.
 
 ```powershell
 cargo run --locked --manifest-path examples/transfer/Cargo.toml --features windows-drop-target -- --windows-drop-target
 ```
 
-A host integrating the adapter turns off winit's drag-and-drop registration before creating the HWND, attaches `WindowsFileDrop` on the owning UI thread, and drops the registration while the HWND is still alive. Supply the current render scale, a hit test in logical window coordinates, and callbacks that forward zone-local coordinates and report whether the host accepted the released batch. The adapter exposes native paths as Rust `PathBuf`. The example uses a UTF-8 Slint string model. [Windows incoming file contract](transfer-contract.md#windows-incoming-file-coordinates)
+1. **Before window creation**, use `.with_window_attributes_hook(|a| a.with_drag_and_drop(false))` on the winit backend builder. This leaves OLE registration to the recipient. See the [Rust setup and receiver lifetime](https://github.com/recelilious/chrovelleaf/blob/main/examples/transfer/src/windows_drop.rs).
+2. **On the owning UI thread**, register `WindowsFileDrop::attach` once for the live HWND. Supply the current Slint scale factor through a callback. Keep the registration until just before the window is destroyed.
+3. **For each hit test**, use `point.logical` directly. Reject gaps and disabled zones with `None`. For a hit, return the zone ID and subtract its window-relative origin to get `Hit.local`. For example, a pointer at `(340, 80)` over a zone starting at `(300, 50)` gives `(40, 30)`. The adapter has already applied the scale. See [the Slint hit test](https://github.com/recelilious/chrovelleaf/blob/main/examples/transfer/ui/transfer.slint).
+4. **On release**, return whether the destination accepted the batch. The adapter preserves native paths as Rust `PathBuf` values. The example uses UTF-8 strings in its Slint model. For mixed text and file offers, use [WindowsDropTarget](#incoming-windows-unicode-text) in place of the file-only registration.
+
+[Windows incoming file contract](transfer-contract.md#windows-incoming-file-coordinates)
 
 To reproduce the two-process check, build the feature-enabled example and use the desktop lock. The script offers two private files from a WinForms OLE source. It tests movement between adjacent zones, release in either direction and rejection outside or over the disabled zone. It records native window DPI separately from the Slint scale.
 

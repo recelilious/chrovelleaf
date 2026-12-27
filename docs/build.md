@@ -2,7 +2,7 @@
 
 Build a native window with a **Save** button using the local Chrovelleaf `0.1.0-rc.2` source. You need Rust 1.95 or newer and the build tools for your target. On Windows use the MSVC toolchain with the Visual Studio C++ build tools and Windows SDK. Cargo loads Chrovelleaf from your local copy and fetches Slint 1.19.1 and its dependencies on the first build.
 
-[Build the first window](#build-the-first-window) · [Use a local archive](#use-the-release-archive) · [Browse components](components.md) · [Published RC1 setup](#published-release-documentation)
+[Build the first window](#build-the-first-window) · [Choose a runtime](#choose-a-runtime) · [Use a local archive](#use-the-release-archive) · [Browse components](components.md) · [Published RC1 setup](#published-release-documentation)
 
 ## Platform support
 
@@ -158,6 +158,19 @@ printf '%s\n' '[{"role":"button","name":"Saved","count":1},{"name":"Save","count
 python3 tools/linux/atspi.py --activate Save --after after.json wayland before.json -- /absolute/path/to/spectrum-example
 ```
 
+## Choose a runtime
+
+Start with the stock archive for the first window. Use the [extended workspace](https://github.com/recelilious/chrovelleaf/blob/main/docs/extended-workspace.md) if you need one of the behaviors in the last column. It prepares matching patched dependencies for the whole application. Both use the same `@chrovelleaf` imports.
+
+| Interaction | Stock Slint 1.19.1 | Extended workspace |
+| --- | --- | --- |
+| [Undo a selection replacement and adjacent typing](https://github.com/recelilious/chrovelleaf/blob/main/docs/text-fields-verification.md#selection-replacement-history) | Two undo steps | One undo step |
+| [Open a modal dialog](overlays.md) | Guard background commands. Disabled controls can remain in the accessibility tree. | Keep the guards. The provider also excludes the background during the modal. |
+| [Inspect an exiting ActionBar](https://github.com/recelilious/chrovelleaf/blob/main/docs/action-bar-offscreen.md) | Fully clipped buttons can disappear before dismissal. | Retained buttons keep their identity and report offscreen until they reappear or the bar closes. |
+| [Find a table cell](https://github.com/recelilious/chrovelleaf/blob/main/docs/tables-accessibility.md#adapter-limits) | Query visible row and cell labels. | Use UI Automation Grid and GridItem or AT-SPI coordinate attributes. |
+
+Neither runtime implements the UI Automation Table and TableItem patterns or the AT-SPI Table interface. After scrolling a virtualized table, query the current cells again. A previous handle may now represent different data.
+
 ## Add features to your application
 
 For one Windows window, start with the [combined host](windows-host.md). It handles menu capture loss, NumberField input and system preferences on the same event loop. In Slint, bind covered controls to the [modal eligibility rules](overlays.md). The [print preview example](windows-host.md#run-the-checkout-example) shows the two parts together. Use the individual integrations below when managing several windows or installing your own event filters.
@@ -170,7 +183,8 @@ For one Windows window, start with the [combined host](windows-host.md). It hand
 | Combine menu capture, NumberField navigation and system preferences on Windows | Enable `windows-host` on the runtime dependency. [Single-window setup](windows-host.md) |
 | Cancel interrupted menu presses on Windows | Enable `windows-menu-capture` on the runtime dependency. Use `WindowsMenuCapture::run` for a single window or install a guard per window. [Windows menu setup](menus.md#windows-host-capture-integration) |
 | Disable ActionBar commands under a dialog | Bind `enabled` to the background's input eligibility or the guarded parent layer's `actions-enabled` output. [ActionBar binding](actions.md#actionbar-behind-a-modal) |
-| Hand off Tab from a disabled NumberField | Opt in to the stock keyboard adapter. [NumberField setup](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/numberfield-stock-tab.md#connect-the-host) |
+| Hand off Tab from a disabled NumberField | Opt in to the stock keyboard adapter. If a custom sibling clears itself, [save its Tab position first](https://github.com/recelilious/chrovelleaf/blob/main/docs/numberfield-stock-tab.md#when-the-host-explicitly-clears-a-sibling). [NumberField setup](windows-host.md) |
+| Drop files into several Windows zones | Enable `windows-drop-target` with either runtime. [Route files by pointer position](transfer.md#incoming-windows-files) |
 | Animated overlay dismissal | Enable the `overlay-exit-paint` runtime feature and register the window sampler. [Retained overlay paint](overlays.md#retained-exit-paint) |
 | Native appearance and accessibility preferences | Enable the host preference feature in a runtime dependency. [Native host preferences](preferences.md) |
 | To distribute the binary | Check the Slint license for your application and the notices for its dependencies. [Distribution guide](distribution.md#application-binaries) |
