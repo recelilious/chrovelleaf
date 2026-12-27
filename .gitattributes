@@ -8,6 +8,7 @@ Cargo.lock text eol=lf
 *.sh text eol=lf
 website/*.mjs text eol=lf
 website/*.js text eol=lf
+website/*.jsx text eol=lf
 website/*.css text eol=lf
 website/demos/*.jsx text eol=lf
 website/demos/*.css text eol=lf

@@ -1,0 +1,224 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.hero {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1.07fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 2%;
+  min-height: 510px;
+  padding-block: 44px 56px;
+}
+
+.home-intro h1 {
+  margin-block: 24px 20px;
+  text-wrap: balance;
+}
+
+.home-intro h1 em {
+  color: var(--accent);
+  font-style: normal;
+  background: linear-gradient(103deg, #7940ed, #5346ef 70%, #386aee);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+[data-theme=dark] .home-intro h1 em {
+  background-image: linear-gradient(95deg, #d2a5ff, #a1a0ff, #73bdff);
+}
+
+.home-intro p {
+  max-width: 495px;
+  text-wrap: pretty;
+}
+
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block-start: 30px;
+}
+
+.home-agent {
+  margin-block-start: 18px;
+}
+
+.home-link-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.home-studio {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 5 / 4;
+}
+
+.home-studio::before,
+.home-studio::after {
+  content: '';
+  position: absolute;
+  inset: 0 -4%;
+  z-index: -1;
+}
+
+.home-studio::before {
+  background: radial-gradient(ellipse, #ac99ff33, transparent 67%);
+}
+
+.home-studio::after {
+  background: radial-gradient(#6d5bc848 1px, transparent 1.3px) center / 18px 18px;
+  mask-image: radial-gradient(ellipse, #000 26%, transparent 76%);
+}
+
+#art {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 20px 19px #4730c421) hue-rotate(var(--art-hue));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #art { transition: filter 240ms; }
+}
+
+.home-shape {
+  position: absolute;
+  inset-block-start: 4%;
+  inset-inline-end: 3%;
+}
+
+.home-shape-icon {
+  display: flex;
+}
+
+.home-palette {
+  box-sizing: border-box;
+  position: absolute;
+  inset-block-end: 5.5%;
+  inset-inline-end: 4.5%;
+  display: grid;
+  gap: 12px;
+  width: 234px;
+  padding: 14px 18px;
+  box-shadow: 0 14px 42px -10px color-mix(in srgb, var(--ink) 25%, transparent);
+}
+
+.home-palette-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.home-play {
+  padding-block: 48px 62px;
+  border-block: 1px solid var(--border);
+}
+
+.home-play-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px 16px;
+}
+
+.home-caption,
+.home-tiles {
+  grid-column: 1 / -1;
+}
+
+.home-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 22px);
+  margin-block-start: 14px;
+}
+
+.home-tile {
+  min-width: 0;
+  padding: 6px;
+}
+
+.home-tile .specimen {
+  overflow: hidden;
+  border-radius: 11px;
+  background: var(--lilac);
+}
+
+.home-tile:nth-child(2) .specimen {
+  background: var(--sky);
+}
+
+.home-tile:nth-child(3) .specimen {
+  background: var(--mint);
+}
+
+.specimen iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+}
+
+.home-tile-action {
+  padding: 12px 14px 10px;
+}
+
+.home-learning {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 9%;
+  padding-block: 76px;
+}
+
+.home-learning h2 {
+  margin-block-start: 8px;
+}
+
+.home-learning p {
+  margin-block: 16px;
+}
+
+.home-learning-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+@media (max-width: 945px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    min-height: 0;
+    padding-block: 42px;
+  }
+
+  .home-intro { text-align: center; }
+  .home-intro p { margin-inline: auto; }
+  .home-actions { justify-content: center; }
+  .home-studio { width: min(100%, 540px); justify-self: center; }
+  .home-learning { gap: 5%; }
+}
+
+@media (max-width: 620px) {
+  .hero { padding-block: 34px; }
+  .home-intro h1 { margin-block: 18px 14px; }
+  .home-actions { margin-block-start: 22px; gap: 8px; }
+  .home-shape { inset-inline-end: 0; }
+  .home-palette { width: 208px; padding: 10px 12px; inset-inline-end: 0; gap: 8px; }
+  .home-play { padding-block: 36px; }
+  .home-play-inner, .home-tiles { grid-template-columns: minmax(0, 1fr); }
+  .home-all-components { grid-row: 4; justify-self: center; margin-block-start: 12px; }
+  .home-learning { grid-template-columns: minmax(0, 1fr); gap: 26px; padding-block: 45px; }
+}
+
+@media (forced-colors: active) {
+  .home-intro h1 em { background: none; -webkit-text-fill-color: currentColor; }
+}
+
+@media (max-width: 620px) and (pointer: coarse) {
+  .home-palette { width: 234px; }
+}

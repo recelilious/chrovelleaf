@@ -306,6 +306,18 @@
   ],
   "tasks": [
     {
+      "id": "site-spectrum",
+      "issue": 698,
+      "title": "Render the complete documentation site with Adobe React Spectrum 2",
+      "owner": "root",
+      "branch": "codex/site-spectrum",
+      "pr": null,
+      "needs": ["pages-agent"],
+      "status": "in-progress",
+      "acceptance": "Use the pinned S2 system for page layout, typography, navigation, search, actions, homepage tools and guides. Retain accessible static content, keyboard use, native runtime separation and public URLs. Verify locally and after deployment.",
+      "resume": "Review the rendered site and official references and publish the tested output."
+    },
+    {
       "id": "pages-agent",
       "issue": 696,
       "title": "Show upstream web behavior and teach agents the native Preview 8 import",

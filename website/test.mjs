@@ -30,15 +30,15 @@ for (const path of controls) {
 }
 assert(html('web/notices.txt').includes('@react-spectrum/s2 1.8.2'));
 assert(files.has(prefix+'.nojekyll'));
-assert(!html('components/ActionButton/').includes('<code>toggled</code>'));
-assert(html('components/ToggleButton/').includes('<code>toggled</code>'));
+assert(!html('components/ActionButton/').match(/<code[^>]*>toggled<\/code>/));
+assert(html('components/ToggleButton/').match(/<code[^>]*>toggled<\/code>/));
 assert(html('components/Collection/').includes('[ListViewRow]'));
-assert(html('components/Button/').includes('<code>text</code>'));
+assert(html('components/Button/').match(/<code[^>]*>text<\/code>/));
 assert(!html('examples/').includes('NATIVEIMAGE'));
 for (const [path,lesson] of [['guides/first-window/','First-Window'],['guides/settings-panel/','Settings-Panel']]) {
   const md = readFileSync(new URL('../docs/wiki/'+lesson+'.md',import.meta.url),'utf8').replaceAll('\r\n','\n');
   const snippets = [...md.matchAll(/```\w+\n([\s\S]*?)\n```/g)].map(m=>m[1]);
-  const rendered = [...html(path).matchAll(/<pre[^>]*><code>([\s\S]*?)<\/code>/g)].map(m=>m[1]
+  const rendered = [...html(path).matchAll(/<pre[^>]*><code[^>]*>([\s\S]*?)<\/code>/g)].map(m=>m[1]
     .replace(/<[^>]+>/g,'').replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&quot;','"')
     .replaceAll('&#x27;',"'").replaceAll('&amp;','&'));
   assert.deepEqual(rendered,snippets,lesson);
@@ -47,6 +47,8 @@ let checked = 0;
 for (const path of pages) {
   const text = files.get(path).toString();
   assert(!/undefined|~\/site\/|file:\/\/\/|\.project-local/.test(text),path);
+  assert(text.includes('site-provider') && text.includes('web/spectrum.css') &&
+    text.includes('web/site.js') && text.includes('data-rac'),path+' must render the S2 site before hydration');
   for (const [,link] of text.matchAll(/\s(?:href|src)="([^"]+)"/g)) {
     if (link.startsWith('https://')) continue;
     const {pathname,hash} = new URL(link,'http://localhost'+path);
@@ -74,7 +76,7 @@ try {
   page.setDefaultTimeout(4000);
   const errors = new Set();
   const monitor = p=>{
-    p.on('pageerror',e=>errors.add(e.message));
+    p.on('pageerror',e=>{if(!errors.has(e.message)) console.warn(e.message.slice(0,200)); errors.add(e.message);});
     p.on('response',res=>{if(!res.ok()) errors.add(res.url());});
     p.on('console',msg=>{if(msg.type()==='error') errors.add(msg.text().slice(0,220));});
     p.on('request',req=>{if(!req.url().startsWith(base) && !req.url().startsWith('data:')) errors.add(req.url());});
@@ -89,11 +91,12 @@ try {
   }));
   const visit = async path => {
     await page.goto(base+path);
+    await page.waitForSelector('html[data-ready=true]');
     await page.evaluate(()=>document.fonts.ready);
-    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path+' overflow');
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path+' overflow at '+page.viewportSize().width);
   };
   await visit('');
-  assert.equal(await page.evaluate(()=>window.docIndex.length),142);
+  assert.equal(await page.evaluate(()=>window.docs.search.length),142);
   const demo = name=>page.frameLocator('iframe[title^="'+name+' ·"]');
   await Promise.all(['Button','Switch','Slider'].map(name=>demo(name).locator('#app[data-status=ready]').waitFor()));
   await shot('overview');
@@ -101,7 +104,7 @@ try {
   assert.match(await page.getAttribute('#art','src'),/flower\.svg$/);
   await page.click('[data-hue="-94"]');
   assert.equal(await page.textContent('#hex'),'#10BAA1');
-  await page.press('#opacity','ArrowLeft');
+  await page.getByRole('slider',{name:'Opacity'}).press('ArrowLeft');
   assert.equal(await page.evaluate(()=>document.querySelector('#art').style.opacity),'0.99');
   const volume = demo('Slider').getByRole('slider');
   await volume.press('End');
@@ -123,24 +126,33 @@ try {
   assert.equal(readFileSync(await download.path(),'utf8'),html('agents/chrovelleaf.md'));
   await page.click('.theme');
   await page.keyboard.press('Control+k');
-  await page.fill('dialog input','Button');
+  await page.fill('[role=dialog] input','Button');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('Enter');
   await page.waitForURL(base+'components/Button/');
   await demo('Button').locator('html[data-color-scheme=dark]').waitFor();
+  await page.locator('.prose [role=grid]').waitFor({state:'attached'});
   await shot('dark-button');
   assert.equal(await page.getAttribute('html','data-theme'),'dark');
   await page.locator('.code .copy').first().click();
   assert.equal(await page.evaluate(()=>window.copied),'import { Button } from "@chrovelleaf";');
   await page.click('.search');
+  await page.locator('[role=dialog] input').fill('NoSuchWidget');
+  await page.getByText('No matches. Try a guide title or a component name.').waitFor();
   await page.keyboard.press('Escape');
-  assert(await page.locator('dialog').isHidden());
-  await page.click('nav a[href$="components/"]');
+  await page.locator('[role=dialog]').waitFor({state:'hidden'});
+  await page.locator('.sidebar [role=treegrid]').getByText('Checkboxes, switches and radios',{exact:true}).first().click();
+  await page.locator('.sidebar a[href$="/Switch/"]').first().click();
+  await page.waitForURL(base+'components/Switch/');
+  await page.click('#nav a[href$="components/"]');
+  await page.waitForURL(base+'components/');
+  await page.waitForSelector('html[data-ready=true]');
   assert.equal(await page.locator('.names a').count(),137);
   await page.fill('.filter input','NoSuchControl');
-  assert(await page.locator('#empty').isVisible());
+  await page.locator('#empty').waitFor();
   await page.fill('.filter input','ComboBox');
+  await page.locator('.names a').first().waitFor();
   assert(await page.locator('.names a:visible').count()>0);
   assert(await page.locator('.names a:visible').count()<137);
   await page.click('.theme');
@@ -155,13 +167,22 @@ try {
   await page.click('#replay');
   assert.match(await page.getAttribute('#recording','src'),/preview\.png$/);
   await page.click('.hamburger');
-  await page.click('nav a[href$="guides/first-window/"]');
+  await page.getByRole('menuitem',{name:'Guides'}).click();
   await page.waitForURL(base+'guides/first-window/');
   const plain = await browser.newPage({javaScriptEnabled:false,viewport:{width:375,height:800}});
   await plain.goto(base);
   await plain.click('.primary');
   await plain.click('.next-page');
   assert.equal(plain.url(),base+'guides/settings-panel/');
+  const touch = await browser.newPage({viewport:{width:360,height:820},hasTouch:true,isMobile:true});
+  monitor(touch);
+  await touch.goto(base);
+  await touch.waitForSelector('html[data-ready=true]');
+  assert(await touch.evaluate(()=>document.body.scrollWidth<=innerWidth));
+  await touch.locator('.hamburger').tap();
+  await touch.getByRole('menuitem',{name:'For agents'}).tap();
+  await touch.waitForURL(base+'agents/');
+  await touch.close();
   await page.setViewportSize({width:390,height:840});
   await visit('components/Switch/');
   await demo('Switch').getByText('Auto-update').waitFor();

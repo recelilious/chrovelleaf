@@ -1,6 +1,6 @@
 # Documentation site
 
-GitHub Pages serves the static site built locally from this directory. The public guides follow Preview 8, even when the development branch has newer APIs. The native library has no dependency on this site.
+GitHub Pages serves the static site built locally from this directory. Adobe React Spectrum 2 powers the entire documentation UI and the behavior examples. The public guides follow Preview 8, even when the development branch has newer APIs. The native library has no dependency on this site.
 
 ## Publishing contract
 
@@ -25,6 +25,19 @@ The build replaces `website/dist/`. It reads a temporary Git archive, checks the
 
 The tests serve the output on loopback under `/chrovelleaf/`, check internal links and anchors, compare rendered code with both lessons and run Chromium with and without JavaScript. The copy test substitutes an in-memory clipboard. Use a local static server rooted at `website/dist/` for manual visual checks.
 
+## Site architecture
+
+`site.jsx` wraps all routes in the [pinned S2 Provider](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Provider.tsx). The local build renders React to HTML and hydrates that same tree in the browser. This keeps links, article text, code and semantic tables readable with JavaScript disabled. The browser enhances API tables with S2 TableView after it can measure the viewport.
+
+| Area | Source | Spectrum 2 components and checks |
+| --- | --- | --- |
+| Navigation and search | `chrome.jsx` | Link, ActionButton, Dialog, SearchField, Autocomplete and Menu. Check keyboard search, Escape and touch navigation. |
+| Overview | `home.jsx` | Badge, LinkButton, SegmentedControl, ColorSwatchPicker and Slider. Change shape, hue and opacity with pointer and keyboard. |
+| Directory and guides | `site.jsx` | SideNav, Breadcrumbs, Heading, SearchField and Divider. Filter the imports and follow a nested route. |
+| Article and agent tasks | `article.jsx` | ActionButton, ToastQueue, Button, LinkButton, TableView and LabeledValue. Copy a snippet, download the agent context and replay the recording. |
+
+`styles.mjs` invokes the installed `@react-spectrum/s2/style` compiler at build time. It emits type, color, spacing and surface classes used by the server and browser. Local CSS positions the layout, formats highlighted code and draws the original brand presentation. Reserve component visuals and interaction behavior for the upstream package. Test changes at phone and desktop widths, in both color schemes and with touch input.
+
 ## Web behavior references
 
 The examples in `demos/` use [Adobe React Spectrum 2 at the pinned commit](https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2). Public subpath imports identify the corresponding component sources under `src/`. The default export in each example file maps Slint import names to functions. A composed example shows related parts together. When adding an import, keep this mapping explicit and verify its parent and child interactions.
@@ -45,4 +58,4 @@ GitHub Pages serves the root of `gh-pages`. Check the deployment commit with `gh
 
 ## Credits
 
-The site design, SVG illustrations, UI icons and project examples use the [project license](../LICENSE). The GitHub link identifies the repository host. [Inter](https://github.com/rsms/inter) comes from `@fontsource-variable/inter` 5.2.8 under the SIL Open Font License 1.1. The generated site includes the font license alongside its Latin font file. Marked and highlight.js run at build time. The [visual tour](../docs/wiki/Visual-Tour.md) identifies the Adobe reference sources, native captures and their versions. See the [distribution guide](../docs/distribution.md) for the separate terms that apply to the library.
+Original Chrovelleaf illustrations, logo and project examples use the [project license](../LICENSE). The GitHub link identifies the repository host. Adobe controls, styles and icon components come from [React Spectrum 2](https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2). The [web notices](https://recelilious.github.io/chrovelleaf/web/notices.txt) list the compiled icon modules and include dependency licenses. [Inter](https://github.com/rsms/inter) comes from `@fontsource-variable/inter` 5.2.8 under the SIL Open Font License 1.1. The generated site includes the font license alongside its Latin font file. Marked, parse5 and highlight.js run at build time. The [visual tour](../docs/wiki/Visual-Tour.md) identifies the native captures and their versions. See the [distribution guide](../docs/distribution.md) for the separate terms that apply to the library.
