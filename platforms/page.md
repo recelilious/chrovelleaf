@@ -1,8 +1,8 @@
-# Platform support · Chrovelleaf Beta 1
+# Platform support · Chrovelleaf Beta 2
 
 https://recelilious.github.io/chrovelleaf/platforms/
 
-Use Beta 1 with Rust 1.95 or newer, Slint 1.19.1 and the winit backend. The application owns the window and event loop.
+Use Beta 2 with Rust 1.95 or newer, Slint 1.19.1 and the winit backend. The application owns the window and event loop.
 
 ## Windows
 
@@ -12,22 +12,22 @@ Supported on Windows 11 x64. Install the MSVC toolchain, Visual Studio C++ build
 
 Beta. The Wayland and X11 clients ran on Fedora 44 in WSLg, with XWayland for X11. Earlier builds also ran on private Weston and Xvfb displays. Native Linux desktop timing and compositor differences still need hardware testing.
 
-[Set up Fedora under WSLg](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/linux-wslg.md) · [Virtual display checks](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/linux-servers.md)
+[Set up Fedora under WSLg](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/linux-wslg.md) · [Earlier virtual display checks](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/linux-servers.md)
 
 ## macOS
 
-Unsupported. The project has compile checks for Intel and Apple Silicon. Neither target has a verified desktop runtime.
+Unsupported. Earlier Intel and Apple Silicon compile checks are available. Beta 2 has no Mac desktop verification.
 
 ## Choosing a package
 
-Start with the [stock Cargo archive](https://recelilious.github.io/chrovelleaf/guides/first-window/) from Beta 1. Earlier previews have the same filename. Check the SHA-256 before extracting it. The [extended workspace](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/extended-workspace.md) adds native accessibility and overlay behavior through patched dependencies. Check the [licensing and distribution guide](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/distribution.md) before shipping an application.
+Start with the [stock Cargo archive](https://recelilious.github.io/chrovelleaf/guides/first-window/). The [matching extended bundle](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-beta.2/chrovelleaf-extended-0.1.0-beta.2-v1.tar.gz) adds native accessibility and overlay behavior through patched dependencies. Compare the download against its entry in [SHA256SUMS](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-beta.2/SHA256SUMS). Follow the [licensing and distribution guide](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/distribution.md) before shipping an application.
 
-Both packages passed the [six downstream checks](https://github.com/recelilious/chrovelleaf/blob/main/docs/beta-1.md#downstream-results) with software rendering on Windows and both WSLg client paths.
+Both packages passed the [six downstream checks](https://github.com/recelilious/chrovelleaf/blob/main/docs/beta-2.md#frozen-candidate) with software rendering on Windows and both WSLg client paths.
 
-## Upgrading from Preview 8
+## Upgrading to Beta 2
 
-- For Windows menus, enable `windows-menu-capture` on the runtime dependency and use the [single-window runner](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/menus.md#windows-host-capture-integration) to cancel a press on capture loss. 
-- Bind [ActionBar enabled](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/actions.md#actionbar-behind-a-modal) to the parent layer’s input state to block commands under a dialog. 
-- When disabling a focused NumberField, use the optional [Tab and Shift+Tab adapter](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/numberfield-stock-tab.md) to hand off focus. 
+- Keep the `@chrovelleaf` import and `library_paths()` build setup. Pin the resolved package to `0.1.0-beta.2`.
+- For a single Windows window, the opt-in `windows-host` runtime feature combines menu capture cancellation, NumberField Tab handoff and system preference updates. Applications with their own event loop can keep the low-level adapters. [Windows host setup](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/windows-host.md)
+- For stock modal dialogs, use one `OverlayFocusHost` per window. Bind background commands to `background-enabled`, set `guard-actions: true` and bind child commands to `actions-enabled` with their existing eligibility. Stock Slint can still expose covered content as disabled or readable. The extended profile provides full provider isolation. [Guarded dialog setup](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/overlays.md#stock-modal-commands)
 
-[Release notes and known differences](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-beta.1)
+[Release notes and known differences](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-beta.2)

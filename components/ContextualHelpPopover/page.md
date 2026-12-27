@@ -1,4 +1,4 @@
-# ContextualHelpPopover · Chrovelleaf Beta 1
+# ContextualHelpPopover · Chrovelleaf Beta 2
 
 https://recelilious.github.io/chrovelleaf/components/ContextualHelpPopover/
 
@@ -16,7 +16,7 @@ New to Slint? [Register the library in your application.](https://recelilious.gi
 
 ## In context
 
-See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/examples/consumer/ui/public-api.slint#L715-L717).
+See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/examples/consumer/ui/public-api.slint#L715-L717).
 
 Slint example excerpt
 
@@ -28,7 +28,7 @@ PublicContextualHelpPopover {
 
 ## API reference
 
-Selected Slint declarations from Beta 1, including inherited members. See the family guide for defaults and usage.
+Selected Slint declarations from Beta 2, including inherited members. See the family guide for defaults and usage.
 
 | Name | Type or signature | Kind |
 | --- | --- | --- |
@@ -50,6 +50,7 @@ Selected Slint declarations from Beta 1, including inherited members. See the fa
 | `resolved-placement` | `OverlayPlacement` | out |
 | `open` | `bool` | in-out |
 | `active-layer` | `bool` | in |
+| `guard-actions` | `bool` | in |
 | `dismiss-on-outside` | `bool` | in |
 | `keyboard-dismiss-disabled` | `bool` | in |
 | `dark` | `bool` | in |
@@ -94,13 +95,14 @@ Selected Slint declarations from Beta 1, including inherited members. See the fa
 | `dialog-focused` | `bool` | out |
 | `surface-opacity` | `float` | out |
 | `interactive` | `bool` | out |
+| `actions-enabled` | `bool` | out |
 | `pointer-interactive` | `bool` | out |
 
-[Family guide](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/overlays-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/ui/overlays/popovers.slint)
+[Family guide](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/overlays-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/ui/overlays/popovers.slint)
 
 ## Run the example
 
-From the root of the [Beta 1 source checkout](https://github.com/recelilious/chrovelleaf/tree/161affc76d4dc2a9f3b2671119165b4a1ba0f245), run the family example with its lockfile.
+From the root of the [Beta 2 source checkout](https://github.com/recelilious/chrovelleaf/tree/8d7736d01afac08d92515330426a41ffcf0f0eb7), run the family example with its lockfile.
 
 Shell
 
@@ -108,7 +110,7 @@ Shell
 cargo run --locked --manifest-path examples/consumer/Cargo.toml --example overlays -- --demo dialog
 ```
 
-[Example source](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/examples/consumer/ui/overlays-fixture.slint#L332)
+[Example source](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/examples/consumer/ui/overlays-fixture.slint#L332)
 
 ## Platform evidence
 
@@ -121,7 +123,7 @@ These are the strongest recorded checks for this import. “Compared” covers s
 - Linux Wayland — Untested
 - Linux X11 — Untested
 
-[Test conditions](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/overlays.md#local-platform-evidence) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/overlays.md#comparison-scope-and-known-differences)
+[Test conditions](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/overlays.md#local-platform-evidence) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/overlays.md#comparison-scope-and-known-differences)
 
 ## Related imports
 

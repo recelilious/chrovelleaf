@@ -1,4 +1,4 @@
-# Switch · Chrovelleaf Beta 1
+# Switch · Chrovelleaf Beta 2
 
 https://recelilious.github.io/chrovelleaf/components/Switch/
 
@@ -16,7 +16,7 @@ New to Slint? [Register the library in your application.](https://recelilious.gi
 
 ## In context
 
-See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/examples/selection/ui/main.slint#L30-L33).
+See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/examples/selection/ui/main.slint#L30-L33).
 
 Slint example excerpt
 
@@ -31,7 +31,7 @@ Switch {
 
 ## API reference
 
-Selected Slint declarations from Beta 1, including inherited members. See the family guide for defaults and usage.
+Selected Slint declarations from Beta 2, including inherited members. See the family guide for defaults and usage.
 
 | Name | Type or signature | Kind |
 | --- | --- | --- |
@@ -76,11 +76,11 @@ Selected Slint declarations from Beta 1, including inherited members. See the fa
 | `help-color` | `color` | out |
 | `error-icon-extent` | `length` | out |
 
-[Family guide](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/selection-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/ui/selection.slint)
+[Family guide](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/selection-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/ui/selection.slint)
 
 ## Run the example
 
-From the root of the [Beta 1 source checkout](https://github.com/recelilious/chrovelleaf/tree/161affc76d4dc2a9f3b2671119165b4a1ba0f245), run the family example with its lockfile.
+From the root of the [Beta 2 source checkout](https://github.com/recelilious/chrovelleaf/tree/8d7736d01afac08d92515330426a41ffcf0f0eb7), run the family example with its lockfile.
 
 Shell
 
@@ -88,7 +88,7 @@ Shell
 cargo run --locked --manifest-path examples/selection/Cargo.toml
 ```
 
-[Example source](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/examples/selection/ui/behavior.slint#L47)
+[Example source](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/examples/selection/ui/behavior.slint#L47)
 
 ## Platform evidence
 
@@ -101,7 +101,7 @@ These are the strongest recorded checks for this import. “Compared” covers s
 - Linux Wayland — Untested
 - Linux X11 — Untested
 
-[Test conditions](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/selection-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/selection-verification.md#indicator-regression-check)
+[Test conditions](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/selection-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/selection-verification.md#indicator-regression-check)
 
 ## Related imports
 

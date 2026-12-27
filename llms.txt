@@ -1,15 +1,17 @@
 # Chrovelleaf
 
-> Independent Spectrum 2 controls for native Rust and Slint applications. Use the GitHub Beta 1 archive. Interactive browser demos run Adobe React Spectrum and are behavior references only.
+> Independent Spectrum 2 controls for native Rust and Slint applications. Use the GitHub Beta 2 archive. Interactive browser demos run Adobe React Spectrum and are behavior references only.
 
 ## Start here
 
-- [Beta 1 release and archives](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-beta.1)
+- [Beta 2 release and archives](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-beta.2)
 - [Native agent setup, full files and verification](https://recelilious.github.io/chrovelleaf/agents/chrovelleaf.md)
 - [First window](https://recelilious.github.io/chrovelleaf/guides/first-window/)
 - [Settings panel](https://recelilious.github.io/chrovelleaf/guides/settings-panel/)
 - [Platform support](https://recelilious.github.io/chrovelleaf/platforms/)
-- [Archive checksums](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-beta.1/SHA256SUMS)
+- [Windows host setup](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/windows-host.md)
+- [Guarded dialog setup](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/overlays.md#stock-modal-commands)
+- [Archive checksums](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-beta.2/SHA256SUMS)
 
 ## Slint imports
 

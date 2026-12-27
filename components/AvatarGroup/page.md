@@ -1,4 +1,4 @@
-# AvatarGroup · Chrovelleaf Beta 1
+# AvatarGroup · Chrovelleaf Beta 2
 
 https://recelilious.github.io/chrovelleaf/components/AvatarGroup/
 
@@ -16,7 +16,7 @@ New to Slint? [Register the library in your application.](https://recelilious.gi
 
 ## In context
 
-See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/examples/consumer/ui/identity-matrix.slint#L85-L89).
+See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/examples/consumer/ui/identity-matrix.slint#L85-L89).
 
 Slint example excerpt
 
@@ -30,7 +30,7 @@ AvatarGroup {
 
 ## API reference
 
-Selected Slint declarations from Beta 1, including inherited members. See the family guide for defaults and usage.
+Selected Slint declarations from Beta 2, including inherited members. See the family guide for defaults and usage.
 
 | Name | Type or signature | Kind |
 | --- | --- | --- |
@@ -39,11 +39,11 @@ Selected Slint declarations from Beta 1, including inherited members. See the fa
 | `label` | `string` | in |
 | `size` | `length` | in |
 
-[Family guide](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/identity.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/ui/controls/identity-display.slint)
+[Family guide](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/identity.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/ui/controls/identity-display.slint)
 
 ## Run the example
 
-From the root of the [Beta 1 source checkout](https://github.com/recelilious/chrovelleaf/tree/161affc76d4dc2a9f3b2671119165b4a1ba0f245), run the family example with its lockfile.
+From the root of the [Beta 2 source checkout](https://github.com/recelilious/chrovelleaf/tree/8d7736d01afac08d92515330426a41ffcf0f0eb7), run the family example with its lockfile.
 
 Shell
 
@@ -51,7 +51,7 @@ Shell
 cargo run --locked --manifest-path examples/consumer/Cargo.toml --example identity-matrix
 ```
 
-[Example source](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/examples/consumer/ui/identity-matrix.slint#L78)
+[Example source](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/examples/consumer/ui/identity-matrix.slint#L78)
 
 ## Platform evidence
 
@@ -64,7 +64,7 @@ These are the strongest recorded checks for this import. “Compared” covers s
 - Linux Wayland — Untested
 - Linux X11 — Untested
 
-[Test conditions](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/identity-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/identity-verification.md#observations-and-limits)
+[Test conditions](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/identity-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/identity-verification.md#observations-and-limits)
 
 ## Related imports
 

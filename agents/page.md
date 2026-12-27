@@ -1,10 +1,10 @@
-# Use with your agent · Chrovelleaf Beta 1
+# Use with your agent · Chrovelleaf Beta 2
 
 https://recelilious.github.io/chrovelleaf/agents/
 
 Give your coding assistant the exact release, native build steps and a working example. Start with the prompt or attach the Markdown guide if your agent cannot open links.
 
-**Chrovelleaf · Beta 1**Setup, source files and checks
+**Chrovelleaf · Beta 2**Setup, source files and checks
 
  [Download guide](https://recelilious.github.io/chrovelleaf/agents/chrovelleaf.md)
 
@@ -13,11 +13,11 @@ Give your coding assistant the exact release, native build steps and a working e
 Agent instructions
 
 ```
-Use Chrovelleaf Beta 1 to build a native Rust + Slint desktop UI with winit. Read the setup guide at https://recelilious.github.io/chrovelleaf/agents/chrovelleaf.md before editing. If you cannot access it, ask me for chrovelleaf.md.
+Use Chrovelleaf Beta 2 to build a native Rust + Slint desktop UI with winit. Read the setup guide at https://recelilious.github.io/chrovelleaf/agents/chrovelleaf.md before editing. If you cannot access it, ask me for chrovelleaf.md.
 
 Check the existing project structure, target OS, Slint versions and build script first. Keep existing windows, bindings and application state. For a new app, start with the Save button example.
 
-Verify the release archive. Pin Slint and slint-build to 1.19.1. Add Chrovelleaf as a build dependency, register chrovelleaf::library_paths() and import controls from "@chrovelleaf". Use native Slint controls only. The React Spectrum demos are for behavior reference.
+Verify the release archive. Pin Slint and slint-build to 1.19.1. Point the build dependency at the unpacked library and require version = "=0.1.0-beta.2". Register chrovelleaf::library_paths() and import controls from "@chrovelleaf". Use native Slint controls. The React Spectrum demos are for behavior reference.
 
 Build locally. Check mouse and keyboard behavior where available. Report changed files, commands, results and anything you could not test.
 ```
@@ -30,7 +30,7 @@ Add the platform, the files your agent should edit, the controls you need and wh
 
 ## Check the integration
 
-Use the [Beta 1 archive](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-beta.1/chrovelleaf-0.1.0.crate) and verify [SHA256SUMS](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-beta.1/SHA256SUMS). The extracted library sits beside the example app. For existing projects, adjust the relative path and merge the entries into the existing files.
+Use the [Beta 2 archive](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-beta.2/chrovelleaf-0.1.0-beta.2.crate) and verify [SHA256SUMS](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-beta.2/SHA256SUMS). The extracted library sits beside the example app. For existing projects, adjust the relative path and merge the entries into the existing files.
 
 Cargo.toml
 
@@ -47,7 +47,7 @@ slint = { version = "=1.19.1", default-features = false, features = [
 ] }
 
 [build-dependencies]
-chrovelleaf = { path = "../chrovelleaf-0.1.0", default-features = false }
+chrovelleaf = { path = "../chrovelleaf-0.1.0-beta.2", version = "=0.1.0-beta.2", default-features = false }
 slint-build = "=1.19.1"
 ```
 
@@ -73,4 +73,4 @@ The live web examples show Adobe’s original behavior. The application uses Rus
 
 ## More context
 
-[Agent link index](https://recelilious.github.io/chrovelleaf/llms.txt) · [Slint APIs](https://recelilious.github.io/chrovelleaf/components/) · [Platform support](https://recelilious.github.io/chrovelleaf/platforms/)
+[Agent link index](https://recelilious.github.io/chrovelleaf/llms.txt) · [Slint APIs](https://recelilious.github.io/chrovelleaf/components/) · [Platform support](https://recelilious.github.io/chrovelleaf/platforms/) · [Windows host](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/windows-host.md) · [Guarded dialogs](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/overlays.md#stock-modal-commands)
