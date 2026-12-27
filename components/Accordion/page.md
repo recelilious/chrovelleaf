@@ -1,4 +1,4 @@
-# Accordion · Chrovelleaf Beta 2
+# Accordion · Chrovelleaf RC1
 
 https://recelilious.github.io/chrovelleaf/components/Accordion/
 
@@ -16,7 +16,7 @@ New to Slint? [Register the library in your application.](https://recelilious.gi
 
 ## API reference
 
-Selected Slint declarations from Beta 2, including inherited members. See the family guide for defaults and usage.
+Selected Slint declarations from RC1, including inherited members. See the family guide for defaults and usage.
 
 | Name | Type or signature | Kind |
 | --- | --- | --- |
@@ -25,11 +25,11 @@ Selected Slint declarations from Beta 2, including inherited members. See the fa
 | `enabled` | `bool` | in |
 | `expanded-keys-changed` | `(string)` | callback |
 
-[Family guide](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/disclosure-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/ui/controls/disclosure.slint)
+[Family guide](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/disclosure-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/ui/controls/disclosure.slint)
 
 ## Run the example
 
-From the root of the [Beta 2 source checkout](https://github.com/recelilious/chrovelleaf/tree/8d7736d01afac08d92515330426a41ffcf0f0eb7), run the family example with its lockfile.
+From the root of the [RC1 source checkout](https://github.com/recelilious/chrovelleaf/tree/85367d700b3e9ea3094392738245a1bcdb1060a7), run the family example with its lockfile.
 
 Shell
 
@@ -37,7 +37,7 @@ Shell
 cargo run --locked --manifest-path examples/disclosure/Cargo.toml
 ```
 
-[Example source](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/examples/disclosure/accordion-parts.slint#L86)
+[Example source](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/examples/disclosure/accordion-parts.slint#L86)
 
 ## Platform evidence
 
@@ -50,7 +50,7 @@ These are the strongest recorded checks for this import. “Compared” covers s
 - Linux Wayland — Untested
 - Linux X11 — Untested
 
-[Test conditions](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/disclosure-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/disclosure-verification.md#known-differences)
+[Test conditions](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/disclosure-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/disclosure-verification.md#known-differences)
 
 ## Related imports
 

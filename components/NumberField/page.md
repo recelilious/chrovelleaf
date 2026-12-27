@@ -1,4 +1,4 @@
-# NumberField · Chrovelleaf Beta 2
+# NumberField · Chrovelleaf RC1
 
 https://recelilious.github.io/chrovelleaf/components/NumberField/
 
@@ -16,7 +16,7 @@ New to Slint? [Register the library in your application.](https://recelilious.gi
 
 ## In context
 
-See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/examples/numbers/ui/fixture.slint#L322-L328).
+See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/examples/numbers/ui/fixture.slint#L334-L340).
 
 Slint example excerpt
 
@@ -32,7 +32,7 @@ fractional-number := NumberField {
 
 ## API reference
 
-Selected Slint declarations from Beta 2, including inherited members. See the family guide for defaults and usage.
+Selected Slint declarations from RC1, including inherited members. See the family guide for defaults and usage.
 
 | Name | Type or signature | Kind |
 | --- | --- | --- |
@@ -76,13 +76,15 @@ Selected Slint declarations from Beta 2, including inherited members. See the fa
 | `remember-tab-origin` | `()` | callback |
 | `focus-generation` | `int` | out |
 
-[Family guide](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/numbers-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/ui/controls/number-field.slint)
+[Family guide](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/numbers-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/ui/controls/number-field.slint)
 
-For stock Slint on Windows, see the opt-in [Windows host setup](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/windows-host.md).
+For stock Slint on Windows, see the opt-in [Windows host setup](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/windows-host.md).
+
+If a focused custom sibling clears its own focus, register the handoff immediately before the clear. [Custom focus handoff](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/numberfield-stock-tab.md#when-the-host-explicitly-clears-a-sibling)
 
 ## Run the example
 
-From the root of the [Beta 2 source checkout](https://github.com/recelilious/chrovelleaf/tree/8d7736d01afac08d92515330426a41ffcf0f0eb7), run the family example with its lockfile.
+From the root of the [RC1 source checkout](https://github.com/recelilious/chrovelleaf/tree/85367d700b3e9ea3094392738245a1bcdb1060a7), run the family example with its lockfile.
 
 Shell
 
@@ -90,7 +92,7 @@ Shell
 cargo run --locked --manifest-path examples/numbers/Cargo.toml
 ```
 
-[Example source](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/examples/numbers/ui/currency.slint#L42)
+[Example source](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/examples/numbers/ui/currency.slint#L42)
 
 ## Platform evidence
 
@@ -103,7 +105,7 @@ These are the strongest recorded checks for this import. “Compared” covers s
 - Linux Wayland — Untested
 - Linux X11 — Untested
 
-[Test conditions](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/numbers-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/numbers-verification.md#known-differences)
+[Test conditions](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/numbers-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/numbers-verification.md#known-differences)
 
 ## Related imports
 

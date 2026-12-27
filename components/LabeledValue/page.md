@@ -1,4 +1,4 @@
-# LabeledValue · Chrovelleaf Beta 2
+# LabeledValue · Chrovelleaf RC1
 
 https://recelilious.github.io/chrovelleaf/components/LabeledValue/
 
@@ -16,7 +16,7 @@ New to Slint? [Register the library in your application.](https://recelilious.gi
 
 ## In context
 
-See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/examples/content-consumer/ui/main.slint#L141-L141).
+See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/examples/content-consumer/ui/main.slint#L141-L141).
 
 Slint example excerpt
 
@@ -26,7 +26,7 @@ small := LabeledValue { size: s; label: "Total"; value: "1,234.5"; settings: out
 
 ## API reference
 
-Selected Slint declarations from Beta 2, including inherited members. See the family guide for defaults and usage.
+Selected Slint declarations from RC1, including inherited members. See the family guide for defaults and usage.
 
 | Name | Type or signature | Kind |
 | --- | --- | --- |
@@ -45,11 +45,11 @@ Selected Slint declarations from Beta 2, including inherited members. See the fa
 | `format-number` | `(string, float) -> string` | callback |
 | `formatted-value` | `string` | out |
 
-[Family guide](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/content-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/ui/content/labeled-value.slint)
+[Family guide](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/content-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/ui/content/labeled-value.slint)
 
 ## Run the example
 
-From the root of the [Beta 2 source checkout](https://github.com/recelilious/chrovelleaf/tree/8d7736d01afac08d92515330426a41ffcf0f0eb7), run the family example with its lockfile.
+From the root of the [RC1 source checkout](https://github.com/recelilious/chrovelleaf/tree/85367d700b3e9ea3094392738245a1bcdb1060a7), run the family example with its lockfile.
 
 Shell
 
@@ -57,7 +57,7 @@ Shell
 cargo run --locked --manifest-path examples/content-consumer/Cargo.toml
 ```
 
-[Example source](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/examples/content-consumer/ui/main.slint#L141)
+[Example source](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/examples/content-consumer/ui/main.slint#L141)
 
 ## Platform evidence
 
@@ -70,7 +70,7 @@ These are the strongest recorded checks for this import. “Compared” covers s
 - Linux Wayland — Untested
 - Linux X11 — Untested
 
-[Test conditions](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/content-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/content-verification.md#differences-and-platform-evidence)
+[Test conditions](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/content-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/content-verification.md#differences-and-platform-evidence)
 
 ## Related imports
 

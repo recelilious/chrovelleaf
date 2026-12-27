@@ -1,6 +1,6 @@
-# Chrovelleaf Beta 2 integration guide
+# Chrovelleaf RC1 integration guide
 
-Native Rust and Slint, winit backend. Windows 11 x64 is supported. Linux is Beta with Wayland and XWayland runs under WSLg and earlier virtual display checks. macOS is unsupported and has earlier compile checks only.
+Native Rust and Slint, winit backend. Windows 11 x64 is supported. The stock first window was verified with Rust 1.95. Linux is Beta with Wayland and XWayland runs under WSLg and earlier virtual display checks. macOS is unsupported and has earlier compile checks only.
 React Spectrum examples on the documentation site show upstream behavior in a browser. They do not run the native library. No React, npm, JavaScript or WebView belongs in the native application for this integration.
 
 ## Before changing an existing app
@@ -10,25 +10,31 @@ React Spectrum examples on the documentation site show upstream behavior in a br
 - Register the library on the existing slint_build configuration and compile the existing root .slint file. Keep the app’s backend selection, windows and event loop. Adapt the example to existing callbacks and models.
 - Check actual Slint property and callback names in the pinned sources. React props are not Slint API names.
 - Respect the app's Cargo.lock. Run cargo check, then cargo run --locked after initial resolution. Report any untested platform or interaction.
-- Release notes: https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-beta.2
-- Source: https://github.com/recelilious/chrovelleaf/tree/8d7736d01afac08d92515330426a41ffcf0f0eb7
+- Release notes: https://github.com/recelilious/chrovelleaf/blob/main/docs/rc-1-release-notes.md
+- Source: https://github.com/recelilious/chrovelleaf/tree/85367d700b3e9ea3094392738245a1bcdb1060a7
 - Component index: https://recelilious.github.io/chrovelleaf/components/
 - Settings project: https://recelilious.github.io/chrovelleaf/guides/settings-panel/
 - Platform support: https://recelilious.github.io/chrovelleaf/platforms/
-- Frozen downstream results: https://github.com/recelilious/chrovelleaf/blob/main/docs/beta-2.md#frozen-candidate
+- Frozen downstream results: https://github.com/recelilious/chrovelleaf/blob/main/docs/rc-1.md#frozen-candidate
 - Machine-readable links: https://recelilious.github.io/chrovelleaf/llms.txt
 
 ## Windows host and modal actions
 
-- A stock Slint 1.19.1 application with one Windows window can opt in to the `windows-host` feature on the runtime dependency for menu capture cancellation, NumberField Tab handoff and system preference updates. Keep the same exact Chrovelleaf version and path as the build dependency. Keep existing low-level adapters for applications with their own event loop. [Windows host setup](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/windows-host.md)
-- For stock dialogs, use one `OverlayFocusHost` per window, use `background-enabled` for background commands, opt in with `guard-actions: true` and bind child commands to `actions-enabled` alongside their original eligibility. Apply the same eligibility to custom accessibility callbacks. Stock Slint can expose covered content as disabled or readable. The extended profile adds full provider-tree isolation. [Guarded dialog setup](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/overlays.md#stock-modal-commands)
+- A stock Slint 1.19.1 application with one Windows window can opt in to the `windows-host` feature on the runtime dependency for menu capture cancellation, NumberField Tab handoff and system preference updates. Keep the same exact Chrovelleaf version and path as the build dependency. Keep existing low-level adapters for applications with their own event loop. [Windows host setup](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/windows-host.md)
+- For stock dialogs, use one `OverlayFocusHost` per window, use `background-enabled` for background commands, opt in with `guard-actions: true` and bind child commands to `actions-enabled` alongside their original eligibility. Apply the same eligibility to custom accessibility callbacks. Stock Slint can expose covered content as disabled or readable. The extended profile adds full provider-tree isolation. [Guarded dialog setup](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/overlays.md#stock-modal-commands)
+
+## Editing behavior in RC1
+
+- Use the extended workspace for one-step undo of selection replacement. Stock Slint 1.19.1 records deletion and insertion separately. [Replacement history](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/text-fields-verification.md#selection-replacement-history)
+- To dismiss a fine-pointer `TableView` edit without an `edit-canceled` callback, set `notify-on-fine-escape: false`. Existing handlers keep the default behavior. Explicit Cancel and coarse-pointer Escape still notify. [Table editing rules](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/tables-contract.md#model-and-input)
+- For stock NumberField navigation on Windows, record the focused custom sibling with `remember_before_clear()` immediately before it explicitly clears focus. This is an opt-in using the Windows host handle or low-level adapter. [Custom focus handoff](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/numberfield-stock-tab.md#when-the-host-explicitly-clears-a-sibling)
 
 ## Release downloads
 
-Compare each download with its filename entry in [SHA256SUMS](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-beta.2/SHA256SUMS) before extraction. Use the GitHub Releases archive and pin the unpacked path to version `=0.1.0-beta.2`.
+Compare each download with its filename entry in [SHA256SUMS](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-rc.1/SHA256SUMS) before extraction. Use the GitHub Releases archive and pin the unpacked path to version `=0.1.0-rc.1`.
 
-- [`chrovelleaf-0.1.0-beta.2.crate`](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-beta.2/chrovelleaf-0.1.0-beta.2.crate) · SHA-256 `a14210d9e1563651717e2c4885d5c915aa5e2b33e14265ff857e337bb813ade7`
-- [`chrovelleaf-extended-0.1.0-beta.2-v1.tar.gz`](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-beta.2/chrovelleaf-extended-0.1.0-beta.2-v1.tar.gz) · SHA-256 `298b4ad1e37c3bc5b4e8ee5773989c50288ec61bcc354db1d8f0ee60742c7e9a`
+- [`chrovelleaf-0.1.0-rc.1.crate`](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-rc.1/chrovelleaf-0.1.0-rc.1.crate) · SHA-256 `ead28a79f4d679439ea24e2638b143f3147716a071cb6d7f2ccc09b6bfad4354`
+- [`chrovelleaf-extended-0.1.0-rc.1-v1.tar.gz`](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-rc.1/chrovelleaf-extended-0.1.0-rc.1-v1.tar.gz) · SHA-256 `8d098885ec4cafc1668a9457fc25ae400c0f8207dc798bd67d6c085c79bbcccd`
 
 # New application walkthrough
 
@@ -36,23 +42,25 @@ Compare each download with its filename entry in [SHA256SUMS](https://github.com
 
 Open a native Slint window with a **Save** button. When you activate it, Slint updates the label from the state your application owns.
 
-Use Rust 1.95 or newer and the build tools for your platform. Windows 11 x64 is supported. Use the MSVC toolchain, Visual Studio C++ build tools and the Windows SDK. Linux is Beta, with Beta 2 checks on WSLg Wayland and XWayland and earlier virtual display checks. macOS is unsupported and has earlier compile checks only. [Fedora WSLg setup](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/linux-wslg.md) · [Earlier virtual display checks](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/linux-servers.md)
+Use Rust 1.95 or newer and the build tools for your platform. Windows 11 x64 is supported. Use the MSVC toolchain, Visual Studio C++ build tools and the Windows SDK. Linux is Beta, with RC1 checks on WSLg Wayland and XWayland and earlier virtual display checks. macOS is unsupported and has earlier compile checks only. [Fedora WSLg setup](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/linux-wslg.md) · [Earlier virtual display checks](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/linux-servers.md)
 
 <a id="1-download-preview-8-and-create-an-app"></a>
 <a id="download-preview-8-and-create-an-app"></a>
 <a id="1-download-beta-1-and-create-an-app"></a>
 <a id="download-beta-1-and-create-an-app"></a>
+<a id="1-download-beta-2-and-create-an-app"></a>
+<a id="download-beta-2-and-create-an-app"></a>
 
-## 1. Download Beta 2 and create an app
+## 1. Download RC1 and create an app
 
-Download both files into a new working directory. [Beta 2 Cargo archive](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-beta.2/chrovelleaf-0.1.0-beta.2.crate) · [SHA256SUMS](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-beta.2/SHA256SUMS)
+Download both files into a new working directory. [RC1 Cargo archive](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-rc.1/chrovelleaf-0.1.0-rc.1.crate) · [SHA256SUMS](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-rc.1/SHA256SUMS)
 
-Run `Get-FileHash ./chrovelleaf-0.1.0-beta.2.crate -Algorithm SHA256` in PowerShell or `sha256sum chrovelleaf-0.1.0-beta.2.crate` on Linux. The Beta 2 archive's SHA-256 is `a14210d9e1563651717e2c4885d5c915aa5e2b33e14265ff857e337bb813ade7`. Compare your result with the entry for that filename in `SHA256SUMS` before extracting. [Frozen source revision](https://github.com/recelilious/chrovelleaf/commit/8d7736d01afac08d92515330426a41ffcf0f0eb7)
+Run `Get-FileHash ./chrovelleaf-0.1.0-rc.1.crate -Algorithm SHA256` in PowerShell or `sha256sum chrovelleaf-0.1.0-rc.1.crate` on Linux. The RC1 archive's SHA-256 is `ead28a79f4d679439ea24e2638b143f3147716a071cb6d7f2ccc09b6bfad4354`. Compare your result with the entry for that filename in `SHA256SUMS` before extracting. [Frozen source revision](https://github.com/recelilious/chrovelleaf/commit/85367d700b3e9ea3094392738245a1bcdb1060a7)
 
-From that directory, extract the archive and create the app beside the extracted `chrovelleaf-0.1.0-beta.2` directory.
+From that directory, extract the archive and create the app beside the extracted `chrovelleaf-0.1.0-rc.1` directory.
 
 ```sh
-tar -xf chrovelleaf-0.1.0-beta.2.crate
+tar -xf chrovelleaf-0.1.0-rc.1.crate
 cargo new --bin spectrum-example
 cd spectrum-example
 mkdir ui
@@ -75,7 +83,7 @@ slint = { version = "=1.19.1", default-features = false, features = [
 ] }
 
 [build-dependencies]
-chrovelleaf = { path = "../chrovelleaf-0.1.0-beta.2", version = "=0.1.0-beta.2", default-features = false }
+chrovelleaf = { path = "../chrovelleaf-0.1.0-rc.1", version = "=0.1.0-rc.1", default-features = false }
 slint-build = "=1.19.1"
 ```
 
@@ -134,6 +142,6 @@ fn main() -> Result<(), slint::PlatformError> {
 
 From the app directory, run `cargo run`. Cargo resolves dependencies on the first run and creates `Cargo.lock`. Keep that lockfile with the app and use `cargo run --locked` to reuse its versions.
 
-Click **Save**, or press Tab to focus it and then press Space. The label changes to **Saved**. The Divider stays out of the tab order. [Beta 2 verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/beta-2.md#frozen-candidate) · [Button source and interaction contract](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/button-contract.md) · [Divider source and layout behavior](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/divider.md)
+Click **Save**, or press Tab to focus it and then press Space. The label changes to **Saved**. The Divider stays out of the tab order. [RC1 verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/rc-1.md#frozen-candidate) · [Button source and interaction contract](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/button-contract.md) · [Divider source and layout behavior](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/divider.md)
 
-On a Fedora WSLg host, use `backend-winit-wayland` in place of `backend-winit` to select Wayland explicitly, or `backend-winit-x11` to build for XWayland. Keep the other features and Rust entry point. [Fedora WSLg setup](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/linux-wslg.md)
+On a Fedora WSLg host, use `backend-winit-wayland` in place of `backend-winit` to select Wayland explicitly, or `backend-winit-x11` to build for XWayland. Keep the other features and Rust entry point. [Fedora WSLg setup](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/linux-wslg.md)
