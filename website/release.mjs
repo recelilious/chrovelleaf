@@ -5,25 +5,13 @@ import {existsSync, mkdtempSync, readFileSync, readdirSync, rmSync} from 'node:f
 import {tmpdir} from 'node:os';
 import {join, posix} from 'node:path';
 import {parseNamedExports, readDeliveryStatus, readPublicExports, stripSlintComments} from '../tools/delivery-status.mjs';
-import {packageIdentity} from '../tools/distribution/package-identity.mjs';
+import {releaseAnchors, repo, selectPublishedRelease} from './publication.mjs';
 
-export const repo = 'https://github.com/recelilious/chrovelleaf';
-const {candidate} = JSON.parse(readFileSync(new URL('../project/schedule.json', import.meta.url), 'utf8')).rc1;
-assert.equal(candidate.version, '0.1.0-rc.1');
-assert.equal(candidate.acceptance.result, 'passed');
-export const {version, archive: archiveName, bundle: bundleName} = packageIdentity(candidate.version);
-export const releaseLabel = 'RC1';
-export const tag = 'v' + version;
-export const revision = candidate.revision;
-export const release = repo + '/releases/tag/' + tag;
-export const archive = repo + '/releases/download/' + tag + '/';
-export const digest = candidate.sha256[archiveName];
-export const bundleDigest = candidate.sha256[bundleName];
-assert.match(digest, /^[a-f0-9]{64}$/);
-assert.match(bundleDigest, /^[a-f0-9]{64}$/);
-export const evidence = new URL(candidate.acceptance.evidence, repo + '/blob/main/').href;
-export const releaseNotes = repo + '/blob/main/docs/rc-1-release-notes.md';
-export const source = repo + '/blob/' + revision + '/';
+export {repo};
+export const publication = selectPublishedRelease(JSON.parse(readFileSync(new URL('../project/schedule.json', import.meta.url), 'utf8')));
+export const {version, archiveName, bundleName, releaseLabel, tag, revision, release, archive,
+  digest, bundleDigest, evidence, releaseNotes, source} = publication;
+export const anchors = releaseAnchors(publication);
 export const targets = {
   'windows-winit': 'Windows', 'linux-wslg-wayland': 'WSLg Wayland',
   'linux-wslg-xwayland': 'WSLg XWayland', 'macos-winit': 'macOS',

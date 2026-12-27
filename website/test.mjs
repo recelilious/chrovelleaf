@@ -9,7 +9,8 @@ import {checkNavigation} from './test-navigation.mjs';
 import {checkArticle} from './test-article.mjs';
 import {checkSearch} from './test-search.mjs';
 import {checkSidebar} from './test-sidebar.mjs';
-import {archive, archiveName, bundleDigest, bundleName, digest, evidence, release, releaseLabel, releaseNotes, revision, source, tag, version} from './release.mjs';
+import {assertReleaseReferences} from './publication.mjs';
+import {anchors, archive, archiveName, bundleDigest, bundleName, digest, evidence, publication, release, releaseLabel, releaseNotes, revision, source, version} from './release.mjs';
 
 const root = fileURLToPath(new URL('./dist/', import.meta.url));
 const prefix = '/chrovelleaf/';
@@ -28,9 +29,11 @@ assert.equal(controls.length,137);
 assert(html('').includes('href="'+release+'"') && html('').includes(releaseLabel));
 assert(html('components/').replaceAll('<!-- -->','').includes(releaseLabel+' · Reference'));
 assert(html('llms.txt').includes(release));
-for (const id of ['download-preview-8-and-create-an-app','download-beta-1-and-create-an-app',
-  'download-beta-2-and-create-an-app','download-rc1-and-create-an-app'])
+for (const id of anchors.downloadAliases)
   assert(html('guides/first-window/').includes('id="'+id+'"'), id);
+for (const id of [...anchors.upgradeAliases, anchors.upgrade])
+  assert(html('platforms/').includes('id="'+id+'"'), id);
+assert(html('agents/').includes('/platforms/#'+anchors.upgrade));
 for (const path of ['guides/first-window/', 'agents/chrovelleaf.md']) {
   for (const value of [archive+archiveName, archive+'SHA256SUMS', digest, revision, '../chrovelleaf-'+version])
     assert(html(path).includes(value), path+' must match the frozen '+releaseLabel+' package: '+value);
@@ -58,9 +61,7 @@ for (const name of ['Dialog','AlertDialog']) {
 }
 for (const [path, data] of files) {
   if (!/\/$|\.(md|txt)$/.test(path)) continue;
-  for (const [,linkedTag] of data.toString().matchAll(/chrovelleaf\/releases\/(?:tag|download)\/(v[\w.-]+)/g))
-    assert.equal(linkedTag, tag, path);
-  assert(!/chrovelleaf-(?:extended-)?0\.1\.0(?:-beta\.2)?(?:\.crate|-v1\.tar\.gz)\b/.test(data.toString()), path);
+  assertReleaseReferences(data.toString(), publication, path);
 }
 assert(html('agents/chrovelleaf.md').includes(readFileSync(new URL('../docs/wiki/First-Window.md',import.meta.url),'utf8')
   .replaceAll('\r\n','\n').split('[Continue to the settings panel]')[0].trim()));
@@ -118,6 +119,7 @@ for (const path of pages) {
   }
 }
 console.log(pages.length+' pages, '+checked+' local links, assets and anchors. Verified both tutorial listings.');
+if (process.argv.includes('--static-only')) process.exit(0);
 
 const types = {'.js':'text/javascript','.css':'text/css','.png':'image/png','.gif':'image/gif',
   '.svg':'image/svg+xml','.woff2':'font/woff2','.txt':'text/plain','.md':'text/markdown'};

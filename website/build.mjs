@@ -13,13 +13,21 @@ import {icon, art, logo} from './graphics.mjs';
 import {agentGuide} from './agents.mjs';
 import {pageMarkdown} from './page-markdown.mjs';
 import {buildBrowser} from './browser.mjs';
-import {archive, bundleName, evidence, readRelease, releaseLabel, releaseNotes, repo, revision, release, source, version, labels, targets} from './release.mjs';
+import {assertFirstWindowRelease, assertReleaseReferences, preserveDownloadAnchors, sectionId} from './publication.mjs';
+import {anchors, archive, bundleName, evidence, publication, readRelease, releaseLabel, releaseNotes, repo, revision, release, source, version, labels, targets} from './release.mjs';
 
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
+const lessons = ['First-Window', 'Settings-Panel', 'Visual-Tour'].map(name => {
+  const text = readFileSync('../docs/wiki/' + name + '.md', 'utf8').replaceAll('\r\n', '\n');
+  if (name === 'First-Window') assertFirstWindowRelease(text, publication);
+  else assertReleaseReferences(text, publication, name + '.md');
+  return {name, text};
+});
 const {entries, families} = readRelease();
 const output = join(process.cwd(),'dist');
 rmSync(output, {recursive:true, force:true});
 const put = (path, text) => {
+  if (typeof text === 'string' && /\.(?:html|md|txt)$/.test(path)) assertReleaseReferences(text, publication, path);
   const target = join(output,path);
   mkdirSync(dirname(target), {recursive:true});
   writeFileSync(target, text);
@@ -117,7 +125,7 @@ function webExample(name,family) {
 function doc(path,title,category,html,family=null) {
   const sections=[];
   const content=html.replace(/<h2>(.*?)<\/h2>/g,(_,name)=>{
-    const id=name.toLowerCase().replace(/^\d+\. /,'').replace(/[^a-z0-9]+/g,'-').replace(/-$/,'');
+    const id=sectionId(name);
     sections.push([id,name]);
     return `<h2 id="${id}">${name}</h2>`;
   });
@@ -127,10 +135,10 @@ function doc(path,title,category,html,family=null) {
   const blocks=fragment.childNodes.map(block).filter(b=>typeof b!=='string'||b.trim());
   page(path,title,{category,family:family?.id||null,sections,blocks});
 }
-agentGuide({baseURL,entries,put,doc,icon,code,esc});
-for (const [index, file] of ['First-Window','Settings-Panel','Visual-Tour'].entries()){
+agentGuide({baseURL,entries,put,doc,icon,code,esc,firstWindow:lessons[0].text});
+for (const [index, {name:file, text}] of lessons.entries()){
   const [path]=guides[index];
-  let md=readFileSync('../docs/wiki/'+file+'.md','utf8').replaceAll('\r\n','\n');
+  let md=text;
   const title=md.split('\n')[0].slice(2);
   md=md.slice(title.length+2).trim().replaceAll('](First-Window)','](~/site/guides/first-window/)')
     .replaceAll('](Settings-Panel)','](~/site/guides/settings-panel/)')
@@ -145,6 +153,7 @@ for (const [index, file] of ['First-Window','Settings-Panel','Visual-Tour'].entr
   renderer.code=({text,lang})=>code(text,lang,index===0?['Shell','Cargo.toml','build.rs','ui/main.slint','src/main.rs'][n++]:'ui/main.slint');
   let html=marked.parse(md,{renderer}).replaceAll('<table>','<div class="table"><table>').replaceAll('</table>','</table></div>')
     .replace('<p>NATIVEIMAGE</p>','<figure></figure>');
+  if (file==='First-Window') html=preserveDownloadAnchors(html,anchors);
   if (file==='Visual-Tour') html=html.replace('<h2>Sources and credits</h2>',`<h2>Web reference</h2>
     <p>This site uses Adobe React Spectrum 2 for its layout, navigation, typography and controls. The interactive demos in the <a href="~/site/components/">component directory</a> and on the homepage use Adobe’s <a href="https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2">@react-spectrum/s2 1.8.2</a> in your browser. Some examples show several parts together. Open a menu or dialog to see its contents.</p>
     <p>These demos illustrate upstream behavior. They use Inter in place of the Adobe font loader. Native rendering, keyboard behavior and platform support can differ. The Chrovelleaf application runs with Rust, Slint and winit, without React, JavaScript or a WebView. See each import’s test conditions and known differences.</p>
@@ -159,7 +168,7 @@ doc('platforms/','Platform support','Compatibility',`<p>Use ${releaseLabel} with
 <h2>macOS</h2><p><b>Unsupported.</b> Earlier Intel and Apple Silicon compile checks are available. ${releaseLabel} has no Mac desktop verification.</p>
 <h2>Choosing a package</h2><p>Start with the <a href="~/site/guides/first-window/">stock Cargo archive</a>. The <a href="${archive+bundleName}">matching extended bundle</a> adds native accessibility and overlay behavior through patched dependencies. Compare the download against its entry in <a href="${archive}SHA256SUMS">SHA256SUMS</a>. Follow the <a href="${source}docs/distribution.md">licensing and distribution guide</a> before shipping an application.</p>
 <p>Both packages passed the <a href="${evidence}">six downstream checks</a> with software rendering on Windows and both WSLg client paths.</p>
-<a id="upgrading-from-preview-8"></a><a id="upgrading-to-beta-2"></a><h2>Upgrading to ${releaseLabel}</h2>
+${anchors.upgradeAliases.map(id=>`<a id="${id}"></a>`).join('')}<h2>Upgrading to ${releaseLabel}</h2>
 <p>Keep the <code>@chrovelleaf</code> import and <code>library_paths()</code> build setup. Pin the resolved package to <code>${version}</code>.</p>
 <ul><li>Use the extended bundle for one-step undo of text replacement. Stock Slint 1.19.1 still records deletion and insertion separately. <a href="${source}docs/text-fields-verification.md#selection-replacement-history">Replacement history</a></li>
 <li>Set <code>notify-on-fine-escape: false</code> on <code>TableView</code> to dismiss a fine-pointer edit without a cancellation callback. The default preserves existing handlers. Explicit Cancel and coarse-pointer Escape still notify. <a href="${source}docs/tables-contract.md#model-and-input">Table editing rules</a></li>

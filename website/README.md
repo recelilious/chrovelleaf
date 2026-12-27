@@ -1,6 +1,6 @@
 # Documentation site
 
-GitHub Pages serves the static site built locally from this directory. Adobe React Spectrum 2 powers the documentation UI and the behavior examples. This build documents RC1. The native library has no dependency on this site.
+GitHub Pages serves the static site built locally from this directory. Adobe React Spectrum 2 powers the documentation UI and the behavior examples. The site documents the most recent published Chrovelleaf release recorded in `project/schedule.json`. The native library has no dependency on this site.
 
 ## Publishing contract
 
@@ -11,7 +11,7 @@ GitHub Pages serves the static site built locally from this directory. Adobe Rea
 
 ## Build and check
 
-Use Node 24, npm, Git and tar. A full checkout must contain the [frozen RC1 commit](https://github.com/recelilious/chrovelleaf/commit/85367d700b3e9ea3094392738245a1bcdb1060a7). Run these commands at the repository root after checking the project gate.
+Use Node 24, npm, Git and tar. A full checkout must contain the frozen source revision of the selected publication. Run these commands at the repository root after checking the project gate.
 
 ```sh
 npm ci --prefix website
@@ -24,6 +24,8 @@ npm --prefix website test
 The build replaces `website/dist/`. It reads a temporary Git archive, checks the expected exports and extracts public declarations and short examples. Longer examples link to their source. The browser loads the search index locally. It sends no queries to a server.
 
 The tests serve the output on loopback under `/chrovelleaf/`, check internal links and anchors, compare rendered code with both lessons and run Chromium with and without JavaScript. The copy test substitutes an in-memory clipboard. Use a local static server rooted at `website/dist/` for manual visual checks.
+
+Run `node --test website/test-publication.mjs` for release selection and stale asset regressions. Run `node website/test.mjs --static-only` after a build to check rendered release links and anchors without starting Chromium.
 
 ## Site architecture
 
@@ -65,7 +67,7 @@ Chromium loads each import at a phone viewport and checks the frame for errors, 
 
 ## Agent guide
 
-`agents.mjs` generates the [agent page](https://recelilious.github.io/chrovelleaf/agents/), a complete downloadable Markdown walkthrough and `llms.txt` with absolute links to all imports. `release.mjs` reads the version, source revision and archive hashes from the frozen candidate in `project/schedule.json`. Keep the verified code in `docs/wiki/First-Window.md` as the single source for the fresh project. Check the rendered download against that lesson.
+`agents.mjs` generates the [agent page](https://recelilious.github.io/chrovelleaf/agents/), a complete downloadable Markdown walkthrough and `llms.txt` with absolute links to all imports. `release.mjs` selects the accepted candidate whose release is marked published and has the latest publication date in `project/schedule.json`. It uses that source revision and derives the archive names from that version. When publishing, update the verified lessons under `docs/wiki` for the selected release. The build validates the first-window links, revision, digest and exact Cargo pin against the published metadata.
 
 ## Deploy
 
