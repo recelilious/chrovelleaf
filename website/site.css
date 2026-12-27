@@ -24,10 +24,10 @@ p{color:var(--sub)}
 .skip:focus{top:10px}
 header{background:var(--paper);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5}
 .bar,.brand,nav,.tools,.line,.section-title,.actions,.text-link,.primary,.secondary,.version,.icon,.search,.file,.file span,.copy,footer .shell,.footlinks,.shape,.shape button,.swatches,.swatches button,.query,.crumb,.filter,.names a,.next-page,figcaption,.sidebar summary{display:flex;align-items:center}
-.bar{height:74px;gap:clamp(25px,4.4vw,72px)}
+.bar{height:74px;gap:clamp(23px,3.35vw,60px)}
 .brand{font-size:21px;font-weight:725;letter-spacing:-.057em;gap:8px;width:max-content}
 .brand:hover{color:var(--ink)}
-nav{gap:clamp(19px,2.3vw,36px);height:100%}
+nav{gap:clamp(18px,1.95vw,31px);height:100%}
 nav a{height:100%;display:grid;align-items:center;font-size:14px;font-weight:510;color:var(--sub);position:relative}
 nav [aria-current],nav a:hover,.sidebar a[aria-current]{color:var(--accent)}
 nav a[aria-current]:after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:2px;background:var(--accent)}
@@ -85,17 +85,32 @@ input[type=range]::-moz-range-thumb{height:12px;width:12px;background:var(--base
 .tile:nth-child(3) .specimen{background:color-mix(in srgb,#35d9be 11%,var(--base))}
 .tile>a{display:flex;align-items:center;justify-content:space-between;font-weight:590;padding:14px 14px 10px}
 .tile>a svg{color:var(--muted)}
-.sample-buttons{display:flex;gap:10px}
-.sample-buttons button{border:1.5px solid var(--ink);border-radius:28px;font-size:14px;line-height:36px;font-weight:640;padding:0 17px}
-.sample-buttons button:last-child{background:var(--blue);border-color:var(--blue);color:white;min-width:132px}
-.sample-buttons button:active{transform:scale(.96)}
-.switches,.slider{width:70%;max-width:224px;font-weight:500;font-size:14px}
-.switches label{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
-.switches label+label{margin-top:17px}
-.switches input{margin:0;appearance:none;border-radius:24px;width:34px;height:20px;border:2px solid var(--sub);cursor:pointer;display:flex;align-items:center}
-.switches input:before{content:'';width:10px;height:10px;transform:translateX(3px);background:var(--sub);border-radius:50%;transition:transform .15s}
-.switches input:checked{background:var(--blue);border-color:var(--blue)}
-.switches input:checked:before{transform:translateX(17px);background:white}
+.agent-link{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:570;color:var(--accent);margin-top:18px;width:max-content}
+.agent-link:hover{text-decoration:underline;text-underline-offset:4px}
+.agent-files{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-top:24px;background:var(--light);padding:22px;border-radius:16px}
+.agent-files span{display:block;font-size:14px;color:var(--sub)}
+.agent-files .primary{height:42px;font-size:14px}
+.prompt pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.prompt pre code{font:15px/1.6 Inter,system-ui,sans-serif}
+.prompt .copy{color:var(--accent);font-weight:620}
+.prose blockquote{margin:21px 0;padding:14px 22px;background:var(--well);border-left:3px solid var(--accent)}
+iframe{display:block;width:100%;border:0}
+.reference{border:1px solid var(--border);border-radius:15px;background:var(--well);overflow:hidden;margin:24px 0}
+.reference .file{color:var(--sub);flex-wrap:wrap;gap:4px}
+.prose .reference p{font-size:13px;margin:0;padding:13px 19px;background:var(--base);border-top:1px solid var(--border);line-height:1.5}
+.specimen iframe{height:100%}
+.tile,.specimen{min-width:0}
+
+
+
+
+
+
+
+
+
+
+
 .learning{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:10%;padding-block:80px}
 .learning img,.prose img{width:100%;height:auto;display:block;border-radius:16px;border:1px solid var(--border)}
 .learning h2{margin-top:12px}
@@ -192,7 +207,7 @@ dialog::backdrop{background:#14102d60;backdrop-filter:blur(4px)}
 .hint{border-top:1px solid var(--border);padding:12px 22px;color:var(--sub);font-size:13px}
 #announcement:not(:empty){position:fixed;bottom:32px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--base);font-size:14px;border-radius:28px;padding:10px 19px;z-index:8;box-shadow:var(--shadow)}
 
-@media(max-width:1150px){
+@media(max-width:1210px){
   .shell{width:92%}
   .bar{gap:3vw}
   nav{gap:1.8vw}
@@ -205,15 +220,15 @@ dialog::backdrop{background:#14102d60;backdrop-filter:blur(4px)}
   .shape{right:2%;top:5%}
   .names{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
-@media(max-width:1000px){
+@media(max-width:1050px){
   .bar{gap:2.6vw}
   .search{padding:0;justify-content:center;width:36px;background:none;border:none;color:var(--ink);margin:0}
   .search span{display:none}
   .primary,.secondary{font-size:14px;height:45px;padding:0 15px;gap:8px}
-  .sample-buttons button{padding-inline:12px}
+
   .tiles{gap:13px}
 }
-@media(max-width:890px){
+@media(max-width:945px){
   .bar{height:64px}
   .js .hamburger{display:flex}
   nav{height:auto;gap:0}
@@ -227,7 +242,7 @@ dialog::backdrop{background:#14102d60;backdrop-filter:blur(4px)}
   .hero{grid-template-columns:1fr;gap:24px;padding:42px 0}
   .intro{padding:0;text-align:center}
   .intro h1{font-size:clamp(42px,9.5vw,68px);margin:19px 0 15px}
-  .version,.intro p{margin-inline:auto}
+  .version,.intro p,.agent-link{margin-inline:auto}
   .actions{justify-content:center;margin-top:24px}
   .studio{width:min(100%,540px);justify-self:center}
   .palette{right:5%}
@@ -235,7 +250,7 @@ dialog::backdrop{background:#14102d60;backdrop-filter:blur(4px)}
   .sidebar{display:none}
   .learning{gap:5%}
   .tiles{grid-template-columns:1fr}
-  .specimen{height:132px}
+  .specimen{height:150px}
   .directory{padding-block:40px 64px}
   .names{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -285,7 +300,6 @@ dialog::backdrop{background:#14102d60;backdrop-filter:blur(4px)}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important}}
 @media(forced-colors:active){
   .intro h1 em{-webkit-text-fill-color:currentColor}
-  .switches input,input[type=range]{appearance:auto}
+  input[type=range]{appearance:auto}
   .swatches button{forced-color-adjust:none}
-  .switches input:before{display:none}
 }
