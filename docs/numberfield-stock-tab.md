@@ -68,7 +68,20 @@ app.on_remember_before_clear(move || sibling.remember_before_clear());
 
 With the low-level adapter, call `origin.remember_before_clear(app.window(), app.get_focus_generation())` instead. Keep the existing key handler. If you omit this callback, Slint still resumes from the window boundary. The new handoff consumes one eligible press. It never refocuses the cleared sibling just to send it another blur.
 
-On Windows x64 the [numeric fixture](../examples/numbers/ui/fixture.slint) exercised both themes on a Slint software window. After disabling and re-enabling Amount, focusing After amount and clearing it, the forward walk reached **Last** and the reverse walk reached **Amount**. The fixture saw one blur per clear, consumed the position once and rejected stale generations and subsequent owners. The desktop capture confirmed forward key-down and release in light mode before a later foreground change interrupted the reverse capture. This is partial desktop evidence.
+On Windows x64 the [numeric fixture](../examples/numbers/ui/fixture.slint) exercised both themes on a Slint software window. After disabling and re-enabling Amount, focusing After amount and clearing it, the forward walk reached **Last** and the reverse walk reached **Amount**. The fixture saw one blur per clear, consumed the position once and rejected stale generations and subsequent owners.
+
+### RC1 desktop result
+
+On Windows 11 x64, all **72 distinct observations** in the scoped comparison matched the saved Chromium 141.0.7390.37 reference. The run used winit, the software renderer, 96 DPI, scale 1 and simulated Windows input. The three routes were re-enabling the editor, moving focus to a sibling and clearing a focused sibling. Each ran forward and backward in light and dark.
+
+| Explicit clear after focusing After amount | Tab down and up | Shift+Tab down and up |
+| --- | --- | --- |
+| Light | Last | Amount, 2 px ring and RGB (19, 19, 19) border |
+| Dark | Last | Amount, 2 px ring and RGB (242, 242, 242) border |
+
+In both themes the committed value and draft stayed at 3, with no change callback. We checked the foreground window, UI Automation provider and process, winit key edges at each sample, focus owner, ring, border, enabled state and value against the recorded browser behavior.
+
+The first light session lost foreground after 34 valid samples. Its unobserved key edges were discarded. A separate process ran the complete six-phase reverse route. Its four setup states matched the earlier trace. Only the two missing samples counted toward coverage. The dark process supplied all 36 samples. We checked each process independently against its own marker, PID and log offsets. All three used the same executable (SHA-256 `caea106ea043c03170db94c2ac9e806ea25cb66b602ea34c9fdbbf37493594a8`). The [standard scoped command](#windows) reproduces both themes in one pass.
 
 ## Windows results before the explicit handoff
 
