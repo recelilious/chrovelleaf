@@ -306,6 +306,18 @@
   ],
   "tasks": [
     {
+      "id": "docs-interactions",
+      "issue": 704,
+      "title": "Align documentation navigation, search and component details with Spectrum 2",
+      "owner": "root",
+      "branch": "codex/docs-interactions",
+      "pr": 705,
+      "needs": ["spectrum-navigation"],
+      "status": "done",
+      "acceptance": "Check the pinned Adobe sidebar, search, component pages, motion and keyboard behavior. Publish verified Pages and link the Wiki landing page.",
+      "resume": "Published Pages 61da0d65308f51b0b1386fd36312cb67b1ab402a from b14b5e6efb7178e726be4251438761725bd7d7aa and Wiki entry 9275ee61a32209391978caf415aba331b0b8eceb. Checked 144 pages, 8817 internal references, all 137 demos, the public Wiki and 26 live file digests. Live Chrome 159 and Edge 159 passed navigation, search, history, editable examples, reduced motion and static API checks. See website/README.md for differences from Adobe. Firefox, Safari and physical phones untested."
+    },
+    {
       "id": "spectrum-navigation",
       "issue": 702,
       "title": "Match Spectrum 2 navigation and eliminate light flashes in dark mode",

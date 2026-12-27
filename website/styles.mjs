@@ -3,7 +3,7 @@ import {createRequire} from 'node:module';
 import {writeFileSync} from 'node:fs';
 const require = createRequire(new URL('../reference/package.json', import.meta.url));
 process.env.NODE_ENV = 'production';
-const {style, color, baseColor, focusRing, space} = require('@react-spectrum/s2/style');
+const {style, color, baseColor, focusRing, space, lightDark} = require('@react-spectrum/s2/style');
 
 // Use Adobe's compiler in the local build. Only the generated classes and
 // stylesheet reach the page. The server and browser share one class map.
@@ -16,6 +16,18 @@ export function spectrumStyles() {
     backgroundColor:{...baseColor('gray-100'),default:'transparent'}
   };
   const rules = {
+    searchOverlay:{backgroundColor:'transparent-black-500'},
+    searchPanel:{backgroundColor:'layer-1',boxShadow:'elevated',borderRadius:'xl',
+      outlineStyle:'solid',outlineWidth:1,outlineColor:lightDark('transparent-white-25','transparent-white-100')},
+    transition:{transition:'default'},
+    docPanel:{backgroundColor:'base',borderRadius:'xl',boxShadow:'emphasized'},
+    docTitle:{font:{default:'heading-2xl',lg:'heading-3xl'},color:'heading'},
+    tocTitle:{font:'title',color:'heading'},
+    tocLink:{...focusRing(),minHeight:32,boxSizing:'border-box',paddingX:4,display:'flex',
+      alignItems:'center',gap:space(6),font:'ui',color:'neutral',fontWeight:{default:'normal',isCurrent:'bold'},
+      textDecoration:'none',borderRadius:'default',transition:'default'},
+    tocMark:{width:2,height:'[1lh]',flexShrink:0,borderRadius:'full',transition:'default',
+      backgroundColor:{default:'transparent',isHovered:'gray-400',isCurrent:'gray-800'}},
     navLink:{...surface,height:32,paddingX:'edge-to-text'},
     navIcon:{...surface,height:32,paddingX:space(6)},
     navHome:{...surface,minHeight:48,paddingX:12,columnGap:space(10)},

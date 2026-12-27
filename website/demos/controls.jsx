@@ -31,8 +31,12 @@ function Interval() {
 function Copies() {
   return <NumberField label="Copies" minValue={1} maxValue={25} defaultValue={2}/>;
 }
-function Rule() {
-  return <div className="stack wide">Project <Divider/> Preferences <Divider size="L"/> Account</div>;
+function Rule({settings}) {
+  if(!settings) return <div className="stack wide">Project <Divider/> Preferences <Divider size="L"/> Account</div>;
+  const {orientation,size,staticColor}=settings;
+  return <div className={'divider-specimen '+orientation}>
+    <Divider orientation={orientation} size={size} staticColor={staticColor || undefined}/>
+  </div>;
 }
 function Channels() {
   return <CheckboxGroup label="Send updates by" defaultValue={['email']}>

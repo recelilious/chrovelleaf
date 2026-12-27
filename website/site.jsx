@@ -7,9 +7,7 @@ import {Heading} from '@react-spectrum/s2/Heading';
 import {Text} from '@react-spectrum/s2/Text';
 import {SearchField} from '@react-spectrum/s2/SearchField';
 import {ToastContainer} from '@react-spectrum/s2/Toast';
-import {Divider} from '@react-spectrum/s2/Divider';
-import {SideNav, SideNavItem, SideNavItemContent, SideNavItemLink, SideNavSection, SideNavHeader} from '@react-spectrum/s2/SideNav';
-import {Breadcrumbs, Breadcrumb} from '@react-spectrum/s2/Breadcrumbs';
+import {Sidebar,Contents,MobileContents} from './doc-nav.jsx';
 import {s} from 'site-styles';
 import '@react-spectrum/s2/page.css';
 import './site.css';
@@ -44,55 +42,30 @@ function Directory({base,groups}) {
   </section>;
 }
 
-function destination(base,url,title) {
-  return <SideNavItem key={url} id={url} href={base+url} textValue={title}>
-    <SideNavItemContent><SideNavItemLink><Text>{title}</Text></SideNavItemLink></SideNavItemContent>
-  </SideNavItem>;
-}
-
-function Sidebar({base,path,family,guides,groups}) {
-  return <aside className="sidebar">
-    <SideNav aria-label="Documentation" selectedRoute={base+path} defaultExpandedKeys={family?[family]:[]}>
-      <SideNavSection id="learn">
-        <SideNavHeader>Learn</SideNavHeader>
-        {guides.map(([to,title])=>destination(base,to,title))}
-      </SideNavSection>
-      <SideNavSection id="reference">
-        <SideNavHeader>Reference</SideNavHeader>
-        {destination(base,'components/','All components')}
-        {groups.map(group=><SideNavItem key={group.id} id={group.id} textValue={group.title} hasChildItems>
-          <SideNavItemContent><Text>{group.title}</Text></SideNavItemContent>
-          {group.names.map(name=>destination(base,'components/'+name+'/',name))}
-        </SideNavItem>)}
-      </SideNavSection>
-    </SideNav>
-  </aside>;
-}
-
 function Guide(props) {
-  const {base,title,category,family,sections,blocks,release}=props;
-  return <div className="shell doc">
+  const {base,path,title,family,blocks,repo}=props;
+  return <div className="doc">
     <Sidebar {...props}/>
-    <article className="prose">
-      <Breadcrumbs aria-label="Location">
-        <Breadcrumb href={base+(family?'components/':'guides/first-window/')}>{family?'Components':'Guides'}</Breadcrumb>
-        <Breadcrumb>{category}</Breadcrumb>
-      </Breadcrumbs>
-      <Heading level={1} UNSAFE_className={s.h1}>{title}</Heading>
-      <Article blocks={blocks} base={base} title={title}/>
-    </article>
-    <aside className={'toc '+s.small}>
-      <Text UNSAFE_className={s.detail}>On this page</Text>
-      {sections.map(([id,label])=><Link key={id} href={'#'+id} isQuiet variant="secondary">{label}</Link>)}
-      <Divider size="S"/>
-      <Link href={release} isStandalone>Preview 8</Link>
-    </aside>
+    <div className={'doc-panel '+s.docPanel}>
+      <div className="doc-flow" id="top">
+        <article key={path} className={'prose'+(family?' component-doc':'')}>
+          <Heading level={1} UNSAFE_className={family?s.docTitle:s.h1}>
+            {family ? title.split(/(?=[A-Z][a-z])/).map((word,i)=>
+              <React.Fragment key={i}>{i>0 && <wbr/>}{word}</React.Fragment>) : title}
+          </Heading>
+          <Article blocks={blocks} base={base} title={title}/>
+        </article>
+        <Footer base={base} repo={repo}/>
+      </div>
+      <Contents key={path} {...props}/>
+    </div>
   </div>;
 }
 
 export function Site(initial) {
   const {page:props,router}=usePage(initial);
   const {base,path,repo}=props;
+  const reading=!!path && path!=='components/';
   // Inherit page.css and the pre-paint scheme during SSR and hydration.
   // An explicit light Provider here would override a saved dark preference.
   const [theme,setTheme]=useState();
@@ -109,11 +82,13 @@ export function Site(initial) {
   },[]);
   return <Provider router={router} colorScheme={theme} locale="en-US" background="base" UNSAFE_className={'site-provider '+s.body}>
     <Link href="#main" UNSAFE_className={'skip '+s.note}>Skip to content</Link>
-    <Header {...props} theme={theme} onTheme={change}/>
-    <main id="main" key={path} tabIndex={-1}>
+    <Header {...props} theme={theme} onTheme={change}>
+      {reading && props.sections.length>1 && <MobileContents key={path} {...props}/>}
+    </Header>
+    <main id="main" tabIndex={-1}>
       {!path?<Home base={base} release={props.release}/>:path==='components/'?<Directory {...props}/>:<Guide {...props}/>}
     </main>
-    <Footer base={base} repo={repo}/>
+    {!reading && <Footer base={base} repo={repo}/>}
     <ToastContainer/>
   </Provider>;
 }

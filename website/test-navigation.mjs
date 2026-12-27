@@ -19,7 +19,9 @@ export async function checkNavigation(browser,base,timeout=5000) {
           samples.count++;
           const surfaces=[document.documentElement,document.querySelector('.site-provider'),header];
           const backgrounds=surfaces.map(el=>getComputedStyle(el).backgroundColor);
-          if (backgrounds.join('/')!=='rgb(17, 17, 17)/rgb(17, 17, 17)/rgb(27, 27, 27)')
+          const panel=document.querySelector('.doc-panel');
+          if (backgrounds.join('/')!=='rgb(17, 17, 17)/rgb(17, 17, 17)/rgb(27, 27, 27)' ||
+              (panel && getComputedStyle(panel).backgroundColor!=='rgb(17, 17, 17)'))
             samples.failures.push(backgrounds);
         }
         requestAnimationFrame(check);
@@ -65,7 +67,8 @@ export async function checkNavigation(browser,base,timeout=5000) {
     await page.waitForSelector('.agent-files');
     await page.locator('.ch-footer-links a').first().click();
     await page.waitForURL(base+'examples/#sources-and-credits');
-    await page.waitForFunction(()=>document.getElementById('sources-and-credits')?.getBoundingClientRect().top>=64 && scrollY>0);
+    await page.waitForFunction(()=>document.getElementById('sources-and-credits')?.getBoundingClientRect().top>=64 &&
+      document.querySelector('.doc-panel')?.scrollTop>0);
     // A slow response must never replace a more recent destination.
     let release;
     const hold=new Promise(resolve=>{release=resolve;});

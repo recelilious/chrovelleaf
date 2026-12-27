@@ -11,6 +11,7 @@ import ini from 'highlight.js/lib/languages/ini';
 import bash from 'highlight.js/lib/languages/bash';
 import {icon, art, logo} from './graphics.mjs';
 import {agentGuide} from './agents.mjs';
+import {pageMarkdown} from './page-markdown.mjs';
 import {buildBrowser} from './browser.mjs';
 import {readRelease, repo, revision, release, source, labels, targets} from './release.mjs';
 
@@ -54,7 +55,7 @@ hljs.registerLanguage('slint',()=>({
     {className:'title',begin:/\b[A-Z][a-zA-Z]+/},{className:'attr',begin:/[\w-]+(?=\s*:(?!:))/}]
 }));
 function code(text, lang='slint', label=lang) {
-  return `<div data-snippet="${esc(label)}">${hljs.highlight(text,{language:lang}).value}</div>`;
+  return `<div data-snippet="${esc(label)}" data-language="${lang}">${hljs.highlight(text,{language:lang}).value}</div>`;
 }
 const esc = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const nav = [['','Overview'],['guides/first-window/','Guides'],['components/','Components'],['examples/','Examples'],['platforms/','Platforms']];
@@ -121,7 +122,9 @@ function doc(path,title,category,html,family=null) {
     return `<h2 id="${id}">${name}</h2>`;
   });
   const base='../'.repeat(path.split('/').filter(Boolean).length);
-  const blocks=parseFragment(content.replaceAll('~/site/',base)).childNodes.map(block).filter(b=>typeof b!=='string'||b.trim());
+  const fragment=parseFragment(content.replaceAll('~/site/',base));
+  put(path+'page.md',pageMarkdown(title,baseURL+path,fragment));
+  const blocks=fragment.childNodes.map(block).filter(b=>typeof b!=='string'||b.trim());
   page(path,title,{category,family:family?.id||null,sections,blocks});
 }
 agentGuide({baseURL,entries,put,doc,icon,code,esc});
@@ -180,24 +183,30 @@ const purpose = {
   'text-fields':'Collect text, handle edits and show validation feedback.',
   transfer:'Let people pick a file or transfer content by dragging it between views.'
 };
+const descriptions = {
+  Button:'Run a command such as saving changes. Handle the activated callback to update your application state.',
+  Collection:'Pass rows to a list with this data model.',
+  Divider:'Separate related content or controls with a horizontal or vertical rule.',
+  Switch:'Turn a setting on or off.'
+};
 for (const f of families) for (const entry of f.controls) {
   const {name,file,members,verification,alias,sample,usage}=entry;
   const imported = alias && alias!==name ? name+' as '+alias : name;
   const lesson = ['Button','Divider'].includes(name) ? 'guides/first-window/#build-the-ui'
     : ['Checkbox','RadioGroup','Switch'].includes(name) ? 'guides/settings-panel/#bind-the-draft-settings' : '';
   const ref=(path,label)=>`<a href="${source}docs/${path}">${label} ${icon('out',14)}</a>`;
-  const rows=members.map(([key,type,role])=>`<tr><td><code>${esc(key)}</code></td><td>${esc(type)}</td><td>${role}</td></tr>`);
+  const rows=members.map(([key,type,role])=>`<tr><th scope="row"><code>${esc(key)}</code></th><td><code>${esc(type)}</code></td><td>${esc(role)}</td></tr>`);
   const related=f.controls.filter(e=>e!==entry).map(e=>`<a href="~/site/${linkTo(e.name)}">${e.name}</a>`);
-  doc(linkTo(name), name, f.title,`<p>${name==='Collection'?'Pass rows to a list with this data model.':purpose[f.id]}</p>
+  doc(linkTo(name), name, f.title,`<p>${descriptions[name] || purpose[f.id]}</p>
   ${webExample(name,f.id)}
   ${code('import { '+imported+' } from "@chrovelleaf";','slint','Slint import')}
   <p>New to Slint? <a href="~/site/guides/first-window/">Register the library in your application.</a></p>
-  ${sample?`<h2>In context</h2><p>This excerpt uses the surrounding window’s imports and bindings. <a href="${sample.url}">View the full example ${icon('out',14)}</a></p>
-  ${code(sample.block,'slint','Example excerpt')}`:''}
+  ${sample?`<h2>In context</h2><p>See the surrounding imports and bindings in the <a href="${sample.url}">native example source ${icon('out',14)}</a>.</p>
+  ${code(sample.block,'slint','Slint example excerpt')}`:''}
   ${lesson?`<p><a href="~/site/${lesson}">Follow the step-by-step tutorial ${arrow}</a></p>`:''}
   <h2>API reference</h2>
-  ${rows.length?`<p>Selected declarations from Preview 8, including project-defined base types. See the family guide for defaults and usage.</p>
-  <div class="table"><table><thead><tr><th>Name</th><th>Type or signature</th><th>Kind</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`:''}
+  ${rows.length?`<p>Selected Slint declarations from Preview 8, including inherited members. See the family guide for defaults and usage.</p>
+  <div class="table"><table class="slint-api"><thead><tr><th scope="col">Name</th><th scope="col">Type or signature</th><th scope="col">Kind</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`:''}
   <p>${ref(f.api,'Family guide')} · <a href="${source+file}">Slint source ${icon('out',14)}</a></p>
   <h2>Run the example</h2>
   <p>From the root of the <a href="${repo}/tree/${revision}">Preview 8 source checkout</a>, run the family example with its lockfile.</p>

@@ -100,7 +100,7 @@ function Playground({base}) {
             <iframe
               title={`${name} · Adobe Spectrum 2 web reference`}
               loading="lazy"
-              src={`${base}web/demo.html?control=${name}`}
+              src={`${base}web/demo.html?control=${name}&v=${DEMO_VERSION}`}
               height={150}
             />
           </div>

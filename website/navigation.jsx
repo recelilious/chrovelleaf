@@ -15,6 +15,10 @@ function createRouter(initial,setPage) {
   let root, canonicalRoot, pending, active, saved;
   let sequence=0;
   const positions=new Map();
+  function scroller() {
+    const panel=document.querySelector('.doc-panel');
+    return panel && getComputedStyle(panel).overflowY==='auto' ? panel : document.scrollingElement;
+  }
   // The same URL can occur repeatedly in history with different scroll offsets.
   function entry() {
     if (!history.state?.docsEntry) {
@@ -24,9 +28,11 @@ function createRouter(initial,setPage) {
   }
   function position(url,back) {
     const target=document.getElementById(decodeURIComponent(url.hash.slice(1)));
-    if (back && positions.has(active)) window.scrollTo(0,positions.get(active));
-    else if (target) target.scrollIntoView();
-    else window.scrollTo(0,0);
+    const view=scroller();
+    if (view!==document.scrollingElement) window.scrollTo(0,0);
+    if (back && positions.has(active)) view.scrollTo(0,positions.get(active));
+    else if (target && target.id!=='top' && target.id!=='main') target.scrollIntoView();
+    else view.scrollTo(0,0);
     const focus=target || document.getElementById('main');
     if (focus && !document.activeElement?.closest('header')) {
       if (!focus.hasAttribute('tabindex')) focus.tabIndex=-1;
@@ -52,7 +58,7 @@ function createRouter(initial,setPage) {
           throw Error('Incompatible document');
       }
       if (controller.signal.aborted) return;
-      positions.set(active,window.scrollY);
+      positions.set(active,scroller().scrollTop);
       if (!back && location.href!==url.href) history.pushState(null,'',url);
       active=entry();
       if (next) {
@@ -84,7 +90,14 @@ function createRouter(initial,setPage) {
       const restoration=history.scrollRestoration;
       history.scrollRestoration='manual';
       window.addEventListener('popstate',pop);
+      // The initial fragment may have scrolled the static document before
+      // hydration switched the reading panel to its own scroll container.
+      const original=location.href;
+      const frame=requestAnimationFrame(()=>{
+        if (location.hash && location.href===original && !pending) position(new URL(original),false);
+      });
       return ()=>{
+        cancelAnimationFrame(frame);
         pending?.abort();
         window.removeEventListener('popstate',pop);
         history.scrollRestoration=restoration;

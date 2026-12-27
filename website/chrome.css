@@ -67,34 +67,6 @@
   display: none;
 }
 
-.ch-search-body {
-  display: grid;
-  gap: 12px;
-  padding-block-end: 20px;
-}
-
-.ch-search-field {
-  inline-size: 100%;
-}
-
-.ch-search-results {
-  max-block-size: min(44dvh, 24rem);
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-
-.ch-search-hint {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 6px;
-  margin: 0;
-}
-
-.ch-search-hint kbd:not(:first-child) {
-  margin-inline-start: 8px;
-}
-
 .ch-footer {
   border-block-start: 1px solid var(--border);
   padding-block: 34px;

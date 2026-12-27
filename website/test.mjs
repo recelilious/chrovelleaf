@@ -6,6 +6,9 @@ import {extname, join, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from '../reference/node_modules/playwright/index.mjs';
 import {checkNavigation} from './test-navigation.mjs';
+import {checkArticle} from './test-article.mjs';
+import {checkSearch} from './test-search.mjs';
+import {checkSidebar} from './test-sidebar.mjs';
 
 const root = fileURLToPath(new URL('./dist/', import.meta.url));
 const prefix = '/chrovelleaf/';
@@ -26,8 +29,9 @@ assert(html('agents/chrovelleaf.md').includes(readFileSync(new URL('../docs/wiki
 for (const path of controls) {
   const name = path.split('/').at(-2);
   assert(html('llms.txt').includes('chrovelleaf/components/'+name+'/'));
-  assert(files.get(path).includes('web/demo.html?control='+name+'"'),name);
-  assert(files.get(path).includes('This demo runs in your browser.'),name);
+  const version=html('web/demo.html').match(/frame\.js\?v=([a-f0-9]{16})/)[1];
+  assert(files.get(path).includes('web/demo.html?control='+name+'&amp;v='+version+'"'),name);
+  assert(files.get(path).includes('This demo runs in your browser'),name);
 }
 assert(html('web/notices.txt').includes('@react-spectrum/s2 1.8.2'));
 assert(files.has(prefix+'.nojekyll'));
@@ -53,6 +57,11 @@ for (const path of pages) {
     text.includes('data-rac'),path+' must render the S2 site before hydration');
   assert(!text.includes('assets/search.js'),path+' must not depend on a separate startup data script');
   const props=JSON.parse(text.match(/id="page-data">([^<]*)<\/script>/)[1]);
+  if (props.blocks) {
+    const md=html(props.path+'page.md');
+    assert(md.startsWith('# '+props.title+' · Chrovelleaf Preview 8'),path);
+    assert(!/undefined|~\/site\/|file:\/\/\/|\.project-local|NATIVEIMAGE/.test(md),path);
+  }
   assert.equal(props.search.length,142);
   assert.equal(props.groups.flatMap(g=>g.names).length,137);
   for (const [,link] of text.matchAll(/\s(?:href|src)="([^"]+)"/g)) {
@@ -79,6 +88,9 @@ let browser;
 try {
   browser = await chromium.launch();
   await checkNavigation(browser,base);
+  await checkArticle(browser,base);
+  await checkSearch(browser,base);
+  await checkSidebar(browser,base);
   const page = await browser.newPage({viewport:{width:1400,height:935}});
   page.setDefaultTimeout(4000);
   const errors = new Set();
@@ -139,7 +151,7 @@ try {
   await page.keyboard.press('Enter');
   await page.waitForURL(base+'components/Button/');
   await demo('Button').locator('html[data-color-scheme=dark]').waitFor();
-  await page.locator('.prose [role=grid]').waitFor({state:'attached'});
+  await page.locator('.prose table[aria-label="Button reference"]').waitFor({state:'attached'});
   await shot('dark-button');
   assert.equal(await page.getAttribute('html','data-theme'),'dark');
   await page.locator('.code .copy').first().click();
