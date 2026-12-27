@@ -336,6 +336,20 @@
   ],
   "tasks": [
     {
+      "id": "beta2-candidate",
+      "issue": 718,
+      "title": "Freeze and verify the Beta 2 source candidate",
+      "owner": "root",
+      "branch": "codex/beta2-candidate",
+      "pr": null,
+      "needs": [
+        "beta2-host"
+      ],
+      "status": "in-progress",
+      "acceptance": "Use one frozen pair of audited archives in six external applications. Match 20 rendered pages, all imports and live presentation on Windows, WSLg Wayland and XWayland. Keep publication separate.",
+      "resume": "Fix obsolete archive paths in packaged fixture commands before freezing. Retain verification logs locally."
+    },
+    {
       "id": "beta2-host",
       "issue": 712,
       "title": "Beta 2 release readiness and Windows integration",

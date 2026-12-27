@@ -154,6 +154,13 @@ test('the local installation guide rejects stale Cargo pins, archive names and c
   assert.throws(() => checkLocalSetup(stage, identity), /Windows runtime/);
   writeFileSync(host, runtime);
   assert.doesNotThrow(() => checkLocalSetup(stage, identity));
+  const sample = join(stage, 'docs/fixture.md');
+  writeFileSync(join(stage, 'distribution-inventory.json'), JSON.stringify({files: {'docs/build.md': {}, 'docs/fixture.md': {}}}));
+  writeFileSync(join(stage, 'Cargo.toml'), readFileSync(join(root, 'Cargo.toml')));
+  writeFileSync(sample, 'node tools/check-consumer-package.mjs --archive ./chrovelleaf-0.0.1.crate');
+  writeFileSync(guide, 'Fixture reproduction');
+  assert.throws(() => checkPackagedGuides(stage), /Stale archive in docs\/fixture.md/);
+  writeFileSync(guide, source);
   for (const [stale, error] of [
     [source.replace(`version = "=${identity.version}"`, 'version = "=0.1.0"'), /exact Cargo version/],
     [source.replace(`path = "../${identity.directory}"`, 'path = "../chrovelleaf-0.1.0"'), /local chrovelleaf/],
