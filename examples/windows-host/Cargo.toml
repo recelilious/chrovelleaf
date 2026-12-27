@@ -1,0 +1,16 @@
+[package]
+name = "chrovelleaf-windows-host"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+chrovelleaf = { path = "../..", default-features = false, features = ["windows-host"] }
+slint = { version = "=1.19.1", default-features = false, features = [
+    "backend-winit", "accessibility", "compat-1-2", "renderer-software",
+    "software-renderer-systemfonts", "std",
+] }
+
+[build-dependencies]
+chrovelleaf = { path = "../..", default-features = false }
+slint-build = "=1.19.1"

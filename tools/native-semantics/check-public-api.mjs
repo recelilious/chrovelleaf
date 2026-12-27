@@ -6,6 +6,7 @@ import {copyFileSync, mkdirSync, readFileSync, realpathSync, writeFileSync} from
 import {basename, dirname, isAbsolute, join, relative, resolve, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {cargoExecutable, checkPublicPages, selectExecutable, stageFixture, unpackConsumerArchive} from '../distribution/consumer.mjs';
+import {preparedPackage, readPackageIdentity} from '../distribution/package-identity.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const hash = path => createHash('sha256').update(readFileSync(path)).digest('hex');
@@ -35,7 +36,7 @@ export function stagePaths(prepared, output) {
   // directory links separately for the staged Cargo manifest and artifacts.
   const sources = resolve(prepared);
   const destination = join(realpathSync(dirname(resolve(output))), basename(resolve(output)));
-  const library = realpathSync(join(sources, 'chrovelleaf-0.1.0'));
+  const library = realpathSync(join(sources, preparedPackage(sources).directory));
   const path = relative(destination, library);
   assert(!isAbsolute(path), 'Place the output on the same drive as the prepared sources');
   return {destination, sources, archiveRoot: path.split(sep).join('/')};
@@ -83,6 +84,8 @@ export function checkStockArtifacts(build, required) {
 }
 
 function stockPaths(archive, output) {
+  const expected = readPackageIdentity(root).archive;
+  assert.equal(basename(archive), expected, 'The stock archive filename and checkout version differ');
   const destination = join(realpathSync(dirname(resolve(output))), basename(resolve(output)));
   mkdirSync(destination);
   // Audit and extract a single private copy, even when the supplied file is replaced.

@@ -39,6 +39,9 @@ pub mod notifications;
 ))]
 pub mod numeric_window_input;
 
+#[cfg(all(target_os = "windows", feature = "windows-host"))]
+pub mod windows_host;
+
 use std::{collections::HashMap, path::PathBuf};
 
 pub mod transfer;

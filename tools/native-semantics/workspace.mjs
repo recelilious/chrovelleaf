@@ -7,15 +7,14 @@ import {existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, r
 import {dirname, isAbsolute, join, relative, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
+import {packageIdentity} from '../distribution/package-identity.mjs';
 
 export const format = 'chrovelleaf-extended-source-v1';
-export const bundleName = 'chrovelleaf-extended-0.1.0-v1.tar.gz';
-export const bundledCrate = 'chrovelleaf-0.1.0.crate';
 export const bundledInterFontLicense = 'licenses/slint/OFL-1.1-RFN.txt';
 export const slintNotices = ['Apache-2.0.txt', 'CC-BY-ND-4.0.txt', 'GPL-3.0-only.txt',
   'LicenseRef-Slint-Royalty-free-2.0.md', 'LicenseRef-Slint-Software-3.0.md', 'MIT.txt'];
-export const bundledFiles = [
-  'LICENSE', 'README.md', bundledCrate, 'source-audit.json',
+const commonBundleFiles = [
+  'LICENSE', 'README.md', 'source-audit.json',
   ...slintNotices.map(file => `licenses/slint/${file}`), bundledInterFontLicense,
   'tools/native-semantics/workspace.mjs', 'tools/native-semantics/sources.mjs',
   'tools/native-semantics/patches.mjs', 'tools/native-semantics/action-bar-patches.mjs',
@@ -37,10 +36,13 @@ export const bundledFiles = [
   'tools/native-semantics/licenses/LICENSE-MIT', 'tools/native-semantics/licenses/LICENSE.chromium',
   'tools/table-accessibility/patches.mjs', 'tools/overlay-pointer-gate/apply.mjs',
   'tools/overlay-pointer-gate/slint-1.19.1.patch',
-].sort();
-export const bundleFiles = windowsUnicodePackets => windowsUnicodePackets
-  ? [...bundledFiles, 'licenses/winit/LICENSE', 'tools/windows-unicode-packets/winit-0.30.13.patch'].sort()
-  : bundledFiles;
+  'tools/distribution/package-identity.mjs',
+];
+export function bundleFiles(version, windowsUnicodePackets) {
+  return [packageIdentity(version).archive, ...commonBundleFiles,
+    ...(windowsUnicodePackets ? ['licenses/winit/LICENSE', 'tools/windows-unicode-packets/winit-0.30.13.patch'] : []),
+  ].sort();
+}
 
 export const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
@@ -68,6 +70,15 @@ function fileDigests(directory, ignored = []) {
 
 export const treeDigest = directory => digest(JSON.stringify(fileDigests(directory, [configFile])));
 
+export function verifyBundleIdentity(manifest, audit) {
+  const identity = packageIdentity(manifest.crateVersion);
+  assert.equal(audit.archive, identity.archive, 'Bundle and source audit archive names differ');
+  assert.equal(audit.sourceRevision, manifest.sourceRevision, 'Bundle and source audit revisions differ');
+  assert(Object.hasOwn(manifest.files, identity.archive) && audit.sha256 === manifest.files[identity.archive],
+    'Bundle and source audit archive digests differ');
+  return identity;
+}
+
 function readBundle(root) {
   const manifestPath = join(root, 'bundle.json');
   assert(lstatSync(manifestPath).isFile(), 'Expected a regular bundle manifest');
@@ -81,12 +92,11 @@ function readBundle(root) {
     'Unsupported Divider placement selection');
   assert(manifest.windowsUnicodePackets === undefined || manifest.windowsUnicodePackets === true,
     'Unsupported Windows Unicode packet selection');
-  assert.deepEqual(Object.keys(manifest.files).sort(), bundleFiles(manifest.windowsUnicodePackets), 'Unexpected bundle manifest files');
+  assert.deepEqual(Object.keys(manifest.files).sort(), bundleFiles(manifest.crateVersion, manifest.windowsUnicodePackets),
+    'Unexpected bundle manifest files');
   assert.deepEqual(fileDigests(root, ['bundle.json']), manifest.files, 'Changed extended bundle files');
   const audit = readJson(join(root, 'source-audit.json'));
-  assert.equal(audit.sourceRevision, manifest.sourceRevision, 'Bundle and source audit revisions differ');
-  assert.equal(audit.sha256, manifest.files[bundledCrate], 'Bundle and source audit archive digests differ');
-  return manifest;
+  return {...manifest, identity: verifyBundleIdentity(manifest, audit)};
 }
 
 function cargoConfig(destination, sources) {
@@ -144,7 +154,7 @@ function prepare(root, destination, inputs, manifest, preparation) {
     mkdirSync(dirname(destination), {recursive: true});
     const staging = mkdtempSync(join(dirname(destination), '.chrovelleaf-extended-'));
     try {
-      preparation.prepareSources({archive: join(root, bundledCrate), destination: staging, registry,
+      preparation.prepareSources({archive: join(root, manifest.identity.archive), destination: staging, registry,
         requirePointer: true, dividerPlacement: manifest.dividerPlacement, windowsUnicodePackets: manifest.windowsUnicodePackets,
         fastRendering: manifest.fastRendering, incrementalText: manifest.incrementalText,
         interLicensePath: join(root, bundledInterFontLicense)});
@@ -389,7 +399,7 @@ function verifyWorkspace(destination, workspace, manifest, flags) {
   }
 
   const prepared = new Map(manifest.sources.map(source => [source.name, {...source, directory: join('vendor', source.stem)}]));
-  prepared.set('chrovelleaf', {version: '0.1.0', directory: 'chrovelleaf-0.1.0'});
+  prepared.set('chrovelleaf', manifest.identity);
   const names = new Set();
   const runtimeNames = new Set();
   let compiler;

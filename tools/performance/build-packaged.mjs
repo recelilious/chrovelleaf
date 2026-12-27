@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { cargoExecutable } from '../distribution/consumer.mjs';
 import { inspectArchive } from '../distribution/inventory.mjs';
 import { relocateManifest } from '../distribution/manifest.mjs';
+import { archiveIdentity } from '../distribution/package-identity.mjs';
 
 const [archiveArg, directoryArg, option, ...extra] = process.argv.slice(2);
 const extended = option === 'popover-extended';
@@ -15,10 +16,7 @@ if (!archiveArg || !directoryArg || (extended ? process.platform !== 'win32' || 
   throw new Error('Usage: node tools/performance/build-packaged.mjs ARCHIVE NEW_BUILD_DIRECTORY [wayland|x11|popover-extended SLINT_CRATE_CACHE]');
 }
 const archive = resolve(archiveArg);
-const archiveRoot = basename(archive, '.crate');
-if (!/^chrovelleaf-[0-9]+[.][0-9]+[.][0-9]+$/.test(archiveRoot) || !archive.endsWith('.crate')) {
-  throw new Error('Pass a Chrovelleaf .crate archive from the matching checkout.');
-}
+const {directory: archiveRoot} = archiveIdentity(archive);
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const fixture = fileURLToPath(new URL('./', import.meta.url));
 const directory = resolve(directoryArg);

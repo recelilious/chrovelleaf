@@ -6,9 +6,10 @@ import {tmpdir} from 'node:os';
 import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {parseArgs} from 'node:util';
+import {archiveIdentity} from '../distribution/package-identity.mjs';
 import {bundleGuide} from './bundle-guide.mjs';
 import {cachedRegistryArchives, prepareSources, registrySources, windowsPacketWinit} from './sources.mjs';
-import {bundledCrate, bundledInterFontLicense, bundleFiles, bundleName, digest, format, treeDigest} from './workspace.mjs';
+import {bundledInterFontLicense, bundleFiles, digest, format, treeDigest} from './workspace.mjs';
 
 const {values: {'divider-placement': dividerPlacement, 'windows-unicode-packets': windowsUnicodePackets, 'fast-rendering': fastRendering,
   'incremental-text': incrementalText},
@@ -16,10 +17,12 @@ const {values: {'divider-placement': dividerPlacement, 'windows-unicode-packets'
   options: {'divider-placement': {type: 'boolean'}, 'windows-unicode-packets': {type: 'boolean'}, 'fast-rendering': {type: 'boolean'},
     'incremental-text': {type: 'boolean'}}});
 assert(archiveArg && outputArg && !extra.length,
-  `Usage: node tools/native-semantics/bundle.mjs ARCHIVED_CRATE ${bundleName} [CANDIDATE_CHECKOUT] [--divider-placement] [--windows-unicode-packets] [--fast-rendering] [--incremental-text]`);
+  'Usage: node tools/native-semantics/bundle.mjs ARCHIVED_CRATE chrovelleaf-extended-VERSION-v1.tar.gz [CANDIDATE_CHECKOUT] [--divider-placement] [--windows-unicode-packets] [--fast-rendering] [--incremental-text]');
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const archive = resolve(archiveArg);
 const output = resolve(outputArg);
+const {version, archive: bundledCrate, bundle: bundleName} = archiveIdentity(archive);
+assert.equal(basename(output), bundleName, 'The extended bundle filename must use the Cargo archive version');
 const checkout = resolve(candidateArg ?? root);
 const git = (cwd, args) => execFileSync('git', args, {cwd});
 assert.equal(git(root, ['status', '--porcelain', '--untracked-files=no']).toString(), '', 'Commit the bundle tooling before assembling a release');
@@ -47,14 +50,14 @@ try {
   const sources = registrySources(dividerPlacement || fastRendering, windowsUnicodePackets, incrementalText);
   const compiler = sources.find(source => source.name === 'i-slint-compiler').stem;
   const common = sources.find(source => source.name === 'i-slint-common').stem;
-  const bundledFiles = bundleFiles(windowsUnicodePackets);
+  const bundledFiles = bundleFiles(version, windowsUnicodePackets);
   const files = Object.fromEntries(bundledFiles.map(file => {
     const path = join(bundle, file);
     let source;
     if (file === bundledCrate) source = sourceBytes;
     else if (file === 'source-audit.json') source = audit;
     else if (file === 'README.md') {
-      source = Buffer.from(bundleGuide(toolRevision, path => git(root, ['show', toolRevision + ':' + path]).toString('utf8')));
+      source = Buffer.from(bundleGuide(toolRevision, version, path => git(root, ['show', toolRevision + ':' + path]).toString('utf8')));
     } else if (file === bundledInterFontLicense) {
       source = readFileSync(join(prepared, 'vendor', common, 'LICENSES', basename(file)));
     } else if (file.startsWith('licenses/slint/')) {
@@ -71,7 +74,8 @@ try {
   // Resolve the module graph from the staged kit before emitting a distributable.
   // Preparation in the checkout can hide missing modules in the file inventory.
   await import(pathToFileURL(join(bundle, 'tools', 'native-semantics', 'sources.mjs')));
-  const manifest = {format, sourceRevision, toolRevision, preparedSha256: treeDigest(prepared), sources, files,
+  await import(pathToFileURL(join(bundle, 'tools', 'native-semantics', 'workspace.mjs')));
+  const manifest = {format, crateVersion: version, sourceRevision, toolRevision, preparedSha256: treeDigest(prepared), sources, files,
     ...(fastRendering ? {fastRendering: true} : {}),
     ...(incrementalText ? {incrementalText: true} : {}),
     ...(dividerPlacement ? {dividerPlacement: true} : {}), ...(windowsUnicodePackets ? {windowsUnicodePackets: true} : {})};

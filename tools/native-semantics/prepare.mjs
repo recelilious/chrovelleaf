@@ -21,7 +21,7 @@ const {values: {menus, tables, overlays, actions, collections, selection, number
 assert(['stock', 'extended'].includes(mode) && input && output && extra.length === 0
   && [menus, tables, overlays, actions, collections, selection, numbers, dates, performance, disclosureFocus].filter(Boolean).length <= 1
   && (!(dividerPlacement || windowsUnicodePackets || fastRendering || incrementalText) || mode === 'extended'),
-  'Usage: node tools/native-semantics/prepare.mjs <stock|extended> <chrovelleaf-0.1.0.crate> <new directory> [candidate checkout] [--menus | --tables | --overlays | --actions | --collections | --selection | --numbers | --dates | --performance | --disclosure-focus] [--divider-placement] [--windows-unicode-packets] [--fast-rendering] [--incremental-text]');
+  'Usage: node tools/native-semantics/prepare.mjs <stock|extended> <chrovelleaf-VERSION.crate> <new directory> [candidate checkout] [--menus | --tables | --overlays | --actions | --collections | --selection | --numbers | --dates | --performance | --disclosure-focus] [--divider-placement] [--windows-unicode-packets] [--fast-rendering] [--incremental-text]');
 const source = resolve(input);
 const destination = resolve(output);
 const project = resolve(checkout ?? fileURLToPath(new URL('../../', import.meta.url)));
@@ -34,9 +34,11 @@ const lockfile = join(project, 'examples', 'consumer', 'Cargo.lock');
 
 const archives = mode === 'extended' ? cachedRegistryArchives(lockfile, dividerPlacement || fastRendering, windowsUnicodePackets, incrementalText) : undefined;
 mkdirSync(destination);
-prepareSources({archive: source, destination, registry: archives, requireActionBar: actions, dividerPlacement, windowsUnicodePackets, fastRendering, incrementalText});
+const {directory: packageDirectory} = prepareSources({archive: source, destination, registry: archives,
+  requireActionBar: actions, dividerPlacement, windowsUnicodePackets, fastRendering, incrementalText});
 const consumer = join(destination, 'consumer');
-if (!example && !performance) {
+const standard = !example && !performance;
+if (standard) {
   cpSync(fixture, consumer, {recursive: true});
 } else {
   mkdirSync(consumer);
@@ -48,13 +50,13 @@ if (!example && !performance) {
   }
   const examples = join(fixture, 'examples');
   if (existsSync(examples)) cpSync(examples, join(consumer, 'examples'), {recursive: true});
-  const manifest = join(consumer, 'Cargo.toml');
-  const sourceManifest = readFileSync(manifest, 'utf8');
-  const relocated = relocateManifest(sourceManifest, new Set(['chrovelleaf']),
-    path => resolve(fixture, path) === project, '../chrovelleaf-0.1.0');
-  assert.notEqual(relocated, sourceManifest, 'Expected a Chrovelleaf path dependency in ' + fixture);
-  writeFileSync(manifest, relocated);
 }
+const manifest = join(consumer, 'Cargo.toml');
+const sourceManifest = readFileSync(manifest, 'utf8');
+const relocated = relocateManifest(sourceManifest, new Set(['chrovelleaf']),
+  path => standard || resolve(fixture, path) === project, '../' + packageDirectory);
+assert(relocated.includes(`path = "../${packageDirectory}"`), 'Expected a Chrovelleaf path dependency in ' + fixture);
+writeFileSync(manifest, relocated);
 cpSync(example || performance ? join(fixture, 'Cargo.lock') : lockfile, join(consumer, 'Cargo.lock'));
 if (archives) {
   const overrides = archives.map(({name, stem}) => name + ' = { path = "../vendor/' + stem + '" }');

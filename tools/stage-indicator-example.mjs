@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {cpSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {archiveIdentity} from './distribution/package-identity.mjs';
 
 const [archive, output, ...extra] = process.argv.slice(2);
 assert(archive && output && extra.length === 0,
@@ -12,8 +13,7 @@ assert(archive && output && extra.length === 0,
 const root = fileURLToPath(new URL('..', import.meta.url));
 const fixture = join(root, 'examples', 'indicators');
 const names = execFileSync('tar', ['-tf', resolve(archive)], {encoding: 'utf8'}).trim().split(/\r?\n/);
-const crate = names[0].split('/')[0];
-assert(/^chrovelleaf-[\d.]+$/.test(crate));
+const {directory: crate} = archiveIdentity(archive);
 assert(names.every(name => name.startsWith(`${crate}/`) && !name.split('/').includes('..')));
 assert(names.includes(`${crate}/ui/indicators.slint`));
 mkdirSync(output);

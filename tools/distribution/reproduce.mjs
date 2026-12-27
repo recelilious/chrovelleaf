@@ -41,7 +41,7 @@ function reproduce(checkout, archive) {
   const revision = cleanRevision();
   const scratch = mkdtempSync(join(tmpdir(), 'chrovelleaf-release-'));
   try {
-    const input = join(scratch, 'retained.crate');
+    const input = join(scratch, basename(archive));
     copyFileSync(archive, input);
     const target = join(scratch, 'target');
     const env = {...process.env, CARGO_TARGET_DIR: target, CARGO_BUILD_BUILD_DIR: target};

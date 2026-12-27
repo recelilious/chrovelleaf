@@ -24,7 +24,7 @@ export const labels = {untested:'Untested', compiled:'Compiled', launched:'Launc
 
 // Resolve aliases and project-defined base classes. Keep links to the original
 // declarations so a binding or default can be read in its actual context.
-function declarations(root) {
+export function declarations(root) {
   const files = new Map();
   function resolve(file, name, seen = new Set()) {
     const key = file + ':' + name;

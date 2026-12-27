@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
+import {auditedArchivePath} from './distribution/package-identity.mjs';
 
 const servers = ['xvfb', 'wslg'];
 const outcomes = {
@@ -34,7 +35,7 @@ async function buildIdentity(root) {
   assert.equal(build.archive.sourceRevision, audit.sourceRevision);
   assert.match(audit.sourceRevision, /^[a-f0-9]{40}$/);
   assert.equal(build.archive.sha256, audit.sha256);
-  assert.equal(sha256(readFileSync(join(root, 'chrovelleaf-0.1.0.crate'))), audit.sha256);
+  assert.equal(sha256(readFileSync(auditedArchivePath(root, audit))), audit.sha256);
   const binary = createHash('sha256');
   for await (const chunk of createReadStream(join(root, 'fedora-build', build.application.binary))) binary.update(chunk);
   assert.equal(binary.digest('hex'), build.application.sha256);

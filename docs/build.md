@@ -1,10 +1,10 @@
 # Quick start
 
-Build a native window with a **Save** button using Chrovelleaf Beta 1. You need Rust 1.95 or newer and the build tools for your target. On Windows use the MSVC toolchain with the Visual Studio C++ build tools and Windows SDK. For the Git setup, Cargo fetches the pinned Beta 1 source and Slint 1.19.1 on the first build.
+Build a native window with a **Save** button using the local Chrovelleaf `0.1.0-beta.2` source. You need Rust 1.95 or newer and the build tools for your target. On Windows use the MSVC toolchain with the Visual Studio C++ build tools and Windows SDK. Cargo loads Chrovelleaf from your local copy and fetches Slint 1.19.1 and its dependencies on the first build.
 
 [Build the first window](#build-the-first-window) · [Use the release archive](#use-the-release-archive) · [Browse components](components.md)
 
-Prefer a guided project? The [first window tutorial](https://recelilious.github.io/chrovelleaf/guides/first-window/) starts with the Beta 1 archive. The [second lesson](https://recelilious.github.io/chrovelleaf/guides/settings-panel/) turns the same window into an export settings panel with a radio group, checkbox, switch and Apply button.
+For the separately published Beta 1, use its [first window tutorial](https://recelilious.github.io/chrovelleaf/guides/first-window/) and [settings panel lesson](https://recelilious.github.io/chrovelleaf/guides/settings-panel/).
 
 ## Platform support
 
@@ -14,13 +14,15 @@ Windows 11 x64 is **supported** for Beta 1. Linux is **Beta**. Both source packa
 
 ### 1. Create the application
 
+Start in the parent directory of your local Chrovelleaf source. With the Cargo archive, [verify and unpack it first](#use-the-release-archive). For a source checkout, substitute the name of your checkout directory for `chrovelleaf-0.1.0-beta.2` in the dependency path below. Create your application beside that directory.
+
 ```sh
 cargo new --bin spectrum-example
 cd spectrum-example
 mkdir ui
 ```
 
-In `Cargo.toml`, keep the generated `[package]` section and replace the empty `[dependencies]` table with these two tables. The Git dependency pins the source for `v0.1.0-beta.1`.
+In `Cargo.toml`, keep the generated `[package]` section and replace the empty `[dependencies]` table with these two tables.
 
 ```toml
 [dependencies]
@@ -35,7 +37,7 @@ slint = { version = "=1.19.1", default-features = false, features = [
 ] }
 
 [build-dependencies]
-chrovelleaf = { git = "https://github.com/recelilious/chrovelleaf", rev = "161affc76d4dc2a9f3b2671119165b4a1ba0f245", default-features = false }
+chrovelleaf = { path = "../chrovelleaf-0.1.0-beta.2", version = "=0.1.0-beta.2", default-features = false }
 slint-build = "=1.19.1"
 ```
 
@@ -101,15 +103,23 @@ Click **Save**, or focus the button with Tab and press Space. Its label changes 
 
 ## Use the release archive
 
-Download `chrovelleaf-0.1.0.crate` and `SHA256SUMS` from the Beta 1 GitHub prerelease. The Cargo package version stays at `0.1.0` and earlier previews used the same filename. Check the downloaded archive against the Beta 1 checksum `7e3331af239feda43e05ae36224e44c9dafe97d55f1ea33b1370f8c22718c6c6`. [Beta 1 release assets](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-beta.1)
+Obtain `chrovelleaf-0.1.0-beta.2.crate` and the separate `SHA256SUMS` for that candidate. Compare the archive's SHA-256 with the entry for that exact filename in `SHA256SUMS`. In PowerShell 7, run the following from the directory containing both files.
 
-Unpack the archive with `tar -xf chrovelleaf-0.1.0.crate` beside the application directory. In `[build-dependencies]`, replace the Git dependency with this line.
-
-```toml
-chrovelleaf = { path = "../chrovelleaf-0.1.0", default-features = false }
+```powershell
+$archive = 'chrovelleaf-0.1.0-beta.2.crate'
+$entry = @(Select-String -LiteralPath ./SHA256SUMS -Pattern ('^([0-9a-f]{64}) [ *]' + [regex]::Escape($archive) + '$'))
+if ($entry.Count -ne 1 -or (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $entry[0].Matches[0].Groups[1].Value) {
+    throw "Missing or incorrect checksum for $archive"
+}
 ```
 
-If your Rust code also uses a Chrovelleaf runtime feature, use the same source in `[dependencies]`. For the optional prepared workspace, download `chrovelleaf-extended-0.1.0-v1.tar.gz` from the same release and verify it against `SHA256SUMS`. [Extended workspace setup](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/extended-workspace.md) · [Generate the Rust API reference](distribution.md#generate-the-rust-api-reference)
+On Linux, use `sha256sum chrovelleaf-0.1.0-beta.2.crate` and compare the result with that filename's entry. Once it matches, extract the archive beside the application directory.
+
+```sh
+tar -xf chrovelleaf-0.1.0-beta.2.crate
+```
+
+Continue with [Build the first window](#build-the-first-window). If your Rust code also uses a Chrovelleaf runtime feature, use the same path and exact version in `[dependencies]`. For the optional prepared workspace, obtain `chrovelleaf-extended-0.1.0-beta.2-v1.tar.gz` for the same candidate, verify its own entry in `SHA256SUMS` and follow the README inside that bundle. [Generate the Rust API reference](distribution.md#generate-the-rust-api-reference)
 
 ## Verify the first window on Windows
 
@@ -142,13 +152,15 @@ python3 tools/linux/atspi.py --activate Save --after after.json wayland before.j
 
 ## Add features to your application
 
+For one Windows window, start with the [combined host](windows-host.md). It handles menu capture loss, NumberField input and system preferences on the same event loop. In Slint, bind covered controls to the [modal eligibility rules](overlays.md). The [print preview example](https://github.com/recelilious/chrovelleaf/tree/main/examples/windows-host) shows the two parts together. Use the individual integrations below when managing several windows or installing your own event filters.
+
 | When you need… | What to do |
 | --- | --- |
 | Typography and nested themes | Import the content controls through the same library entry point. [Content and provider API](content-contract.md) |
 | Progress indicators | Keep `software-renderer-path` enabled for `ProgressCircle` with the software renderer. [Indicator API](indicators-contract.md) · [Example and verification](indicators-verification.md) |
 | Localized menu filtering and keyboard navigation | Add Chrovelleaf at the same revision to `[dependencies]` with its default features. Install `chrovelleaf::install_menu_logic!` after creating each window. [Menu setup](menus.md) |
-| Cancel interrupted menu presses on Windows | Enable `windows-menu-capture` on the runtime dependency. Use `WindowsMenuCapture::run` for a single Beta 1 window or install a guard per window. [Windows menu setup](menus.md#windows-host-capture-integration) |
-| Disable ActionBar commands under a dialog | Bind `enabled` to the background's input eligibility or the parent layer's `interactive` output. [ActionBar binding](actions.md#actionbar-behind-a-modal) |
+| Cancel interrupted menu presses on Windows | Enable `windows-menu-capture` on the runtime dependency. Use `WindowsMenuCapture::run` for a single window or install a guard per window. [Windows menu setup](menus.md#windows-host-capture-integration) |
+| Disable ActionBar commands under a dialog | Bind `enabled` to the background's input eligibility or the guarded parent layer's `actions-enabled` output. [ActionBar binding](actions.md#actionbar-behind-a-modal) |
 | Hand off Tab from a disabled NumberField | Opt in to the stock keyboard adapter. [NumberField setup](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/numberfield-stock-tab.md#connect-the-host) |
 | Animated overlay dismissal | Enable the `overlay-exit-paint` runtime feature and register the window sampler. [Retained overlay paint](overlays.md#retained-exit-paint) |
 | Native appearance and accessibility preferences | Enable the host preference feature in a runtime dependency. [Native host preferences](preferences.md) |

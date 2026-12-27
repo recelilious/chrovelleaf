@@ -7,7 +7,7 @@ import {join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {test} from 'node:test';
 import {prepareSources} from './sources.mjs';
-import {bundledCrate, bundledInterFontLicense, digest, treeDigest} from './workspace.mjs';
+import {bundledInterFontLicense, digest, treeDigest} from './workspace.mjs';
 
 const archive = process.env.CHROVELLEAF_TEST_EXTENDED_BUNDLE;
 const inputs = process.env.CHROVELLEAF_TEST_EXTENDED_INPUTS;
@@ -32,7 +32,8 @@ test('stock and extended archive preparation keep the Inter asset scoped to Slin
   const destination = join(scratch, 'prepared');
   for (const path of [release, direct, stock]) mkdirSync(path);
   execFileSync('tar', ['-xzf', '-'], {cwd: release, input: readFileSync(archive)});
-  const crate = join(release, bundledCrate);
+  const audit = JSON.parse(readFileSync(join(release, 'source-audit.json'), 'utf8'));
+  const crate = join(release, audit.archive);
   const bundleLicense = join(release, bundledInterFontLicense);
   const manifestPath = join(release, 'bundle.json');
   const reviewedManifest = readFileSync(manifestPath);

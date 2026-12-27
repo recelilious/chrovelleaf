@@ -2,16 +2,16 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {mkdirSync, writeFileSync} from 'node:fs';
-import {basename, join, resolve} from 'node:path';
+import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {stageFixture} from './distribution/consumer.mjs';
 import {inspectArchive} from './distribution/inventory.mjs';
+import {archiveIdentity} from './distribution/package-identity.mjs';
 
 const [archive, output, ...extra] = process.argv.slice(2);
 assert(archive && output && extra.length === 0,
   'Usage: node tools/stage-portal-indicator.mjs CRATE NEW_DIRECTORY');
-const archiveRoot = basename(archive, '.crate');
-assert(/^chrovelleaf-[\d.]+$/.test(archiveRoot));
+const {directory: archiveRoot} = archiveIdentity(archive);
 const root = fileURLToPath(new URL('..', import.meta.url));
 const destination = resolve(output);
 mkdirSync(destination);

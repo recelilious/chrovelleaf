@@ -1,11 +1,15 @@
 # Extended Chrovelleaf in an existing Cargo workspace
 
-The extended runtime uses the normal `@chrovelleaf` import and the host's `build.rs`, Slint sources, window backend, and entry point. It composes the native accessibility additions with live Popover exit routing. The supported source set uses Chrovelleaf 0.1.0, Slint and `slint-build` 1.19.1, and the exact patched Slint and AccessKit packages listed in the bundle manifest. The same preparation works for a standalone package and for members of a Cargo workspace.
+The extended runtime uses the normal `@chrovelleaf` import and the host's `build.rs`, Slint sources, window backend, and entry point. It composes the native accessibility additions with live Popover exit routing. The source set uses the Chrovelleaf version recorded in the bundle, Slint and `slint-build` 1.19.1, and the exact patched Slint and AccessKit packages listed in the bundle manifest. The same preparation works for a standalone package and for members of a Cargo workspace.
 
 ## Release bundle contract
 
+Use the package version from `Cargo.toml` for the version placeholders in this source guide. The bundled README fills in the exact version during assembly.
+
 In a newly assembled bundle, `bundle.json` records the Cargo archive's commit
 in `sourceRevision` and the preparation tools' commit in `toolRevision`.
+The `crateVersion` field identifies the version shared by the stock archive,
+extended bundle, embedded crate and prepared Chrovelleaf directory.
 The guide links in the extracted README open the corresponding documentation
 on GitHub at the tools' commit. You can prepare and verify a workspace offline
 once you have the bundle, the pinned input archives and the application's
@@ -32,7 +36,7 @@ For an already-published Preview 7 kit, obtain the [exact upstream OFL text](htt
 
 ## Connect an existing application
 
-Point the application's Chrovelleaf build dependency at `<extended>/chrovelleaf-0.1.0`. If Rust application code uses Chrovelleaf, point that runtime dependency at the same prepared directory and keep its chosen features. Use `default-features = false` on the build-only helper. Keep `slint` and `slint-build` pinned to `=1.19.1`. Select the applicable winit and accessibility features on `slint`. The usual `chrovelleaf::library_paths()` call continues to register the Slint library.
+Point the application's Chrovelleaf build dependency at `<extended>/chrovelleaf-CHROVELLEAF_VERSION` and use the matching exact Cargo version. If Rust application code uses Chrovelleaf, point that runtime dependency at the same prepared directory and keep its chosen features. Use `default-features = false` on the build-only helper. Keep `slint` and `slint-build` pinned to `=1.19.1`. Select the applicable winit and accessibility features on `slint`. The usual `chrovelleaf::library_paths()` call continues to register the Slint library.
 
 Pass the generated config to Cargo from the workspace root. It supplies the registry patches without writing a `[patch`] section into the application. Keep the application's own `Cargo.lock` at the workspace root. Apply the same backend, package and feature selections to resolution, verification and builds.
 
@@ -131,7 +135,7 @@ Keep the exact release bundle and its digest, the workspace lock and build confi
 
 ## Opt-in Divider software placement
 
-To prepare fractional Divider placement alongside extended accessibility, assemble a separate source bundle with `node tools/native-semantics/bundle.mjs ARCHIVED_CRATE OUTPUT.tar.gz --divider-placement`. Its manifest selects the extra software renderer input. The same `fetch`, `prepare` and `verify` commands reconstruct and verify the selected tree. The development fixture accepts the same flag in `tools/native-semantics/prepare.mjs extended`. Use a fresh output directory for the optional profile.
+To prepare fractional Divider placement alongside extended accessibility, assemble a separate source bundle with `node tools/native-semantics/bundle.mjs ARCHIVED_CRATE chrovelleaf-extended-CHROVELLEAF_VERSION-v1.tar.gz --divider-placement`. Its manifest selects the extra software renderer input. The same `fetch`, `prepare` and `verify` commands reconstruct and verify the selected tree. The development fixture accepts the same flag in `tools/native-semantics/prepare.mjs extended`. Use a fresh output directory for the optional profile.
 
 The optional bundle adds the official `i-slint-renderer-software` 1.19.1 archive from Slint revision `5d235f5fbf237c74d18c1c6af4dd1821fe46acd0`, SHA-256 `5ec483856c0dc16a6ad3d9048162231db2e018a389625967ce975ad8025d9b33`. Its reviewed patch touches the compiler's native paint-item declaration, the core paint item and interface, the software renderer and the extracted Divider widget. Preparation retains upstream license files and adds modification notices. Distributors using Slint's GPL-3.0-only option include the corresponding pinned sources, patches and build instructions. Review the applicable terms before choosing either of Slint's other license options for modified sources. [Pinned Slint licenses](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/LICENSE.md) · [Divider verification](divider.md#straight-body-placement).
 
@@ -139,7 +143,7 @@ Applications still select their own renderer. Builds selecting a different rende
 
 ## Opt-in software rendering and Windows presentation
 
-For an application that paints many small rounded elements, build a fresh kit with `node tools/native-semantics/bundle.mjs ARCHIVED_CRATE OUTPUT.tar.gz --fast-rendering`. Look for `"fastRendering": true` in the manifest. Follow the usual preparation and verification steps. This profile can include `--divider-placement` and uses the same pinned software renderer and license terms described above. Preview 8 predates this option.
+For an application that paints many small rounded elements, build a fresh kit with `node tools/native-semantics/bundle.mjs ARCHIVED_CRATE chrovelleaf-extended-CHROVELLEAF_VERSION-v1.tar.gz --fast-rendering`. Look for `"fastRendering": true` in the manifest. Follow the usual preparation and verification steps. This profile can include `--divider-placement` and uses the same pinned software renderer and license terms described above. Preview 8 predates this option.
 
 The prepared compiler inlines Divider without creating a clip for a constant visibility binding. Caller visibility still applies. The software renderer draws opaque, borderless rectangles with four one-physical-pixel radii and no clipped corners using solid spans and the pinned rasterizer's corner coverage. Other shapes use the general path. Keep normal damage tracking for forms and scrolling.
 
@@ -196,7 +200,7 @@ Set `CHROVELLEAF_PRESENT_TRACE=1` to check activation on stderr. On device reset
 
 ## Opt-in Windows Unicode keyboard packets
 
-Assemble a fresh source bundle with `node tools/native-semantics/bundle.mjs ARCHIVED_CRATE OUTPUT.tar.gz --windows-unicode-packets`. The manifest selects the pinned winit 0.30.13 archive, the Windows keyboard patch and its Apache-2.0 license. The same `fetch`, `prepare`, `resolve` and `verify` commands prepare and check the selected sources. For the Windows application use its normal winit features with `--target x86_64-pc-windows-msvc` on `resolve`, `verify` and the locked Cargo build. Give the application the prepared Chrovelleaf build dependency and the generated `cargo-overlay.toml` as described above.
+Assemble a fresh source bundle with `node tools/native-semantics/bundle.mjs ARCHIVED_CRATE chrovelleaf-extended-CHROVELLEAF_VERSION-v1.tar.gz --windows-unicode-packets`. The manifest selects the pinned winit 0.30.13 archive, the Windows keyboard patch and its Apache-2.0 license. The same `fetch`, `prepare`, `resolve` and `verify` commands prepare and check the selected sources. For the Windows application use its normal winit features with `--target x86_64-pc-windows-msvc` on `resolve`, `verify` and the locked Cargo build. Give the application the prepared Chrovelleaf build dependency and the generated `cargo-overlay.toml` as described above.
 
 The verifier checks that the selected Slint winit adapter reaches the prepared winit source on its runtime path. The application owns the resulting workspace lock. This profile can be combined with `--divider-placement`. An extension bundle assembled without the Windows flag keeps the registry winit dependency. See the [Windows packet contract and desktop checks](windows-unicode-packets.md).
 
@@ -206,8 +210,8 @@ Run the release tooling from a clean checkout. Use a Cargo archive and a clean s
 
 ```sh
 cargo fetch --locked --manifest-path /path/to/candidate/examples/consumer/Cargo.toml
-node tools/native-semantics/bundle.mjs /path/to/chrovelleaf-0.1.0.crate \
-  /path/to/chrovelleaf-extended-0.1.0-v1.tar.gz /path/to/candidate
+node tools/native-semantics/bundle.mjs /path/to/chrovelleaf-CHROVELLEAF_VERSION.crate \
+  /path/to/chrovelleaf-extended-CHROVELLEAF_VERSION-v1.tar.gz /path/to/candidate
 ```
 
 Retain that exact archive and check its SHA-256 with `sha256sum` or `Get-FileHash -Algorithm SHA256`. Extract it into a fresh directory and use the commands above from the consuming workspace.

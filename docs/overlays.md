@@ -15,7 +15,7 @@ export component Example inherits Window {
 
         OverlayFocusBackground {
             blocking: focus-host.modal-active;
-            focus-request(request) => { dialog.handle-focus-request(request); }
+            focus-request(request) => { focus-host.route-focus(request); }
             origin := DialogTrigger {
                 x: 24px;
                 y: 24px;
@@ -26,13 +26,18 @@ export component Example inherits Window {
 
         dialog := Dialog {
             open <=> origin.open;
+            guard-actions: true;
             heading: "Edit settings";
-            restore-focus => { origin.restore-focus(); }
+            initial-focus => { done.focus(); }
+            restore-focus => {
+                if (origin.enabled && origin.visible) { origin.restore-focus(); }
+            }
             focus-content-first => { done.focus(); }
             focus-content-last => { done.focus(); }
 
             done := Button {
                 text: "Done";
+                enabled: dialog.actions-enabled;
                 activated => { dialog.dismiss(); }
             }
         }
@@ -40,9 +45,15 @@ export component Example inherits Window {
 }
 ```
 
-Place an `OverlayFocusHost` around the window content and the layers, with `OverlayFocusBackground` around the base content. Bind background widget `enabled` properties to `background-enabled` so Slint rejects programmatic focus while a modal is open. Forward the host and background focus requests to the top modal. The sentinels before and after the host content recover traversal after Slint clears a disabled or removed focused item.
+### Stock modal commands
 
-Place a nested overlay after its parent. Bind the parent layer's `active-layer` to false while its child is open. The parent keeps its rendered surface and the child owns keyboard dismissal and pointer interception. Bind covered focusable widgets to their layer's `interactive` output and forward its `covered-focus-request` to the active layer. Closing the child restores its own origin. Supply explicit fallback focus when the original trigger may be hidden, disabled or removed. To programmatically close both layers, close the child before its parent. With arbitrary child layouts, wire the first/last focus callbacks to enabled descendants. An empty layout retains focus on the named surface. AlertDialog wires its own action endpoints.
+Use one `OverlayFocusHost` per window and put its base content inside `OverlayFocusBackground`. Bind each background command's `enabled` to `focus-host.background-enabled` alongside its own eligibility. Set `guard-actions: true` on each dialog and bind its supplied child commands to `dialog.actions-enabled` alongside their own eligibility. Dialog close and AlertDialog buttons use this output internally. The output follows the open, active scope even while the exit paint is still visible. Custom accessibility handlers should check the same eligibility before changing application state. [Collection ActionBar example](actions.md#actionbar-behind-a-modal)
+
+Place a nested overlay after its parent. For two layers, bind `modal-active: outer.open || inner.open` on the host and `active-layer: !inner.open` on the outer dialog. Route the host's `focus-request` to `inner.handle-focus-request(request)` while the inner dialog is open and to `outer.handle-focus-request(request)` otherwise. Forward both `OverlayFocusBackground.focus-request` and the outer dialog's `covered-focus-request` through `focus-host.route-focus(request)`. The sentinels recover traversal when Slint clears focus, and the innermost open dialog owns keyboard dismissal and pointer interception.
+
+Keep each dialog mounted through exit and supply eligible targets in `initial-focus`, `focus-content-first` and `focus-content-last`. With no eligible child, the named surface can take focus. AlertDialog wires its own action endpoints. During `restore-focus`, choose the opening control or an eligible fallback if it is disabled, hidden or removed. Restore the inner trigger only while its outer scope is eligible and the outer trigger only while `background-enabled` is true. Reopening a guarded dialog during exit runs its initial-focus handoff again. Close the child before its parent when dismissing both programmatically.
+
+Stock Slint can keep covered nodes discoverable as disabled or readable content. Host-controlled Rust or Slint callbacks that bypass the widgets should enforce their own command eligibility. The extended profile provides window-tree isolation. [Provider roles and checks](https://github.com/recelilious/chrovelleaf/blob/main/docs/modal-provider-isolation.md)
 
 `DialogContainer` owns a programmatic binding and exposes explicit `show()` and `dismiss()` calls. When the bound surface dismisses itself, observe its `closed(reason)` callback. State written through `open` remains silent. `TooltipTrigger` wraps a host trigger and binds its `hovered`, `focus-visible` and `pressed` signals. Bind the passive Tooltip to the state owner, and supply its text as the anchor's accessible description while showing if the anchor supports it. Tooltip adds no tab stop. For a tooltip hovered while focus is outside the wrapper, a window-level Escape handler can call `TooltipTrigger.dismiss()`.
 

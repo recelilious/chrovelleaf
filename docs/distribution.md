@@ -50,10 +50,10 @@ Run locally from the checkout with Node 24, Cargo and `tar`. Use a clean commit 
 $audits = Join-Path (Split-Path (git rev-parse --path-format=absolute --git-common-dir)) '.project-local/distributions'
 $destination = Join-Path $audits (git rev-parse HEAD)
 node tools/check-consumer-package.mjs --audit --save-archive $destination
-node tools/check-consumer-package.mjs --audit --archive (Join-Path $destination 'chrovelleaf-0.1.0.crate')
+node tools/check-consumer-package.mjs --audit --archive (Join-Path $destination 'chrovelleaf-0.1.0-beta.2.crate')
 ```
 
-The two reports for the same archive should match. Standard output is JSON, with the archive SHA-256, each file's size and SHA-256, and resource provenance. The verifier checks exact archive membership, pins against the checkout's upstream records, reviewed content digests for generated Slint, generated Rust, licenses and notices, relative links in shipped guides, and file-based Slint resource references. The content digest treats CRLF as LF and preserves all other bytes. Run the relevant generator checks against the pinned sources before changing a generated module. Record its new `textSha256` with `normalizedTextSha256` from `tools/distribution/inventory.mjs` and review the digest with the generated change. Update the inventory before adding any shipped file. [Token verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/tokens.md) · [Artwork verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/artwork-contract.md)
+The two reports for the same archive should match. Standard output is JSON, with the archive SHA-256, each file's size and SHA-256, and resource provenance. The verifier checks that the archive name, extraction directory, Cargo manifests, lockfile and local setup agree on the version. It also checks exact archive membership, pins against the checkout's upstream records, reviewed content digests for generated Slint, generated Rust, licenses and notices, relative links in shipped guides, and file-based Slint resource references. The content digest treats CRLF as LF and preserves all other bytes. Run the relevant generator checks against the pinned sources before changing a generated module. Record its new `textSha256` with `normalizedTextSha256` from `tools/distribution/inventory.mjs` and review the digest with the generated change. Update the inventory before adding any shipped file. [Token verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/tokens.md) · [Artwork verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/artwork-contract.md)
 
 Every embedded artwork module must also match the checkout's reviewed source records in `research/artwork-sources.json`, `research/component-artwork.json` or `research/notifications-artwork.json`. The component lock records the Add and Chevron SVGs embedded in the integrity-checked S2 source maps. The number, disclosure and table generator checks recompute their Git blob IDs. The archive audit rejects missing or extra artwork records, inconsistent source revisions, missing file origins and omitted mandatory license declarations. Register a new artwork module's source records before adding it to the distribution inventory.
 
@@ -64,7 +64,7 @@ Use the inspected archive to build or run an independent example. [Consumer buil
 Use a clean checkout at the archive's exact source revision. With the release tool checkout as the working directory, run the command below using the project's Cargo 1.96 toolchain, Node 24, Git and tar. Cargo needs access to the crates.io index and dependencies for the registry dry run. Run it once on each build host to obtain independent receipts.
 
 ```sh
-node tools/distribution/reproduce.mjs /path/to/frozen-checkout /path/to/chrovelleaf-0.1.0.crate
+node tools/distribution/reproduce.mjs /path/to/frozen-checkout /path/to/chrovelleaf-0.1.0-beta.2.crate
 ```
 
 The verifier audits the retained archive and a fresh package using the frozen checkout. It compares every byte, including Cargo-generated metadata, checks the complete per-file reports and reads the archive produced by `cargo publish --locked --dry-run --registry crates-io` from an isolated target. A successful run prints a JSON receipt with the revision, digest, byte and member counts, Cargo version and host platform.
@@ -105,6 +105,8 @@ The Preview 7 source downloads and the audited Windows and Fedora executables we
 Preparing the extended source tree extracts `i-slint-common`, which carries the Inter font and its copyright notice. Newly assembled kits also stage the full SIL Open Font License 1.1 text in that vendor package. Include both records when redistributing the prepared source or an application that embeds the font. Obtain the full text separately for the published Preview 7 kit. [Inter notices and Preview 7 instructions](https://github.com/recelilious/chrovelleaf/blob/main/docs/extended-workspace.md#inter-font-notices-in-prepared-sources)
 
 ### Runtime dependencies by feature
+
+The optional [Windows host](windows-host.md) groups `windows-menu-capture`, `numeric-window-input` and `native-preferences`. It adds no new third-party package beyond those features. The archive audit verifies the membership of this group as well as each dependency declaration.
 
 The optional `native-preferences` feature resolves Slint 1.19.1 and a platform adapter. It uses mundy 0.2.3 (Apache-2.0) on Linux and macOS, and windows-sys 0.61.2 (MIT OR Apache-2.0) on Windows. The inventory records these reviewed direct dependency declarations. Include the adapter and its resolved dependencies in the binary review for the chosen platform. [Mundy package](https://docs.rs/crate/mundy/0.2.3) · [Windows bindings package](https://docs.rs/crate/windows-sys/0.61.2)
 

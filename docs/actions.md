@@ -93,7 +93,7 @@ The native control keeps its buttons in a fixed, noninteractive Flickable that c
 
 #### ActionBar behind a modal
 
-In the [overlay host example](overlays.md), place the ActionBar inside `OverlayFocusBackground` and bind it to that window's `OverlayFocusHost`. For a bar inside a modal covered by a nested modal, use the parent layer's `interactive` output as its eligibility signal.
+In the [overlay host example](overlays.md#stock-modal-commands), place the ActionBar inside `OverlayFocusBackground` and bind it to that window's `OverlayFocusHost`. For a bar inside a guarded dialog, bind its eligibility to that dialog's `actions-enabled` output.
 
 ```slint
 selection-actions := ActionBar {

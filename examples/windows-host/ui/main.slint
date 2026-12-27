@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: Apache-2.0
+import { AlertDialog, AlertDialogFocus, Button, ChrovelleafTheme, MenuTrigger,
+    NumberField, NumericFocusModality, OverlayFocusBackground, OverlayFocusHost
+} from "@chrovelleaf";
+export { ChrovelleafTheme }
+export { MenuLogic, MenuMovement, MenuRow, MenuRowKind } from "@chrovelleaf";
+export { ChrovelleafSystemColors, ChrovelleafSystemPreferences, SystemColorScheme,
+    SystemForcedColorMode, SystemMotionPreference } from "@chrovelleaf";
+
+export component PrintWindow inherits Window {
+    title: "Chrovelleaf print preview";
+    width: 460px;
+    height: 284px;
+    background: ChrovelleafTheme.forced-colors ? ChrovelleafTheme.canvas
+        : ChrovelleafTheme.dark ? #111111 : #ffffff;
+    private property <color> ink: ChrovelleafTheme.forced-colors ? ChrovelleafTheme.canvas-text
+        : ChrovelleafTheme.dark ? #ffffff : #222222;
+
+    in property <bool> pointer;
+    in property <bool> active;
+    in property <int> repeat-generation;
+    in-out property <bool> locked;
+    out property <bool> overlay-open: confirm.open || commands.open;
+    out property <int> focus-generation: copies.focus-generation;
+    callback remember-tab-origin();
+    public function set-outline(visible: bool) { copies.set-retained-focus-outline(visible); }
+    private property <string> status: "No jobs queued";
+
+    host := OverlayFocusHost {
+        modal-active: confirm.open;
+        focus-request(request) => { confirm.handle-focus-request(request); }
+        OverlayFocusBackground {
+            blocking: host.modal-active;
+            focus-request(request) => { host.route-focus(request); }
+            VerticalLayout {
+                padding: 28px;
+                spacing: 12px;
+                Text { text: "Print preview"; font-size: 22px; font-weight: 700; color: root.ink; }
+                Text { text: "F6 locks or unlocks the number of copies."; color: root.ink; }
+                HorizontalLayout {
+                    spacing: 12px;
+                    alignment: start;
+                    Button {
+                        text: "Status";
+                        enabled: host.background-enabled;
+                        activated => { root.status = "Ready to print"; }
+                    }
+                    copies := NumberField {
+                        width: 140px;
+                        label: "Copies";
+                        minimum: 1;
+                        maximum: 99;
+                        value: { has-value: true, value: 1 };
+                        enabled: host.background-enabled && !root.locked;
+                        focus-entry-modality: root.pointer ? NumericFocusModality.pointer : NumericFocusModality.keyboard;
+                        stepper-repeat-state: { tracked: true, active: root.active, generation: root.repeat-generation };
+                        remember-tab-origin => { root.remember-tab-origin(); }
+                    }
+                    review := Button {
+                        text: "Review";
+                        enabled: host.background-enabled;
+                        activated => { confirm.open = true; }
+                    }
+                }
+                Text { text: root.status; color: root.ink; }
+            }
+            commands := MenuTrigger {
+                enabled: host.background-enabled;
+                trigger-x: 324px;
+                trigger-y: 24px;
+                trigger-text: "Queue";
+                rows: [ { key: "clear", label: "Clear queue", enabled: true } ];
+                action(key) => { if key == "clear" { root.status = "Queue cleared"; } }
+            }
+        }
+        confirm := AlertDialog {
+            guard-actions: true;
+            heading: "Queue this job?";
+            message: "This example simulates printing.";
+            primary-action-label: "Queue job";
+            cancel-label: "Cancel";
+            auto-focus-button: AlertDialogFocus.primary;
+            primary-action => { root.status = "Queued copies: " + copies.value.value; }
+            restore-focus => { if host.background-enabled { review.focus(); } }
+        }
+    }
+}

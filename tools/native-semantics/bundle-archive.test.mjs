@@ -14,7 +14,10 @@ test('the extracted README points to the documentation used to assemble the bund
   const url = 'https://github.com/recelilious/chrovelleaf/blob/' + revision + '/docs/';
   const root = fileURLToPath(new URL('../../', import.meta.url));
   const read = path => readFileSync(join(root, path), 'utf8');
-  const result = bundleGuide(revision, read);
+  const result = bundleGuide(revision, '0.1.0-beta.2', read);
+  assert.match(result, /<extended>\/chrovelleaf-0\.1\.0-beta\.2/);
+  assert.match(result, /chrovelleaf-extended-0\.1\.0-beta\.2-v1\.tar\.gz/);
+  assert.doesNotMatch(result, /CHROVELLEAF_VERSION/);
   for (const path of ['native-semantics.md#windows-event-scheduling',
     'numbers-verification.md#stepper-to-editor-transfer-and-disable', 'action-bar-offscreen.md',
     'divider.md#straight-body-placement', 'distribution.md#cargo-source-package']) {
@@ -28,7 +31,7 @@ test('the extracted README points to the documentation used to assemble the bund
 });
 
 test('a missing destination or heading stops assembly and local fragments stay local', () => {
-  const render = link => bundleGuide('b'.repeat(40), file => {
+  const render = link => bundleGuide('b'.repeat(40), '0.1.0-beta.2', file => {
     if (file === 'docs/extended-workspace.md') return '# Setup\n[Read](' + link + ')';
     if (file === 'docs/host.md') return '## Host settings';
     throw Error('Missing guide file: ' + file);

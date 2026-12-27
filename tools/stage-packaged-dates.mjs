@@ -1,16 +1,17 @@
 import {spawnSync} from 'node:child_process';
 import {mkdirSync, writeFileSync} from 'node:fs';
-import {basename, join, resolve} from 'node:path';
+import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {stageFixture} from './distribution/consumer.mjs';
 import {inspectArchive} from './distribution/inventory.mjs';
+import {archiveIdentity} from './distribution/package-identity.mjs';
 
 const [archiveArg, directoryArg, ...extra] = process.argv.slice(2);
-const archiveRoot = basename(archiveArg ?? '', '.crate');
-if (!archiveArg?.endsWith('.crate') || !/^chrovelleaf-\d+\.\d+\.\d+$/.test(archiveRoot) || !directoryArg || extra.length) {
+if (!archiveArg || !directoryArg || extra.length) {
   throw new Error('Usage: node tools/stage-packaged-dates.mjs ARCHIVE NEW_STAGE_DIRECTORY');
 }
 const archive = resolve(archiveArg);
+const {directory: archiveRoot} = archiveIdentity(archive);
 const directory = resolve(directoryArg);
 const root = fileURLToPath(new URL('..', import.meta.url));
 mkdirSync(directory);

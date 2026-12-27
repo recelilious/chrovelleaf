@@ -1,4 +1,7 @@
 fn main() {
+    // The independent Windows capture probe adds this feature to its staged
+    // manifest, where only the runtime dependency enables the combined host.
+    println!("cargo:rustc-check-cfg=cfg(feature, values(\"windows-host-integration\"))");
     #[cfg(feature = "ime-wayland")]
     {
         let config = slint_build::CompilerConfiguration::new()

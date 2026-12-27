@@ -7,9 +7,8 @@ slint::include_modules!();
 fn main() -> Result<(), Box<dyn Error>> {
     let mut args = std::env::args_os().skip(1);
     let directory = PathBuf::from(args.next().ok_or("supply an existing receipt directory")?);
-    let frameless = args
-        .next()
-        .is_some_and(|argument| argument == "--frameless");
+    let flags = args.collect::<Vec<_>>();
+    let frameless = flags.iter().any(|argument| argument == "--frameless");
     slint::BackendSelector::new()
         .backend_name("winit".into())
         .renderer_name("software".into())
@@ -17,6 +16,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let host = MainWindow::new()?;
     let sibling = SiblingWindow::new()?;
     host.set_frameless(frameless);
+    host.set_guard_actions(flags.iter().any(|argument| argument == "--guard-actions"));
     sibling.set_frameless(frameless);
     sibling.show()?;
     host.show()?;
@@ -31,16 +31,23 @@ fn main() -> Result<(), Box<dyn Error>> {
             let _ = fs::remove_file(&command);
             match step.trim() {
                 "reverse-outer" => main.set_outer_open(true),
+                "disable-origin" => main.set_origin_disabled(true),
                 "dismiss-popover" => main.set_popover_open(false),
                 "quit" => { slint::quit_event_loop().unwrap(); }
                 _ => panic!("unrecognized fixture step: {step}"),
             }
         }
         fs::write(&receipt, format!(
-            "{{\"background\":{},\"outer\":{},\"inner\":{},\"sibling\":{},\"popover\":{},\"outerOpen\":{},\"innerOpen\":{},\"popoverOpen\":{},\"originFocus\":{},\"nestedFocus\":{}}}",
+            concat!(
+                "{{\"background\":{},\"outer\":{},\"inner\":{},\"sibling\":{},\"popover\":{},",
+                "\"outerOpen\":{},\"innerOpen\":{},\"popoverOpen\":{},\"originFocus\":{},\"nestedFocus\":{},",
+                "\"backgroundFocus\":{},\"outerOpacity\":{},\"outerRestores\":{},\"originDisabled\":{}}}"
+            ),
             main.get_background_count(), main.get_outer_count(), main.get_inner_count(), side.get_sibling_count(),
             main.get_popover_count(), main.get_outer_open(), main.get_inner_open(), main.get_popover_open(),
             main.get_origin_focused(), main.get_nested_origin_focused(),
+            main.get_background_focused(), main.get_outer_opacity(), main.get_outer_restores(),
+            main.get_origin_disabled(),
         )).expect("write fixture state");
     });
     slint::run_event_loop()?;

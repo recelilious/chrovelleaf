@@ -72,6 +72,8 @@ component PopoverArrow inherits Path {
 export component OverlayLayer inherits Rectangle {
     in-out property <bool> open;
     in property <bool> active-layer: true;
+    /// End command eligibility at logical close while keeping the exit paint.
+    in property <bool> guard-actions;
     in property <bool> dismiss-on-outside;
     in property <bool> keyboard-dismiss-disabled;
     in property <bool> dark: ChrovelleafTheme.dark;
@@ -134,6 +136,8 @@ export component OverlayLayer inherits Rectangle {
     out property <bool> dialog-focused: scope.has-focus;
     out property <float> surface-opacity: progress;
     out property <bool> interactive: (root.open || root.live-exiting) && root.active-layer && !root.passive;
+    /// Combine with each child's local enabled condition.
+    out property <bool> actions-enabled: root.interactive && (root.open || !root.guard-actions);
     out property <bool> pointer-interactive: root.interactive && (root.open || root.modal);
 
     private property <bool> outside-armed;
@@ -345,7 +349,9 @@ export component OverlayLayer inherits Rectangle {
             if (resume-capture) { root.retarget-opacity(); }
             root.retained-exit-paint = root.empty-exit-paint;
             root.has-presented = !root.passive;
-            if (root.interactive && !continued) { root.pending-focus = 1; }
+            // Guarded commands relinquish focus at logical close. Re-enter the
+            // scope on reversal even when the painted presentation continues.
+            if (root.interactive && (!continued || root.guard-actions)) { root.pending-focus = 1; }
         } else {
             // Stop the original entry at the sampled frame. Otherwise a late
             // capture timer reverses from a newer and brighter value.

@@ -6,11 +6,19 @@ import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { cargoExecutable, checkPublicPages, hasReviewedDependencies, parseConsumerOptions, runFixture, selectExecutable, verifyConsumer } from './consumer.mjs';
-import { checkMembers, checkPackagedGuides, checkProvenance } from './inventory.mjs';
+import { checkLocalSetup, checkMembers, checkPackagedGuides, checkProvenance } from './inventory.mjs';
+import { auditedArchivePath, readPackageIdentity } from './package-identity.mjs';
 import { relocateManifest } from './manifest.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const inventory = () => JSON.parse(readFileSync(join(root, 'distribution-inventory.json'), 'utf8'));
+
+test('native evidence uses the retained basename for both legacy and current archives', () => {
+  for (const archive of ['chrovelleaf-0.1.0.crate', readPackageIdentity(root).archive]) {
+    assert.equal(auditedArchivePath(root, {archive}), join(root, archive));
+    assert.throws(() => auditedArchivePath(root, {archive: '../' + archive}));
+  }
+});
 
 test('validates forwarded dependency features only on the reviewed opt-in feature', () => {
   const base = {name: 'example', version: '1.0.0', target: null, license: 'MIT'};
@@ -26,6 +34,12 @@ test('validates forwarded dependency features only on the reviewed opt-in featur
     features: {overlay: ['dep:example'], capture: ['dep:example', 'example/native-handle']},
   };
   assert.equal(hasReviewedDependencies(pkg, policy), true);
+  pkg.features.host = ['overlay', 'capture'];
+  const groups = {host: ['capture', 'overlay']};
+  assert.equal(hasReviewedDependencies(pkg, policy, [], groups), true);
+  pkg.features.host.push('example/extra');
+  assert.equal(hasReviewedDependencies(pkg, policy, [], groups), false);
+  delete pkg.features.host;
   pkg.features.capture[1] = 'example/unreviewed';
   assert.equal(hasReviewedDependencies(pkg, policy), false);
   pkg.features.capture[1] = 'example/native-handle';
@@ -123,6 +137,34 @@ test('every embedded artwork module is bound to reviewed source records and its 
     kind: 'derived-artwork', origins: ['chrovelleaf'], textSha256: '0'.repeat(64),
   };
   assert.throws(() => checkProvenance(undeclared, root), /Missing reviewed artwork sources/);
+});
+
+test('the local installation guide rejects stale Cargo pins, archive names and checksums', t => {
+  const source = readFileSync(join(root, 'docs/build.md'), 'utf8');
+  const identity = readPackageIdentity(root);
+  const stage = mkdtempSync(join(tmpdir(), 'chrovelleaf-install-guide-'));
+  t.after(() => rmSync(stage, {recursive: true, force: true}));
+  mkdirSync(join(stage, 'docs'));
+  writeFileSync(join(stage, 'README.md'), readFileSync(join(root, 'README.md')));
+  const guide = join(stage, 'docs/build.md');
+  const host = join(stage, 'docs/windows-host.md');
+  const runtime = readFileSync(join(root, 'docs/windows-host.md'), 'utf8');
+  writeFileSync(host, runtime.replace(identity.version, '0.1.0'));
+  writeFileSync(guide, source);
+  assert.throws(() => checkLocalSetup(stage, identity), /Windows runtime/);
+  writeFileSync(host, runtime);
+  assert.doesNotThrow(() => checkLocalSetup(stage, identity));
+  for (const [stale, error] of [
+    [source.replace(`version = "=${identity.version}"`, 'version = "=0.1.0"'), /exact Cargo version/],
+    [source.replace(`path = "../${identity.directory}"`, 'path = "../chrovelleaf-0.1.0"'), /local chrovelleaf/],
+    [source.replace(`$archive = '${identity.archive}'`, "$archive = 'chrovelleaf-0.1.0.crate'"), /Archive setup must name/],
+    [source.replace(`tar -xf ${identity.archive}`, 'tar -xf chrovelleaf-0.1.0.crate'), /Archive setup must name/],
+    [source.replace(identity.bundle, 'chrovelleaf-extended-0.1.0-v1.tar.gz'), /Archive setup must name/],
+    [source.replace('the separate `SHA256SUMS`', 'the checksum `' + 'a'.repeat(64) + '`'), /separate SHA256SUMS/],
+  ]) {
+    writeFileSync(guide, stale);
+    assert.throws(() => checkLocalSetup(stage, identity), error);
+  }
 });
 
 test('license declarations cannot remove required upstream texts or make them optional', () => {
