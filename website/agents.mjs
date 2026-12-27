@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import {readFileSync} from 'node:fs';
-import {archive, archiveName, bundleName, bundleDigest, digest, evidence, release, releaseLabel, repo, revision, source, version} from './release.mjs';
+import {archive, archiveName, bundleName, bundleDigest, digest, evidence, release, releaseLabel, releaseNotes, repo, revision, source, version} from './release.mjs';
 
 const task = `Use Chrovelleaf ${releaseLabel} to build a native Rust + Slint desktop UI with winit. Read the setup guide below before editing. If you cannot access it, ask me for chrovelleaf.md.
 
 Check the existing project structure, target OS, Slint versions and build script first. Keep existing windows, bindings and application state. For a new app, start with the Save button example.
 
-Verify the release archive. Pin Slint and slint-build to 1.19.1. Point the build dependency at the unpacked library and require version = "=${version}". Register chrovelleaf::library_paths() and import controls from "@chrovelleaf". Use native Slint controls. The React Spectrum demos are for behavior reference.
+Verify the release archive. Pin Slint and slint-build to 1.19.1. Point the build dependency at the unpacked library and require version = "=${version}". Register chrovelleaf::library_paths() and import controls from "@chrovelleaf". Use native Slint controls. Keep stock Slint unless the task needs an extended behavior such as one-step text replacement undo.
 
 Build locally. Check mouse and keyboard behavior where available. Report changed files, commands, results and anything you could not test.`;
 
@@ -23,7 +23,7 @@ export function agentGuide({baseURL,entries,put,doc,icon,code,esc}) {
 - [\`${bundleName}\`](${archive+bundleName}) · SHA-256 \`${bundleDigest}\``;
   const context = `# Chrovelleaf ${releaseLabel} integration guide
 
-Native Rust and Slint, winit backend. Windows 11 x64 is supported. Linux is Beta with Wayland and XWayland runs under WSLg and earlier virtual display checks. macOS is unsupported and has earlier compile checks only.
+Native Rust and Slint, winit backend. Windows 11 x64 is supported. The stock first window was verified with Rust 1.95. Linux is Beta with Wayland and XWayland runs under WSLg and earlier virtual display checks. macOS is unsupported and has earlier compile checks only.
 React Spectrum examples on the documentation site show upstream behavior in a browser. They do not run the native library. No React, npm, JavaScript or WebView belongs in the native application for this integration.
 
 ## Before changing an existing app
@@ -33,7 +33,7 @@ React Spectrum examples on the documentation site show upstream behavior in a br
 - Register the library on the existing slint_build configuration and compile the existing root .slint file. Keep the app’s backend selection, windows and event loop. Adapt the example to existing callbacks and models.
 - Check actual Slint property and callback names in the pinned sources. React props are not Slint API names.
 - Respect the app's Cargo.lock. Run cargo check, then cargo run --locked after initial resolution. Report any untested platform or interaction.
-- Release notes: ${release}
+- Release notes: ${releaseNotes}
 - Source: ${repo}/tree/${revision}
 - Component index: ${baseURL}components/
 - Settings project: ${baseURL}guides/settings-panel/
@@ -45,6 +45,12 @@ React Spectrum examples on the documentation site show upstream behavior in a br
 
 - A stock Slint 1.19.1 application with one Windows window can opt in to the \`windows-host\` feature on the runtime dependency for menu capture cancellation, NumberField Tab handoff and system preference updates. Keep the same exact Chrovelleaf version and path as the build dependency. Keep existing low-level adapters for applications with their own event loop. [Windows host setup](${source}docs/windows-host.md)
 - For stock dialogs, use one \`OverlayFocusHost\` per window, use \`background-enabled\` for background commands, opt in with \`guard-actions: true\` and bind child commands to \`actions-enabled\` alongside their original eligibility. Apply the same eligibility to custom accessibility callbacks. Stock Slint can expose covered content as disabled or readable. The extended profile adds full provider-tree isolation. [Guarded dialog setup](${source}docs/overlays.md#stock-modal-commands)
+
+## Editing behavior in ${releaseLabel}
+
+- Use the extended workspace for one-step undo of selection replacement. Stock Slint 1.19.1 records deletion and insertion separately. [Replacement history](${source}docs/text-fields-verification.md#selection-replacement-history)
+- To dismiss a fine-pointer \`TableView\` edit without an \`edit-canceled\` callback, set \`notify-on-fine-escape: false\`. Existing handlers keep the default behavior. Explicit Cancel and coarse-pointer Escape still notify. [Table editing rules](${source}docs/tables-contract.md#model-and-input)
+- For stock NumberField navigation on Windows, record the focused custom sibling with \`remember_before_clear()\` immediately before it explicitly clears focus. This is an opt-in using the Windows host handle or low-level adapter. [Custom focus handoff](${source}docs/numberfield-stock-tab.md#when-the-host-explicitly-clears-a-sibling)
 
 ## Release downloads
 
@@ -62,6 +68,7 @@ ${lesson}
 ## Start here
 
 - [${releaseLabel} release and archives](${release})
+- [Release notes](${releaseNotes})
 - [Native agent setup, full files and verification](${contextURL})
 - [First window](${baseURL}guides/first-window/)
 - [Settings panel](${baseURL}guides/settings-panel/)
@@ -90,5 +97,5 @@ ${entries.map(e=>'- ['+e.name+']('+baseURL+'components/'+e.name+'/)').join('\n')
   <p>Check that the app selects winit once. Run <code>cargo check</code> and then <code>cargo run --locked</code>. In the <a href="~/site/guides/first-window/">first window example</a>, press Tab and Space. The Save label should change to Saved.</p>
   <p>The live web examples show Adobe’s original behavior. The application uses Rust and Slint. It needs no React, browser or WebView.</p>
   <h2>More context</h2>
-  <p><a href="~/site/llms.txt">Agent link index</a> · <a href="~/site/components/">Slint APIs</a> · <a href="~/site/platforms/">Platform support</a> · <a href="${source}docs/windows-host.md">Windows host</a> · <a href="${source}docs/overlays.md#stock-modal-commands">Guarded dialogs</a></p>`);
+  <p><a href="~/site/llms.txt">Agent link index</a> · <a href="~/site/components/">Slint APIs</a> · <a href="~/site/platforms/#upgrading-to-rc1">${releaseLabel} editing changes</a> · <a href="${source}docs/windows-host.md">Windows host</a> · <a href="${source}docs/overlays.md#stock-modal-commands">Guarded dialogs</a></p>`);
 }

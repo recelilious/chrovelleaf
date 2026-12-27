@@ -1,12 +1,12 @@
-# RC1 stabilization
+# RC1 release and verification
 
-[Tracking issue](https://github.com/recelilious/chrovelleaf/issues/722) · [Published Beta 2](beta-2.md)
+**[Download RC1](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-rc.1)** · [Release notes](rc-1-release-notes.md) · [First window](https://recelilious.github.io/chrovelleaf/guides/first-window/) · [Previous release](beta-2.md)
 
-The candidate version is `0.1.0-rc.1`. The supported configuration is Windows x64 with Slint 1.19.1 and winit. Linux remains Beta and macOS remains unsupported. The published tag, download bytes and public tutorials stay on Beta 2 until a separate release decision.
+Chrovelleaf `0.1.0-rc.1` is a GitHub pre-release for Windows 11 x64 with Slint 1.19.1 and winit. Linux remains Beta. macOS is unsupported. The project has no crates.io release.
 
 ## Frozen candidate
 
-**Ready for a GitHub pre-release.** The four read-only files below were built from [`85367d70`](https://github.com/recelilious/chrovelleaf/commit/85367d700b3e9ea3094392738245a1bcdb1060a7) and passed [downstream acceptance](https://github.com/recelilious/chrovelleaf/issues/730) on December 27, 2026. A future tag should point to that exact commit. Use these bytes without rebuilding them. The verification notes and schedule updates came later.
+The public tag [`v0.1.0-rc.1`](https://github.com/recelilious/chrovelleaf/tree/v0.1.0-rc.1) points to [`85367d70`](https://github.com/recelilious/chrovelleaf/commit/85367d700b3e9ea3094392738245a1bcdb1060a7), the exact commit used in [downstream acceptance](https://github.com/recelilious/chrovelleaf/issues/730). On December 27, 2026 we published the four frozen files and verified anonymous downloads against their original SHA-256 digests. The copies embedded in the extended download match the public crate and source audit. The tagged README predates publication. Use the [current installation guide](build.md#use-the-release-archive) with these downloads.
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
@@ -29,9 +29,29 @@ Each client built offline with Rust 1.96.0 in a new application directory outsid
 
 All six clients imported the 137 public names, rendered 20 ordered pages with 136 visual instances and checked the Collection model. We verified six distinct executables, matching dependency locks within each profile and identical page logs across all clients and Beta 2. This checks page order and instance counts. Pixel quality and presentation latency require separate measurements.
 
-Fedora reported a systemd user-session startup warning. The WSLg probes connected directly to the projected sockets. These results cover Linux Beta under WSLg only. Physical Linux desktops and macOS were unavailable. No tag, public release or registry upload was created by this acceptance run.
+Fedora reported a systemd user-session startup warning. The WSLg probes connected directly to the projected sockets. These results cover Linux Beta under WSLg only. Physical Linux desktops and macOS were unavailable. The [publication step](https://github.com/recelilious/chrovelleaf/issues/732) used the same artifacts after acceptance.
 
 [Stock build](release-verification.md#run-a-retained-stock-build) · [Extended build](extended-workspace-verification.md#render-all-public-imports-from-an-extended-bundle) · [Compare launches](release-verification.md#compare-saved-runs-across-clients) · [NumberField desktop evidence](numberfield-stock-tab.md#rc1-desktop-result) · [Recorded digests](../project/schedule.json)
+
+## Publication checklist
+
+| Check | Result |
+| --- | --- |
+| Tag and release | The remote tag resolves to the accepted source. GitHub marks RC1 as a public pre-release. |
+| Downloads | All four published files matched the frozen digests. The two embedded copies also matched. |
+| Tutorials | Both the first window and the settings panel compiled on Windows from the public stock download in a fresh Cargo application. |
+| Compatibility | The stock setup was verified on Rust 1.95.0. The Beta 2 application contract and the targeted interaction results are recorded below. |
+| Distribution | GitHub only. The [license and attribution guide](distribution.md) covers the source package and applications. |
+| Documentation | The [RC1 site](https://recelilious.github.io/chrovelleaf/), [agent guide](https://recelilious.github.io/chrovelleaf/agents/) and [Wiki](https://github.com/recelilious/chrovelleaf/wiki) identify the released archive. The site reads declarations and examples from the frozen commit. |
+| Platform scope | Windows 11 x64 is supported. Linux is Beta under WSLg. macOS has earlier compile checks only. |
+
+The [Pages deployment](https://github.com/recelilious/chrovelleaf/commit/01df600e8e43dcde071ae3224ef7cbc91a491ac2) uses [these guide sources](https://github.com/recelilious/chrovelleaf/tree/9cad36f133b599022f696db33f074d8660e59e8c/website). Local checks covered 144 pages, 8,820 internal references, both tutorial listings and all 137 Adobe web demos. We compared 28 public file digests with the local build and checked the Wiki home and both lessons. Headless Chrome 159 at 1512 px in light mode and Edge 159 at 390 px in dark mode rendered the home, first window, NumberField, agent and platform pages. The NumberField browser example loaded on both. These demos show Adobe React Spectrum behavior. The native application checks above used Rust and Slint.
+
+### What to check before a stable release
+
+- Triage reports from applications upgrading from Beta 2. Include the exact profile, renderer, platform, a minimal Slint example and the input sequence in a [regression report](https://github.com/recelilious/chrovelleaf/issues/new).
+- Keep the [API compatibility policy](rc1-api.md) and the stock and extended behavior boundaries below explicit. Full modal provider isolation and one-step selection replacement require the extended workspace.
+- Recheck affected behavior if a fix changes the candidate. Use a new version and fresh acceptance for changed release bytes. Keep Linux Beta and macOS unsupported until the corresponding desktop evidence exists.
 
 ## Before changing interactions
 

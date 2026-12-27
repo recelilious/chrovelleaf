@@ -7,7 +7,7 @@
     "candidateIssue": 730,
     "candidate": {
       "version": "0.1.0-rc.1",
-      "published": false,
+      "published": true,
       "revision": "85367d700b3e9ea3094392738245a1bcdb1060a7",
       "sha256": {
         "SHA256SUMS": "e6bcfa29d4ce7df4dfc1e11576070490558fe433d2f96170e2d5e9abed8493bd",
@@ -41,6 +41,25 @@
           "fixtureSha256": "caea106ea043c03170db94c2ac9e806ea25cb66b602ea34c9fdbbf37493594a8"
         },
         "evidence": "docs/rc-1.md#frozen-candidate"
+      }
+    },
+    "publicationIssue": 732,
+    "publication": {
+      "releaseNotes": "docs/rc-1-release-notes.md",
+      "status": "published",
+      "prerelease": true,
+      "id": 499553115,
+      "url": "https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-rc.1",
+      "publishedAt": "2026-12-27T12:56:37Z",
+      "downloadedAssetsVerified": 4,
+      "remoteTagCreated": true,
+      "registryUpload": false,
+      "documentation": {
+        "source": "9cad36f133b599022f696db33f074d8660e59e8c",
+        "pages": "01df600e8e43dcde071ae3224ef7cbc91a491ac2",
+        "wiki": "9f5d44bbfbaba79cf4f2d2f9caa64f1399bf6214",
+        "verifiedFiles": 28,
+        "tutorialsBuilt": 2
       }
     }
   },
@@ -426,6 +445,20 @@
     }
   ],
   "tasks": [
+    {
+      "id": "publish-rc1",
+      "issue": 732,
+      "title": "Publish the frozen RC1 pre-release and synchronize installation guides",
+      "owner": "root",
+      "branch": "codex/publish-rc1",
+      "pr": 733,
+      "needs": [
+        "rc1-candidate"
+      ],
+      "status": "done",
+      "acceptance": "Publish the four frozen files at the exact tested tag, verify anonymous downloads, build both tutorials and check the RC1 README, Pages and Wiki. No crates.io upload.",
+      "resume": "Public v0.1.0-rc.1 points to 85367d70. All four public assets and the two embedded copies matched. Verified Pages 01df600e and Wiki 9f5d44bb. See docs/rc-1.md#publication-checklist. No registry upload."
+    },
     {
       "id": "rc1-candidate",
       "issue": 730,
