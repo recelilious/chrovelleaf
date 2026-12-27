@@ -55,7 +55,15 @@
       "publishedAt": "2026-12-27T21:06:38Z",
       "remoteTagCreated": true,
       "registryUpload": false,
-      "downloadedAssetsVerified": 4
+      "downloadedAssetsVerified": 4,
+      "documentation": {
+        "source": "31146766a2ab51cf3ac1059d471dcae33e81938e",
+        "pages": "dd0572b9738a899361d0860098ce989d89e492cb",
+        "wiki": "8d91d9de14d33642c2987a6281cfa10ad6978618",
+        "verifiedFiles": 32,
+        "verifiedWikiFiles": 5,
+        "tutorialsBuilt": 2
+      }
     }
   },
   "rc2": {
@@ -580,13 +588,13 @@
       "title": "Publish v0.1.0 and synchronize the stable documentation",
       "owner": "root",
       "branch": "codex/publish-0.1.0",
-      "pr": null,
+      "pr": 751,
       "needs": [
         "release-010"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Publish the four accepted assets from 3c5a87da as a stable release. Confirm the tag, public downloads and embedded copies. Synchronize README, tutorials, agent guide, Pages and Wiki. No registry upload.",
-      "resume": "Published v0.1.0 at 3c5a87da as the latest release. Four anonymous downloads and all 49 bundle members verified. Verify Pages and Wiki after deployment."
+      "resume": "Stable v0.1.0 at 3c5a87da is the public GitHub release. Verified the four downloads, the bundle, both tutorials, Pages dd0572b9 and Wiki 8d91d9de. See docs/release-010.md#publication-checklist. No registry upload."
     },
     {
       "id": "release-010",

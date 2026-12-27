@@ -52,6 +52,8 @@ The packaged first-window tutorial built on Windows with Rust 1.95.0 and no init
 | Tutorials | The first-window and settings-panel examples built on Windows in a fresh Cargo application using the public archive. |
 | Documentation | The local site passed 144 page checks, 8,820 reference checks and all 137 interactive component pages at desktop or mobile widths. The [agent guide](https://recelilious.github.io/chrovelleaf/agents/) and [Wiki](https://github.com/recelilious/chrovelleaf/wiki) use the same version as the [first-window tutorial](https://recelilious.github.io/chrovelleaf/guides/first-window/). |
 
+The deployed [Pages commit](https://github.com/recelilious/chrovelleaf/commit/dd0572b9738a899361d0860098ce989d89e492cb) matched all 32 sampled files. The five Wiki files matched the source guides. Desktop Chrome in light mode and phone-width Edge in dark mode each displayed the home page, first window, NumberField demo, agent guide and platform page.
+
 The stock source was frozen before publication, so its embedded documentation still links to the prior public release. Use the [0.1.0 setup guide](build.md#use-the-release-archive) with these downloads.
 
 ## Carried evidence and limits
