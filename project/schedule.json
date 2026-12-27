@@ -306,6 +306,18 @@
   ],
   "tasks": [
     {
+      "id": "docs-recovery",
+      "issue": 700,
+      "title": "Keep documentation visible during stale or failed client startup",
+      "owner": "root",
+      "branch": "codex/docs-recovery",
+      "pr": null,
+      "needs": ["site-spectrum"],
+      "status": "in-progress",
+      "acceptance": "Reproduce the blank dark screen, avoid mismatched cached startup assets, retain static content when scripts fail, and verify the deployed site with cold and stale asset responses.",
+      "resume": "Check the live site, reproduce stale and missing JS locally, then publish and verify the recovery."
+    },
+    {
       "id": "site-spectrum",
       "issue": 698,
       "title": "Render the complete documentation site with Adobe React Spectrum 2",

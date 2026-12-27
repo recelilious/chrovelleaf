@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import {readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseFragment, serialize, serializeOuter} from 'parse5';
@@ -25,6 +26,16 @@ const put = (path, text) => {
 put('.nojekyll','');
 const {groups:web,render} = await buildBrowser(entries);
 if (entries.some(e=>!web[e.name])) throw Error('Missing web reference');
+// An old tab may still request the unversioned entries. New pages use an
+// immutable URL for each bundle so cached files cannot cross releases.
+function asset(name,ext) {
+  const bytes=readFileSync(join(output,'web',name+'.'+ext));
+  const hash=createHash('sha256').update(bytes).digest('hex').slice(0,16);
+  const path='web/'+name+'-'+hash+'.'+ext;
+  put(path,bytes);
+  return path;
+}
+const siteJS=asset('site','js'), siteCSS=asset('site','css'), spectrumCSS=asset('spectrum','css');
 put('assets/mark.svg',logo);
 const modes = ['leaf','flower','layers'];
 for (const mode of modes) put('assets/'+mode+'.svg', art(mode));
@@ -57,22 +68,23 @@ const search = [...guides.map(([path,name])=>({name,path,category:'Guide'})), ..
 const baseURL = 'https://recelilious.github.io/chrovelleaf/';
 const common = {nav,guides,repo,release,search,
   groups:families.map(f=>({title:f.title,id:f.id,names:f.controls.map(e=>e.name)}))};
+// Compatibility only for cached HTML from the first S2 site deployment.
 put('assets/search.js','window.docs = '+JSON.stringify(common)+';\n');
 const arrow = icon('arrow',18);
 function page(path,title,data={},description='A native Spectrum 2 component library for Rust and Slint. Browse controls, build a desktop app and run the examples.') {
   const base='../'.repeat(path.split('/').filter(Boolean).length) || './';
-  const props = {base,path,title,...data};
-  const markup = render({...common,...props});
+  const props = {...common,base,path,title,...data};
+  const markup = render(props);
   put(path+'index.html',`<!doctype html>
 <html lang="en" data-color-scheme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)} · Chrovelleaf</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${baseURL+path}"><link rel="icon" href="${base}assets/mark.svg" type="image/svg+xml">
 <link rel="preload" href="${base}assets/inter.woff2" as="font" type="font/woff2" crossorigin>
-<script>document.documentElement.className='js';try{const t=localStorage.getItem('chrovelleaf.theme')==='dark'?'dark':'light';document.documentElement.dataset.theme=t;document.documentElement.dataset.colorScheme=t}catch{}</script>
-<link href="${base}web/spectrum.css" rel="stylesheet">
-<link href="${base}web/site.css" rel="stylesheet">
-<script src="${base}assets/search.js" defer></script><script src="${base}web/site.js" type="module"></script>
+<script>try{const t=localStorage.getItem('chrovelleaf.theme')==='dark'?'dark':'light';document.documentElement.dataset.theme=t;document.documentElement.dataset.colorScheme=t}catch{}</script>
+<link href="${base}${spectrumCSS}" rel="stylesheet">
+<link href="${base}${siteCSS}" rel="stylesheet">
+<script src="${base}${siteJS}" type="module"></script>
 </head><body data-base="${base}"><div id="docs">${markup}</div>
 <script type="application/json" id="page-data">${JSON.stringify(props).replaceAll('<','\\u003c')}</script></body></html>`);
 }

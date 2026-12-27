@@ -47,8 +47,13 @@ let checked = 0;
 for (const path of pages) {
   const text = files.get(path).toString();
   assert(!/undefined|~\/site\/|file:\/\/\/|\.project-local/.test(text),path);
-  assert(text.includes('site-provider') && text.includes('web/spectrum.css') &&
-    text.includes('web/site.js') && text.includes('data-rac'),path+' must render the S2 site before hydration');
+  assert(text.includes('site-provider') && /web\/spectrum-[a-f0-9]{16}\.css/.test(text) &&
+    /web\/site-[a-f0-9]{16}\.js/.test(text) && /web\/site-[a-f0-9]{16}\.css/.test(text) &&
+    text.includes('data-rac'),path+' must render the S2 site before hydration');
+  assert(!text.includes('assets/search.js'),path+' must not depend on a separate startup data script');
+  const props=JSON.parse(text.match(/id="page-data">([^<]*)<\/script>/)[1]);
+  assert.equal(props.search.length,142);
+  assert.equal(props.groups.flatMap(g=>g.names).length,137);
   for (const [,link] of text.matchAll(/\s(?:href|src)="([^"]+)"/g)) {
     if (link.startsWith('https://')) continue;
     const {pathname,hash} = new URL(link,'http://localhost'+path);
@@ -96,7 +101,7 @@ try {
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path+' overflow at '+page.viewportSize().width);
   };
   await visit('');
-  assert.equal(await page.evaluate(()=>window.docs.search.length),142);
+  assert.equal(await page.evaluate(()=>document.querySelectorAll('h1').length),1);
   const demo = name=>page.frameLocator('iframe[title^="'+name+' ·"]');
   await Promise.all(['Button','Switch','Slider'].map(name=>demo(name).locator('#app[data-status=ready]').waitFor()));
   await shot('overview');
@@ -174,6 +179,38 @@ try {
   await plain.click('.primary');
   await plain.click('.next-page');
   assert.equal(plain.url(),base+'guides/settings-panel/');
+  // Older pages populated window.docIndex instead of window.docs. Replaying
+  // that cache or blocking the data request used to erase the entire page.
+  const recovery=await browser.newPage({colorScheme:'dark',viewport:{width:390,height:820}});
+  recovery.setDefaultTimeout(4500);
+  await recovery.addInitScript(()=>{
+    localStorage.setItem('chrovelleaf.theme','dark');
+    window.docIndex=[];
+  });
+  await recovery.route('**/assets/search.js',r=>r.abort());
+  await recovery.goto(base);
+  await recovery.waitForSelector('html[data-ready=true][data-theme=dark]');
+  await recovery.locator('.agent-link').click();
+  await recovery.waitForURL(base+'agents/');
+  await recovery.waitForSelector('html[data-ready=true]');
+  await recovery.route('**/web/site-*.js',r=>r.abort());
+  await recovery.goto(base);
+  await recovery.locator('.primary').click();
+  await recovery.waitForURL(base+'guides/first-window/');
+  assert(await recovery.locator('.prose h1').isVisible());
+  await recovery.unrouteAll();
+  for (const corrupt of ['"not-nav":[','"nav":[null,']) {
+    // The second variant passes the shape check and forces a render failure.
+    await recovery.route(base,r=>r.fulfill({contentType:'text/html',body:html('').replace('"nav":[',corrupt)}));
+    await recovery.goto(base);
+    await recovery.waitForSelector('html[data-ready=static]');
+    assert(await recovery.locator('h1').isVisible());
+    await recovery.locator('.primary').click();
+    await recovery.waitForURL(base+'guides/first-window/');
+    await recovery.unrouteAll();
+  }
+  await recovery.close();
+  console.log('Checked dark mode with stale data, blocked scripts, incomplete data and a failed React render.');
   const touch = await browser.newPage({viewport:{width:360,height:820},hasTouch:true,isMobile:true});
   monitor(touch);
   await touch.goto(base);
