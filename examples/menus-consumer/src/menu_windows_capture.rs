@@ -200,9 +200,9 @@ impl Observer {
     }
 }
 
-fn observe(window: &Window, tag: &'static str, trace: Rc<Observer>) {
+fn observer(tag: &'static str, trace: Rc<Observer>) -> impl FnMut(&Window, &WindowEvent) -> EventResult {
     let mut cursor = None;
-    window.on_winit_window_event(move |_, event| {
+    move |_, event| {
         match event {
             WindowEvent::CursorMoved { position, .. } => {
                 cursor = Some([position.x.round() as i32, position.y.round() as i32]);
@@ -225,7 +225,7 @@ fn observe(window: &Window, tag: &'static str, trace: Rc<Observer>) {
             _ => {}
         }
         EventResult::Propagate
-    });
+    }
 }
 
 fn hwnd(window: &Window) -> Option<isize> {
@@ -282,9 +282,11 @@ pub(crate) fn run(
         log.write(json!({"type":"callback", "value":["host",name.as_str()]}));
     });
 
-    observe(app.window(), "menu", trace.clone());
+    if !cfg!(feature = "windows-host-integration") || !bridge_loss {
+        app.window().on_winit_window_event(observer("menu", trace.clone()));
+    }
     if let Some(peer) = &peer {
-        observe(peer.window(), "peer", trace.clone());
+        peer.window().on_winit_window_event(observer("peer", trace.clone()));
         peer.show()?;
     }
     if !bridge_loss {
@@ -408,6 +410,16 @@ pub(crate) fn run(
     });
     #[cfg(feature = "windows-menu-capture-integration")]
     let result = if bridge_loss {
+        #[cfg(feature = "windows-host-integration")]
+        {
+            let mut observe_menu = observer("menu", monitor.trace.clone());
+            chrovelleaf::windows_host::WindowsHost::new(&app, |_| 0).run(
+                |_, _| {},
+                |_, _| {},
+                move |_, window, event| observe_menu(window, event),
+            )
+        }
+        #[cfg(not(feature = "windows-host-integration"))]
         WindowsMenuCapture::run(&app)
     } else {
         slint::run_event_loop()

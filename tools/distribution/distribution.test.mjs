@@ -7,11 +7,18 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { cargoExecutable, checkPublicPages, hasReviewedDependencies, parseConsumerOptions, runFixture, selectExecutable, verifyConsumer } from './consumer.mjs';
 import { checkLocalSetup, checkMembers, checkPackagedGuides, checkProvenance } from './inventory.mjs';
-import { readPackageIdentity } from './package-identity.mjs';
+import { auditedArchivePath, readPackageIdentity } from './package-identity.mjs';
 import { relocateManifest } from './manifest.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const inventory = () => JSON.parse(readFileSync(join(root, 'distribution-inventory.json'), 'utf8'));
+
+test('native evidence uses the retained basename for both legacy and current archives', () => {
+  for (const archive of ['chrovelleaf-0.1.0.crate', readPackageIdentity(root).archive]) {
+    assert.equal(auditedArchivePath(root, {archive}), join(root, archive));
+    assert.throws(() => auditedArchivePath(root, {archive: '../' + archive}));
+  }
+});
 
 test('validates forwarded dependency features only on the reviewed opt-in feature', () => {
   const base = {name: 'example', version: '1.0.0', target: null, license: 'MIT'};

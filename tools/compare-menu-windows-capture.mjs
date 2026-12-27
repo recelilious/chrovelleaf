@@ -140,11 +140,16 @@ export function checkNative(trace, bridged) {
   assert.equal(settled.focus, want.finalFocus, note('native settled focus'));
 }
 
-function loadNative(dir, bridged) {
+function loadNative(dir, bridged, hostProbe = false) {
   const ready = json(join(dir, 'ready.json'));
   const restore = json(join(dir, 'restoration.json'));
   const build = json(join(dir, 'build-receipt.json'));
   const audit = json(join(dir, 'archive-audit.json'));
+  if (hostProbe) {
+    assert.equal(build.windowsHost, true, 'combined host required');
+    const manifest = readFileSync(join(dir, 'fixture', 'Cargo.toml'), 'utf8');
+    assert.match(manifest, /\[dependencies\]\s+chrovelleaf = .*features = \["windows-host"\]/);
+  }
   assert.notEqual(ready.menu, ready.peer, 'distinct Win32 windows');
   assert.equal(ready.scale, 1, 'scale-1 desktop');
   assert.equal(ready.captureLossBridge, bridged);
@@ -172,7 +177,7 @@ function loadNative(dir, bridged) {
   const rows = readFileSync(join(dir, 'cases.jsonl'), 'utf8').trim().split(/\r?\n/).map(line => JSON.parse(line));
   const paths = [...plan.browser, ...plan.native];
   const repeats = rows.length / paths.length;
-  assert.ok(Number.isInteger(repeats) && repeats >= 2 && repeats <= 5, 'complete repeated Windows paths');
+  assert.ok(Number.isInteger(repeats) && repeats >= (hostProbe ? 1 : 2) && repeats <= 5, 'complete Windows paths');
   for (let trial = 1; trial <= repeats; trial++) {
     exactValues(rows.filter(row => row.trial === trial).map(row => row.name), paths, 'native paths for trial ' + trial);
   }
@@ -182,6 +187,11 @@ function loadNative(dir, bridged) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [first, repeat, stock, bridged] = process.argv.slice(2);
+  if (first === '--windows-host' && repeat && !stock) {
+    const host = loadNative(repeat, true, true);
+    console.log(`Verified ${host.count} Windows host queue paths against the existing capture contract.`);
+    process.exit(0);
+  }
   assert.ok(bridged, 'usage: compare-menu-windows-capture.mjs BROWSER REPEAT STOCK BRIDGED');
   checkBrowser(json(join(first, 'observed.json')));
   checkBrowser(json(join(repeat, 'observed.json')));

@@ -14,6 +14,12 @@ mod ui {
 
 fn main() -> Result<(), slint::PlatformError> {
     let app = ui::PrintWindow::new()?;
+    chrovelleaf::install_menu_logic!(
+        app.global::<ui::MenuLogic>(),
+        ui::MenuRow,
+        ui::MenuRowKind,
+        ui::MenuMovement,
+    );
     let host = WindowsHost::new(&app, |app| app.get_focus_generation())
         .with_numberfield_input_allowed(|app| !app.get_overlay_open())
         .with_retained_outline(|app, visible| app.invoke_set_outline(visible));

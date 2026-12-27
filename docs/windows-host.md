@@ -13,6 +13,12 @@ script for the `@chrovelleaf` import. The [quick start](https://github.com/recel
 chrovelleaf = { path = "../chrovelleaf-0.1.0-beta.2", version = "=0.1.0-beta.2", default-features = false, features = ["windows-host"] }
 ```
 
+Keep `[build-dependencies]` as shown in the quick start. When both dependency
+tables use the same crate name, forwarding `chrovelleaf/windows-host` from an
+application feature can also enable winit for the build script without its
+renderer. Set the feature directly on the runtime entry above. Select the
+renderer and backend on the application's Slint dependency.
+
 Start on the Slint UI thread after selecting winit. Expose each NumberField's
 `remember-tab-origin` callback and the shared `focus-generation` from the window.
 Bind the window's modality and repeat state to each field's
@@ -20,10 +26,20 @@ Bind the window's modality and repeat state to each field's
 repeat state. For the optional retained outline, forward the visible flag to
 the field associated with the retained paint.
 
+For a window with menus, export `MenuLogic`, `MenuRow`, `MenuRowKind` and
+`MenuMovement` from `@chrovelleaf` in the Slint entry point. Register the
+row model once before opening the window. Without this step the menu can
+open with an empty list even though the trigger has rows. Capture cancellation
+is handled separately by the host. Enable `menu-locale` as well if your
+application needs [localized menu search](menus.md).
+
 ```rust
 use chrovelleaf::windows_host::{EventResult, WindowsHost};
 use slint::ComponentHandle;
 
+chrovelleaf::install_menu_logic!(
+    app.global::<ui::MenuLogic>(), ui::MenuRow, ui::MenuRowKind, ui::MenuMovement,
+);
 let host = WindowsHost::new(&app, |app| app.get_focus_generation())
     .with_numberfield_input_allowed(|app| !app.get_overlay_open())
     .with_retained_outline(|app, visible| app.invoke_set_outline(visible));
@@ -74,3 +90,9 @@ For multiple windows or an application-owned event loop, use the existing
 [NumberField observer](https://github.com/recelilious/chrovelleaf/blob/main/docs/numberfield-stock-tab.md) and
 [preference subscription](https://github.com/recelilious/chrovelleaf/blob/main/docs/preferences.md#public-api) directly. For a window that
 replaces its event filter after `run` returns, install the next filter explicitly.
+
+## When to add another adapter
+
+- **Dialogs.** In Slint, use the [guarded dialog pattern](overlays.md). A window event filter cannot disable commands invoked by accessibility clients. Keep your own enabled conditions when binding background controls and nested layers. Stock Slint can expose disabled content. Full provider isolation requires the extended workspace.
+- **Dropped files.** For a window with multiple drop zones, use the [native Windows recipient](transfer.md#incoming-windows-files) for signed client coordinates. Turn off winit's default OLE registration before window creation. Keep the recipient on the UI thread until just before the HWND is destroyed. Menu capture does not provide drop coordinates.
+- **Injected text.** For applications that inject supplementary Unicode characters through Win32 `SendInput`, use the [prepared winit fix](https://github.com/recelilious/chrovelleaf/blob/main/docs/windows-unicode-packets.md#prepare-a-downstream-workspace). The host leaves IME, clipboard and keyboard text dispatch to winit and Slint.

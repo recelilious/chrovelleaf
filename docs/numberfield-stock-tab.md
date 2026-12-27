@@ -2,7 +2,7 @@
 
 When the focused editor becomes disabled, **keep focus off the field**. On the next Tab, move to the following eligible control. On Shift+Tab, move to the preceding one. Re-enabling the editor before the key press does not change that starting position.
 
-The prepared workspace already handles this case. Stock Slint 1.19.1 applications can opt in with the development version of `numeric-window-input`. Preview 7 and the frozen Preview 8 archive predate the adapter.
+The prepared workspace already handles this case. On Windows, use the [combined host](windows-host.md) with the Beta 2 sources for a single stock window. Stock Slint 1.19.1 applications can also opt in with the `numeric-window-input` feature shipped in Beta 1. Preview 7 and the frozen Preview 8 archive predate the adapter.
 
 [Runnable host example](../examples/numeric-window-input) · [Keyboard contract and Chromium sources](numbers-contract.md#stock-tab-traversal-after-implicit-blur) · [Focus outline and border](numberfield-stock-outline.md) · [Historical comparison](numbers-verification.md#sequential-navigation-after-disabling-the-editor)
 

@@ -4,6 +4,8 @@ The extended runtime uses the normal `@chrovelleaf` import and the host's `build
 
 ## Release bundle contract
 
+Use the package version from `Cargo.toml` for the version placeholders in this source guide. The bundled README fills in the exact version during assembly.
+
 In a newly assembled bundle, `bundle.json` records the Cargo archive's commit
 in `sourceRevision` and the preparation tools' commit in `toolRevision`.
 The `crateVersion` field identifies the version shared by the stock archive,

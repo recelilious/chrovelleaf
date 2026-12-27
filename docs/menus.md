@@ -4,6 +4,8 @@
 
 If a pressed command loses mouse capture and the pointer returns to the row, stock winit can still deliver the release. Enable `windows-menu-capture` on your Chrovelleaf **runtime** dependency to cancel that interrupted press. Use the same revision as your build dependency. Keep your existing menu logic and application callbacks.
 
+For a single Windows app that also uses NumberField and system preferences, the [combined Windows host](windows-host.md) installs this guard. Register the menu row model in either setup and install the guard only once.
+
 ### Single main window on the development branch
 
 Replace the final `ui.run()` with the following startup path. This helper is new since Preview 8. It owns the event loop, installs the guard on the UI thread when winit creates the window and releases it on return. A failed installation ends startup with a `slint::PlatformError`.

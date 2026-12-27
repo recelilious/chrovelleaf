@@ -21,6 +21,12 @@ export function archiveIdentity(path) {
   return packageIdentity(file.slice('chrovelleaf-'.length, -'.crate'.length));
 }
 
+export function auditedArchivePath(directory, audit) {
+  const {archive} = archiveIdentity(audit.archive);
+  assert.equal(audit.archive, archive, 'Expected the audited archive basename only');
+  return join(directory, archive);
+}
+
 export function readPackageIdentity(directory, filename = 'Cargo.toml') {
   const manifest = readFileSync(join(directory, filename), 'utf8');
   const pkg = manifest.split(/^\[/m).find(section => section.startsWith('package]')) ?? '';

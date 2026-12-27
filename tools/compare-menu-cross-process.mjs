@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {readdirSync, readFileSync} from 'node:fs';
 import {join, relative} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {auditedArchivePath} from './distribution/package-identity.mjs';
 
 const plan = JSON.parse(readFileSync(new URL('../examples/menus-consumer/src/menu-cross-process-cases.json', import.meta.url)));
 const open = ['open', true];
@@ -150,10 +151,10 @@ function verifyArchive(directory, installed) {
   const evidence = read(join(directory, 'build-receipt.json'));
   assert.equal(evidence.captureLossBridge, installed);
   assert.equal(evidence.crossProcess, true);
-  assert.equal(digest(join(directory, 'chrovelleaf-0.1.0.crate')), evidence.archiveSha256);
+  const audit = read(join(directory, 'archive-audit.json'));
+  assert.equal(digest(auditedArchivePath(directory, audit)), evidence.archiveSha256);
   assert.equal(digest(join(directory, 'menus.exe')), evidence.executableSha256);
   assert.equal(digest(join(directory, 'fixture', 'Cargo.lock')), evidence.cargoLockSha256);
-  const audit = read(join(directory, 'archive-audit.json'));
   assert.equal(audit.sourceRevision, evidence.sourceRevision);
   assert.equal(audit.sha256, evidence.archiveSha256);
   assert.match(evidence.fixtureRevision, /^[a-f0-9]{40}$/);

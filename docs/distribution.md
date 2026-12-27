@@ -106,6 +106,8 @@ Preparing the extended source tree extracts `i-slint-common`, which carries the 
 
 ### Runtime dependencies by feature
 
+The optional [Windows host](windows-host.md) groups `windows-menu-capture`, `numeric-window-input` and `native-preferences`. It adds no new third-party package beyond those features. The archive audit verifies the membership of this group as well as each dependency declaration.
+
 The optional `native-preferences` feature resolves Slint 1.19.1 and a platform adapter. It uses mundy 0.2.3 (Apache-2.0) on Linux and macOS, and windows-sys 0.61.2 (MIT OR Apache-2.0) on Windows. The inventory records these reviewed direct dependency declarations. Include the adapter and its resolved dependencies in the binary review for the chosen platform. [Mundy package](https://docs.rs/crate/mundy/0.2.3) · [Windows bindings package](https://docs.rs/crate/windows-sys/0.61.2)
 
 The optional `file-dialog` feature uses RFD for platform pickers, raw-window-handle to associate the picker with a host window, and mime_guess for extension hints. The inventory lists the reviewed versions and licenses. [Transfer guide](transfer.md)

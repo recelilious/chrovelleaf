@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {join, resolve} from 'node:path';
+import {auditedArchivePath} from './distribution/package-identity.mjs';
 
 const textHex = Buffer.from('OLE 文 🧪 e\u0301\r\nsecond line').toString('hex');
 const files = 'Sample 文.txt|Second.txt';
@@ -116,7 +117,7 @@ function checkRun(directory, runName, stage, expected, executableSha256, scale) 
 function checkPackage(directory, stage, expected) {
   const audit = json(join(directory, 'archive-audit.json'));
   assert.match(audit.sourceRevision, /^[\da-f]{40}$/);
-  assert.equal(sha256(readFileSync(join(directory, 'chrovelleaf-0.1.0.crate'))), audit.sha256);
+  assert.equal(sha256(readFileSync(auditedArchivePath(directory, audit))), audit.sha256);
   const executableSha256 = sha256(readFileSync(join(directory, 'chrovelleaf-transfer.exe')));
   return {revision: audit.sourceRevision, archiveSha256: audit.sha256, executableSha256,
     cases: checkRun(directory, 'text-run', stage, expected, executableSha256, 1)};
