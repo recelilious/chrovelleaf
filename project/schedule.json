@@ -43,7 +43,8 @@
         },
         "evidence": "docs/release-010.md#frozen-candidate"
       }
-    }
+    },
+    "publicationIssue": 750
   },
   "rc2": {
     "plan": "docs/rc-2.md",
@@ -561,6 +562,20 @@
     }
   ],
   "tasks": [
+    {
+      "id": "publish-010",
+      "issue": 750,
+      "title": "Publish v0.1.0 and synchronize the stable documentation",
+      "owner": "root",
+      "branch": "codex/publish-0.1.0",
+      "pr": null,
+      "needs": [
+        "release-010"
+      ],
+      "status": "in-progress",
+      "acceptance": "Publish the four accepted assets from 3c5a87da as a stable release. Confirm the tag, public downloads and embedded copies. Synchronize README, tutorials, agent guide, Pages and Wiki. No registry upload.",
+      "resume": "Check frozen release files before uploading. Preserve the source revision and verify all public assets."
+    },
     {
       "id": "release-010",
       "issue": 744,
