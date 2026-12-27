@@ -2,7 +2,7 @@
 
 Open a native Slint window with a **Save** button. When you activate it, Slint updates the label from the state your application owns.
 
-Use Rust 1.95 or newer and the build tools for your platform. Windows 11 x64 is supported. Use the MSVC toolchain, Visual Studio C++ build tools and the Windows SDK. Linux is Beta, with RC2 checks on WSLg Wayland and XWayland and earlier virtual display checks. macOS is unsupported and has earlier compile checks only. [Fedora WSLg setup](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/linux-wslg.md) · [Earlier virtual display checks](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/linux-servers.md)
+Use Rust 1.95 or newer and the build tools for your platform. Windows 11 x64 is supported. Use the MSVC toolchain, Visual Studio C++ build tools and the Windows SDK. Linux is Beta, with 0.1.0 checks on WSLg Wayland and XWayland and earlier virtual display checks. macOS is unsupported and has earlier compile checks only. [Fedora WSLg setup](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/docs/linux-wslg.md) · [Earlier virtual display checks](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/docs/linux-servers.md)
 
 <a id="1-download-preview-8-and-create-an-app"></a>
 <a id="download-preview-8-and-create-an-app"></a>
@@ -13,16 +13,19 @@ Use Rust 1.95 or newer and the build tools for your platform. Windows 11 x64 is 
 <a id="1-download-rc1-and-create-an-app"></a>
 <a id="download-rc1-and-create-an-app"></a>
 
-## 1. Download RC2 and create an app
+<a id="1-download-rc2-and-create-an-app"></a>
+<a id="download-rc2-and-create-an-app"></a>
 
-Download both files into a new working directory. [RC2 Cargo archive](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-rc.2/chrovelleaf-0.1.0-rc.2.crate) · [SHA256SUMS](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-rc.2/SHA256SUMS)
+## 1. Download 0.1.0 and create an app
 
-Run `Get-FileHash ./chrovelleaf-0.1.0-rc.2.crate -Algorithm SHA256` in PowerShell or `sha256sum chrovelleaf-0.1.0-rc.2.crate` on Linux. The RC2 archive's SHA-256 is `8388db04470e9dc605928888fcedd6168bb8c2beee8f096e0118e15e990bb604`. Compare your result with the entry for that filename in `SHA256SUMS` before extracting. [Frozen source revision](https://github.com/recelilious/chrovelleaf/commit/02e0b35e532ee26d4f05ca40a08863e7935cf273)
+Download both files into a new working directory. Earlier previews used the same archive name, so check the hash before extracting it. [0.1.0 Cargo archive](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0/chrovelleaf-0.1.0.crate) · [SHA256SUMS](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0/SHA256SUMS)
 
-From that directory, extract the archive and create the app beside the extracted `chrovelleaf-0.1.0-rc.2` directory.
+Run `Get-FileHash ./chrovelleaf-0.1.0.crate -Algorithm SHA256` in PowerShell or `sha256sum chrovelleaf-0.1.0.crate` on Linux. The 0.1.0 archive's SHA-256 is `91084273c733b68515dd1f36ded1d919c952f1fceec6f6945c464d7a6b90cc27`. Compare your result with the entry for that filename in `SHA256SUMS` before extracting. [Frozen source revision](https://github.com/recelilious/chrovelleaf/commit/3c5a87da4c948e0526312185ce010a08a9eae4ac)
+
+From that directory, extract the archive and create the app beside the extracted `chrovelleaf-0.1.0` directory.
 
 ```sh
-tar -xf chrovelleaf-0.1.0-rc.2.crate
+tar -xf chrovelleaf-0.1.0.crate
 cargo new --bin spectrum-example
 cd spectrum-example
 mkdir ui
@@ -45,7 +48,7 @@ slint = { version = "=1.19.1", default-features = false, features = [
 ] }
 
 [build-dependencies]
-chrovelleaf = { path = "../chrovelleaf-0.1.0-rc.2", version = "=0.1.0-rc.2", default-features = false }
+chrovelleaf = { path = "../chrovelleaf-0.1.0", version = "=0.1.0", default-features = false }
 slint-build = "=1.19.1"
 ```
 
@@ -104,8 +107,8 @@ fn main() -> Result<(), slint::PlatformError> {
 
 From the app directory, run `cargo run`. Cargo resolves dependencies on the first run and creates `Cargo.lock`. Keep that lockfile with the app and use `cargo run --locked` to reuse its versions.
 
-Click **Save**, or press Tab to focus it and then press Space. The label changes to **Saved**. The Divider stays out of the tab order. [RC2 verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/rc-2.md#frozen-candidate) · [Button source and interaction contract](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/button-contract.md) · [Divider source and layout behavior](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/divider.md)
+Click **Save**, or press Tab to focus it and then press Space. The label changes to **Saved**. The Divider stays out of the tab order. [0.1.0 verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-010.md#frozen-candidate) · [Button source and interaction contract](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/docs/button-contract.md) · [Divider source and layout behavior](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/docs/divider.md)
 
-On a Fedora WSLg host, use `backend-winit-wayland` in place of `backend-winit` to select Wayland explicitly, or `backend-winit-x11` to build for XWayland. Keep the other features and Rust entry point. [Fedora WSLg setup](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/linux-wslg.md)
+On a Fedora WSLg host, use `backend-winit-wayland` in place of `backend-winit` to select Wayland explicitly, or `backend-winit-x11` to build for XWayland. Keep the other features and Rust entry point. [Fedora WSLg setup](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/docs/linux-wslg.md)
 
 [Continue to the settings panel](Settings-Panel)

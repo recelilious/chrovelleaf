@@ -1,8 +1,8 @@
-# Chrovelleaf 0.1.0
+# Chrovelleaf 0.1.0 release and verification
 
-[Release work](https://github.com/recelilious/chrovelleaf/issues/744) · [Published RC2](rc-2.md)
+**[Download 0.1.0](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0)** · [Release notes](release-010-notes.md) · [First window](https://recelilious.github.io/chrovelleaf/guides/first-window/) · [Previous release](rc-2.md)
 
-**Ready for GitHub release on Windows 11 x64.** Linux remains Beta, tested here on Fedora 44 under WSLg. macOS is unsupported. The files are frozen locally. Public downloads and the documentation site remain on RC2 until publication.
+**Chrovelleaf 0.1.0 is the first stable GitHub release for Windows 11 x64.** Linux remains Beta, tested on Fedora 44 under WSLg. macOS is unsupported. The library is distributed through GitHub. No package was uploaded to crates.io.
 
 Keep the `@chrovelleaf` import and `chrovelleaf::library_paths()` build setup. Pin the local Cargo dependency to `=0.1.0`. Choose the [stock archive](build.md#use-the-release-archive) for standard Slint 1.19.1 or the [extended bundle](native-semantics.md) for additional native behavior. The [distribution guide](distribution.md) lists notices and licensing requirements.
 
@@ -13,7 +13,7 @@ Keep the `@chrovelleaf` import and `chrovelleaf::library_paths()` build setup. P
 
 ## Frozen candidate
 
-The intended `v0.1.0` tag must point to [`3c5a87da`](https://github.com/recelilious/chrovelleaf/commit/3c5a87da4c948e0526312185ce010a08a9eae4ac). Later review and verification commits do not change the frozen bytes. Early previews used the same filenames. Match both the revision and digests.
+The [`v0.1.0` tag](https://github.com/recelilious/chrovelleaf/tree/v0.1.0) points to [`3c5a87da`](https://github.com/recelilious/chrovelleaf/commit/3c5a87da4c948e0526312185ce010a08a9eae4ac). Later review and verification commits do not change the frozen bytes. Early previews used the same filenames. Match both the revision and digests.
 
 | File | SHA-256 |
 | --- | --- |
@@ -41,6 +41,18 @@ The [API check](rc1-api.md) against RC2 (`--baseline 02e0b35e532ee26d4f05ca40a08
 The packaged first-window tutorial built on Windows with Rust 1.95.0 and no initial lockfile. The first probe stopped before input when Windows declined to activate the window. The [desktop driver](../tools/check-first-window.ps1) now checks the title-bar hit target before activating the example. On the same binary Tab focused **Save** and Space changed it to **Saved** with the same accessible identity.
 
 [Stock verification](release-verification.md) · [Extended verification](extended-workspace-verification.md) · [Component evidence](release-acceptance.md)
+
+## Publication checklist
+
+| Check | Result |
+| --- | --- |
+| Release | GitHub published [v0.1.0](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0) as a stable release on 27 December 2026 UTC. [Publication task](https://github.com/recelilious/chrovelleaf/issues/750) |
+| Identity | The public tag, Cargo metadata, source audit and extended manifest identify the accepted commit. |
+| Downloads | All four anonymous downloads matched the frozen sizes and SHA-256 values. All 49 members in the extended manifest matched, including the stock crate and source audit. |
+| Tutorials | The first-window and settings-panel examples built on Windows in a fresh Cargo application using the public archive. |
+| Documentation | The local site passed 144 page checks, 8,820 reference checks and all 137 interactive component pages at desktop or mobile widths. The [agent guide](https://recelilious.github.io/chrovelleaf/agents/) and [Wiki](https://github.com/recelilious/chrovelleaf/wiki) use the same version as the [first-window tutorial](https://recelilious.github.io/chrovelleaf/guides/first-window/). |
+
+The stock source was frozen before publication, so its embedded documentation still links to the prior public release. Use the [0.1.0 setup guide](build.md#use-the-release-archive) with these downloads.
 
 ## Carried evidence and limits
 

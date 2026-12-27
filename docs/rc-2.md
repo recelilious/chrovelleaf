@@ -1,6 +1,6 @@
 # RC2 release and verification
 
-**[Download RC2](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-rc.2)** · [Release notes](rc-2-release-notes.md) · [First window](https://recelilious.github.io/chrovelleaf/guides/first-window/) · [Previous release](rc-1.md)
+**[Download RC2](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-rc.2)** · [Release notes](rc-2-release-notes.md) · [RC2 first window](https://github.com/recelilious/chrovelleaf/blob/446b57166e9ecad10dc4c1427e0b846af9a13aa3/docs/wiki/First-Window.md) · [Stable 0.1.0](release-010.md) · [Previous release](rc-1.md)
 
 Chrovelleaf `0.1.0-rc.2` is a GitHub pre-release for Windows 11 x64. Linux remains Beta and macOS is unsupported. RC2 fixes Shift+Tab traversal across a decorative image after a custom control clears its focus. Existing RC1 imports and Cargo features remain available. No package was uploaded to crates.io.
 
@@ -46,7 +46,7 @@ The only stock file that changed since the [development package](#development-pa
 | Tutorials | Both the first window and the settings panel built on Windows from the public stock download in a new Cargo application. |
 | Compatibility | The stock tutorial passed on Rust 1.95.0. RC2 preserves the [existing API contract](rc1-api.md). |
 | Distribution | GitHub pre-release only. See the [license and attribution guide](distribution.md). |
-| Documentation | The [site](https://recelilious.github.io/chrovelleaf/), [agent instructions](https://recelilious.github.io/chrovelleaf/agents/) and [Wiki](https://github.com/recelilious/chrovelleaf/wiki) link to RC2. Earlier tutorial and upgrade anchors remain available. |
+| Documentation | [Archived RC2 documentation](https://github.com/recelilious/chrovelleaf/tree/446b57166e9ecad10dc4c1427e0b846af9a13aa3/docs/wiki) preserves the original tutorials. The live site now follows the [stable release](release-010.md). |
 
 The [Pages deployment](https://github.com/recelilious/chrovelleaf/commit/994a299d3f3cf5cb5dddf4f3577256e6073f5eed) used [the reviewed documentation sources](https://github.com/recelilious/chrovelleaf/tree/c0ca5960ec827e01a83d3053442b983caf9c5d03/website). Local checks covered 144 pages, 8,820 references and 137 Adobe React Spectrum demos. We matched 28 public site files and all five Wiki files to the local copies. Chrome at 1512 px in light mode and Edge at 390 px in dark mode loaded the home, first-window, NumberField, agent and platform pages. The NumberField reference demo loaded in both browsers. The native application evidence is recorded above.
 

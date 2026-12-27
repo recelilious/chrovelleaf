@@ -2,11 +2,11 @@
 
 Build a native window with a **Save** button using the local Chrovelleaf `0.1.0` source. You need Rust 1.95 or newer and the build tools for your target. On Windows use the MSVC toolchain with the Visual Studio C++ build tools and Windows SDK. Cargo loads Chrovelleaf from your local copy and fetches Slint 1.19.1 and its dependencies on the first build.
 
-[Build the first window](#build-the-first-window) · [Choose a runtime](#choose-a-runtime) · [Verify a local archive](#use-the-release-archive) · [Browse components](components.md) · [Published RC2 setup](#published-release-documentation)
+[Build the first window](#build-the-first-window) · [Choose a runtime](#choose-a-runtime) · [Verify a local archive](#use-the-release-archive) · [Browse components](components.md) · [0.1.0 downloads](#published-release-documentation)
 
 ## Platform support
 
-RC2 supports **Windows 11 x64** with Slint 1.19.1, winit and software rendering. The RC2 stock and extended applications also passed on Fedora 44 under WSLg with Wayland and XWayland. Earlier builds ran on private Weston and Xvfb. Linux remains **Beta** and physical Linux desktops remain untested. macOS is **unsupported**, with earlier Intel and Apple Silicon compile checks only. [RC2 downstream results](https://github.com/recelilious/chrovelleaf/blob/main/docs/rc-2.md#frozen-candidate) · [Earlier virtual display results](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-servers.md#local-results) · [Fedora build dependencies](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
+0.1.0 supports **Windows 11 x64** with Slint 1.19.1, winit and software rendering. The 0.1.0 stock and extended applications also passed on Fedora 44 under WSLg with Wayland and XWayland. Earlier builds ran on private Weston and Xvfb. Linux remains **Beta** and physical Linux desktops remain untested. macOS is **unsupported**, with earlier Intel and Apple Silicon compile checks only. [0.1.0 downstream results](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-010.md#frozen-candidate) · [Earlier virtual display results](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-servers.md#local-results) · [Fedora build dependencies](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
 
 ## Build the first window
 
@@ -101,7 +101,7 @@ Click **Save**, or focus the button with Tab and press Space. Its label changes 
 
 ## Use the release archive
 
-Use a local `chrovelleaf-0.1.0.crate` and the `SHA256SUMS` supplied with that archive. Earlier previews used the same filename. Verify the checksum for the exact source you intend to use before extracting it. For the public RC2 download, follow the [published RC2 setup](#published-release-documentation). In PowerShell 7, run the following from the directory containing both local files.
+Download [`chrovelleaf-0.1.0.crate`](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0/chrovelleaf-0.1.0.crate) and [`SHA256SUMS`](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0/SHA256SUMS) into the same directory. Earlier previews used the same filename. Verify the checksum for the exact source you intend to use before extracting it. In PowerShell 7, run the following from the directory containing both local files.
 
 ```powershell
 $archive = 'chrovelleaf-0.1.0.crate'
@@ -148,7 +148,7 @@ On Fedora under WSLg, Slint 1.19.1 selects X11 when both winit protocols are com
 
 ### Verify the first window on Fedora WSLg
 
-Earlier first-window runs changed the accessible button name from **Save** to **Saved** through AT-SPI on both WSLg protocols. The RC2 stock and extended downstream applications also opened and rendered on both WSLg protocols. [Earlier first-window runs](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-verification.md#source-preview-7-at-4afdc7c) · [RC2 downstream results](https://github.com/recelilious/chrovelleaf/blob/main/docs/rc-2.md#frozen-candidate)
+Earlier first-window runs changed the accessible button name from **Save** to **Saved** through AT-SPI on both WSLg protocols. The 0.1.0 stock and extended downstream applications also opened and rendered on both WSLg protocols. [Earlier first-window runs](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-verification.md#source-preview-7-at-4afdc7c) · [0.1.0 downstream results](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-010.md#frozen-candidate)
 
 Build each protocol profile and keep its executable before switching profiles. From a source checkout with the Fedora desktop test dependencies, run the following in the serialized Fedora desktop session. Replace the executable path with the absolute path for that profile, and use `x11` for the XWayland build. The probe opens the application on an isolated accessibility bus, invokes **Save** and checks that the same process now exposes **Saved**. [Desktop test setup](https://github.com/recelilious/chrovelleaf/blob/main/docs/desktop-tests.md)
 
@@ -236,4 +236,4 @@ The archive, compilation intermediates and executable are private to each invoca
 
 ## Published release documentation
 
-The published tutorials use `0.1.0-rc.2`. Follow them with the RC2 download for the matching checksum and dependency path. [RC2 downloads and release notes](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-rc.2) · [Build your first window](https://recelilious.github.io/chrovelleaf/guides/first-window/) · [Settings panel tutorial](https://recelilious.github.io/chrovelleaf/guides/settings-panel/)
+The published tutorials use the GitHub release as a local path dependency. Follow them with the 0.1.0 archive and matching checksum. [0.1.0 downloads and release notes](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0) · [Build your first window](https://recelilious.github.io/chrovelleaf/guides/first-window/) · [Settings panel tutorial](https://recelilious.github.io/chrovelleaf/guides/settings-panel/)

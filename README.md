@@ -2,7 +2,7 @@
 
 Native controls based on [Adobe's Spectrum 2](#adobe-spectrum-2-sources) for **Rust and Slint**. Import buttons, menus, tables and date pickers into your own Slint UI. Your application owns the window and state, and runs on winit without a browser or JavaScript runtime.
 
-**[Get the published RC2 release](#published-release-documentation)** · [Build with this copy](docs/build.md#build-the-first-window) · [Browse 137 imports](docs/components.md)
+**[Download v0.1.0](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0)** · [Quick start](docs/build.md#build-the-first-window) · [Browse 137 imports](docs/components.md) · [Interactive docs and AI guide](#published-release-documentation)
 
 <img src="https://raw.githubusercontent.com/recelilious/chrovelleaf/main/docs/media/preview.png" width="800" alt="Export settings in a native Slint app. PDF is selected, project metadata is checked and the progress bar shows the preview is complete.">
 
@@ -22,15 +22,14 @@ export component SaveButton inherits Button {
 }
 ```
 
-Build from this `0.1.0` source or [verify a matching local `chrovelleaf-0.1.0.crate`](docs/build.md#use-the-release-archive) and unpack it beside your app. Use Rust 1.95 or newer and Slint 1.19.1.
+Download [`chrovelleaf-0.1.0.crate`](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0/chrovelleaf-0.1.0.crate) and [`SHA256SUMS`](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0/SHA256SUMS). [Verify and extract the archive](docs/build.md#use-the-release-archive) beside your app. Use Rust 1.95 or newer, Slint 1.19.1 and a local Cargo path dependency.
 
-## Updating an application
+## Upgrading from RC2
 
-The 0.1.0 source includes two fixes since RC2. [Reverse Tab after a focus clear](https://github.com/recelilious/chrovelleaf/blob/main/docs/numberfield-stock-tab.md#reverse-traversal-through-paths-and-scroll-clips) can cross a decorative path and reach a field inside a scroller. On Windows, the optional extended workspace exposes [TableView row and column headers](https://github.com/recelilious/chrovelleaf/blob/main/docs/table-cell-accessibility.md#windows-header-relationships) through UI Automation. Both changes use the existing application API.
+Update the path and pin both build and runtime dependencies to `=0.1.0`. Keep your `@chrovelleaf` imports and build-script registration. [Choose a runtime](docs/build.md#choose-a-runtime) · [Compatibility guarantees](https://github.com/recelilious/chrovelleaf/blob/main/docs/rc1-api.md)
 
-**Shift+Tab now returns to the preceding field across a decorative image.** Previously, when the host explicitly cleared a focused sibling, reverse navigation could jump to the last control in the window. Keep calling `remember_before_clear()` just before clearing the scope. [NumberField example](https://github.com/recelilious/chrovelleaf/blob/main/docs/numberfield-stock-tab.md#rc2-regression-with-a-decorative-image)
-
-Update the path and exact version in Cargo for both build and runtime dependencies. Keep your `@chrovelleaf` imports and build-script registration. [Choose a runtime](docs/build.md#choose-a-runtime) · [Compatibility guarantees](https://github.com/recelilious/chrovelleaf/blob/main/docs/rc1-api.md)
+- **Reverse keyboard navigation.** After a host explicitly clears focus, Shift+Tab can cross a decorative path and reach a field inside a scroller. Keep calling `remember_before_clear()` just before the clear. [NumberField example](https://github.com/recelilious/chrovelleaf/blob/main/docs/numberfield-stock-tab.md#reverse-traversal-through-paths-and-scroll-clips)
+- **Windows table headers.** The extended workspace exposes realized row and column headers through UI Automation. Query the current cells again after scrolling. [TableView accessibility](https://github.com/recelilious/chrovelleaf/blob/main/docs/table-cell-accessibility.md#windows-header-relationships)
 
 ## Windows integration
 
@@ -40,15 +39,15 @@ Update the path and exact version in Cargo for both build and runtime dependenci
 
 ## Platform support
 
-RC2 was tested with Slint 1.19.1, winit and software rendering.
+Chrovelleaf 0.1.0 was tested with Slint 1.19.1, winit and software rendering.
 
-| Platform | RC2 status | Tested environment |
+| Platform | 0.1.0 status | Tested environment |
 | --- | --- | --- |
 | Windows | **Supported** | Stock and extended applications passed on Windows 11 x64 with winit and the software renderer. |
 | Linux | **Beta** | Both profiles passed on Fedora 44 under WSLg using Wayland and XWayland. Earlier builds also ran under private Weston and Xvfb. Physical desktop testing is pending. |
 | macOS | **Unsupported** | Earlier Intel and Apple Silicon compile checks only. |
 
-All six RC2 downstream applications rendered 20 pages, mounted 136 visual controls, checked the `Collection` model and exited successfully. [RC2 downstream results](https://github.com/recelilious/chrovelleaf/blob/main/docs/rc-2.md#frozen-candidate) · [Earlier virtual display results](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-servers.md#local-results)
+All six 0.1.0 downstream applications rendered 20 pages, mounted 136 visual controls, checked the `Collection` model and exited successfully. [0.1.0 downstream results](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-010.md#frozen-candidate) · [Earlier virtual display results](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-servers.md#local-results)
 
 ## Explore the library
 
@@ -63,9 +62,9 @@ All six RC2 downstream applications rendered 20 pages, mounted 136 visual contro
 
 ## Published release documentation
 
-Use the [RC2 downloads](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-rc.2) with these tutorials. They target `0.1.0-rc.2`. The tagged source and embedded guides predate publication.
+The [0.1.0 release notes](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-010-notes.md) cover both the stock archive and the [extended bundle](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0/chrovelleaf-extended-0.1.0-v1.tar.gz). Use these tutorials with the matching 0.1.0 download.
 
-**[RC2 documentation](https://recelilious.github.io/chrovelleaf/)** · [First window](https://recelilious.github.io/chrovelleaf/guides/first-window/) · [Interactive examples](https://recelilious.github.io/chrovelleaf/components/) · [Use with your AI agent](https://recelilious.github.io/chrovelleaf/agents/)
+**[0.1.0 documentation](https://recelilious.github.io/chrovelleaf/)** · [First window](https://recelilious.github.io/chrovelleaf/guides/first-window/) · [Interactive examples](https://recelilious.github.io/chrovelleaf/components/) · [Use with your AI agent](https://recelilious.github.io/chrovelleaf/agents/)
 
 The browser demos show Adobe React Spectrum 2 reference behavior. The Rust application uses native Slint controls.
 
@@ -85,7 +84,7 @@ The respective authors hold copyright in original Chrovelleaf code and documenta
 
 Adobe design data, derived styles and the six workflow icons carry upstream copyright and attribution. Unicode locale data has its own notices. If you distribute an application, choose a Slint license for your use and retain the notices for the dependencies and assets you ship. [Third-party credits](docs/distribution.md#cargo-source-package) · [Application licensing](docs/distribution.md#application-binaries)
 
-**Redistributing the extended source tree?** Preparing the optional kit extracts Slint’s copy of the Inter font, © 2020 The Inter Project Authors. Include its copyright notice and the full SIL Open Font License 1.1 in your distribution. The [RC2 kit](https://github.com/recelilious/chrovelleaf/blob/v0.1.0-rc.2/docs/extended-workspace.md#inter-font-notices-in-prepared-sources) includes both. Preview 7 requires a separate license download. [Preview 7 instructions and checksum](https://github.com/recelilious/chrovelleaf/blob/baa4fcafef357c8c2e64933133a0378730fb7710/docs/extended-workspace.md#inter-font-notices-in-prepared-sources)
+**Redistributing the extended source tree?** Preparing the optional kit extracts Slint’s copy of the Inter font, © 2020 The Inter Project Authors. Include its copyright notice and the full SIL Open Font License 1.1 in your distribution. The [0.1.0 kit](https://github.com/recelilious/chrovelleaf/blob/v0.1.0/docs/extended-workspace.md#inter-font-notices-in-prepared-sources) includes both. Preview 7 requires a separate license download. [Preview 7 instructions and checksum](https://github.com/recelilious/chrovelleaf/blob/baa4fcafef357c8c2e64933133a0378730fb7710/docs/extended-workspace.md#inter-font-notices-in-prepared-sources)
 
 ## AI participation
 
