@@ -56,7 +56,15 @@
       "publishedAt": "2026-12-27T15:15:01Z",
       "remoteTagCreated": true,
       "registryUpload": false,
-      "downloadedAssetsVerified": 4
+      "downloadedAssetsVerified": 4,
+      "documentation": {
+        "source": "c0ca5960ec827e01a83d3053442b983caf9c5d03",
+        "pages": "994a299d3f3cf5cb5dddf4f3577256e6073f5eed",
+        "wiki": "9226867c82717d260e9053033a29260e1e448f93",
+        "verifiedFiles": 28,
+        "verifiedWikiFiles": 5,
+        "tutorialsBuilt": 2
+      }
     }
   },
   "rc1": {
@@ -509,13 +517,13 @@
       "title": "Publish RC2 and synchronize the documentation site",
       "owner": "root",
       "branch": "codex/publish-rc2",
-      "pr": null,
+      "pr": 743,
       "needs": [
         "rc2-candidate"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Publish only the four accepted files from 02e0b35e with a matching public pre-release tag. Verify anonymous downloads and embedded copies. Synchronize the README, tutorials, site and agent guide. No registry upload.",
-      "resume": "Verified all published downloads and tutorial builds. Deploy and verify Pages and the Wiki from this source."
+      "resume": "Public v0.1.0-rc.2 points to 02e0b35e. The four downloads and embedded copies matched. Verified Pages 994a299d and Wiki 9226867. See docs/rc-2.md#publication-checklist. No registry upload."
     },
     {
       "id": "rc2-candidate",
