@@ -76,6 +76,24 @@
   "project": "https://github.com/users/recelilious/projects/1/views/1",
   "chats": [
     {
+      "alias": "beta2-package",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "beta2-modal",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "beta2-runtime",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
       "alias": "wiki-start",
       "parent": "root",
       "model": "gpt-6.2-sol",
@@ -317,6 +335,78 @@
     }
   ],
   "tasks": [
+    {
+      "id": "beta2-host",
+      "issue": 712,
+      "title": "Beta 2 release readiness and Windows integration",
+      "owner": "root",
+      "branch": "codex/beta2-host",
+      "pr": null,
+      "needs": [
+        "publish-beta1"
+      ],
+      "status": "in-progress",
+      "acceptance": "Carry over the accepted Beta 1 inputs. Close three P0 items, then validate high-impact P1 integrations. Do not publish.",
+      "resume": "See docs/beta-2.md for scope and acceptance."
+    },
+    {
+      "id": "beta2-package",
+      "issue": 713,
+      "title": "Align the version, package guides and archive checks",
+      "owner": "beta2-package",
+      "branch": "codex/beta2-host",
+      "pr": null,
+      "needs": [
+        "publish-beta1"
+      ],
+      "status": "in-progress",
+      "acceptance": "Reject stale installation pins and checksums. Preserve public guides for Beta 1 and verify unique stock and extended names.",
+      "resume": "See docs/beta-2.md for scope and acceptance."
+    },
+    {
+      "id": "beta2-modal",
+      "issue": 714,
+      "title": "Protect stock modal commands and focus",
+      "owner": "beta2-modal",
+      "branch": "codex/beta2-host",
+      "pr": null,
+      "needs": [
+        "publish-beta1"
+      ],
+      "status": "in-progress",
+      "acceptance": "Prevent covered activation, preserve the sibling and restore focus across nested and interrupted dialogs with documented stock bindings.",
+      "resume": "See docs/beta-2.md for scope and acceptance."
+    },
+    {
+      "id": "beta2-runtime",
+      "issue": 715,
+      "title": "Provide a combined Windows runtime entry point",
+      "owner": "beta2-runtime",
+      "branch": "codex/beta2-host",
+      "pr": null,
+      "needs": [
+        "publish-beta1"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compose per-window input, capture cancellation and preferences. Retain existing host APIs and avoid idle or per-frame polling.",
+      "resume": "See docs/beta-2.md for scope and acceptance."
+    },
+    {
+      "id": "beta2-example",
+      "issue": 716,
+      "title": "Verify independent Windows integration and compatibility",
+      "owner": "root",
+      "branch": "codex/beta2-host",
+      "pr": null,
+      "needs": [
+        "beta2-package",
+        "beta2-modal",
+        "beta2-runtime"
+      ],
+      "status": "blocked",
+      "acceptance": "Use the packaged library in one consumer. Check focus, cancellation, preferences and modal behavior. Document remaining P1 exceptions.",
+      "resume": "See docs/beta-2.md for scope and acceptance."
+    },
     {
       "id": "publish-beta1",
       "issue": 710,
