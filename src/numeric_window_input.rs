@@ -227,6 +227,56 @@ struct TabPosition {
     popups: u32,
 }
 
+struct TabClip {
+    bounds: i_slint_core::lengths::LogicalRect,
+    intersection: i_slint_core::lengths::LogicalRect,
+    scrollable: bool,
+}
+
+impl TabClip {
+    fn unclipped() -> i_slint_core::lengths::LogicalRect {
+        i_slint_core::lengths::LogicalRect::from_size(
+            (i_slint_core::Coord::MAX, i_slint_core::Coord::MAX).into(),
+        )
+    }
+
+    fn admits(geometry: i_slint_core::lengths::LogicalRect, ancestors: &[Self]) -> bool {
+        let item = geometry.to_box2d();
+        let overlaps = |clip: i_slint_core::lengths::LogicalRect| {
+            let clip = clip.to_box2d();
+            // As in Slint's clip_overlaps, touching the edge is visible.
+            !clip.is_empty()
+                && clip.max.x >= item.min.x
+                && clip.min.x <= item.max.x
+                && clip.max.y >= item.min.y
+                && clip.min.y <= item.max.y
+        };
+        let combined = ancestors
+            .last()
+            .map_or_else(Self::unclipped, |clip| clip.intersection);
+        if overlaps(combined) {
+            return true;
+        }
+
+        // Slint's item_tree.rs accepts a hidden item if a reachable Flickable
+        // can reveal it. Clipping by other ancestors can still hide it.
+        let mut hidden_by_intersection = false;
+        for clip in ancestors.iter().rev() {
+            let hidden_by_clip = !overlaps(clip.bounds);
+            if hidden_by_clip || (!hidden_by_intersection && !overlaps(clip.intersection)) {
+                if clip.scrollable {
+                    return true;
+                }
+                if hidden_by_clip {
+                    return false;
+                }
+                hidden_by_intersection = true;
+            }
+        }
+        false
+    }
+}
+
 impl NumberFieldTabOrigin {
     /// Forward the field's `remember-tab-origin` callback synchronously, before
     /// its disabled TextInput clears focus. Pass its current `focus-generation`.
@@ -419,7 +469,7 @@ impl NumberFieldTabOrigin {
                     // A custom item may process focus. Do not synthesize blur.
                     return false;
                 };
-                if accepts && cursor.is_visible() {
+                if accepts && Self::adjacent_tab_stop_visible(&cursor) {
                     break;
                 }
                 cursor = cursor.previous_focus_item();
@@ -433,13 +483,73 @@ impl NumberFieldTabOrigin {
         true
     }
 
+    fn adjacent_tab_stop_visible(item: &i_slint_core::item_tree::ItemRc) -> bool {
+        use i_slint_core::{
+            item_tree::ParentItemTraversalMode,
+            items::Flickable,
+            lengths::{ItemTransform, LogicalRect},
+        };
+
+        if item.is_visible() {
+            return true;
+        }
+        // The native Tab visibility helper is crate-private. Apply its clip
+        // rule only when an adjacent focusable would otherwise be skipped;
+        // after an inert cursor we leave visibility to the native reverse walk.
+        let mut ancestors = Vec::new();
+        let mut parent = item.parent_item(ParentItemTraversalMode::StopAtPopups);
+        let mut has_flickable = false;
+        while let Some(ancestor) = parent {
+            parent = ancestor.parent_item(ParentItemTraversalMode::StopAtPopups);
+            let flickable = ancestor.downcast::<Flickable>().is_some();
+            has_flickable |= flickable;
+            ancestors.push((ancestor, flickable));
+        }
+        if !has_flickable {
+            return false;
+        }
+
+        let transformations = item
+            .window_adapter()
+            .is_none_or(|adapter| adapter.renderer().supports_transformations());
+        let mut transform = ItemTransform::identity();
+        let mut clip = TabClip::unclipped();
+        let mut clips = Vec::new();
+        for (ancestor, flickable) in ancestors.iter().rev() {
+            let geometry = ancestor.geometry();
+            if ancestor.borrow().as_ref().clips_children() {
+                let bounds: LogicalRect = transform.outer_transformed_rect(&geometry.cast()).cast();
+                let scrollable = *flickable && TabClip::admits(bounds, &clips);
+                clip = bounds.intersection(&clip).unwrap_or_default();
+                clips.push(TabClip {
+                    bounds,
+                    intersection: clip,
+                    scrollable,
+                });
+            }
+            let origin = geometry.origin.to_vector().cast();
+            let mut step = ItemTransform::translation(origin.x, origin.y);
+            if transformations {
+                if let Some(children) = ancestor.children_transform() {
+                    step = children.then(&step);
+                }
+            }
+            transform = step.then(&transform);
+        }
+        let geometry = transform
+            .outer_transformed_rect(&item.geometry().cast())
+            .cast();
+        TabClip::admits(geometry, &clips)
+    }
+
     // Slint consumes the cursor by sending FocusOut before walking backwards.
     // Only use built-ins whose focus_event ignores that message in 1.19.1.
     // In particular, Image can lower to either item in items/image.rs.
     fn is_inert_tab_cursor(item: &i_slint_core::item_tree::ItemRc) -> bool {
         use i_slint_core::items::{
             BasicBorderRectangle, BorderRectangle, BoxShadow, Clip, ClippedImage, ComplexText,
-            Empty, ImageItem, Layer, Opacity, Rectangle, SimpleText, TouchArea, Transform,
+            Empty, Flickable, ImageItem, Layer, Opacity, Path, Rectangle, SimpleText, TouchArea,
+            Transform,
         };
         item.downcast::<BasicBorderRectangle>().is_some()
             || item.downcast::<BorderRectangle>().is_some()
@@ -455,6 +565,8 @@ impl NumberFieldTabOrigin {
             || item.downcast::<Layer>().is_some()
             || item.downcast::<Transform>().is_some()
             || item.downcast::<BoxShadow>().is_some()
+            || item.downcast::<Path>().is_some()
+            || item.downcast::<Flickable>().is_some()
     }
 }
 
@@ -714,6 +826,177 @@ fn is_activation_release(event: &KeyEvent) -> bool {
 mod tests {
     use super::*;
     use winit::{dpi::PhysicalPosition, event::DeviceId};
+
+    slint::slint! {
+        #[edition = "1.19"]
+        export component ReverseScopeProbe inherits Window {
+            width: 240px;
+            height: 160px;
+            in property <bool> picture;
+            in property <bool> neighbor-enabled: true;
+            in property <bool> neighbor-hidden;
+            in property <bool> neighbor-in-view;
+            in property <bool> hide-scroller;
+            out property <bool> before-focused: before.has-focus;
+            out property <bool> scrolled-focused: inside.has-focus;
+            out property <bool> after-focused: after.has-focus;
+            out property <int> blurs;
+            callback remember();
+
+            public function focus-origin() { origin.focus(); }
+            public function clear-origin() { root.remember(); origin.clear-focus(); }
+
+            before := FocusScope { x: 0px; y: 0px; width: 40px; height: 20px; }
+            Rectangle {
+                x: 0px; y: 25px; width: 80px; height: 4px;
+                clip: root.hide-scroller;
+                Flickable {
+                    x: 0px; y: 5px; width: 80px; height: 30px; content-height: 100px;
+                    inside := FocusScope {
+                        x: 0px; y: root.neighbor-in-view ? 0px : 70px; width: 40px; height: 20px;
+                        visible: !root.neighbor-hidden;
+                        enabled: root.neighbor-enabled;
+                    }
+                }
+            }
+            if root.picture: Path {
+                x: 90px; y: 30px; width: 20px; height: 20px;
+                commands: "M 0 0 L 10 0 L 10 10 Z";
+                fill: blue;
+            }
+            origin := FocusScope {
+                x: 120px; y: 30px; width: 40px; height: 20px;
+                focus-lost => { root.blurs += 1; }
+            }
+            after := FocusScope { x: 180px; y: 30px; width: 40px; height: 20px; }
+        }
+    }
+
+    struct FocusProbePlatform;
+    struct FocusProbeWindow(slint::Window);
+    struct FocusProbeRenderer;
+
+    impl i_slint_core::renderer::RendererSealed for FocusProbeRenderer {
+        fn set_window_adapter(&self, _: &std::rc::Rc<dyn slint::platform::WindowAdapter>) {}
+        fn window_adapter(&self) -> Option<std::rc::Rc<dyn slint::platform::WindowAdapter>> {
+            None
+        }
+        fn supports_transformations(&self) -> bool {
+            true
+        }
+    }
+
+    impl slint::platform::WindowAdapter for FocusProbeWindow {
+        fn window(&self) -> &slint::Window {
+            &self.0
+        }
+        fn size(&self) -> slint::PhysicalSize {
+            slint::PhysicalSize::new(240, 160)
+        }
+        fn renderer(&self) -> &dyn i_slint_core::renderer::Renderer {
+            &FocusProbeRenderer
+        }
+    }
+
+    impl slint::platform::Platform for FocusProbePlatform {
+        fn create_window_adapter(
+            &self,
+        ) -> Result<std::rc::Rc<dyn slint::platform::WindowAdapter>, slint::PlatformError> {
+            Ok(std::rc::Rc::new_cyclic(
+                |weak: &std::rc::Weak<FocusProbeWindow>| {
+                    FocusProbeWindow(slint::Window::new(weak.clone()))
+                },
+            ))
+        }
+    }
+
+    #[test]
+    fn reverse_saved_scope_matches_native_clipping() {
+        verify_reverse_saved_scope(false);
+    }
+
+    #[test]
+    fn reverse_saved_scope_passes_a_native_path() {
+        verify_reverse_saved_scope(true);
+    }
+
+    fn verify_reverse_saved_scope(picture: bool) {
+        use i_slint_core::{
+            items::{FocusScope, Path},
+            window::WindowInner,
+        };
+        use slint::ComponentHandle;
+
+        slint::platform::set_platform(Box::new(FocusProbePlatform)).unwrap();
+        let cases: &[_] = if picture {
+            &[("inert path before origin", true, false, true, false, true)]
+        } else {
+            &[
+                ("adjacent clipped stop", true, false, false, false, true),
+                ("disabled adjacent stop", false, false, true, false, false),
+                ("hidden adjacent stop", true, true, true, false, false),
+                ("visible adjacent stop", true, false, true, false, true),
+                ("clipped scroller", true, false, false, true, false),
+            ]
+        };
+        for &(name, enabled, hidden, in_view, hide_scroller, scrolled) in cases {
+            let app = ReverseScopeProbe::new().unwrap();
+            app.set_picture(picture);
+            app.set_neighbor_enabled(enabled);
+            app.set_neighbor_hidden(hidden);
+            app.set_neighbor_in_view(in_view);
+            app.set_hide_scroller(hide_scroller);
+            app.show().unwrap();
+            let inner = WindowInner::from_pub(app.window());
+            inner.ensure_tree_instantiated();
+            let origin = NumberFieldTabOrigin::default();
+            let saved = origin.clone();
+            let weak = app.as_weak();
+            app.on_remember(move || saved.remember_before_clear(weak.unwrap().window(), 0));
+
+            app.invoke_focus_origin();
+            let prior = inner
+                .focus_item
+                .borrow()
+                .upgrade()
+                .unwrap()
+                .previous_focus_item();
+            if picture {
+                assert!(prior.downcast::<Path>().is_some(), "{name}");
+            }
+            if !in_view && !picture {
+                assert!(
+                    prior.downcast::<FocusScope>().is_some() && !prior.is_visible(),
+                    "{name}"
+                );
+            }
+            let observed = || {
+                (
+                    app.get_before_focused(),
+                    app.get_scrolled_focused(),
+                    app.get_after_focused(),
+                )
+            };
+            inner.focus_previous_item();
+            let expected = (!scrolled, scrolled, false);
+            assert_eq!(observed(), expected, "native {name}");
+
+            app.invoke_focus_origin();
+            let before_blur = app.get_blurs();
+            app.invoke_clear_origin();
+            assert_eq!(app.get_blurs(), before_blur + 1, "{name}");
+            assert!(origin.advance(app.window(), || 0, true), "saved {name}");
+            assert_eq!(observed(), expected, "saved {name}");
+            assert_eq!(app.get_blurs(), before_blur + 1, "duplicate blur {name}");
+            assert!(!origin.advance(app.window(), || 0, true), "consumed {name}");
+
+            app.invoke_focus_origin();
+            app.invoke_clear_origin();
+            assert!(origin.advance(app.window(), || 0, false), "forward {name}");
+            assert_eq!(observed(), (false, false, true), "forward {name}");
+            app.hide().unwrap();
+        }
+    }
 
     #[test]
     fn tab_origin_only_admits_fresh_unmodified_navigation() {

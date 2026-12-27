@@ -5,13 +5,14 @@ import {existsSync, mkdtempSync, readFileSync, readdirSync, rmSync} from 'node:f
 import {tmpdir} from 'node:os';
 import {join, posix} from 'node:path';
 import {parseNamedExports, readDeliveryStatus, readPublicExports, stripSlintComments} from '../tools/delivery-status.mjs';
-import {releaseAnchors, repo, selectPublishedRelease} from './publication.mjs';
+import {releaseAnchors, repo, selectPublishedRelease, windowsGuidance} from './publication.mjs';
 
 export {repo};
 export const publication = selectPublishedRelease(JSON.parse(readFileSync(new URL('../project/schedule.json', import.meta.url), 'utf8')));
 export const {version, archiveName, bundleName, releaseLabel, tag, revision, release, archive,
   digest, bundleDigest, evidence, releaseNotes, source} = publication;
 export const anchors = releaseAnchors(publication);
+export const windows = windowsGuidance(version);
 export const targets = {
   'windows-winit': 'Windows', 'linux-wslg-wayland': 'WSLg Wayland',
   'linux-wslg-xwayland': 'WSLg XWayland', 'macos-winit': 'macOS',

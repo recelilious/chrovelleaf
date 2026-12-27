@@ -16,6 +16,14 @@ The standard extended preparer adds UIA Grid and GridItem for this table. Row ze
 
 AT-SPI verification uses the actual bus's focused object, roles, parent relationships and one-based coordinate attributes. This projected lookup is separate from the AT-SPI Table D-Bus interface. Windows verification uses Grid GetItem and queries GridItem on the returned native provider. The reproducible fixture must assert that the row starts focused, that the pressed arrow moves native focus to the specific data cell, and that another horizontal step changes the focused provider. Follow with a header, disabled-row traversal, selection, scroll, sort and edit restoration. Check stock and standard extended packages on Windows UIA and on Fedora WSLg Wayland and XWayland AT-SPI. [AT-SPI Table method](https://gnome.pages.gitlab.gnome.org/at-spi2-core/libatspi/method.Table.get_accessible_at.html)
 
+## Windows header relationships
+
+For [#748](https://github.com/recelilious/chrovelleaf/issues/748), extend the optional Windows provider with the [Table](https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-implementingtable) and [TableItem](https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-implementingtableitem) patterns. Use the row header designation and header row from the pinned [TableView contract](tables-contract.md). The grid already exposes them as `RowHeader` and `ColumnHeader` at the logical coordinates above.
+
+Return the same realized providers as Grid, in logical order. A data cell receives only the headers at its own row and column. A header never points to itself. Do not instantiate offscreen delegates, scroll, change focus or synthesize headers from labels. A headerless ListView must keep its existing empty arrays. Stock Slint and AT-SPI remain unchanged.
+
+Probe the Windows table and its first quantity cell through the native client. Compare both header identities with Grid lookup, reject self-references and check that an unrealized row stays unavailable.
+
 ## Reproduce and interpret the probes
 
 Use the [packed preparation and platform commands](tables-accessibility.md#reproduce) in a fresh output directory. Run the full probes for cell focus. The column-only modes exercise native sort and resize without requiring foreground ownership and skip the cell traversal. The regular packaged fixture also runs the pinned resize comparison and covers removing a column while its menu is open. [Resize comparison](table-column-resize.md#reproduce)

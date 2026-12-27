@@ -1,6 +1,50 @@
 {
   "format": 1,
   "repo": "recelilious/chrovelleaf",
+  "stable": {
+    "plan": "docs/release-010.md",
+    "trackingIssue": 744,
+    "candidate": {
+      "version": "0.1.0",
+      "published": false,
+      "revision": "3c5a87da4c948e0526312185ce010a08a9eae4ac",
+      "sha256": {
+        "chrovelleaf-0.1.0.crate": "91084273c733b68515dd1f36ded1d919c952f1fceec6f6945c464d7a6b90cc27",
+        "chrovelleaf-extended-0.1.0-v1.tar.gz": "cead0378838041b30d7470a3ade4c76840450201ed099f9eed7678c67966af02",
+        "source-audit.json": "86fdb5c49c1ab1702c5f31e0c7be124e76dbc48a5d144e6c3546fe9a68f43062",
+        "SHA256SUMS": "ffd5047d92fa5fe0ef168f8133940847629fb67eaf3f2780d60e318a559d355f"
+      },
+      "acceptance": {
+        "result": "passed",
+        "clients": 6,
+        "renderer": "software",
+        "profiles": [
+          "stock",
+          "extended"
+        ],
+        "targets": [
+          "windows-winit",
+          "linux-wslg-wayland",
+          "linux-wslg-xwayland"
+        ],
+        "pageLogSha256": "e396b737817c3a88e57bbd1902d9c693cc95dd84ccb94734b434cd13562ccb8d",
+        "lockfiles": {
+          "stock": "99f8aa4e56c0a9a762e87f3fea4fbc56aef8331866aa78f7e9f8f14161496099",
+          "extended": "a01d0b9f8ffcba84784497ecf6b9fa1d5fa71ebdf36f2a375e550ebed8df5511"
+        },
+        "bundleManifestSha256": "8ccc0e8c3a564b766ecdf37867e9713c7042e5ce384fec9ae90297bc936923bd",
+        "firstWindow": {
+          "target": "windows-winit",
+          "rust": "1.95.0",
+          "initialLockfile": false,
+          "focusWithTab": true,
+          "savedAfterSpace": true,
+          "binarySha256": "e913ec14a4aba2771b2271083e0d730351c753bd1f2afc77b3fa4d527fa6294a"
+        },
+        "evidence": "docs/release-010.md#frozen-candidate"
+      }
+    }
+  },
   "rc2": {
     "plan": "docs/rc-2.md",
     "trackingIssue": 734,
@@ -251,6 +295,12 @@
   },
   "project": "https://github.com/users/recelilious/projects/1/views/1",
   "chats": [
+    {
+      "alias": "beta1-readiness",
+      "parent": "root",
+      "model": "gpt-6.1-sol",
+      "effort": "medium"
+    },
     {
       "alias": "beta2-package",
       "parent": "root",
@@ -511,6 +561,79 @@
     }
   ],
   "tasks": [
+    {
+      "id": "release-010",
+      "issue": 744,
+      "title": "Prepare the first stable 0.1.0 release from RC2",
+      "owner": "root",
+      "branch": "codex/release-0.1.0",
+      "pr": 749,
+      "needs": [
+        "release-010-package",
+        "release-010-runtime",
+        "release-010-audit",
+        "release-010-uia"
+      ],
+      "status": "done",
+      "acceptance": "Close confirmed release gaps, preserve the RC2 contract, freeze and verify the four stable artifacts and clean clients. No tag, publication, Pages switch or registry upload.",
+      "resume": "Six downstream clients and the Windows MSRV tutorial passed. Preserve the four frozen 0.1.0 files at 3c5a87da. See docs/release-010.md before publication."
+    },
+    {
+      "id": "release-010-uia",
+      "issue": 748,
+      "title": "Expose TableView header relationships through Windows UI Automation",
+      "owner": "root",
+      "branch": "codex/release-0.1.0",
+      "pr": 749,
+      "needs": [
+        "publish-rc2"
+      ],
+      "status": "done",
+      "acceptance": "Expose Table and TableItem on the prepared Windows TableView with realized row and column headers. Preserve provider identity, the stock profile and the existing headerless ListView behavior.",
+      "resume": "Native TableView and headerless ListView checks passed. See docs/table-cell-accessibility.md."
+    },
+    {
+      "id": "release-010-package",
+      "issue": 745,
+      "title": "Prepare stable Cargo inputs and installation guides",
+      "owner": "beta2-package",
+      "branch": "codex/release-0.1.0",
+      "pr": 749,
+      "needs": [
+        "publish-rc2"
+      ],
+      "status": "done",
+      "acceptance": "Use 0.1.0 throughout current package inputs. Keep the public RC2 path separate, reject stale installation instructions and avoid collisions with historical preview archives.",
+      "resume": "Stable source, locks and setup checks passed. Verify future uploads against the recorded revision and hashes."
+    },
+    {
+      "id": "release-010-runtime",
+      "issue": 746,
+      "title": "Complete safe reverse focus traversal for the stable Windows adapter",
+      "owner": "beta2-runtime",
+      "branch": "codex/release-0.1.0",
+      "pr": 749,
+      "needs": [
+        "publish-rc2"
+      ],
+      "status": "done",
+      "acceptance": "Audit missing standard Slint items and focus eligibility after sibling clear. Fix confirmed issues with scoped regression coverage. Preserve ordinary input and unknown custom item behavior.",
+      "resume": "Two reverse traversal regressions fixed. The 12 adapter tests passed on Windows. See docs/numberfield-stock-tab.md."
+    },
+    {
+      "id": "release-010-audit",
+      "issue": 747,
+      "title": "Review unresolved supported-host issues against the RC2 contract",
+      "owner": "beta1-readiness",
+      "branch": "codex/release-0.1.0",
+      "pr": 749,
+      "needs": [
+        "publish-rc2"
+      ],
+      "status": "done",
+      "acceptance": "Reconcile existing evidence for ordinary Windows use. Identify concrete blocking regressions, evidence gaps and verified fixes. Reuse relevant comparisons.",
+      "resume": "See the carried evidence and limits in docs/release-010.md. Physical Linux and macOS remain unverified."
+    },
     {
       "id": "publish-rc2",
       "issue": 742,

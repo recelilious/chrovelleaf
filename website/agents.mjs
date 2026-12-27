@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import {anchors, archive, archiveName, bundleName, bundleDigest, digest, evidence, release, releaseLabel, releaseNotes, repo, revision, source, version} from './release.mjs';
+import {anchors, archive, archiveName, bundleName, bundleDigest, digest, evidence, release, releaseLabel, releaseNotes, repo, revision, source, version, windows} from './release.mjs';
 
 const task = `Use Chrovelleaf ${releaseLabel} to build a native Rust + Slint desktop UI with winit. Read the setup guide below before editing. If you cannot access it, ask me for chrovelleaf.md.
 
@@ -48,8 +48,8 @@ React Spectrum examples on the documentation site show upstream behavior in a br
 
 - Use the extended workspace for one-step undo of selection replacement. Stock Slint 1.19.1 records deletion and insertion separately. [Replacement history](${source}docs/text-fields-verification.md#selection-replacement-history)
 - To dismiss a fine-pointer \`TableView\` edit without an \`edit-canceled\` callback, set \`notify-on-fine-escape: false\`. Existing handlers keep the default behavior. Explicit Cancel and coarse-pointer Escape still notify. [Table editing rules](${source}docs/tables-contract.md#model-and-input)
-- For stock NumberField navigation on Windows, call \`remember_before_clear()\` immediately before the focused custom sibling explicitly clears focus. The opt-in handoff lets Shift+Tab pass a decorative image to the previous eligible stop. Unknown custom items and fields wholly outside a Flickable can still fall back to ordinary Tab traversal. [Custom focus handoff](${source}docs/numberfield-stock-tab.md#when-the-host-explicitly-clears-a-sibling) · [Windows regression](${source}docs/numberfield-stock-tab.md#rc2-regression-with-a-decorative-image)
-- Both profiles lack UI Automation Table and TableItem patterns and the AT-SPI Table interface. [Table accessibility limits](${source}docs/tables-accessibility.md#adapter-limits)
+- For stock NumberField navigation on Windows, call \`remember_before_clear()\` immediately before the focused custom sibling explicitly clears focus. The opt-in handoff lets Shift+Tab pass ${windows.focus}. ${windows.fallback} [Custom focus handoff](${source}docs/numberfield-stock-tab.md#when-the-host-explicitly-clears-a-sibling) · [Windows regression](${source}docs/numberfield-stock-tab.md#${windows.regression})
+- ${windows.table} [Table accessibility limits](${source}docs/tables-accessibility.md#adapter-limits)
 
 ## Release downloads
 

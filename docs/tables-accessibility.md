@@ -89,7 +89,8 @@ The 3 December run used the 160-file archive from `329c773`. A separate applicat
 ## Adapter limits
 
 - Only realized rows and columns, including overscan, appear in the tree. Native provider identities belong to those delegates and can be reused for new data. Query the updated tree after a move.
-- Row and column relationships use accessible parent and child roles and logical coordinates. The extended adapters expose those coordinates through UIA Grid and GridItem, UIA ARIA properties, and AT-SPI object attributes. The UIA Table and TableItem patterns and the AT-SPI Table interface remain unavailable.
+- Extended Windows clients can use UIA Grid and GridItem for coordinates and Table and TableItem for [realized headers](table-cell-accessibility.md#windows-header-relationships). For a focused check, add `-HeadersOnly` to the extended Windows probe above. It verifies that the row and column headers for `10 units` match the Grid providers for `Alpha` and `Quantity`. It also checks column order, self-references and offscreen lookup.
+- Stock Windows clients can query labels. Extended AT-SPI clients can read coordinate attributes. Neither TableView profile exposes the AT-SPI Table interface.
 - A table row or the table container represents focus when no data cell or header is active. The tree projection exposes levels in extended mode. The flat tree projection's index does not encode sibling position and size or a nested provider ancestry.
 - UIA sorting exposes the committed direction in the extended header's ARIA properties. AT-SPI exposes it as the header's `sort` object attribute. Sort activation and the updated description are available in stock. Unsorted headers omit the extended sort attribute.
 - The AT-SPI Action interface exposes click. The named expand and collapse buttons remain actionable in both modes. Extended AT-SPI exposes the corresponding expandable and expanded states on the tree item.

@@ -75,6 +75,12 @@ try {
         # keyboard focus in a different application. Activate only this window.
         Write-Verbose 'The example opened in the background. Requesting foreground ownership.'
         [void]$fw::SetForegroundWindow($handle)
+        if ($fw::GetForegroundWindow() -ne $handle) {
+            # Windows can refuse a background process's activation request.
+            # Use the owned title bar, never the Save button or a covering app.
+            $bounds = [System.Windows.Automation.AutomationElement]::FromHandle($handle).Current.BoundingRectangle
+            [void]$fw::ActivateHitPoint($handle, [int]($bounds.Left + $bounds.Width / 2), [int]($bounds.Top + 14))
+        }
         $save = Wait-WindowState 'the example to own the foreground before Tab' {
             if ($fw::GetForegroundWindow() -ne $handle) { return }
             $button = Get-ExampleButton

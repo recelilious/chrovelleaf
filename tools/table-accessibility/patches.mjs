@@ -142,11 +142,11 @@ export const adapters = {
     }
 
     fn is_table_pattern_supported(&self) -> bool {
-        headerless_list_grid(self.node)
+        supports_table(self.node)
     }
 
     fn is_table_item_pattern_supported(&self) -> bool {
-        headerless_list_cell(*self.node)
+        supports_table_item(*self.node)
     }
 
     fn grid_row_count(&self) -> i32 {
@@ -184,13 +184,43 @@ fn containing_grid(node: NodeRef<'_>) -> Option<NodeRef<'_>> {
 
 // The prepared ListView is the one-column Grid projection. TableView has its
 // own header semantics and uses Role::Table.
-fn headerless_list_grid(node: &NodeRef<'_>) -> bool {
-    node.role() == Role::Grid && table_grid(node) && node.data().column_count() == Some(1)
+fn supports_table(node: &NodeRef<'_>) -> bool {
+    table_grid(node) && (node.role() == Role::Table ||
+        (node.role() == Role::Grid && node.data().column_count() == Some(1)))
 }
 
-fn headerless_list_cell(node: NodeRef<'_>) -> bool {
-    node.role() == Role::GridCell && table_cell(&node)
-        && containing_grid(node).is_some_and(|grid| headerless_list_grid(&grid))
+fn supports_table_item(node: NodeRef<'_>) -> bool {
+    table_cell(&node) && containing_grid(node).is_some_and(|grid| {
+        grid.role() == Role::Table || (node.role() == Role::GridCell && supports_table(&grid))
+    })
+}
+
+// The two UIA access paths (pattern methods and properties) share the same
+// realized providers. No IPC to the application or virtual row realization.
+fn table_headers(node: NodeRef<'_>, context: &Arc<Context>, role: Role) -> Result<Vec<IUnknown>> {
+    let grid = if supports_table(&node) {
+        node
+    } else if supports_table_item(node) {
+        containing_grid(node).ok_or_else(element_not_available)?
+    } else {
+        return Err(element_not_available());
+    };
+    if grid.role() == Role::Grid { return Ok(Vec::new()); }
+    let row_index = if role == Role::ColumnHeader { Some(0) } else { node.data().row_index() };
+    let column_index = if role == Role::ColumnHeader { node.data().column_index() } else { None };
+    let mut headers = Vec::new();
+    for row in grid.children().filter(|row| row.role() == Role::Row) {
+        if row_index.is_some() && row.data().row_index() != row_index { continue; }
+        for header in row.children().filter(|h| h.role() == role && table_cell(h)) {
+            if header.id() == node.id() { continue; }
+            if column_index.is_some() && header.data().column_index() != column_index { continue; }
+            headers.push(header);
+        }
+        if row_index.is_some() { break; }
+    }
+    headers.sort_unstable_by_key(|h| (h.data().row_index(), h.data().column_index()));
+    headers.into_iter().map(|h| context.get_or_create_platform_node(h.id())
+        .into_interface::<IRawElementProviderSimple>().cast::<IUnknown>()).collect()
 }
 
 patterns! {
@@ -229,40 +259,52 @@ patterns! {
     )),
     (UIA_TablePatternId, ITableProvider, ITableProvider_Impl, is_table_pattern_supported, (), (
         fn GetRowHeaders(&self) -> Result<*mut SAFEARRAY> {
-            self.resolve(|node| {
-                if !headerless_list_grid(&node) { return Err(element_not_available()); }
-                Ok(safe_array_from_com_slice(&[]))
+            self.resolve_with_context(|node, ctx| {
+                if !supports_table(&node) { return Err(element_not_available()); }
+                Ok(safe_array_from_com_slice(&table_headers(node, ctx, Role::RowHeader)?))
             })
         },
-        fn GetColumnHeaders(&self) -> Result<*mut SAFEARRAY> { self.GetRowHeaders() },
+        fn GetColumnHeaders(&self) -> Result<*mut SAFEARRAY> {
+            self.resolve_with_context(|node, ctx| {
+                if !supports_table(&node) { return Err(element_not_available()); }
+                Ok(safe_array_from_com_slice(&table_headers(node, ctx, Role::ColumnHeader)?))
+            })
+        },
         fn RowOrColumnMajor(&self) -> Result<RowOrColumnMajor> {
             self.resolve(|node| {
-                if !headerless_list_grid(&node) { return Err(element_not_available()); }
+                if !supports_table(&node) { return Err(element_not_available()); }
                 Ok(RowOrColumnMajor_RowMajor)
             })
         }
     )),
     (UIA_TableItemPatternId, ITableItemProvider, ITableItemProvider_Impl, is_table_item_pattern_supported, (), (
         fn GetRowHeaderItems(&self) -> Result<*mut SAFEARRAY> {
-            self.resolve(|node| {
-                if !headerless_list_cell(node) { return Err(element_not_available()); }
-                Ok(safe_array_from_com_slice(&[]))
+            self.resolve_with_context(|node, ctx| {
+                if !supports_table_item(node) { return Err(element_not_available()); }
+                Ok(safe_array_from_com_slice(&table_headers(node, ctx, Role::RowHeader)?))
             })
         },
-        fn GetColumnHeaderItems(&self) -> Result<*mut SAFEARRAY> { self.GetRowHeaderItems() }
+        fn GetColumnHeaderItems(&self) -> Result<*mut SAFEARRAY> {
+            self.resolve_with_context(|node, ctx| {
+                if !supports_table_item(node) { return Err(element_not_available()); }
+                Ok(safe_array_from_com_slice(&table_headers(node, ctx, Role::ColumnHeader)?))
+            })
+        }
     )),
     (UIA_TogglePatternId`],
     ['src/node.rs', '                    UIA_ControllerForPropertyId => {',
-      `                    UIA_TableRowOrColumnMajorPropertyId if headerless_list_grid(&node) => {
+      `                    UIA_TableRowOrColumnMajorPropertyId if supports_table(&node) => {
                         result = RowOrColumnMajor_RowMajor.0.into();
                     }
                     UIA_TableRowHeadersPropertyId | UIA_TableColumnHeadersPropertyId
-                        if headerless_list_grid(&node) => {
-                        result = Vec::<IUnknown>::new().into();
+                        if supports_table(&node) => {
+                        let role = if property_id == UIA_TableRowHeadersPropertyId { Role::RowHeader } else { Role::ColumnHeader };
+                        result = table_headers(node, context, role)?.into();
                     }
                     UIA_TableItemRowHeaderItemsPropertyId | UIA_TableItemColumnHeaderItemsPropertyId
-                        if headerless_list_cell(node) => {
-                        result = Vec::<IUnknown>::new().into();
+                        if supports_table_item(node) => {
+                        let role = if property_id == UIA_TableItemRowHeaderItemsPropertyId { Role::RowHeader } else { Role::ColumnHeader };
+                        result = table_headers(node, context, role)?.into();
                     }
                     UIA_ControllerForPropertyId => {`],
     ['src/node.rs', '        if let Some(level) = self.node.level() {',

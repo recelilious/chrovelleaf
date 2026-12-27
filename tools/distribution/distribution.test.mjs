@@ -142,6 +142,8 @@ test('every embedded artwork module is bound to reviewed source records and its 
 
 const setupGuides = ['README.md', 'docs/build.md', 'docs/windows-host.md'];
 const checkoutVersion = readPackageIdentity(root).version;
+const checkoutVersionPattern = new RegExp(String.raw`${RegExp.escape(checkoutVersion)}(?=$|[^\w.+-]|\.crate\b|-v1\.tar\.gz\b)`, 'gm');
+const olderPackage = version => packageIdentity(version === '0.1.0-rc.2' ? '0.1.0-rc.1' : '0.1.0-rc.2');
 
 function stageInstallGuides(t, version) {
   const stage = mkdtempSync(join(tmpdir(), 'chrovelleaf-install-guide-'));
@@ -150,13 +152,13 @@ function stageInstallGuides(t, version) {
   for (const path of setupGuides) {
     const guides = readFileSync(join(root, path), 'utf8').split(/(?=^## )/m);
     writeFileSync(join(stage, path), guides.map(section => section.startsWith('## Published release documentation\n')
-      ? section : section.replaceAll(checkoutVersion, version)).join(''));
+      ? section : section.replace(checkoutVersionPattern, version)).join(''));
   }
   return stage;
 }
 
-const previousPackage = packageIdentity('0.1.0-rc.1');
 for (const version of new Set([checkoutVersion, '0.1.0-rc.2', '0.1.0'])) {
+  const previousPackage = olderPackage(version);
   test(`the local installation guide for ${version} rejects stale Cargo pins, archive names and checksums`, t => {
     const stage = stageInstallGuides(t, version);
     const identity = packageIdentity(version);
@@ -193,8 +195,9 @@ for (const version of new Set([checkoutVersion, '0.1.0-rc.2', '0.1.0'])) {
 
     const previous = 'https://github.com/recelilious/chrovelleaf/releases/';
     for (const [path, link, error] of [
-      ['README.md', `[Download RC1](${previous}tag/v${previousPackage.version})`, /Stale release link.*README/],
+      ['README.md', `[Previous download](${previous}tag/v${previousPackage.version})`, /Stale release link.*README/],
       ['docs/build.md', `[Download checksums](${previous}download/v${previousPackage.version}/SHA256SUMS)`, /Stale release link.*build/],
+      ['docs/build.md', `[Download current archive](${previous}latest/download/${identity.archive})`, /Unversioned release link.*build/],
       ['docs/build.md', `Unpack \`${previousPackage.archive}\` first.`, /Stale archive.*build/],
       ['docs/windows-host.md', '[Tutorial](https://recelilious.github.io/chrovelleaf/guides/first-window/)', /Published website link.*windows-host/],
       ['docs/build.md', '[Example](https://github.com/recelilious/chrovelleaf/tree/85367d700b3e9ea3094392738245a1bcdb1060a7/examples/consumer)', /External checkout example.*build/],
@@ -205,6 +208,13 @@ for (const version of new Set([checkoutVersion, '0.1.0-rc.2', '0.1.0'])) {
       assert.throws(validate, error);
       writeFileSync(target, guide);
     }
+
+    const readme = join(stage, 'README.md');
+    const guide = readFileSync(readme, 'utf8');
+    const archive = `\`${identity.archive}\``;
+    writeFileSync(readme, guide.replace(archive, 'the local archive')
+      .replace('## Published release documentation', '## Published release documentation\n\n' + archive));
+    assert.throws(validate, /README must link to the local first-window setup and name/);
   });
 }
 
@@ -213,7 +223,7 @@ test('shipping guides reject stale fixture archive commands', t => {
   const sample = join(stage, 'docs/fixture.md');
   writeFileSync(join(stage, 'distribution-inventory.json'), JSON.stringify({files: {'docs/build.md': {}, 'docs/fixture.md': {}}}));
   writeFileSync(join(stage, 'Cargo.toml'), readFileSync(join(root, 'Cargo.toml')));
-  writeFileSync(sample, `node tools/check-consumer-package.mjs --archive ./${previousPackage.archive}`);
+  writeFileSync(sample, `node tools/check-consumer-package.mjs --archive ./${olderPackage(checkoutVersion).archive}`);
   writeFileSync(join(stage, 'docs/build.md'), 'Fixture reproduction');
   assert.throws(() => checkPackagedGuides(stage), /Stale archive in docs\/fixture.md/);
 });

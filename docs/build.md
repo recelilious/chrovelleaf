@@ -1,8 +1,8 @@
 # Quick start
 
-Build a native window with a **Save** button with Chrovelleaf `0.1.0-rc.2`. You need Rust 1.95 or newer and the build tools for your target. On Windows use the MSVC toolchain with the Visual Studio C++ build tools and Windows SDK. Cargo loads Chrovelleaf from your local copy and fetches Slint 1.19.1 and its dependencies on the first build.
+Build a native window with a **Save** button using the local Chrovelleaf `0.1.0` source. You need Rust 1.95 or newer and the build tools for your target. On Windows use the MSVC toolchain with the Visual Studio C++ build tools and Windows SDK. Cargo loads Chrovelleaf from your local copy and fetches Slint 1.19.1 and its dependencies on the first build.
 
-[Build the first window](#build-the-first-window) · [Choose a runtime](#choose-a-runtime) · [Download and verify RC2](#use-the-release-archive) · [Browse components](components.md) · [Published RC2 setup](#published-release-documentation)
+[Build the first window](#build-the-first-window) · [Choose a runtime](#choose-a-runtime) · [Verify a local archive](#use-the-release-archive) · [Browse components](components.md) · [Published RC2 setup](#published-release-documentation)
 
 ## Platform support
 
@@ -12,7 +12,7 @@ RC2 supports **Windows 11 x64** with Slint 1.19.1, winit and software rendering.
 
 ### 1. Create the application
 
-Start in the parent directory of your local Chrovelleaf source. With the Cargo archive, [verify and unpack it first](#use-the-release-archive). For a source checkout, substitute the name of your checkout directory for `chrovelleaf-0.1.0-rc.2` in the dependency path below. Create your application beside that directory.
+Start in the parent directory of your local Chrovelleaf source. With the Cargo archive, [verify and unpack it first](#use-the-release-archive). For a source checkout, substitute the name of your checkout directory for `chrovelleaf-0.1.0` in the dependency path below. Create your application beside that directory.
 
 ```sh
 cargo new --bin spectrum-example
@@ -35,7 +35,7 @@ slint = { version = "=1.19.1", default-features = false, features = [
 ] }
 
 [build-dependencies]
-chrovelleaf = { path = "../chrovelleaf-0.1.0-rc.2", version = "=0.1.0-rc.2", default-features = false }
+chrovelleaf = { path = "../chrovelleaf-0.1.0", version = "=0.1.0", default-features = false }
 slint-build = "=1.19.1"
 ```
 
@@ -101,27 +101,27 @@ Click **Save**, or focus the button with Tab and press Space. Its label changes 
 
 ## Use the release archive
 
-Download [`chrovelleaf-0.1.0-rc.2.crate`](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-rc.2/chrovelleaf-0.1.0-rc.2.crate) and [SHA256SUMS](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-rc.2/SHA256SUMS) from the [RC2 pre-release](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-rc.2). Compare the archive's SHA-256 with the entry for that exact filename. In PowerShell 7, run the following from the directory containing both files.
+Use a local `chrovelleaf-0.1.0.crate` and the `SHA256SUMS` supplied with that archive. Earlier previews used the same filename. Verify the checksum for the exact source you intend to use before extracting it. For the public RC2 download, follow the [published RC2 setup](#published-release-documentation). In PowerShell 7, run the following from the directory containing both local files.
 
 ```powershell
-$archive = 'chrovelleaf-0.1.0-rc.2.crate'
+$archive = 'chrovelleaf-0.1.0.crate'
 $entry = @(Select-String -LiteralPath ./SHA256SUMS -Pattern ('^([0-9a-f]{64}) [ *]' + [regex]::Escape($archive) + '$'))
 if ($entry.Count -ne 1 -or (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $entry[0].Matches[0].Groups[1].Value) {
     throw "Missing or incorrect checksum for $archive"
 }
 ```
 
-On Linux, use `sha256sum chrovelleaf-0.1.0-rc.2.crate` and compare the result with that filename's entry. Once it matches, extract the archive in a working directory that does not already contain `chrovelleaf-0.1.0-rc.2`. The command creates that folder beside your app directory.
+On Linux, use `sha256sum chrovelleaf-0.1.0.crate` and compare the result with that filename's entry. Once it matches, extract the archive in a working directory that does not already contain `chrovelleaf-0.1.0`. The command creates that folder beside your app directory.
 
 ```sh
-tar -xf chrovelleaf-0.1.0-rc.2.crate
+tar -xf chrovelleaf-0.1.0.crate
 ```
 
-Continue with [Build the first window](#build-the-first-window). If your Rust code also uses a Chrovelleaf runtime feature, use the same path and exact version in `[dependencies]`. For the optional prepared workspace, download [`chrovelleaf-extended-0.1.0-rc.2-v1.tar.gz`](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-rc.2/chrovelleaf-extended-0.1.0-rc.2-v1.tar.gz), verify its own entry in `SHA256SUMS` and follow the README inside that bundle. [Generate the Rust API reference](distribution.md#generate-the-rust-api-reference)
+Continue with [Build the first window](#build-the-first-window). If your Rust code also uses a Chrovelleaf runtime feature, use the same path and exact version in `[dependencies]`. For the optional prepared workspace, use a matching local `chrovelleaf-extended-0.1.0-v1.tar.gz`. Verify its own entry in `SHA256SUMS` and follow the README inside that bundle. [Generate the Rust API reference](distribution.md#generate-the-rust-api-reference)
 
 ## Run the checkout examples
 
-From the root of a source checkout with package version `0.1.0-rc.2`, use the example's own lockfile.
+From the root of a source checkout with package version `0.1.0`, use the example's own lockfile.
 
 ```sh
 cargo run --locked --manifest-path examples/consumer/Cargo.toml
@@ -168,8 +168,9 @@ Start with the stock archive for the first window. Use the [extended workspace](
 | [Open a modal dialog](overlays.md) | Guard background commands. Disabled controls can remain in the accessibility tree. | Keep the guards. The provider also excludes the background during the modal. |
 | [Inspect an exiting ActionBar](https://github.com/recelilious/chrovelleaf/blob/main/docs/action-bar-offscreen.md) | Fully clipped buttons can disappear before dismissal. | Retained buttons keep their identity and report offscreen until they reappear or the bar closes. |
 | [Find a table cell](https://github.com/recelilious/chrovelleaf/blob/main/docs/tables-accessibility.md#adapter-limits) | Query visible row and cell labels. | Use UI Automation Grid and GridItem or AT-SPI coordinate attributes. |
+| Read TableView headers on Windows | Query visible labels. | Use UI Automation Table and TableItem to find the realized row and column headers. |
 
-Neither runtime implements the UI Automation Table and TableItem patterns or the AT-SPI Table interface. After scrolling a virtualized table, query the current cells again. A previous handle may now represent different data.
+Neither TableView profile exposes the AT-SPI Table interface. After scrolling a virtualized table, query the current cells again. A previous handle may now represent different data.
 
 ## Add features to your application
 
@@ -235,4 +236,4 @@ The archive, compilation intermediates and executable are private to each invoca
 
 ## Published release documentation
 
-[RC2 release notes](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-rc.2) · [Build your first window](https://recelilious.github.io/chrovelleaf/guides/first-window/) · [Settings panel tutorial](https://recelilious.github.io/chrovelleaf/guides/settings-panel/)
+The published tutorials use `0.1.0-rc.2`. Follow them with the RC2 download for the matching checksum and dependency path. [RC2 downloads and release notes](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-rc.2) · [Build your first window](https://recelilious.github.io/chrovelleaf/guides/first-window/) · [Settings panel tutorial](https://recelilious.github.io/chrovelleaf/guides/settings-panel/)

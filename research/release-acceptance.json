@@ -482,7 +482,7 @@
         "issues": [
           31
         ],
-        "observed": "On Windows UIA and both WSLg AT-SPI paths the optional runtime isolated nested Dialog and AlertDialog providers, rejected covered actions, kept sibling windows usable and restored provider focus after both closes. Stock exposed the covered controls. In the optional 4afdc7c workspace, both modal close orders kept a sibling window actionable during ActionBar exit and restored provider focus on Windows UIA and both WSLg AT-SPI paths. The stock Windows comparison delivered three covered Copy callbacks.",
+        "observed": "On Windows UIA and both WSLg AT-SPI paths the optional runtime isolated nested Dialog and AlertDialog providers, rejected covered actions, kept sibling windows usable and restored provider focus after both closes. On Windows the guarded stock setup exposed disabled controls, rejected retained handles and delivered zero covered commands. An earlier unguarded comparison delivered three covered Copy callbacks. The stock guard has no equivalent Linux or macOS result.",
         "source": "docs/modal-provider-isolation.md#observed-results"
       },
       {

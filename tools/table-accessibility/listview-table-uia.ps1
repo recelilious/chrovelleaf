@@ -160,8 +160,12 @@ try {
     if ($tableView) {
         $cell = $grid.GetItem(1, 1)
         Require ($grid.Current.ColumnCount -eq 4 -and $cell.Current.Name -ceq '10 units' -and
-            (Pattern $cell $gridItemSpec::Pattern) -and !$table -and !(Pattern $cell $tableItemSpec::Pattern)) 'TableView retains existing Grid scope'
-        $samples.Add([ordered]@{control='TableView'; grid=$true; gridItem=$true; table=$false; tableItem=$false})
+            (Pattern $cell $gridItemSpec::Pattern) -and $table) 'TableView supports both Grid and Table'
+        $item = Pattern $cell $tableItemSpec::Pattern
+        Require ($item -and $table.Current.GetColumnHeaders().Length -eq 4 -and
+            $item.Current.GetColumnHeaderItems()[0].Equals($grid.GetItem(0, 1)) -and
+            $item.Current.GetRowHeaderItems()[0].Equals($grid.GetItem(1, 0))) 'TableView headers use Grid providers'
+        $samples.Add([ordered]@{control='TableView'; grid=$true; gridItem=$true; table=$true; tableItem=$true})
     } else {
         if (!$browser) {
             $ordinary = Wait-For 'ordinary list' { Find-Name 'Ordinary list' }
