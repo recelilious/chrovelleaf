@@ -6,7 +6,7 @@
     "trackingIssue": 744,
     "candidate": {
       "version": "0.1.0",
-      "published": false,
+      "published": true,
       "revision": "3c5a87da4c948e0526312185ce010a08a9eae4ac",
       "sha256": {
         "chrovelleaf-0.1.0.crate": "91084273c733b68515dd1f36ded1d919c952f1fceec6f6945c464d7a6b90cc27",
@@ -42,6 +42,27 @@
           "binarySha256": "e913ec14a4aba2771b2271083e0d730351c753bd1f2afc77b3fa4d527fa6294a"
         },
         "evidence": "docs/release-010.md#frozen-candidate"
+      }
+    },
+    "publicationIssue": 750,
+    "publication": {
+      "tagName": "v0.1.0",
+      "releaseNotes": "docs/release-010-notes.md",
+      "status": "published",
+      "prerelease": false,
+      "id": 500006628,
+      "url": "https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0",
+      "publishedAt": "2026-12-27T21:06:38Z",
+      "remoteTagCreated": true,
+      "registryUpload": false,
+      "downloadedAssetsVerified": 4,
+      "documentation": {
+        "source": "31146766a2ab51cf3ac1059d471dcae33e81938e",
+        "pages": "dd0572b9738a899361d0860098ce989d89e492cb",
+        "wiki": "8d91d9de14d33642c2987a6281cfa10ad6978618",
+        "verifiedFiles": 32,
+        "verifiedWikiFiles": 5,
+        "tutorialsBuilt": 2
       }
     }
   },
@@ -561,6 +582,20 @@
     }
   ],
   "tasks": [
+    {
+      "id": "publish-010",
+      "issue": 750,
+      "title": "Publish v0.1.0 and synchronize the stable documentation",
+      "owner": "root",
+      "branch": "codex/publish-0.1.0",
+      "pr": 751,
+      "needs": [
+        "release-010"
+      ],
+      "status": "done",
+      "acceptance": "Publish the four accepted assets from 3c5a87da as a stable release. Confirm the tag, public downloads and embedded copies. Synchronize README, tutorials, agent guide, Pages and Wiki. No registry upload.",
+      "resume": "Stable v0.1.0 at 3c5a87da is the public GitHub release. Verified the four downloads, the bundle, both tutorials, Pages dd0572b9 and Wiki 8d91d9de. See docs/release-010.md#publication-checklist. No registry upload."
+    },
     {
       "id": "release-010",
       "issue": 744,

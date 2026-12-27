@@ -1,5 +1,9 @@
 # Platform support and test results
 
+## Platform support for 0.1.0
+
+[Chrovelleaf 0.1.0](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0) supports **Windows 11 x64**. Linux remains **Beta**. Both stock and extended applications passed on Fedora 44 under WSLg Wayland and XWayland. Physical Linux desktops were unavailable. macOS remains **unsupported** with earlier compile checks only. See the [six downstream runs](release-010.md#clean-downstream-results) and the [component evidence](release-acceptance.md).
+
 ## Platform support for Beta 1
 
 Both the [stock archive and extended kit](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-beta.1) passed the [six downstream checks](beta-1.md#downstream-results) at `161affc7`. Each application used winit and the software renderer to display 136 controls across 20 pages and verify the Collection binding.
