@@ -311,11 +311,11 @@
       "title": "Keep documentation visible during stale or failed client startup",
       "owner": "root",
       "branch": "codex/docs-recovery",
-      "pr": null,
+      "pr": 701,
       "needs": ["site-spectrum"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Reproduce the blank dark screen, avoid mismatched cached startup assets, retain static content when scripts fail, and verify the deployed site with cold and stale asset responses.",
-      "resume": "Check the live site, reproduce stale and missing JS locally, then publish and verify the recovery."
+      "resume": "Published gh-pages 483a5ea246f647dc4c962c791b47b224d8021212 from 2b2de470840579820ceb7489f214668133b234b8. Reproduced the empty page with the old search script and a failed request. Verified local static recovery after render errors, 23 deployed files and live Chrome 159 and Edge 159 in dark mode with stale globals, search, blocked scripts and guide navigation."
     },
     {
       "id": "site-spectrum",
