@@ -17,7 +17,18 @@ for (const item of readdirSync(root,{recursive:true,withFileTypes:true})) {
 }
 const html = path => files.get(prefix+path).toString();
 const pages = [...files.keys()].filter(path=>path.endsWith('/'));
-assert.equal(pages.length,143);
+assert.equal(pages.length,144);
+const controls = pages.filter(path=>path.startsWith(prefix+'components/') && path!==prefix+'components/');
+assert.equal(controls.length,137);
+assert(html('agents/chrovelleaf.md').includes(readFileSync(new URL('../docs/wiki/First-Window.md',import.meta.url),'utf8')
+  .replaceAll('\r\n','\n').split('[Continue to the settings panel]')[0].trim()));
+for (const path of controls) {
+  const name = path.split('/').at(-2);
+  assert(html('llms.txt').includes('chrovelleaf/components/'+name+'/'));
+  assert(files.get(path).includes('web/demo.html?control='+name+'"'),name);
+  assert(files.get(path).includes('This demo runs in your browser.'),name);
+}
+assert(html('web/notices.txt').includes('@react-spectrum/s2 1.8.2'));
 assert(files.has(prefix+'.nojekyll'));
 assert(!html('components/ActionButton/').includes('<code>toggled</code>'));
 assert(html('components/ToggleButton/').includes('<code>toggled</code>'));
@@ -47,7 +58,7 @@ for (const path of pages) {
 console.log(pages.length+' pages, '+checked+' local links, assets and anchors. Verified both tutorial listings.');
 
 const types = {'.js':'text/javascript','.css':'text/css','.png':'image/png','.gif':'image/gif',
-  '.svg':'image/svg+xml','.woff2':'font/woff2','.txt':'text/plain'};
+  '.svg':'image/svg+xml','.woff2':'font/woff2','.txt':'text/plain','.md':'text/markdown'};
 const server = createServer((req,res) => {
   const path = new URL(req.url,'http://localhost').pathname;
   if (!files.has(path)) return res.writeHead(404).end();
@@ -61,9 +72,17 @@ try {
   browser = await chromium.launch();
   const page = await browser.newPage({viewport:{width:1400,height:935}});
   page.setDefaultTimeout(4000);
-  const errors = [];
-  page.on('pageerror',e=>errors.push(e.message));
-  page.on('response',res=>{if(!res.ok()) errors.push(res.url());});
+  const errors = new Set();
+  const monitor = p=>{
+    p.on('pageerror',e=>errors.add(e.message));
+    p.on('response',res=>{if(!res.ok()) errors.add(res.url());});
+    p.on('console',msg=>{if(msg.type()==='error') errors.add(msg.text().slice(0,220));});
+    p.on('request',req=>{if(!req.url().startsWith(base) && !req.url().startsWith('data:')) errors.add(req.url());});
+  };
+  monitor(page);
+  const shot = async name=>{
+    if (process.env.PAGES_SHOTS) await page.screenshot({path:join(process.env.PAGES_SHOTS,name+'.png')});
+  };
   // Keep the user's clipboard and foreground applications untouched.
   await page.addInitScript(() => Object.defineProperty(navigator,'clipboard',{
     value:{writeText:async text=>{window.copied=text;}}
@@ -74,20 +93,34 @@ try {
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path+' overflow');
   };
   await visit('');
-  assert.equal(await page.evaluate(()=>window.docIndex.length),141);
+  assert.equal(await page.evaluate(()=>window.docIndex.length),142);
+  const demo = name=>page.frameLocator('iframe[title^="'+name+' ·"]');
+  await Promise.all(['Button','Switch','Slider'].map(name=>demo(name).locator('#app[data-status=ready]').waitFor()));
+  await shot('overview');
   await page.click('[data-mode=flower]');
   assert.match(await page.getAttribute('#art','src'),/flower\.svg$/);
   await page.click('[data-hue="-94"]');
   assert.equal(await page.textContent('#hex'),'#10BAA1');
   await page.press('#opacity','ArrowLeft');
   assert.equal(await page.evaluate(()=>document.querySelector('#art').style.opacity),'0.99');
-  await page.press('#volume','End');
-  assert.equal(await page.textContent('[for=volume]:is(output)'),'100%');
-  await page.click('#save');
-  assert.match(await page.textContent('#save'),/Saved/);
-  await page.click('#discard');
-  assert.equal(await page.textContent('#save'),'Save changes');
-  await page.getByRole('switch').last().check();
+  const volume = demo('Slider').getByRole('slider');
+  await volume.press('End');
+  assert.equal(await volume.inputValue(),'100');
+  await demo('Button').getByText('Save changes').click();
+  await demo('Button').getByText('Saved',{exact:true}).waitFor();
+  await demo('Button').getByText('Reset').click();
+  await demo('Button').getByText('Save changes').waitFor();
+  await demo('Switch').getByText('Auto-update').click();
+  assert(await demo('Switch').getByRole('switch').last().isChecked());
+  await page.click('.agent-link');
+  await page.waitForURL(base+'agents/');
+  await shot('agents');
+  await page.getByRole('button',{name:'Copy prompt'}).click();
+  assert.match(await page.evaluate(()=>window.copied),/agents\/chrovelleaf.md/);
+  assert.match(await page.evaluate(()=>window.copied),/@chrovelleaf/);
+  const [download] = await Promise.all([page.waitForEvent('download'),page.click('.agent-files a')]);
+  assert.equal(download.suggestedFilename(),'chrovelleaf.md');
+  assert.equal(readFileSync(await download.path(),'utf8'),html('agents/chrovelleaf.md'));
   await page.click('.theme');
   await page.keyboard.press('Control+k');
   await page.fill('dialog input','Button');
@@ -95,8 +128,10 @@ try {
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('Enter');
   await page.waitForURL(base+'components/Button/');
+  await demo('Button').locator('html[data-color-scheme=dark]').waitFor();
+  await shot('dark-button');
   assert.equal(await page.getAttribute('html','data-theme'),'dark');
-  await page.locator('.copy').first().click();
+  await page.locator('.code .copy').first().click();
   assert.equal(await page.evaluate(()=>window.copied),'import { Button } from "@chrovelleaf";');
   await page.click('.search');
   await page.keyboard.press('Escape');
@@ -109,9 +144,9 @@ try {
   assert(await page.locator('.names a:visible').count()>0);
   assert(await page.locator('.names a:visible').count()<137);
   await page.click('.theme');
-  for (const width of [900,390,320]) {
+  for (const width of [1211,1051,946,900,390,320]) {
     await page.setViewportSize({width,height:840});
-    for (const path of ['','components/','components/SegmentedControlItem/','guides/first-window/',
+    for (const path of ['','agents/','components/','components/SegmentedControlItem/','guides/first-window/',
       'guides/settings-panel/','platforms/','examples/']) await visit(path);
   }
   await page.click('#replay');
@@ -127,7 +162,67 @@ try {
   await plain.click('.primary');
   await plain.click('.next-page');
   assert.equal(plain.url(),base+'guides/settings-panel/');
-  assert.deepEqual(errors,[]);
+  await page.setViewportSize({width:390,height:840});
+  await visit('components/Switch/');
+  await demo('Switch').getByText('Auto-update').waitFor();
+  await shot('phone');
+  await demo('Switch').getByRole('switch').last().press('Space');
+  assert(await demo('Switch').getByRole('switch').last().isChecked());
+  await page.click('.restart');
+  await demo('Switch').locator('#app[data-status=ready]').waitFor();
+  assert(!await demo('Switch').getByRole('switch').last().isChecked());
+  await visit('components/Menu/');
+  const settled = name=>demo(name).locator('body').evaluate(async ()=>{
+    for (let i=0;i<3;i++) {
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      const animations = document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity);
+      await Promise.all(animations.map(a=>a.finished.catch(()=>{})));
+    }
+  });
+  await demo('Menu').getByRole('button').first().press('Enter');
+  await demo('Menu').locator('[role="menu"]:focus-within').waitFor();
+  await settled('Menu');
+  await page.keyboard.press('Escape');
+  await demo('Menu').getByRole('menu').first().waitFor({state:'hidden'});
+  await visit('components/Dialog/');
+  const trigger = demo('Dialog').getByRole('button',{name:'Review changes'});
+  await trigger.press('Enter');
+  await demo('Dialog').locator('[role="dialog"]:focus-within').waitFor();
+  await settled('Dialog');
+  await shot('overlay');
+  await page.keyboard.press('Escape');
+  await demo('Dialog').getByRole('dialog').waitFor({state:'hidden'});
+  await demo('Dialog').locator('button:focus').waitFor();
+  assert(await trigger.evaluate(el=>el.matches(':focus')));
+  await visit('components/ComboBox/');
+  await demo('ComboBox').getByRole('combobox').fill('Lis');
+  await demo('ComboBox').getByRole('option',{name:'Lisbon'}).waitFor();
+  await settled('ComboBox');
+  await shot('combo');
+  await demo('ComboBox').getByRole('option',{name:'Lisbon'}).click();
+  await settled('ComboBox');
+  assert.equal(await demo('ComboBox').getByRole('combobox').inputValue(),'Lisbon');
+  await visit('components/Tabs/');
+  await demo('Tabs').getByRole('tab',{name:'Activity'}).click();
+  await demo('Tabs').getByText('Alex updated the draft this morning.').waitFor();
+  const queue = controls.slice();
+  await Promise.all([0,1,2].map(async ()=>{
+    const p=await browser.newPage({viewport:{width:390,height:800}});
+    monitor(p);
+    while(queue.length) {
+      const path=queue.shift();
+      await p.goto(base+path.slice(prefix.length));
+      const frame=p.frameLocator('iframe');
+      await frame.locator('#app[data-status]').waitFor({timeout:6000});
+      const ok=await frame.locator('#app').evaluate(app=>app.dataset.status==='ready' && !!app.querySelector('.stage>*'));
+      if (!ok) errors.add(path);
+      const layout=await frame.locator('html').evaluate(el=>[el.scrollWidth,el.clientWidth,el.scrollHeight,el.clientHeight]);
+      if(layout[0]>layout[1]+2 || layout[2]>layout[3]+2) errors.add('Overflow '+path+' '+layout);
+    }
+    await p.close();
+  }));
+  assert.deepEqual([...errors],[]);
+  console.log('Checked live S2 imports and compositions on all '+controls.length+' component pages.');
   console.log('Headless Chromium passed at desktop and phone widths, with and without JavaScript.');
 } finally {
   await browser?.close();

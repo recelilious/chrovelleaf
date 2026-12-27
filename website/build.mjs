@@ -8,6 +8,8 @@ import rust from 'highlight.js/lib/languages/rust';
 import ini from 'highlight.js/lib/languages/ini';
 import bash from 'highlight.js/lib/languages/bash';
 import {icon, art, logo} from './graphics.mjs';
+import {agentGuide} from './agents.mjs';
+import {buildBrowser} from './browser.mjs';
 import {readRelease, repo, revision, release, source, labels, targets} from './release.mjs';
 
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
@@ -20,6 +22,8 @@ const put = (path, text) => {
   writeFileSync(target, text);
 };
 put('.nojekyll','');
+const web = await buildBrowser(entries);
+if (entries.some(e=>!web[e.name])) throw Error('Missing web reference');
 put('assets/mark.svg',logo);
 const modes = ['leaf','flower','layers'];
 for (const mode of modes) put('assets/'+mode+'.svg', art(mode));
@@ -45,6 +49,8 @@ function code(text, lang='slint', label=lang) {
 const esc = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const nav = [['','Overview'],['guides/first-window/','Guides'],['components/','Components'],['examples/','Examples'],['platforms/','Platforms']];
 const guides = [['guides/first-window/','Your first window'],['guides/settings-panel/','Build a settings panel'],['examples/','Native examples'],['platforms/','Platform support']];
+nav.push(['agents/','For agents']);
+guides.push(['agents/','Use with your AI agent']);
 const linkTo = name => 'components/' + name + '/';
 const search = [...guides.map(([path,name])=>({name,path,category:'Guide'})), ...entries.map(e=>({
   name:e.name,path:linkTo(e.name),category:families.find(f=>f.id===e.family).title
@@ -76,7 +82,7 @@ function page(path, title, body, description='A native Spectrum 2 component libr
 </div></header>
 <main id="main">${body.replaceAll('~/site/',base)}</main>
 <footer><div class="shell"><div>${brand}<p>Independent implementation of Adobe Spectrum 2.</p></div>
-<div class="footlinks"><a href="${base}examples/#sources-and-credits">Credits</a><a href="${base}assets/license.txt">Apache 2.0</a><a href="${base}assets/inter-license.txt">Inter OFL</a><a href="${repo}">GitHub ${icon('out',14)}</a></div></div></footer>
+<div class="footlinks"><a href="${base}examples/#sources-and-credits">Credits</a><a href="${base}web/notices.txt">Web licenses</a><a href="${base}assets/license.txt">Apache 2.0</a><a href="${base}assets/inter-license.txt">Inter OFL</a><a href="${repo}">GitHub ${icon('out',14)}</a></div></div></footer>
 <dialog aria-label="Search documentation"><div class="query">${icon('search',22)}<input type="search" aria-label="Search guides and components" placeholder="Search guides and components…" autocomplete="off"><button class="icon" aria-label="Close search">${icon('x')}</button></div>
 <div id="results"></div><div class="hint">↑ ↓ &nbsp; Navigate &nbsp; · &nbsp; Enter &nbsp; Open &nbsp; · &nbsp; Esc &nbsp; Close</div></dialog>
 <div id="announcement" role="status"></div>
@@ -97,8 +103,22 @@ const heroArt=`<div class="studio" aria-label="Interactive color and opacity pre
     <input id="opacity" type="range" min="0" max="100" value="100">
   </div>
 </div>`;
-function tile(name,link,content) {
-  return `<article class="tile"><div class="specimen">${content}</div><a href="~/site/${linkTo(link)}">${name}${arrow}</a></article>`;
+function frame(name,height) {
+  return `<iframe title="${name} · Adobe Spectrum 2 web reference" loading="lazy" src="~/site/web/demo.html?control=${name}" height="${height}"></iframe>`;
+}
+function tile(name) {
+  return `<article class="tile"><div class="specimen">${frame(name,150)}</div><a href="~/site/${linkTo(name)}">${name}${arrow}</a></article>`;
+}
+function webExample(name, family) {
+  const height = {dates:410, menus:350, navigation:330, overlays:390, cards:350, disclosure:330,
+    tables:320, collections:310, colors:330, transfer:280, selection:230, identity:250,
+    notifications:290, 'text-fields':260}[family] || 192;
+  return `<section class="reference js-only" aria-label="Web reference">
+    <div class="file"><span>${icon('monitor',17)} Adobe Spectrum 2 · Web reference</span>
+    <button class="copy restart" aria-label="Reset demo">${icon('refresh',16)} Reset</button></div>
+    ${frame(name,height)}
+    <p>Try the original behavior in <a href="~/site/examples/#web-reference">React Spectrum 2</a>. This demo runs in your browser. Chrovelleaf uses native Rust and Slint controls.</p>
+    </section>`;
 }
 page('','Native UI for Rust and Slint',`
 <section class="hero shell">
@@ -107,16 +127,15 @@ page('','Native UI for Rust and Slint',`
     <h1>Native controls<br>for <em>Rust &amp; Slint.</em></h1>
     <p>Build desktop apps with 136 controls inspired by Adobe Spectrum 2. Runs on winit without a web runtime.</p>
     <div class="actions"><a class="primary" href="~/site/guides/first-window/">Get started ${arrow}</a><a class="secondary" href="~/site/components/">${icon('grid',17)} Browse components</a></div>
+    <a class="agent-link" href="~/site/agents/">${icon('agent',19)} Use with your agent ${icon('next',15)}</a>
   </div>
   ${heroArt}
 </section>
 <section class="play wrap"><div class="shell">
   <div class="section-title"><h2>Component playground</h2><a class="text-link" href="~/site/components/">All components ${arrow}</a></div>
-  <p class="caption">Try these web previews, or <a href="~/site/examples/">see the native app in action</a>.</p>
+  <p class="caption">These web demos run <a href="~/site/examples/#web-reference">Adobe React Spectrum 2</a> to show the original behavior. Chrovelleaf itself runs <a href="~/site/examples/">natively in Rust and Slint</a>.</p>
   <div class="tiles">
-  ${tile('Button','Button',`<div class="sample-buttons"><button id="discard">Reset</button><button id="save">Save changes</button></div>`)}
-  ${tile('Switch','Switch',`<div class="switches"><label>Notifications<input type="checkbox" role="switch" checked></label><label>Auto-update<input type="checkbox" role="switch"></label></div>`)}
-  ${tile('Slider','Slider',`<div class="slider"><div class="line"><label for="volume">Volume</label><output for="volume">65%</output></div><input type="range" id="volume" value="65" style="--value:65%"></div>`)}
+  ${['Button','Switch','Slider'].map(tile).join('')}
   </div>
 </div></section>
 <section class="shell learning">
@@ -148,6 +167,7 @@ function doc(path, title, category, html, family=null) {
   <aside class="toc"><div class="eyebrow">On this page</div>${sections.map(([id,name])=>`<a href="#${id}">${name}</a>`).join('')}
   <a class="release" href="${release}">Preview 8 ${icon('out',14)}</a></aside></div>`);
 }
+agentGuide({baseURL,entries,put,doc,icon,code,esc});
 for (const [index, file] of ['First-Window','Settings-Panel','Visual-Tour'].entries()){
   const [path]=guides[index];
   let md=readFileSync('../docs/wiki/'+file+'.md','utf8').replaceAll('\r\n','\n');
@@ -167,6 +187,10 @@ for (const [index, file] of ['First-Window','Settings-Panel','Visual-Tour'].entr
     .replace('<p>NATIVEIMAGE</p>',`<figure><img id="recording" width="1600" height="1120" alt="Native export settings in Slint on Windows" src="~/site/assets/preview.png">
     <figcaption><button class="secondary js-only" id="replay">${icon('play',15)} Play interaction</button>
     <a href="~/site/assets/interaction.gif">Open GIF · 7.5 s</a></figcaption></figure>`);
+  if (file==='Visual-Tour') html=html.replace('<h2>Sources and credits</h2>',`<h2>Web reference</h2>
+    <p>The interactive demos in the <a href="~/site/components/">component directory</a> and on the homepage use Adobe’s <a href="https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2">@react-spectrum/s2 1.8.2</a> in your browser. Some examples show several parts together. Open a menu or dialog to see its contents.</p>
+    <p>These demos illustrate upstream behavior. They use Inter in place of the Adobe font loader. Native rendering, keyboard behavior and platform support can differ. The Chrovelleaf application runs with Rust, Slint and winit, without React, JavaScript or a WebView. See each import’s test conditions and known differences.</p>
+    <p><a href="~/site/web/notices.txt">Web package licenses and modifications</a></p><h2>Sources and credits</h2>`);
   if(index<2) html+=`<a class="next-page" href="~/site/${guides[index+1][0]}"><div><span>Next</span>${guides[index+1][1]}</div>${arrow}</a>`;
   doc(path,title,['Getting started','Tutorial','Examples'][index],html);
 }
@@ -179,7 +203,7 @@ doc('platforms/','Platform support','Compatibility',`<p>Use Preview 8 with Rust 
 <p><a href="${release}">Release notes and known differences ${icon('out',14)}</a></p>`);
 page('components/','Component directory',`<section class="shell directory">
 <div class="eyebrow">Preview 8 · Reference</div><h1>Components</h1>
-<p>Browse 136 visual controls and the Collection model. Select an import to see its Slint API, example command and platform evidence.</p>
+<p>Explore 136 visual controls and the Collection model. Try the original Adobe web behavior, then see the native Slint API, example command and platform evidence.</p>
 <div class="filter js-only">${icon('search',20)}<input type="search" placeholder="Filter by name or family" aria-label="Filter components"><output aria-live="polite">137 imports</output></div>
 <div class="catalog">${families.map(f=>`<section id="${f.id}"><h2>${f.title}</h2><div class="names">${f.controls.map(e=>`<a href="~/site/${linkTo(e.name)}">${e.name} ${icon('next',15)}</a>`).join('')}</div></section>`).join('')}</div>
 <p hidden id="empty">No matching imports. Try “Button” or “Text”.</p></section>`);
@@ -215,6 +239,7 @@ for (const f of families) for (const entry of f.controls) {
   const rows=members.map(([key,type,role])=>`<tr><td><code>${esc(key)}</code></td><td>${esc(type)}</td><td>${role}</td></tr>`);
   const related=f.controls.filter(e=>e!==entry).map(e=>`<a href="~/site/${linkTo(e.name)}">${e.name}</a>`);
   doc(linkTo(name), name, f.title,`<p>${name==='Collection'?'Pass rows to a list with this data model.':purpose[f.id]}</p>
+  ${webExample(name,f.id)}
   ${code('import { '+imported+' } from "@chrovelleaf";','slint','Slint import')}
   <p>New to Slint? <a href="~/site/guides/first-window/">Register the library in your application.</a></p>
   ${sample?`<h2>In context</h2><p>This excerpt uses the surrounding window’s imports and bindings. <a href="${sample.url}">View the full example ${icon('out',14)}</a></p>

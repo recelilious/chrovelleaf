@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 const paths = {
+  agent:'M12 3v3M10 3h4M5 6h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2ZM8 11v3m8-3v3M1 11v4m22-4v4',
   arrow:'M4 12h16m-6-6 6 6-6 6', next:'m9 6 6 6-6 6', prev:'m15 6-6 6 6 6',
   out:'M6 18 18 6M7 6h11v11', down:'m6 9 6 6 6-6', x:'m6 6 12 12M18 6 6 18',
   copy:'M9 9h11v12H9zM15 6V3H4v12h2', check:'m4 12 5 5L20 6',

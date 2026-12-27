@@ -5,7 +5,7 @@ GitHub Pages serves the static site built locally from this directory. The publi
 ## Publishing contract
 
 - Generate import names, family membership, examples, source links and platform evidence from the pinned release. Keep the tutorial code identical to the verified lessons under `docs/wiki`. Keep previously published Wiki URLs reachable.
-- Label browser demonstrations as simulations. Identify the native screenshot and recording by revision and renderer. A visitor can read the tutorials, browse all families and follow the source links without JavaScript.
+- Label browser demonstrations as Adobe React Spectrum behavior references. Identify the native screenshot and recording by revision and renderer. A visitor can read the tutorials, browse all families and follow the source links without JavaScript.
 - Verify navigation, keyboard access, search, theme, code copying, demos and small screens under the repository subpath. Do not publish development files, account information, node_modules or the source checkout.
 - Build and test on the local host. Deploy only the reviewed output with a `.nojekyll` marker to the root of the separate `gh-pages` branch. No hosted build of the library or site is required.
 
@@ -24,6 +24,18 @@ npm --prefix website test
 The build replaces `website/dist/`. It reads a temporary Git archive, checks the expected exports and extracts public declarations and short examples. Longer examples link to their source. The browser loads the search index locally. It sends no queries to a server.
 
 The tests serve the output on loopback under `/chrovelleaf/`, check internal links and anchors, compare rendered code with both lessons and run Chromium with and without JavaScript. The copy test substitutes an in-memory clipboard. Use a local static server rooted at `website/dist/` for manual visual checks.
+
+## Web behavior references
+
+The examples in `demos/` use [Adobe React Spectrum 2 at the pinned commit](https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2). Public subpath imports identify the corresponding component sources under `src/`. The default export in each example file maps Slint import names to functions. A composed example shows related parts together. When adding an import, keep this mapping explicit and verify its parent and child interactions.
+
+The local esbuild step in `browser.mjs` uses the reference lockfile and checks the installed revision. It omits the remote font loader, uses the site's Inter font, splits the examples by group and collects redistribution texts in `web/notices.txt`. Each example runs in a self-hosted frame with the page theme and an en-US locale. The preview has no upload endpoint. A reset replaces just that frame. Neither the site nor the JavaScript bundles belong in a Cargo archive.
+
+Chromium loads each import at a phone viewport and checks the frame for errors, external requests and overflow. Interaction checks cover activation, switches, a slider, keyboard menus and dialogs, focus restoration, autocomplete and tabs. These results describe the documentation UI only. They do not change native validation records.
+
+## Agent guide
+
+`agents.mjs` generates the [agent page](https://recelilious.github.io/chrovelleaf/agents/), a complete downloadable Markdown walkthrough and `llms.txt` with absolute links to all imports. Update the version, release download URL and archive SHA-256 together. Keep the verified code in `docs/wiki/First-Window.md` as the single source for the fresh project. Check the rendered download against that lesson.
 
 ## Deploy
 

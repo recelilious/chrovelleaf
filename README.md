@@ -40,6 +40,7 @@ For Preview 8, use the pinned Git dependency or unpack the Cargo source archive 
 | --- | --- |
 | See an example and follow along | [Visual tour](https://recelilious.github.io/chrovelleaf/examples/) → [First window](https://recelilious.github.io/chrovelleaf/guides/first-window/) → [Build a settings panel](https://recelilious.github.io/chrovelleaf/guides/settings-panel/) |
 | Find a Slint import, callback or example | [Search the component directory](https://recelilious.github.io/chrovelleaf/components/) or start with [Button](https://recelilious.github.io/chrovelleaf/components/Button/) |
+| Give a coding agent the native setup | [Copy the agent prompt](https://recelilious.github.io/chrovelleaf/agents/) or [download the Markdown guide](https://recelilious.github.io/chrovelleaf/agents/chrovelleaf.md) |
 | Find a control or try its example | [136 visual controls and the Collection data model](docs/components.md) |
 | Follow the OS theme or accessibility preferences | [Native host preferences](docs/preferences.md) |
 | Localize dates and resolve time zones | [Date locale guide](docs/date-locale.md) |

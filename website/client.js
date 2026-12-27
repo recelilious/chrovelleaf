@@ -113,7 +113,11 @@ function announce(message) {
   $('#announcement').textContent = message;
   toast = setTimeout(() => $('#announcement').textContent = '',2600);
 }
-for (const copy of all('.copy')) {
+for (const reset of all('.restart')) reset.onclick = () => {
+  const frame = reset.closest('.reference').querySelector('iframe');
+  frame.replaceWith(frame.cloneNode(false));
+};
+for (const copy of all('.code .copy')) {
   copy.onclick = async () => {
     const code = copy.closest('.code').querySelector('code');
     try {
@@ -161,14 +165,6 @@ if (art) {
     range.style.setProperty('--value',value);
     $('output[for=' + range.id + ']').textContent = value;
     if (range.id === 'opacity') art.style.opacity = range.value / 100;
-  };
-  $('#save').onclick = () => {
-    $('#save').textContent = 'Saved ✓';
-    announce('Preview saved');
-  };
-  $('#discard').onclick = () => {
-    $('#save').textContent = 'Save changes';
-    announce('Button preview reset');
   };
 }
 const replay = $('#replay');
