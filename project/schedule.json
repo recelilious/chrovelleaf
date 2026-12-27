@@ -1,6 +1,42 @@
 {
   "format": 1,
   "repo": "recelilious/chrovelleaf",
+  "beta2": {
+    "plan": "docs/beta-2.md",
+    "trackingIssue": 712,
+    "candidate": {
+      "version": "0.1.0-beta.2",
+      "published": false,
+      "revision": "8d7736d01afac08d92515330426a41ffcf0f0eb7",
+      "sha256": {
+        "chrovelleaf-0.1.0-beta.2.crate": "a14210d9e1563651717e2c4885d5c915aa5e2b33e14265ff857e337bb813ade7",
+        "chrovelleaf-extended-0.1.0-beta.2-v1.tar.gz": "298b4ad1e37c3bc5b4e8ee5773989c50288ec61bcc354db1d8f0ee60742c7e9a",
+        "source-audit.json": "80be6c3e4232fce937bdb225cf2b347b5b7a7c22d12716b9495d4aaa003106be",
+        "SHA256SUMS": "25af40a6b79511dc53f2b938d9834445cc7af990965ac854a37f88383388c031"
+      },
+      "acceptance": {
+        "result": "passed",
+        "clients": 6,
+        "renderer": "software",
+        "profiles": [
+          "stock",
+          "extended"
+        ],
+        "targets": [
+          "windows-winit",
+          "linux-wslg-wayland",
+          "linux-wslg-xwayland"
+        ],
+        "pageLogSha256": "e396b737817c3a88e57bbd1902d9c693cc95dd84ccb94734b434cd13562ccb8d",
+        "lockfiles": {
+          "stock": "09888ec56e118306baef632d39147344f0b0aadc0339e581267a072c71f85989",
+          "extended": "52c981cd83ddfc8fdaa709848d00090d2cab2ddd22c345ffec267fb6db1a8b65"
+        },
+        "bundleManifestSha256": "de922cc5f830ee33b3d5b18fd84d948d85b1384f87f9cec8990374960be23798",
+        "evidence": "docs/beta-2.md#frozen-candidate"
+      }
+    }
+  },
   "beta1": {
     "plan": "docs/beta-1.md",
     "trackingIssue": 682,
@@ -341,13 +377,13 @@
       "title": "Freeze and verify the Beta 2 source candidate",
       "owner": "root",
       "branch": "codex/beta2-candidate",
-      "pr": null,
+      "pr": 719,
       "needs": [
         "beta2-host"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Use one frozen pair of audited archives in six external applications. Match 20 rendered pages, all imports and live presentation on Windows, WSLg Wayland and XWayland. Keep publication separate.",
-      "resume": "Fix obsolete archive paths in packaged fixture commands before freezing. Retain verification logs locally."
+      "resume": "Six clean external clients passed at 8d7736d0. Retain the four frozen files. A GitHub pre-release can use this exact commit and these bytes after a separate decision. See docs/beta-2.md."
     },
     {
       "id": "beta2-host",

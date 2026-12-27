@@ -1,10 +1,40 @@
-# Beta 2 integration contract
+# Beta 2 candidate and verification
 
 [Tracking issue](https://github.com/recelilious/chrovelleaf/issues/712) · [Public Beta 1](beta-1.md)
 
-The development target is `0.1.0-beta.2` with stock Slint 1.19.1, winit and Windows 11 x64. Keep the build-only import and all existing low-level host APIs. Changes are additive. The public website and downloads remain on Beta 1 until a separate publication decision.
+`0.1.0-beta.2` keeps the build-only import and existing low-level host APIs. The new Windows host and modal action guards are opt-in. The public website and downloads remain on Beta 1 until a separate publication decision.
 
-## Required before the integration pass
+## Frozen candidate
+
+**Ready for a GitHub pre-release.** [Issue #718](https://github.com/recelilious/chrovelleaf/issues/718) covers the frozen source at [`8d7736d0`](https://github.com/recelilious/chrovelleaf/commit/8d7736d01afac08d92515330426a41ffcf0f0eb7). Use that exact commit for the tag and the four retained files for distribution. The later verification record does not change those files. Publication and registry uploads are separate decisions.
+
+On December 27, 2026, six independent Cargo applications built offline in new directories outside the checkout. Each build used its own target, the extracted library as both build and runtime dependency, Slint 1.19.1 and winit with the software renderer. The extended applications used the bundle’s prepared sources with Divider placement and the Windows Unicode packet patch. Both hosts prepared that workspace from the same 12 checksum-verified inputs.
+
+| Target | Stock | Extended | Live evidence |
+| --- | --- | --- | --- |
+| Windows 11 x64 · supported | Pass | Pass | The process owned a visible window and reported software frames. |
+| Fedora 44 · WSLg Wayland · Linux Beta | Pass | Pass | The client connected to the projected Wayland socket, committed a shared-memory buffer and received a compositor frame callback. |
+| Fedora 44 · WSLg XWayland · Linux Beta | Pass | Pass | The X11 connection reached XWayland. A viewable window reported the client’s PID. |
+| macOS · unsupported | Unrun | Unrun | No Mac desktop was available. |
+
+Each application imported all 137 names. It rendered 20 ordered pages with 136 visual instances, verified the `Collection` model and exited successfully. The live probe matched each executable to its offscreen build by SHA-256. The [cross-client comparison](release-verification.md#compare-saved-runs-across-clients) checked the saved observations, six distinct executables, matching dependency locks within each profile and one identical page log across all six runs. Its digest also matches Beta 1. This log checks page order and instance counts. It does not compare pixels or frame times.
+
+The Linux runs used separate WSLg clients on a Windows-mounted volume with temporary build storage. Fedora’s systemd user session did not start, so the probes used the projected WSLg sockets directly. Physical Linux desktops were outside this pass.
+
+### Frozen files
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `chrovelleaf-0.1.0-beta.2.crate` | 1,046,459 | `a14210d9e1563651717e2c4885d5c915aa5e2b33e14265ff857e337bb813ade7` |
+| `chrovelleaf-extended-0.1.0-beta.2-v1.tar.gz` | 1,182,213 | `298b4ad1e37c3bc5b4e8ee5773989c50288ec61bcc354db1d8f0ee60742c7e9a` |
+| `source-audit.json` | 86,328 | `80be6c3e4232fce937bdb225cf2b347b5b7a7c22d12716b9495d4aaa003106be` |
+| `SHA256SUMS` | 291 | `25af40a6b79511dc53f2b938d9834445cc7af990965ac854a37f88383388c031` |
+
+The stock audit covers 189 files. The extended manifest covers 48 entries. Both source and tooling identify the frozen commit. The embedded crate and audit match the standalone files. The [schedule](../project/schedule.json) retains the lockfile, bundle manifest and page log digests.
+
+Before freezing, we corrected stale archive names in five packaged fixture guides and added a check for old names in commands. Against the integration archive at `a1857f0f`, only seven guides and Cargo revision metadata changed. We reused the Windows behavior and compatibility results below. To reproduce the candidate checks, use the [stock consumer](release-verification.md#run-a-retained-stock-build) and [extended consumer](extended-workspace-verification.md#render-all-public-imports-from-an-extended-bundle) from the tested revision.
+
+## Integration requirements
 
 1. **Package identity** (#713). Carry the same unique version through Cargo, the stock archive, the embedded crate and the extended bundle. A first-time user following the packaged README and installation instructions must build against the unpacked library without fetching a previous preview. Check the actual archive and reject negative cases. Avoid a circular dependency on the archive's own digest.
 2. **Stock modal actions** (#714). Use the [overlay contract](overlays-contract.md), [provider observations](modal-provider-isolation.md) and [ActionBar behavior](modal-collection-action.md). A recommended reusable binding must guard background controls and a covered outer modal, reject retained actions and keyboard activation, and leave a sibling window independent. Restore eligible focus on dismissal, including when a dialog reopens during exit. Stock accessibility tree visibility and actionable commands are separate criteria.
@@ -22,7 +52,7 @@ Run `node tools/check-release-api.mjs PATH_TO_UNPACKED_CRATE` from a full checko
 
 ## Targeted results
 
-The local development package at [a1857f0f](https://github.com/recelilious/chrovelleaf/commit/a1857f0f7bca9c89d1eb0628f755eb9921ef68bb) contained 189 stock files. The extended source bundle had 48 manifest entries, the identical stock crate, prepared Divider placement and the Windows Unicode packet fix. The bundle loaded its staged modules and its extracted verifier matched the embedded archive, source revision and crate version. The final development repack at [a0713ae4](https://github.com/recelilious/chrovelleaf/commit/a0713ae4f222b24e9eed9a5111a37960b37b894d) passed the archive audit, API comparison, embedded digest check and offline preparation. All 189 file paths matched. Only three guides and Cargo revision metadata changed, so the earlier runtime checks still apply. This is development evidence. No public tag, frozen release candidate or registry upload is implied.
+The local development package at [a1857f0f](https://github.com/recelilious/chrovelleaf/commit/a1857f0f7bca9c89d1eb0628f755eb9921ef68bb) contained 189 stock files. The extended source bundle had 48 manifest entries, the identical stock crate, prepared Divider placement and the Windows Unicode packet fix. The bundle loaded its staged modules and its extracted verifier matched the embedded archive, source revision and crate version. The development repack at [a0713ae4](https://github.com/recelilious/chrovelleaf/commit/a0713ae4f222b24e9eed9a5111a37960b37b894d) passed the archive audit, API comparison, embedded digest check and offline preparation. All 189 file paths matched. Only three guides and Cargo revision metadata changed, so the earlier runtime checks still apply. The frozen archives are listed above.
 
 | Path | What passed |
 | --- | --- |
@@ -44,4 +74,4 @@ node tools/compare-menu-windows-capture.mjs --windows-host $run
 
 ## Remaining limits
 
-The Windows stock path still has a narrow [Tab-order difference](numberfield-stock-tab.md#windows-results) when an application accepts focus on a different custom control and explicitly clears it immediately. Ordinary editor disablement and this explicit host action are separate cases. Keep the [injected Unicode and native drop adapters](windows-host.md#when-to-add-another-adapter) for applications that require them. Full provider-tree isolation remains an extended-only capability. The checks above do not establish physical frame times, other renderers, Linux or macOS runtime behavior, or a full platform acceptance pass.
+The Windows stock path still has a narrow [Tab-order difference](numberfield-stock-tab.md#windows-results) when an application accepts focus on a different custom control and explicitly clears it immediately. Ordinary editor disablement and this explicit host action are separate cases. Keep the [injected Unicode and native drop adapters](windows-host.md#when-to-add-another-adapter) for applications that require them. Full provider-tree isolation remains an extended-only capability. This pass covered software rendering and the named desktop clients. It did not measure physical frame times or exercise other renderers, a physical Linux desktop or macOS.
