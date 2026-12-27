@@ -1,7 +1,8 @@
 [package]
 name = "chrovelleaf"
-version = "0.1.0-beta.2"
+version = "0.1.0-rc.1"
 edition = "2021"
+rust-version = "1.95"
 description = "Import Adobe Spectrum 2 controls into a native Slint application"
 license = "Apache-2.0"
 repository = "https://github.com/recelilious/chrovelleaf"

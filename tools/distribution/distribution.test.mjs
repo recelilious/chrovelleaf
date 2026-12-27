@@ -175,6 +175,31 @@ test('the local installation guide rejects stale Cargo pins, archive names and c
   }
 });
 
+test('the shipped instructions keep the published release separate from the local package', t => {
+  const identity = readPackageIdentity(root);
+  const stage = mkdtempSync(join(tmpdir(), 'chrovelleaf-install-links-'));
+  t.after(() => rmSync(stage, {recursive: true, force: true}));
+  mkdirSync(join(stage, 'docs'));
+  const paths = ['README.md', 'docs/build.md', 'docs/windows-host.md'];
+  for (const path of paths) writeFileSync(join(stage, path), readFileSync(join(root, path)));
+  assert.doesNotThrow(() => checkLocalSetup(stage, identity));
+
+  const previous = 'https://github.com/recelilious/chrovelleaf/releases/';
+  for (const [path, link, error] of [
+    ['README.md', `[Download Beta 2](${previous}tag/v0.1.0-beta.2)`, /Stale release link.*README/],
+    ['docs/build.md', `[Download checksums](${previous}download/v0.1.0-beta.2/SHA256SUMS)`, /Stale release link.*build/],
+    ['docs/build.md', 'Unpack `chrovelleaf-0.1.0-beta.2.crate` first.', /Stale archive.*build/],
+    ['docs/windows-host.md', '[Tutorial](https://recelilious.github.io/chrovelleaf/guides/first-window/)', /Published website link.*windows-host/],
+    ['docs/build.md', '[Example](https://github.com/recelilious/chrovelleaf/tree/8d7736d01afac08d92515330426a41ffcf0f0eb7/examples/consumer)', /External checkout example.*build/],
+  ]) {
+    const target = join(stage, path);
+    const guide = readFileSync(target, 'utf8');
+    writeFileSync(target, link + '\n\n' + guide);
+    assert.throws(() => checkLocalSetup(stage, identity), error);
+    writeFileSync(target, guide);
+  }
+});
+
 test('license declarations cannot remove required upstream texts or make them optional', () => {
   for (const [origin, source] of Object.entries(inventory().origins)) {
     for (const path of source.licenseFiles) {

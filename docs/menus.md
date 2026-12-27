@@ -147,7 +147,7 @@ From a clean checkout, build and run the independent installer fixture against a
 
 ```powershell
 node tools/check-consumer-package.mjs --audit --save-archive .project-local/menu-model
-node tools/check-consumer-package.mjs --fixture menu-model-consumer --archive .project-local/menu-model/chrovelleaf-0.1.0-beta.2.crate --run
+node tools/check-consumer-package.mjs --fixture menu-model-consumer --archive .project-local/menu-model/chrovelleaf-0.1.0-rc.1.crate --run
 ```
 
 The fixture sends keys to a ComboBox on Slint's offscreen software backend. It checks that matching groups remain, ArrowDown skips headers and disabled rows, and Enter commits the selected key and display label. It exercises host filtering overrides in both registration orders and compiles renamed exports with Rust's `deny(deprecated)` lint.

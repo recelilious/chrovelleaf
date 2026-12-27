@@ -253,11 +253,11 @@ export function unpackConsumerArchive(root, archive, scratch, pkg = packageMetad
   const archiveRoot = `${pkg.name}-${pkg.version}`;
   const report = inspectArchive(archive, archiveRoot, root, scratch, command);
   const packaged = packageMetadata(join(scratch, archiveRoot));
-  if (packaged.name !== pkg.name || packaged.version !== pkg.version ||
+  if (packaged.name !== pkg.name || packaged.version !== pkg.version || packaged.rust_version !== pkg.rust_version ||
       packaged.license !== report.origins.chrovelleaf.license ||
       !hasReviewedDependencies(packaged, report.runtimeFeatures, report.defaultRuntimeFeatures,
         report.runtimeFeatureGroups)) {
-    throw new Error('The packaged build helper differs from the reviewed version, license or runtime features.');
+    throw new Error('The packaged build helper differs from the reviewed version, Rust requirement, license or runtime features.');
   }
   return {report, archiveRoot};
 }

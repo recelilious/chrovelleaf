@@ -2,7 +2,7 @@
 
 Native controls based on [Adobe's Spectrum 2](#adobe-spectrum-2-sources) for **Rust and Slint**. Import buttons, menus, tables and date pickers into your own Slint UI. Your application owns the window and state, and runs on winit without a browser or JavaScript runtime.
 
-**[Download Beta 2](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-beta.2)** · [Build your first window](docs/build.md#build-the-first-window) · [Browse the components](https://recelilious.github.io/chrovelleaf/components/) · [Use with your AI agent](https://recelilious.github.io/chrovelleaf/agents/)
+**[Build your first window with this copy](docs/build.md#build-the-first-window)** · [Verify a local archive](docs/build.md#use-the-release-archive) · [Browse this copy's components](docs/components.md) · [Published release documentation](#published-release-documentation)
 
 <img src="https://raw.githubusercontent.com/recelilious/chrovelleaf/main/docs/media/preview.png" width="800" alt="Export settings in a native Slint app. PDF is selected, project metadata is checked and the progress bar shows the preview is complete.">
 
@@ -22,17 +22,18 @@ export component SaveButton inherits Button {
 }
 ```
 
-Use the `0.1.0-beta.2` source in this checkout or unpack `chrovelleaf-0.1.0-beta.2.crate` beside your application. Cargo builds from your local copy. This pre-release is available on GitHub only. [Local setup](docs/build.md#build-the-first-window) · [Verify and unpack the Beta 2 archive](docs/build.md#use-the-release-archive)
+Use the `0.1.0-rc.1` source in this checkout or unpack a local `chrovelleaf-0.1.0-rc.1.crate` beside your application. Cargo builds from that local copy. [First-window setup](docs/build.md#build-the-first-window) · [Run the matching checkout examples](docs/build.md#run-the-checkout-examples)
 
-## What changed in Beta 2
+## Windows integration
 
-- **One Windows host.** Enable `windows-host` to handle interrupted menu presses, keyboard navigation from disabled NumberFields and system preferences. [Integration guide](docs/windows-host.md) · [Print queue example](https://github.com/recelilious/chrovelleaf/tree/8d7736d01afac08d92515330426a41ffcf0f0eb7/examples/windows-host)
+- **One Windows host.** Enable `windows-host` to handle interrupted menu presses, keyboard navigation from disabled NumberFields and system preferences. [Integration guide](docs/windows-host.md) · [Print queue example](docs/windows-host.md#run-the-checkout-example)
 - **Guarded dialogs.** Bind covered commands to the focus host or parent layer to prevent activation behind a modal. The guard also handles nested dialogs and restores eligible focus on dismissal. [Slint example](docs/overlays.md)
-- **Versioned downloads.** The crate and extended kit now include `-beta.2` in their names. When upgrading, update the local dependency path and exact version together. The `@chrovelleaf` import and existing low-level APIs still work. [Release notes](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-beta.2)
 
-## Platform support for Beta 2
+## Platform support
 
-| Platform | Status | Tested environment |
+RC1 targets Windows 11 x64 with Slint 1.19.1, winit and the software renderer. The following environments are from Beta 2 and earlier checks.
+
+| Platform | Published Beta 2 status | Tested environment |
 | --- | --- | --- |
 | Windows | **Supported** | Stock and extended applications passed on Windows 11 x64 with winit and the software renderer. |
 | Linux | **Beta** | Both profiles passed on Fedora 44 under WSLg using Wayland and XWayland. Earlier builds also ran under private Weston and Xvfb. Physical desktop testing is pending. |
@@ -44,9 +45,6 @@ All six Beta 2 downstream applications rendered 20 pages, mounted 136 visual con
 
 | I want to… | Start here |
 | --- | --- |
-| Follow a Beta 2 example | [Visual tour](https://recelilious.github.io/chrovelleaf/examples/) → [First window](https://recelilious.github.io/chrovelleaf/guides/first-window/) → [Build a settings panel](https://recelilious.github.io/chrovelleaf/guides/settings-panel/) |
-| Find a Slint import, callback or example | [Search the component directory](https://recelilious.github.io/chrovelleaf/components/) or start with [Button](https://recelilious.github.io/chrovelleaf/components/Button/) |
-| Give a coding agent the native setup | [Copy the agent prompt](https://recelilious.github.io/chrovelleaf/agents/) or [download the Markdown guide](https://recelilious.github.io/chrovelleaf/agents/chrovelleaf.md) |
 | Find a control or try its example | [136 visual controls and the Collection data model](docs/components.md) |
 | Follow the OS theme or accessibility preferences | [Native host preferences](docs/preferences.md) |
 | Localize dates and resolve time zones | [Date locale guide](docs/date-locale.md) |
@@ -54,9 +52,13 @@ All six Beta 2 downstream applications rendered 20 pages, mounted 136 visual con
 | Ship an application | [License texts, attributions and binary distribution](docs/distribution.md) |
 | Contribute a fix or comparison | [Contribution guide](https://github.com/recelilious/chrovelleaf/blob/main/CONTRIBUTING.md) · [Project charter](https://github.com/recelilious/chrovelleaf/blob/main/docs/charter.md) |
 
+## Published release documentation
+
+Beta 2 is the current public release. The website, tutorials and agent guide use the Beta 2 archives. [Beta 2 downloads](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-beta.2) · [Beta 2 documentation](https://recelilious.github.io/chrovelleaf/) · [Beta 2 agent guide](https://recelilious.github.io/chrovelleaf/agents/)
+
 ## Adobe Spectrum 2 sources
 
-Chrovelleaf is an independent implementation of Adobe's Spectrum 2 design system. Beta 2 uses the following official Adobe sources.
+Chrovelleaf is an independent implementation of Adobe's Spectrum 2 design system. This source uses the following official Adobe sources.
 
 | Official repository | How Chrovelleaf uses it | Pinned source |
 | --- | --- | --- |

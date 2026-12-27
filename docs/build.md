@@ -1,20 +1,18 @@
 # Quick start
 
-Build a native window with a **Save** button using the local Chrovelleaf `0.1.0-beta.2` source. You need Rust 1.95 or newer and the build tools for your target. On Windows use the MSVC toolchain with the Visual Studio C++ build tools and Windows SDK. Cargo loads Chrovelleaf from your local copy and fetches Slint 1.19.1 and its dependencies on the first build.
+Build a native window with a **Save** button using the local Chrovelleaf `0.1.0-rc.1` source. You need Rust 1.95 or newer and the build tools for your target. On Windows use the MSVC toolchain with the Visual Studio C++ build tools and Windows SDK. Cargo loads Chrovelleaf from your local copy and fetches Slint 1.19.1 and its dependencies on the first build.
 
 [Build the first window](#build-the-first-window) · [Use the release archive](#use-the-release-archive) · [Browse components](components.md)
 
-For a guided tour of Beta 2, follow the [first window tutorial](https://recelilious.github.io/chrovelleaf/guides/first-window/) and [settings panel lesson](https://recelilious.github.io/chrovelleaf/guides/settings-panel/).
-
 ## Platform support
 
-Windows 11 x64 is **supported** for Beta 2. Linux is **Beta**. Both source packages passed on Fedora 44 under WSLg using Wayland and XWayland, and earlier builds ran on private Weston and Xvfb. Physical Linux desktop testing remains open. macOS is **unsupported**, with earlier Intel and Apple Silicon compile checks only. [Beta 2 downstream results](https://github.com/recelilious/chrovelleaf/blob/main/docs/beta-2.md#frozen-candidate) · [Earlier virtual display results](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-servers.md#local-results) · [Fedora build dependencies](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
+RC1 targets Windows 11 x64 with Slint 1.19.1, winit and software rendering. Beta 2 also passed on Fedora 44 under WSLg with Wayland and XWayland. Earlier builds ran on private Weston and Xvfb. Linux remains **Beta** and physical Linux desktops remain untested. macOS is **unsupported**, with earlier Intel and Apple Silicon compile checks only. [Beta 2 downstream results](https://github.com/recelilious/chrovelleaf/blob/main/docs/beta-2.md#frozen-candidate) · [Earlier virtual display results](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-servers.md#local-results) · [Fedora build dependencies](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
 
 ## Build the first window
 
 ### 1. Create the application
 
-Start in the parent directory of your local Chrovelleaf source. With the Cargo archive, [verify and unpack it first](#use-the-release-archive). For a source checkout, substitute the name of your checkout directory for `chrovelleaf-0.1.0-beta.2` in the dependency path below. Create your application beside that directory.
+Start in the parent directory of your local Chrovelleaf source. With the Cargo archive, [verify and unpack it first](#use-the-release-archive). For a source checkout, substitute the name of your checkout directory for `chrovelleaf-0.1.0-rc.1` in the dependency path below. Create your application beside that directory.
 
 ```sh
 cargo new --bin spectrum-example
@@ -37,7 +35,7 @@ slint = { version = "=1.19.1", default-features = false, features = [
 ] }
 
 [build-dependencies]
-chrovelleaf = { path = "../chrovelleaf-0.1.0-beta.2", version = "=0.1.0-beta.2", default-features = false }
+chrovelleaf = { path = "../chrovelleaf-0.1.0-rc.1", version = "=0.1.0-rc.1", default-features = false }
 slint-build = "=1.19.1"
 ```
 
@@ -99,27 +97,37 @@ From the application directory, run the following command.
 cargo run
 ```
 
-Click **Save**, or focus the button with Tab and press Space. Its label changes to **Saved**. Commit the `Cargo.lock` that Cargo creates on the first build. It records the versions of transitive dependencies for your application. Rebuild those versions with `cargo build --locked`. [Earlier Windows verification with Rust 1.95.0](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-verification.md#rust-195-on-windows) · [Runnable consumer example](https://github.com/recelilious/chrovelleaf/tree/8d7736d01afac08d92515330426a41ffcf0f0eb7/examples/consumer) · [Find your next control](components.md)
+Click **Save**, or focus the button with Tab and press Space. Its label changes to **Saved**. Commit the `Cargo.lock` that Cargo creates on the first build. It records the versions of transitive dependencies for your application. Rebuild those versions with `cargo build --locked`. [Run the matching checkout examples](#run-the-checkout-examples) · [Find your next control](components.md)
 
 ## Use the release archive
 
-Download [`chrovelleaf-0.1.0-beta.2.crate`](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-beta.2/chrovelleaf-0.1.0-beta.2.crate) and [`SHA256SUMS`](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-beta.2/SHA256SUMS) from the [Beta 2 pre-release](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-beta.2). Compare the archive's SHA-256 with the entry for that exact filename in `SHA256SUMS`. In PowerShell 7, run the following from the directory containing both files.
+Use a local `chrovelleaf-0.1.0-rc.1.crate` and its matching `SHA256SUMS`. Compare the archive's SHA-256 with the entry for that exact filename. In PowerShell 7, run the following from the directory containing both files.
 
 ```powershell
-$archive = 'chrovelleaf-0.1.0-beta.2.crate'
+$archive = 'chrovelleaf-0.1.0-rc.1.crate'
 $entry = @(Select-String -LiteralPath ./SHA256SUMS -Pattern ('^([0-9a-f]{64}) [ *]' + [regex]::Escape($archive) + '$'))
 if ($entry.Count -ne 1 -or (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $entry[0].Matches[0].Groups[1].Value) {
     throw "Missing or incorrect checksum for $archive"
 }
 ```
 
-On Linux, use `sha256sum chrovelleaf-0.1.0-beta.2.crate` and compare the result with that filename's entry. Once it matches, extract the archive beside the application directory.
+On Linux, use `sha256sum chrovelleaf-0.1.0-rc.1.crate` and compare the result with that filename's entry. Once it matches, extract the archive beside the application directory.
 
 ```sh
-tar -xf chrovelleaf-0.1.0-beta.2.crate
+tar -xf chrovelleaf-0.1.0-rc.1.crate
 ```
 
-Continue with [Build the first window](#build-the-first-window). If your Rust code also uses a Chrovelleaf runtime feature, use the same path and exact version in `[dependencies]`. For the optional prepared workspace, download [`chrovelleaf-extended-0.1.0-beta.2-v1.tar.gz`](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-beta.2/chrovelleaf-extended-0.1.0-beta.2-v1.tar.gz), verify its own entry in `SHA256SUMS` and follow the README inside that bundle. [Generate the Rust API reference](distribution.md#generate-the-rust-api-reference)
+Continue with [Build the first window](#build-the-first-window). If your Rust code also uses a Chrovelleaf runtime feature, use the same path and exact version in `[dependencies]`. For the optional prepared workspace, use a local `chrovelleaf-extended-0.1.0-rc.1-v1.tar.gz`, verify its own entry in `SHA256SUMS` and follow the README inside that bundle. [Generate the Rust API reference](distribution.md#generate-the-rust-api-reference)
+
+## Run the checkout examples
+
+From the root of a source checkout with package version `0.1.0-rc.1`, use the example's own lockfile.
+
+```sh
+cargo run --locked --manifest-path examples/consumer/Cargo.toml
+```
+
+The stock archive includes the library used by the first-window tutorial. The repository checkout also includes the example programs. [Windows print preview example](windows-host.md#run-the-checkout-example)
 
 ## Verify the first window on Windows
 
@@ -152,7 +160,7 @@ python3 tools/linux/atspi.py --activate Save --after after.json wayland before.j
 
 ## Add features to your application
 
-For one Windows window, start with the [combined host](windows-host.md). It handles menu capture loss, NumberField input and system preferences on the same event loop. In Slint, bind covered controls to the [modal eligibility rules](overlays.md). The [print preview example](https://github.com/recelilious/chrovelleaf/tree/main/examples/windows-host) shows the two parts together. Use the individual integrations below when managing several windows or installing your own event filters.
+For one Windows window, start with the [combined host](windows-host.md). It handles menu capture loss, NumberField input and system preferences on the same event loop. In Slint, bind covered controls to the [modal eligibility rules](overlays.md). The [print preview example](windows-host.md#run-the-checkout-example) shows the two parts together. Use the individual integrations below when managing several windows or installing your own event filters.
 
 | When you need… | What to do |
 | --- | --- |

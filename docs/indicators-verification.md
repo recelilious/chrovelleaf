@@ -170,7 +170,7 @@ Build the exact archive once from a clean checkout. Let `$out` name a fresh resu
 
 ```powershell
 node tools/check-consumer-package.mjs --indicators --save-archive "$out/archives"
-node tools/stage-indicator-example.mjs "$out/archives/chrovelleaf-0.1.0-beta.2.crate" "$out/windows-external"
+node tools/stage-indicator-example.mjs "$out/archives/chrovelleaf-0.1.0-rc.1.crate" "$out/windows-external"
 cargo build --locked --manifest-path "$out/windows-external/consumer/Cargo.toml" --features comparison
 $exe = "$env:CARGO_TARGET_DIR/debug/chrovelleaf-indicators-example.exe"
 node reference/indicators.mjs "$out/browser"

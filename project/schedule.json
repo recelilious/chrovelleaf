@@ -389,13 +389,13 @@
       "title": "Prepare RC1 and preserve Beta 2 application behavior",
       "owner": "root",
       "branch": "codex/rc1-stability",
-      "pr": null,
+      "pr": 729,
       "needs": [
         "publish-beta2"
       ],
       "status": "in-progress",
       "acceptance": "Finish the three release prerequisites before the targeted input changes. Record evidence and limitations. Do not tag or publish.",
-      "resume": "Complete the RC1 prerequisites on the shared integration branch."
+      "resume": "See docs/rc-1.md for sequencing, scope and evidence."
     },
     {
       "id": "rc1-api",
@@ -403,13 +403,13 @@
       "title": "Freeze the RC1 compatibility contract against Beta 2",
       "owner": "beta2-runtime",
       "branch": "codex/rc1-stability",
-      "pr": null,
+      "pr": 729,
       "needs": [
         "publish-beta2"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Pin the Beta 2 comparison independent of Pages, cover public Slint functions and Rust host use, and document stable and optional surfaces.",
-      "resume": "Complete the RC1 prerequisites on the shared integration branch."
+      "resume": "Retained 320 exports, 5,228 signatures and enum entries and 16 feature entries against pinned Beta 2. The earlier Windows consumer and low-level host probe compiled. See docs/rc1-api.md."
     },
     {
       "id": "rc1-rust",
@@ -417,13 +417,13 @@
       "title": "Prove the minimum supported Rust toolchain",
       "owner": "root",
       "branch": "codex/rc1-stability",
-      "pr": null,
+      "pr": 729,
       "needs": [
         "publish-beta2"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Declare a verified Rust minimum and resolve a new Windows consumer against the RC archive, without a seed lockfile.",
-      "resume": "Complete the RC1 prerequisites on the shared integration branch."
+      "resume": "Rust 1.95.0 MSVC built the unpacked stock tutorial from a fresh resolution. See docs/rc-1.md."
     },
     {
       "id": "rc1-package",
@@ -431,13 +431,13 @@
       "title": "Version RC1 installation guides before packaging",
       "owner": "beta2-package",
       "branch": "codex/rc1-stability",
-      "pr": null,
+      "pr": 729,
       "needs": [
         "publish-beta2"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Use the RC version in Cargo and shipped instructions. Reject stale archive calls to action while keeping public downloads on Beta 2.",
-      "resume": "Complete the RC1 prerequisites on the shared integration branch."
+      "resume": "The 189-member local archive passed the guide, version and Rust minimum audit. Public Beta 2 material is separate. See docs/rc-1.md."
     },
     {
       "id": "rc1-undo",
@@ -445,15 +445,15 @@
       "title": "Group a selection replacement into one undo operation",
       "owner": "beta2-runtime",
       "branch": "codex/rc1-stability",
-      "pr": null,
+      "pr": 729,
       "needs": [
         "rc1-api",
         "rc1-rust",
         "rc1-package"
       ],
-      "status": "blocked",
+      "status": "in-progress",
       "acceptance": "Match the pinned control for replacement and redo, preserving normal typing, callbacks and selection behavior.",
-      "resume": "Wait for all three P0 checks before editing."
+      "resume": "Verify selection replacement and undo/redo against pinned sources."
     },
     {
       "id": "rc1-table",
@@ -461,15 +461,15 @@
       "title": "Distinguish Escape dismissal from explicit table cancellation",
       "owner": "beta2-package",
       "branch": "codex/rc1-stability",
-      "pr": null,
+      "pr": 729,
       "needs": [
         "rc1-api",
         "rc1-rust",
         "rc1-package"
       ],
-      "status": "blocked",
+      "status": "in-progress",
       "acceptance": "Compare fine-pointer Escape and explicit Cancel with the pinned source, preserving existing application handlers and keys.",
-      "resume": "Wait for all three P0 checks before editing."
+      "resume": "Review the existing host callback contract and pinned fine-pointer Escape behavior."
     },
     {
       "id": "rc1-focus",
@@ -477,15 +477,15 @@
       "title": "Preserve the Tab origin after an explicit sibling focus clear",
       "owner": "root",
       "branch": "codex/rc1-stability",
-      "pr": null,
+      "pr": 729,
       "needs": [
         "rc1-api",
         "rc1-rust",
         "rc1-package"
       ],
-      "status": "blocked",
+      "status": "in-progress",
       "acceptance": "Keep the disabled editor handoff intact and cover both traversal directions with no stale origin after intervening input.",
-      "resume": "Wait for all three P0 checks before editing."
+      "resume": "Check the explicit sibling focus-clear contract against the retained Chromium traversal."
     },
     {
       "id": "publish-beta2",

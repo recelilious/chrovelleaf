@@ -176,11 +176,11 @@ export function generateComponentIndex(root) {
     'Import the names below from ' + quoted('@chrovelleaf') + '. The named Slint entry point covers ' +
       publicCount + ' of ' + total + ' pinned upstream entries through ' + counts + '. ' + link('docs/build.md', 'Build a consumer'),
     '',
-    'Choose a family for its import names, runnable example and API guide. Run the commands from a source checkout.',
+    'Choose a family for its import names, runnable example and API guide. Run the commands from the source checkout matching your package version.',
     '',
     '| I want to… | Component families |', '| --- | --- |', ...directory,
     '',
-    '**Beta 2 platform support.** Windows is supported. Linux is Beta, with stock and extended runs on WSLg Wayland and XWayland. ' +
+    '**Platform evidence.** Published Beta 2 supports Windows. Linux is Beta, with stock and extended runs on WSLg Wayland and XWayland. ' +
       'Earlier builds ran on private Weston and Xvfb. macOS is unsupported, with earlier Intel and Apple Silicon compile checks only. ' +
       link('docs/build.md', 'Quick start and platform support'),
     '',
