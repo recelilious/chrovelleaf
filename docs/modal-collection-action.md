@@ -38,6 +38,19 @@ Invoke the probe through the desktop guard with a new receipt directory. On Wind
 
 The current isolation driver requests immediate Dialog motion in the fixture so the slowed ActionBar remains independently observable across the close. The [close-focus probe](modal-collection-close-focus.md) exercises the ordinary animated Dialog and checks the actual focus callback, foreground window and provider identity separately.
 
+### Stock ActionBar binding
+
+Build the fixture with Chrovelleaf from the revision under test and stock Slint 1.19.1, winit/software. From the repository checkout, run the Windows provider probe against that external executable.
+
+~~~powershell
+& ./tools/with-desktop.ps1 -Program python -ArgumentList @(
+  '-B', 'tools/modal-collection-action/check-native.py', 'windows',
+  '<independent-overlay-client.exe>', '<new-output-directory>', '--profile', 'stock', '--guard-actions'
+)
+~~~
+
+The probe samples a shown toolbar and two retained exits at 1× with the same 128× animation slowdown. It records discoverable covered nodes and requests Invoke and focus using held Copy and Clear handles. It also tries fresh Invoke and checks both app counters after the requests. One exit remains under the modal until the bar detaches. The other becomes eligible again after close and accepts Copy and Clear while still exiting. Each exit exercises the modal and sibling actions independently. Omit `--guard-actions` and use a fresh output directory to reproduce the unbound stock baseline. The extended checks continue to use `--profile extended` with the prepared runtime. [Host binding](actions.md#actionbar-behind-a-modal)
+
 ## Release inputs
 
 | Input | Identity |

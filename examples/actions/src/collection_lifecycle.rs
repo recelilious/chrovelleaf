@@ -361,6 +361,60 @@ impl Probe {
         println!("standalone ActionBar painted an immediate 384 × 56 bar with an 8 px bottom gap");
         Ok(())
     }
+
+    fn action_gate(&mut self) -> Result<(), Box<dyn Error>> {
+        self.ui.set_standalone(false);
+        self.ui.set_reduced_motion(true);
+        self.ui.set_selected_count(1);
+        update_timers_and_animations();
+        self.ui.set_reduced_motion(false);
+        self.focus_copy();
+
+        let enter = slint::SharedString::from(char::from(Key::Return));
+        self.dispatch(WindowEvent::KeyPressed {
+            text: enter.clone(),
+        });
+        self.ui.set_actions_enabled(false);
+        update_timers_and_animations();
+        self.displayed("1 selected");
+        assert!(self.ui.get_shown());
+        assert_eq!(self.frame("blocked-shown")?.top, Some(REST_TOP));
+        self.click(COPY_X, 246.);
+        self.click(52., 246.);
+        self.key(Key::Escape);
+        self.ui.set_actions_enabled(true);
+        self.dispatch(WindowEvent::KeyReleased { text: enter });
+        expect(&self.events, &[]);
+
+        self.focus_copy();
+        self.key(Key::Escape);
+        expect(&self.events, &["clear"]);
+        let started = self.clock.now();
+        self.clock
+            .sample
+            .set(Some(started + Duration::from_millis(80)));
+        update_timers_and_animations();
+        let top = self
+            .frame("uncovered-exit")?
+            .top
+            .expect("visible retained bar");
+        self.ui.set_actions_enabled(false);
+        update_timers_and_animations();
+        self.displayed("1 selected");
+        assert!(!self.ui.get_shown());
+        assert_eq!(self.frame("blocked-exit")?.top, Some(top));
+        self.click(COPY_X, (top + 28) as f32);
+        self.click(52., (top + 28) as f32);
+        self.key(Key::Escape);
+        expect(&self.events, &[]);
+        self.clock
+            .sample
+            .set(Some(started + Duration::from_millis(201)));
+        update_timers_and_animations();
+        self.empty();
+        expect(&self.events, &[]);
+        Ok(())
+    }
 }
 
 fn collection_window() -> Result<CollectionActionBarWindow, slint::PlatformError> {
@@ -493,6 +547,7 @@ pub fn run(
             step(&mut probe)?;
         }
         probe.save_frames()?;
+        probe.action_gate()?;
         probe.ui.hide()?;
         println!("verified collection ActionBar lifecycle");
     } else {

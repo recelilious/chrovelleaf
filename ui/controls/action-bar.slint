@@ -30,6 +30,7 @@ export component ActionBar inherits FocusScope {
     callback clear-selection();
     callback restore-focus();
 
+    private property <bool> can-activate: presented && self.enabled;
     private property <bool> focus-within: clear.focused || actions.focused-key != "";
     private property <bool> restore-on-hide;
     private property <string> last-count-text;
@@ -63,6 +64,7 @@ export component ActionBar inherits FocusScope {
     focus-on-tab-navigation: false;
     accessible-role: groupbox;
     accessible-label: actions-label;
+    accessible-enabled: can-activate;
     min-width: presented ? 2 * padding-x + clear.preferred-width + label-gap + count.preferred-width
         + gap + actions.min-width : 0px;
     preferred-width: presented ? min(960px, self.min-width + actions.preferred-width - actions.min-width) : 0px;
@@ -128,11 +130,12 @@ export component ActionBar inherits FocusScope {
     }
 
     function clear-requested() {
+        if (!can-activate) { return; }
         if (!collection-hosted) { restore-on-hide = restore-on-hide || focus-within; }
         root.clear-selection();
     }
     key-pressed(event) => {
-        if (presented && event.text == Key.Escape) {
+        if (can-activate && event.text == Key.Escape) {
             if (!event.repeat) { clear-requested(); }
             return accept;
         }
@@ -172,7 +175,7 @@ export component ActionBar inherits FocusScope {
                 enabled: root.presented;
             }
             actions := ActionButtonGroup {
-                enabled: root.presented;
+                enabled: root.can-activate;
                 items: root.items;
                 accessible-name: root.actions-label;
                 width: min(self.preferred-width, max(0px, root.width - root.min-width + self.min-width));
@@ -187,10 +190,10 @@ export component ActionBar inherits FocusScope {
                 right-to-left: root.right-to-left;
                 reduced-motion: root.reduced-motion;
                 font-family: root.font-family;
-                activated(key) => { root.activated(key); }
+                activated(key) => { if (root.can-activate) { root.activated(key); } }
             }
             clear := CloseButton {
-                enabled: root.presented;
+                enabled: root.can-activate;
                 system-canvas-present: root.use-system-surface;
                 width: self.preferred-width;
                 height: self.preferred-height;
