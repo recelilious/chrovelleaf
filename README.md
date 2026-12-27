@@ -26,6 +26,8 @@ Build from this `0.1.0` source or [verify a matching local `chrovelleaf-0.1.0.cr
 
 ## Updating an application
 
+The 0.1.0 source includes two fixes since RC2. [Reverse Tab after a focus clear](docs/numberfield-stock-tab.md#reverse-traversal-through-paths-and-scroll-clips) can cross a decorative path and reach a field inside a scroller. On Windows, the optional extended workspace exposes [TableView row and column headers](docs/table-cell-accessibility.md#windows-header-relationships) through UI Automation. Both changes use the existing application API.
+
 **Shift+Tab now returns to the preceding field across a decorative image.** Previously, when the host explicitly cleared a focused sibling, reverse navigation could jump to the last control in the window. Keep calling `remember_before_clear()` just before clearing the scope. [NumberField example](https://github.com/recelilious/chrovelleaf/blob/main/docs/numberfield-stock-tab.md#rc2-regression-with-a-decorative-image)
 
 Update the path and exact version in Cargo for both build and runtime dependencies. Keep your `@chrovelleaf` imports and build-script registration. [Choose a runtime](docs/build.md#choose-a-runtime) · [Compatibility guarantees](https://github.com/recelilious/chrovelleaf/blob/main/docs/rc1-api.md)
