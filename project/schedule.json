@@ -4,9 +4,21 @@
   "beta2": {
     "plan": "docs/beta-2.md",
     "trackingIssue": 712,
+    "release": {
+      "tagName": "v0.1.0-beta.2",
+      "releaseNotes": "docs/beta-2-release-notes.md",
+      "status": "published",
+      "prerelease": true,
+      "id": 499464319,
+      "url": "https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-beta.2",
+      "publishedAt": "2026-12-27T11:14:07Z",
+      "downloadedAssetsVerified": 4,
+      "remoteTagCreated": true,
+      "registryUpload": false
+    },
     "candidate": {
       "version": "0.1.0-beta.2",
-      "published": false,
+      "published": true,
       "revision": "8d7736d01afac08d92515330426a41ffcf0f0eb7",
       "sha256": {
         "chrovelleaf-0.1.0-beta.2.crate": "a14210d9e1563651717e2c4885d5c915aa5e2b33e14265ff857e337bb813ade7",
@@ -371,6 +383,20 @@
     }
   ],
   "tasks": [
+    {
+      "id": "publish-beta2",
+      "issue": 720,
+      "title": "Publish Beta 2 on GitHub and synchronize the documentation",
+      "owner": "root",
+      "branch": "codex/publish-beta2",
+      "pr": 721,
+      "needs": [
+        "beta2-candidate"
+      ],
+      "status": "done",
+      "acceptance": "Publish the GitHub pre-release at 8d7736d0 using the four frozen assets. Verify the tag and downloads, README, source instructions and public Pages site. No registry upload.",
+      "resume": "GitHub pre-release v0.1.0-beta.2 points to 8d7736d0. Verified the remote tag, release notes, four public downloads, embedded crate and inventory. Both tutorials compiled on Windows against the download. Published Pages 91ce53a5f67fb3a51c574e1bec9595fcae8fd1de and Wiki d94c176ccaff2f4a4374055aeff43073bbbf2622 from cb17fbd7. Local Chromium checked 144 pages, 8,820 references and 137 demos. Verified 24 public file digests, the Wiki tutorial and live desktop Chrome and phone-width Edge 159. No crates.io upload. Historical tag and packaged documentation are frozen. See docs/beta-2.md."
+    },
     {
       "id": "beta2-candidate",
       "issue": 718,

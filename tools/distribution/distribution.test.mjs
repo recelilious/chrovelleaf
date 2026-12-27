@@ -167,8 +167,9 @@ test('the local installation guide rejects stale Cargo pins, archive names and c
     [source.replace(`$archive = '${identity.archive}'`, "$archive = 'chrovelleaf-0.1.0.crate'"), /Archive setup must name/],
     [source.replace(`tar -xf ${identity.archive}`, 'tar -xf chrovelleaf-0.1.0.crate'), /Archive setup must name/],
     [source.replace(identity.bundle, 'chrovelleaf-extended-0.1.0-v1.tar.gz'), /Archive setup must name/],
-    [source.replace('the separate `SHA256SUMS`', 'the checksum `' + 'a'.repeat(64) + '`'), /separate SHA256SUMS/],
+    [source.replace('## Use the release archive', '$&\n\nSHA-256 `' + 'a'.repeat(64) + '`'), /separate SHA256SUMS/],
   ]) {
+    assert.notEqual(stale, source, 'The negative case must change the current guide');
     writeFileSync(guide, stale);
     assert.throws(() => checkLocalSetup(stage, identity), error);
   }

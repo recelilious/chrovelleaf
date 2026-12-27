@@ -9,7 +9,7 @@ import {checkNavigation} from './test-navigation.mjs';
 import {checkArticle} from './test-article.mjs';
 import {checkSearch} from './test-search.mjs';
 import {checkSidebar} from './test-sidebar.mjs';
-import {archive, digest, release, revision} from './release.mjs';
+import {archive, archiveName, bundleDigest, bundleName, digest, evidence, release, releaseLabel, revision, source, tag, version} from './release.mjs';
 
 const root = fileURLToPath(new URL('./dist/', import.meta.url));
 const prefix = '/chrovelleaf/';
@@ -25,18 +25,34 @@ const pages = [...files.keys()].filter(path=>path.endsWith('/'));
 assert.equal(pages.length,144);
 const controls = pages.filter(path=>path.startsWith(prefix+'components/') && path!==prefix+'components/');
 assert.equal(controls.length,137);
-assert(html('').includes('href="'+release+'"') && html('').includes('Beta 1'));
+assert(html('').includes('href="'+release+'"') && html('').includes(releaseLabel));
+assert(html('components/').replaceAll('<!-- -->','').includes(releaseLabel+' · Reference'));
 assert(html('llms.txt').includes(release));
-for (const id of ['download-preview-8-and-create-an-app','download-beta-1-and-create-an-app'])
+for (const id of ['download-preview-8-and-create-an-app','download-beta-1-and-create-an-app','download-beta-2-and-create-an-app'])
   assert(html('guides/first-window/').includes('id="'+id+'"'), id);
 for (const path of ['guides/first-window/', 'agents/chrovelleaf.md']) {
-  for (const value of [archive+'chrovelleaf-0.1.0.crate', archive+'SHA256SUMS', digest, revision])
-    assert(html(path).includes(value), path+' must match the frozen Beta 1 package: '+value);
+  for (const value of [archive+archiveName, archive+'SHA256SUMS', digest, revision, '../chrovelleaf-'+version])
+    assert(html(path).includes(value), path+' must match the frozen '+releaseLabel+' package: '+value);
+}
+assert(html('agents/chrovelleaf.md').includes('version = "='+version+'"'));
+assert(html('agents/chrovelleaf.md').includes(bundleDigest));
+assert(html('examples/').includes('Both captures show Preview 7 controls'));
+for (const path of ['platforms/', 'agents/chrovelleaf.md']) {
+  for (const value of [archive+bundleName, evidence, source+'docs/windows-host.md', source+'docs/overlays.md#stock-modal-commands'])
+    assert(html(path).includes(value), path+' must point to '+value);
+}
+assert(html('components/NumberField/').includes(source+'docs/windows-host.md'));
+for (const name of ['Dialog','AlertDialog']) {
+  const markdown = html('components/'+name+'/page.md');
+  assert(markdown.includes('| `guard-actions` | `bool` | in |'), name);
+  assert(markdown.includes('| `actions-enabled` | `bool` | out |'), name);
+  assert(markdown.includes(source+'docs/overlays.md#stock-modal-commands'), name);
 }
 for (const [path, data] of files) {
   if (!/\/$|\.(md|txt)$/.test(path)) continue;
-  for (const [,tag] of data.toString().matchAll(/chrovelleaf\/releases\/(?:tag|download)\/(v[\w.-]+)/g))
-    assert.equal(tag, 'v0.1.0-beta.1', path);
+  for (const [,linkedTag] of data.toString().matchAll(/chrovelleaf\/releases\/(?:tag|download)\/(v[\w.-]+)/g))
+    assert.equal(linkedTag, tag, path);
+  assert(!data.includes('chrovelleaf-0.1.0.crate') && !data.includes('chrovelleaf-extended-0.1.0-v1.tar.gz'), path);
 }
 assert(html('agents/chrovelleaf.md').includes(readFileSync(new URL('../docs/wiki/First-Window.md',import.meta.url),'utf8')
   .replaceAll('\r\n','\n').split('[Continue to the settings panel]')[0].trim()));
@@ -80,7 +96,7 @@ for (const path of pages) {
   const props=JSON.parse(text.match(/id="page-data">([^<]*)<\/script>/)[1]);
   if (props.blocks) {
     const md=html(props.path+'page.md');
-    assert(md.startsWith('# '+props.title+' · Chrovelleaf Beta 1'),path);
+    assert(md.startsWith('# '+props.title+' · Chrovelleaf '+releaseLabel),path);
     assert(!/undefined|~\/site\/|file:\/\/\/|\.project-local|NATIVEIMAGE/.test(md),path);
   }
   assert.equal(props.search.length,142);

@@ -13,7 +13,7 @@ import {icon, art, logo} from './graphics.mjs';
 import {agentGuide} from './agents.mjs';
 import {pageMarkdown} from './page-markdown.mjs';
 import {buildBrowser} from './browser.mjs';
-import {readRelease, repo, revision, release, source, labels, targets} from './release.mjs';
+import {archive, bundleName, evidence, readRelease, releaseLabel, repo, revision, release, source, version, labels, targets} from './release.mjs';
 
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
 const {entries, families} = readRelease();
@@ -67,7 +67,7 @@ const search = [...guides.map(([path,name])=>({name,path,category:'Guide'})), ..
   name:e.name,path:linkTo(e.name),category:families.find(f=>f.id===e.family).title
 }))];
 const baseURL = 'https://recelilious.github.io/chrovelleaf/';
-const common = {nav,guides,repo,release,search,
+const common = {nav,guides,repo,release,releaseLabel,search,
   groups:families.map(f=>({title:f.title,id:f.id,names:f.controls.map(e=>e.name)}))};
 // Compatibility only for cached HTML from the first S2 site deployment.
 put('assets/search.js','window.docs = '+JSON.stringify(common)+';\n');
@@ -123,7 +123,7 @@ function doc(path,title,category,html,family=null) {
   });
   const base='../'.repeat(path.split('/').filter(Boolean).length);
   const fragment=parseFragment(content.replaceAll('~/site/',base));
-  put(path+'page.md',pageMarkdown(title,baseURL+path,fragment));
+  put(path+'page.md',pageMarkdown(title,baseURL+path,fragment,releaseLabel));
   const blocks=fragment.childNodes.map(block).filter(b=>typeof b!=='string'||b.trim());
   page(path,title,{category,family:family?.id||null,sections,blocks});
 }
@@ -139,7 +139,7 @@ for (const [index, file] of ['First-Window','Settings-Panel','Visual-Tour'].entr
     .replace(/\[Continue to the settings panel\]\(.*\)$/,'');
   if (file==='Visual-Tour') md=md.replace(/^!\[.*$/m,'NATIVEIMAGE')
     .replace(/^\[Watch the 7\.5-second.*?\)\. Both/m,'Both')
-    .replace(/\[See all Beta 1 imports and examples\]\(.*?\)/,'[Browse the component directory](~/site/components/)');
+    .replace(/\[See all Beta \d+ imports and examples\]\(.*?\)/,'[Browse the component directory](~/site/components/)');
   let n=0;
   const renderer = new marked.Renderer();
   renderer.code=({text,lang})=>code(text,lang,index===0?['Shell','Cargo.toml','build.rs','ui/main.slint','src/main.rs'][n++]:'ui/main.slint');
@@ -152,17 +152,17 @@ for (const [index, file] of ['First-Window','Settings-Panel','Visual-Tour'].entr
   if(index<2) html+=`<a class="next-page" href="~/site/${guides[index+1][0]}">${guides[index+1][1]}</a>`;
   doc(path,title,['Getting started','Tutorial','Examples'][index],html);
 }
-doc('platforms/','Platform support','Compatibility',`<p>Use Beta 1 with Rust 1.95 or newer, Slint 1.19.1 and the winit backend. The application owns the window and event loop.</p>
+doc('platforms/','Platform support','Compatibility',`<p>Use ${releaseLabel} with Rust 1.95 or newer, Slint 1.19.1 and the winit backend. The application owns the window and event loop.</p>
 <h2>Windows</h2><p><b>Supported on Windows 11 x64.</b> Install the MSVC toolchain, Visual Studio C++ build tools and the Windows SDK. The <a href="~/site/guides/first-window/">first window guide</a> uses Slint’s software renderer.</p>
 <h2>Linux</h2><p><b>Beta.</b> The Wayland and X11 clients ran on Fedora 44 in WSLg, with XWayland for X11. Earlier builds also ran on private Weston and Xvfb displays. Native Linux desktop timing and compositor differences still need hardware testing.</p>
-<p><a href="${source}docs/linux-wslg.md">Set up Fedora under WSLg</a> · <a href="${source}docs/linux-servers.md">Virtual display checks</a></p>
-<h2>macOS</h2><p><b>Unsupported.</b> The project has compile checks for Intel and Apple Silicon. Neither target has a verified desktop runtime.</p>
-<h2>Choosing a package</h2><p>Start with the <a href="~/site/guides/first-window/">stock Cargo archive</a> from Beta 1. Earlier previews have the same filename. Check the SHA-256 before extracting it. The <a href="${source}docs/extended-workspace.md">extended workspace</a> adds native accessibility and overlay behavior through patched dependencies. Check the <a href="${source}docs/distribution.md">licensing and distribution guide</a> before shipping an application.</p>
-<p>Both packages passed the <a href="${repo}/blob/main/docs/beta-1.md#downstream-results">six downstream checks</a> with software rendering on Windows and both WSLg client paths.</p>
-<h2>Upgrading from Preview 8</h2>
-<ul><li>For Windows menus, enable <code>windows-menu-capture</code> on the runtime dependency and use the <a href="${source}docs/menus.md#windows-host-capture-integration">single-window runner</a> to cancel a press on capture loss.</li>
-<li>Bind <a href="${source}docs/actions.md#actionbar-behind-a-modal">ActionBar enabled</a> to the parent layer’s input state to block commands under a dialog.</li>
-<li>When disabling a focused NumberField, use the optional <a href="${source}docs/numberfield-stock-tab.md">Tab and Shift+Tab adapter</a> to hand off focus.</li></ul>
+<p><a href="${source}docs/linux-wslg.md">Set up Fedora under WSLg</a> · <a href="${source}docs/linux-servers.md">Earlier virtual display checks</a></p>
+<h2>macOS</h2><p><b>Unsupported.</b> Earlier Intel and Apple Silicon compile checks are available. Beta 2 has no Mac desktop verification.</p>
+<h2>Choosing a package</h2><p>Start with the <a href="~/site/guides/first-window/">stock Cargo archive</a>. The <a href="${archive+bundleName}">matching extended bundle</a> adds native accessibility and overlay behavior through patched dependencies. Compare the download against its entry in <a href="${archive}SHA256SUMS">SHA256SUMS</a>. Follow the <a href="${source}docs/distribution.md">licensing and distribution guide</a> before shipping an application.</p>
+<p>Both packages passed the <a href="${evidence}">six downstream checks</a> with software rendering on Windows and both WSLg client paths.</p>
+<a id="upgrading-from-preview-8"></a><h2>Upgrading to ${releaseLabel}</h2>
+<ul><li>Keep the <code>@chrovelleaf</code> import and <code>library_paths()</code> build setup. Pin the resolved package to <code>${version}</code>.</li>
+<li>For a single Windows window, the opt-in <code>windows-host</code> runtime feature combines menu capture cancellation, NumberField Tab handoff and system preference updates. Applications with their own event loop can keep the low-level adapters. <a href="${source}docs/windows-host.md">Windows host setup</a></li>
+<li>For stock modal dialogs, use one <code>OverlayFocusHost</code> per window. Bind background commands to <code>background-enabled</code>, set <code>guard-actions: true</code> and bind child commands to <code>actions-enabled</code> with their existing eligibility. Stock Slint can still expose covered content as disabled or readable. The extended profile provides full provider isolation. <a href="${source}docs/overlays.md#stock-modal-commands">Guarded dialog setup</a></li></ul>
 <p><a href="${release}">Release notes and known differences ${icon('out',14)}</a></p>`);
 page('components/','Components');
 const purpose = {
@@ -202,6 +202,10 @@ for (const f of families) for (const entry of f.controls) {
   const ref=(path,label)=>`<a href="${source}docs/${path}">${label} ${icon('out',14)}</a>`;
   const rows=members.map(([key,type,role])=>`<tr><th scope="row"><code>${esc(key)}</code></th><td><code>${esc(type)}</code></td><td>${esc(role)}</td></tr>`);
   const related=f.controls.filter(e=>e!==entry).map(e=>`<a href="~/site/${linkTo(e.name)}">${e.name}</a>`);
+  const hostGuide = ['Dialog','AlertDialog','DialogTrigger','ActionBar'].includes(name)
+    ? `<p>Use the ${ref('overlays.md#stock-modal-commands','guarded dialog setup')} to limit commands to the active modal layer.</p>`
+    : ['NumberField','Menu','MenuTrigger','SubmenuTrigger'].includes(name)
+      ? `<p>For stock Slint on Windows, see the opt-in ${ref('windows-host.md','Windows host setup')}.</p>` : '';
   doc(linkTo(name), name, f.title,`<p>${descriptions[name] || purpose[f.id]}</p>
   ${webExample(name,f.id)}
   ${code('import { '+imported+' } from "@chrovelleaf";','slint','Slint import')}
@@ -210,11 +214,12 @@ for (const f of families) for (const entry of f.controls) {
   ${code(sample.block,'slint','Slint example excerpt')}`:''}
   ${lesson?`<p><a href="~/site/${lesson}">Follow the step-by-step tutorial ${arrow}</a></p>`:''}
   <h2>API reference</h2>
-  ${rows.length?`<p>Selected Slint declarations from Beta 1, including inherited members. See the family guide for defaults and usage.</p>
+  ${rows.length?`<p>Selected Slint declarations from ${releaseLabel}, including inherited members. See the family guide for defaults and usage.</p>
   <div class="table"><table class="slint-api"><thead><tr><th scope="col">Name</th><th scope="col">Type or signature</th><th scope="col">Kind</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`:''}
   <p>${ref(f.api,'Family guide')} · <a href="${source+file}">Slint source ${icon('out',14)}</a></p>
+  ${hostGuide}
   <h2>Run the example</h2>
-  <p>From the root of the <a href="${repo}/tree/${revision}">Beta 1 source checkout</a>, run the family example with its lockfile.</p>
+  <p>From the root of the <a href="${repo}/tree/${revision}">${releaseLabel} source checkout</a>, run the family example with its lockfile.</p>
   ${code(f.command,'sh','Shell')}
   <p><a href="${usage || f.exampleURL}">Example source ${icon('out',14)}</a></p>
   <h2>Platform evidence</h2><p>These are the strongest recorded checks for this import. “Compared” covers specific cases against the pinned reference. See <a href="~/site/platforms/">platform support</a> for release status.</p>

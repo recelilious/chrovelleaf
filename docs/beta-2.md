@@ -1,12 +1,12 @@
-# Beta 2 candidate and verification
+# Beta 2 release and verification
 
-[Tracking issue](https://github.com/recelilious/chrovelleaf/issues/712) · [Public Beta 1](beta-1.md)
+**[Download Beta 2](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-beta.2)** · [Release notes](beta-2-release-notes.md) · [First window](https://recelilious.github.io/chrovelleaf/guides/first-window/) · [Previous release](beta-1.md)
 
-`0.1.0-beta.2` keeps the build-only import and existing low-level host APIs. The new Windows host and modal action guards are opt-in. The public website and downloads remain on Beta 1 until a separate publication decision.
+`0.1.0-beta.2` keeps the build-only import and existing low-level host APIs. The new Windows host and modal action guards are opt-in. The GitHub pre-release provides the stock and extended sources. There is no crates.io upload.
 
 ## Frozen candidate
 
-**Ready for a GitHub pre-release.** [Issue #718](https://github.com/recelilious/chrovelleaf/issues/718) covers the frozen source at [`8d7736d0`](https://github.com/recelilious/chrovelleaf/commit/8d7736d01afac08d92515330426a41ffcf0f0eb7). Use that exact commit for the tag and the four retained files for distribution. The later verification record does not change those files. Publication and registry uploads are separate decisions.
+The public tag [`v0.1.0-beta.2`](https://github.com/recelilious/chrovelleaf/tree/v0.1.0-beta.2) points to the tested commit [`8d7736d0`](https://github.com/recelilious/chrovelleaf/commit/8d7736d01afac08d92515330426a41ffcf0f0eb7). We downloaded the four files anonymously and verified their SHA-256 digests against the read-only originals. The extended bundle contained the same crate and source audit as the standalone downloads. [Candidate verification](https://github.com/recelilious/chrovelleaf/issues/718) · [Publication](https://github.com/recelilious/chrovelleaf/issues/720)
 
 On December 27, 2026, six independent Cargo applications built offline in new directories outside the checkout. Each build used its own target, the extracted library as both build and runtime dependency, Slint 1.19.1 and winit with the software renderer. The extended applications used the bundle’s prepared sources with Divider placement and the Windows Unicode packet patch. Both hosts prepared that workspace from the same 12 checksum-verified inputs.
 
@@ -33,6 +33,12 @@ The Linux runs used separate WSLg clients on a Windows-mounted volume with tempo
 The stock audit covers 189 files. The extended manifest covers 48 entries. Both source and tooling identify the frozen commit. The embedded crate and audit match the standalone files. The [schedule](../project/schedule.json) retains the lockfile, bundle manifest and page log digests.
 
 Before freezing, we corrected stale archive names in five packaged fixture guides and added a check for old names in commands. Against the integration archive at `a1857f0f`, only seven guides and Cargo revision metadata changed. We reused the Windows behavior and compatibility results below. To reproduce the candidate checks, use the [stock consumer](release-verification.md#run-a-retained-stock-build) and [extended consumer](extended-workspace-verification.md#render-all-public-imports-from-an-extended-bundle) from the tested revision.
+
+## Published documentation
+
+Use the [Beta 2 first window](https://recelilious.github.io/chrovelleaf/guides/first-window/) and [settings panel](https://recelilious.github.io/chrovelleaf/guides/settings-panel/) for the current setup. Both compiled in a new Windows Cargo project against the public download. The tag and frozen archives preserve the pre-publication README. Follow the [release notes](beta-2-release-notes.md) for the download links and upgrade instructions.
+
+The [Pages build](https://github.com/recelilious/chrovelleaf/commit/91ce53a5f67fb3a51c574e1bec9595fcae8fd1de) uses the frozen source for declarations and the [published guide sources](https://github.com/recelilious/chrovelleaf/commit/cb17fbd760ab9c9f372ecb6ac20a62eb22c9e16d) for setup. Local Chromium checks covered 144 pages, 8,820 references and all 137 Adobe React Spectrum examples. We matched 24 deployed files against the build and verified the public home, first window, Dialog, agent and platform pages in headless Chrome 159 at 1512 pixels wide and Edge 159 at 390 pixels. These browser checks cover the site. The native acceptance results above come from the six Rust applications.
 
 ## Integration requirements
 

@@ -16,7 +16,7 @@ import {Home} from './home.jsx';
 import {Article} from './article.jsx';
 import {usePage,validPage} from './navigation.jsx';
 
-function Directory({base,groups}) {
+function Directory({base,groups,releaseLabel}) {
   const [query,setQuery]=useState('');
   const words=query.trim().toLowerCase().split(/\s+/);
   const results=groups.map(({title,id,names})=>({
@@ -24,7 +24,7 @@ function Directory({base,groups}) {
   })).filter(group=>group.names.length);
   const count=results.reduce((n,g)=>n+g.names.length,0);
   return <section className="shell directory">
-    <Text UNSAFE_className={s.detail}>Beta 1 · Reference</Text>
+    <Text UNSAFE_className={s.detail}>{releaseLabel} · Reference</Text>
     <Heading level={1} UNSAFE_className={s.h1}>Components</Heading>
     <p className={s.lead}>Explore 136 visual controls and the Collection model. Try the original Adobe web behavior, then see the native Slint API, example command and platform evidence.</p>
     <div className="filter js-only">
@@ -86,7 +86,7 @@ export function Site(initial) {
       {reading && props.sections.length>1 && <MobileContents key={path} {...props}/>}
     </Header>
     <main id="main" tabIndex={-1}>
-      {!path?<Home base={base} release={props.release}/>:path==='components/'?<Directory {...props}/>:<Guide {...props}/>}
+      {!path?<Home base={base} release={props.release} releaseLabel={props.releaseLabel}/>:path==='components/'?<Directory {...props}/>:<Guide {...props}/>}
     </main>
     {!reading && <Footer base={base} repo={repo}/>}
     <ToastContainer/>

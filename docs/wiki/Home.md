@@ -11,4 +11,6 @@ Learn how to build native Spectrum 2 interfaces in Rust and Slint. The documenta
 | [Use Chrovelleaf with an AI agent](https://recelilious.github.io/chrovelleaf/agents/) | Download the project context and copy a starter prompt. |
 | [Check platform support](https://recelilious.github.io/chrovelleaf/platforms/) | See tested configurations and known limitations. |
 
-The [documentation site](https://recelilious.github.io/chrovelleaf/) covers [Beta 1](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-beta.1). Existing links to the [first window](First-Window), [settings panel](Settings-Panel) and [visual tour](Visual-Tour) remain available here.
+The guides use Beta 2. The optional `windows-host` runtime feature combines menu capture cancellation, NumberField focus handoff and Windows preferences in a single-window application. The guarded dialog setup applies to stock Slint, and the extended workspace provides full provider-tree isolation. [Beta 2 downloads](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-beta.2) · [Windows host](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/windows-host.md) · [Guarded dialogs](https://github.com/recelilious/chrovelleaf/blob/8d7736d01afac08d92515330426a41ffcf0f0eb7/docs/overlays.md#stock-modal-commands)
+
+Existing Wiki links for the [first window](First-Window), [settings panel](Settings-Panel) and [visual tour](Visual-Tour) remain available here.

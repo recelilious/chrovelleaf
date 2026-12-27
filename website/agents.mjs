@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import {readFileSync} from 'node:fs';
-import {archive, digest, release, repo, revision} from './release.mjs';
+import {archive, archiveName, bundleName, bundleDigest, digest, evidence, release, releaseLabel, repo, revision, source, version} from './release.mjs';
 
-const task = `Use Chrovelleaf Beta 1 to build a native Rust + Slint desktop UI with winit. Read the setup guide below before editing. If you cannot access it, ask me for chrovelleaf.md.
+const task = `Use Chrovelleaf ${releaseLabel} to build a native Rust + Slint desktop UI with winit. Read the setup guide below before editing. If you cannot access it, ask me for chrovelleaf.md.
 
 Check the existing project structure, target OS, Slint versions and build script first. Keep existing windows, bindings and application state. For a new app, start with the Save button example.
 
-Verify the release archive. Pin Slint and slint-build to 1.19.1. Add Chrovelleaf as a build dependency, register chrovelleaf::library_paths() and import controls from "@chrovelleaf". Use native Slint controls only. The React Spectrum demos are for behavior reference.
+Verify the release archive. Pin Slint and slint-build to 1.19.1. Point the build dependency at the unpacked library and require version = "=${version}". Register chrovelleaf::library_paths() and import controls from "@chrovelleaf". Use native Slint controls. The React Spectrum demos are for behavior reference.
 
 Build locally. Check mouse and keyboard behavior where available. Report changed files, commands, results and anything you could not test.`;
 
@@ -17,11 +17,13 @@ export function agentGuide({baseURL,entries,put,doc,icon,code,esc}) {
     .split('[Continue to the settings panel]')[0].trim();
   const snippets = [...lesson.matchAll(/```\w+\n([\s\S]*?)\n```/g)].map(m=>m[1]);
   if (snippets.length!==5) throw Error('First window example changed');
-  const checks = `Beta 1 archive SHA-256: ${digest}
-Use the Beta 1 release URL and compare with SHA256SUMS before extraction. Earlier previews use the same filename. The stock package is distributed through GitHub Releases. Do not substitute a registry package or the development branch.`;
-  const context = `# Chrovelleaf Beta 1 integration guide
+  const checks = `Compare each download with its filename entry in [SHA256SUMS](${archive}SHA256SUMS) before extraction. Use the GitHub Releases archive and pin the unpacked path to version \`=${version}\`.
 
-Native Rust and Slint, winit backend. Windows 11 x64 is supported. Linux is Beta with WSLg and virtual display checks. macOS has compile checks only and is unsupported.
+- [\`${archiveName}\`](${archive+archiveName}) · SHA-256 \`${digest}\`
+- [\`${bundleName}\`](${archive+bundleName}) · SHA-256 \`${bundleDigest}\``;
+  const context = `# Chrovelleaf ${releaseLabel} integration guide
+
+Native Rust and Slint, winit backend. Windows 11 x64 is supported. Linux is Beta with Wayland and XWayland runs under WSLg and earlier virtual display checks. macOS is unsupported and has earlier compile checks only.
 React Spectrum examples on the documentation site show upstream behavior in a browser. They do not run the native library. No React, npm, JavaScript or WebView belongs in the native application for this integration.
 
 ## Before changing an existing app
@@ -35,8 +37,16 @@ React Spectrum examples on the documentation site show upstream behavior in a br
 - Source: ${repo}/tree/${revision}
 - Component index: ${baseURL}components/
 - Settings project: ${baseURL}guides/settings-panel/
-- Platform evidence: ${baseURL}platforms/
+- Platform support: ${baseURL}platforms/
+- Frozen downstream results: ${evidence}
 - Machine-readable links: ${baseURL}llms.txt
+
+## Windows host and modal actions
+
+- A stock Slint 1.19.1 application with one Windows window can opt in to the \`windows-host\` feature on the runtime dependency for menu capture cancellation, NumberField Tab handoff and system preference updates. Keep the same exact Chrovelleaf version and path as the build dependency. Keep existing low-level adapters for applications with their own event loop. [Windows host setup](${source}docs/windows-host.md)
+- For stock dialogs, use one \`OverlayFocusHost\` per window, use \`background-enabled\` for background commands, opt in with \`guard-actions: true\` and bind child commands to \`actions-enabled\` alongside their original eligibility. Apply the same eligibility to custom accessibility callbacks. Stock Slint can expose covered content as disabled or readable. The extended profile adds full provider-tree isolation. [Guarded dialog setup](${source}docs/overlays.md#stock-modal-commands)
+
+## Release downloads
 
 ${checks}
 
@@ -47,15 +57,17 @@ ${lesson}
   put('agents/chrovelleaf.md',context);
   put('llms.txt',`# Chrovelleaf
 
-> Independent Spectrum 2 controls for native Rust and Slint applications. Use the GitHub Beta 1 archive. Interactive browser demos run Adobe React Spectrum and are behavior references only.
+> Independent Spectrum 2 controls for native Rust and Slint applications. Use the GitHub ${releaseLabel} archive. Interactive browser demos run Adobe React Spectrum and are behavior references only.
 
 ## Start here
 
-- [Beta 1 release and archives](${release})
+- [${releaseLabel} release and archives](${release})
 - [Native agent setup, full files and verification](${contextURL})
 - [First window](${baseURL}guides/first-window/)
 - [Settings panel](${baseURL}guides/settings-panel/)
 - [Platform support](${baseURL}platforms/)
+- [Windows host setup](${source}docs/windows-host.md)
+- [Guarded dialog setup](${source}docs/overlays.md#stock-modal-commands)
 - [Archive checksums](${archive}SHA256SUMS)
 
 ## Slint imports
@@ -63,7 +75,7 @@ ${lesson}
 ${entries.map(e=>'- ['+e.name+']('+baseURL+'components/'+e.name+'/)').join('\n')}
 `);
   doc('agents/','Use with your agent','AI integration',`<p>Give your coding assistant the exact release, native build steps and a working example. Start with the prompt or attach the Markdown guide if your agent cannot open links.</p>
-  <section class="agent-files"><div><strong>Chrovelleaf · Beta 1</strong><span>Setup, source files and checks</span></div>
+  <section class="agent-files"><div><strong>Chrovelleaf · ${releaseLabel}</strong><span>Setup, source files and checks</span></div>
     <a class="primary" href="~/site/agents/chrovelleaf.md" download="chrovelleaf.md">Download guide</a></section>
   <h2>Copy the prompt</h2>
   <div class="prompt" data-snippet="Agent instructions">${esc(prompt)}</div>
@@ -71,12 +83,12 @@ ${entries.map(e=>'- ['+e.name+']('+baseURL+'components/'+e.name+'/)').join('\n')
   <p>Add the platform, the files your agent should edit, the controls you need and what should happen when someone uses them. For example, adapt the <a href="~/site/guides/settings-panel/">settings panel</a> to an existing project.</p>
   <blockquote>In my Windows 11 app, edit <code>ui/export.slint</code>. Use a radio group for PDF or PNG and a checkbox for metadata. Keep the existing export callback. Tab should reach Apply, and Space should commit the draft settings.</blockquote>
   <h2>Check the integration</h2>
-  <p>Use the <a href="${archive}chrovelleaf-0.1.0.crate">Beta 1 archive</a> and verify <a href="${archive}SHA256SUMS">SHA256SUMS</a>. The extracted library sits beside the example app. For existing projects, adjust the relative path and merge the entries into the existing files.</p>
+  <p>Use the <a href="${archive+archiveName}">${releaseLabel} archive</a> and verify <a href="${archive}SHA256SUMS">SHA256SUMS</a>. The extracted library sits beside the example app. For existing projects, adjust the relative path and merge the entries into the existing files.</p>
   ${code(snippets[1],'toml','Cargo.toml')}
   ${code(snippets[2],'rust','build.rs')}
   ${code(snippets[3].split('\n')[0],'slint','ui/main.slint')}
   <p>Check that the app selects winit once. Run <code>cargo check</code> and then <code>cargo run --locked</code>. In the <a href="~/site/guides/first-window/">first window example</a>, press Tab and Space. The Save label should change to Saved.</p>
   <p>The live web examples show Adobe’s original behavior. The application uses Rust and Slint. It needs no React, browser or WebView.</p>
   <h2>More context</h2>
-  <p><a href="~/site/llms.txt">Agent link index</a> · <a href="~/site/components/">Slint APIs</a> · <a href="~/site/platforms/">Platform support</a></p>`);
+  <p><a href="~/site/llms.txt">Agent link index</a> · <a href="~/site/components/">Slint APIs</a> · <a href="~/site/platforms/">Platform support</a> · <a href="${source}docs/windows-host.md">Windows host</a> · <a href="${source}docs/overlays.md#stock-modal-commands">Guarded dialogs</a></p>`);
 }
