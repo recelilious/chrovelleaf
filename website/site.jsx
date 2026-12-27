@@ -24,7 +24,7 @@ function Directory({base,groups}) {
   })).filter(group=>group.names.length);
   const count=results.reduce((n,g)=>n+g.names.length,0);
   return <section className="shell directory">
-    <Text UNSAFE_className={s.detail}>Preview 8 · Reference</Text>
+    <Text UNSAFE_className={s.detail}>Beta 1 · Reference</Text>
     <Heading level={1} UNSAFE_className={s.h1}>Components</Heading>
     <p className={s.lead}>Explore 136 visual controls and the Collection model. Try the original Adobe web behavior, then see the native Slint API, example command and platform evidence.</p>
     <div className="filter js-only">

@@ -174,6 +174,7 @@ export function Article({blocks,base,title}) {
     const content=children.map(render);
     if(tag==='a'){
       const href=attrs.href;
+      if(!href && attrs.id) return <a key={key} id={attrs.id}>{content}</a>;
       if(cls==='primary') return <LinkButton key={key} href={href} download={attrs.download}
         variant="accent" UNSAFE_className={cls}><Download/><Text>{content}</Text></LinkButton>;
       if(cls==='next-page') return <div key={key} className="next-guide">

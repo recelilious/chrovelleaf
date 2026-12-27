@@ -4,17 +4,21 @@
   "beta1": {
     "plan": "docs/beta-1.md",
     "trackingIssue": 682,
-    "draft": {
+    "release": {
       "tagName": "v0.1.0-beta.1",
       "releaseNotes": "docs/beta-1-release-notes.md",
-      "status": "verified-unpublished",
+      "status": "published",
+      "prerelease": true,
+      "id": 499352107,
+      "url": "https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-beta.1",
+      "publishedAt": "2026-12-27T09:16:23Z",
       "downloadedAssetsVerified": 4,
-      "remoteTagCreated": false,
+      "remoteTagCreated": true,
       "registryUpload": false
     },
     "candidate": {
       "version": "0.1.0-beta.1",
-      "published": false,
+      "published": true,
       "revision": "161affc76d4dc2a9f3b2671119165b4a1ba0f245",
       "sha256": {
         "chrovelleaf-0.1.0.crate": "7e3331af239feda43e05ae36224e44c9dafe97d55f1ea33b1370f8c22718c6c6",
@@ -314,6 +318,18 @@
   ],
   "tasks": [
     {
+      "id": "publish-beta1",
+      "issue": 710,
+      "title": "Publish Beta 1 on GitHub and synchronize the documentation",
+      "owner": "root",
+      "branch": "codex/publish-beta1",
+      "pr": 711,
+      "needs": ["beta1-draft", "full-width-docs"],
+      "status": "done",
+      "acceptance": "Publish the approved GitHub Pre-release at the frozen commit. Verify the tag and four downloads. Update README, the generated index, tutorials, Wiki and Pages. No registry upload.",
+      "resume": "GitHub prerelease v0.1.0-beta.1 points to 161affc7. Verified the remote tag, release notes, four anonymous downloads and SHA256SUMS against the accepted files. No crates.io upload. Both stock lessons compiled in a separate Windows app. Published Pages 9ea9b7c0408a4aafc6045ffbc760951fe94cfab6 and Wiki 60727565f32a47fddc242d515a5d192b54ac4910 from 0553c2bf. Checked 144 pages, 8820 local references, 137 demos, 21 live file digests, the public Wiki lesson and live Beta 1 links at desktop and phone widths in headless Chrome 159 and Edge 159. Firefox, Safari and physical phones untested."
+    },
+    {
       "id": "full-width-docs",
       "issue": 708,
       "title": "Use the full desktop width on the documentation site",
@@ -335,7 +351,7 @@
       "needs": ["docs-interactions", "beta1-candidate"],
       "status": "done",
       "acceptance": "Use the four frozen files from the accepted revision. Verify provenance, six retained receipts and downloaded draft bytes. Leave public releases, tags and crates.io unchanged.",
-      "resume": "The unpublished GitHub prerelease draft targets 161affc7. Local SHA-256 and GitHub asset metadata matched four fresh downloads. Rechecked six saved build and launch receipts, both profiles and the embedded stock crate. The tag does not exist. Preserve these bytes and await a separate publication decision."
+      "resume": "Prepared a GitHub prerelease draft at 161affc7. Local SHA-256 and GitHub asset metadata matched four fresh downloads. Rechecked six saved build and launch receipts, both profiles and the embedded stock crate. See publish-beta1 for the subsequent release of these files."
     },
     {
       "id": "docs-interactions",

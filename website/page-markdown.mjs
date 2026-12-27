@@ -24,7 +24,7 @@ export function pageMarkdown(title,url,fragment) {
     switch (node.tagName) {
       case 'figure': return '\n\n[Native recording]('+new URL('../assets/interaction.gif',url).href+')\n\n';
       case 'h2': case 'h3': return '\n\n'+(node.tagName==='h2'?'## ':'### ')+text.trim()+'\n\n';
-      case 'a': return '['+text.trim()+']('+new URL(attrs.href,url).href+')';
+      case 'a': return attrs.href ? '['+text.trim()+']('+new URL(attrs.href,url).href+')' : text;
       case 'p': case 'div': case 'section': case 'table': return '\n\n'+text.trim()+'\n\n';
       case 'li': return '\n- '+text.trim();
       case 'br': return '\n';
@@ -35,6 +35,6 @@ export function pageMarkdown(title,url,fragment) {
       default: return text;
     }
   }
-  return '# '+title+' · Chrovelleaf Preview 8\n\n'+url+'\n\n'+
+  return '# '+title+' · Chrovelleaf Beta 1\n\n'+url+'\n\n'+
     fragment.childNodes.map(render).join('').trim().replace(/\n(?: *\n){2,}/g,'\n\n')+'\n';
 }

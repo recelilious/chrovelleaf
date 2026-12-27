@@ -9,6 +9,7 @@ import {checkNavigation} from './test-navigation.mjs';
 import {checkArticle} from './test-article.mjs';
 import {checkSearch} from './test-search.mjs';
 import {checkSidebar} from './test-sidebar.mjs';
+import {archive, digest, release, revision} from './release.mjs';
 
 const root = fileURLToPath(new URL('./dist/', import.meta.url));
 const prefix = '/chrovelleaf/';
@@ -24,6 +25,19 @@ const pages = [...files.keys()].filter(path=>path.endsWith('/'));
 assert.equal(pages.length,144);
 const controls = pages.filter(path=>path.startsWith(prefix+'components/') && path!==prefix+'components/');
 assert.equal(controls.length,137);
+assert(html('').includes('href="'+release+'"') && html('').includes('Beta 1'));
+assert(html('llms.txt').includes(release));
+for (const id of ['download-preview-8-and-create-an-app','download-beta-1-and-create-an-app'])
+  assert(html('guides/first-window/').includes('id="'+id+'"'), id);
+for (const path of ['guides/first-window/', 'agents/chrovelleaf.md']) {
+  for (const value of [archive+'chrovelleaf-0.1.0.crate', archive+'SHA256SUMS', digest, revision])
+    assert(html(path).includes(value), path+' must match the frozen Beta 1 package: '+value);
+}
+for (const [path, data] of files) {
+  if (!/\/$|\.(md|txt)$/.test(path)) continue;
+  for (const [,tag] of data.toString().matchAll(/chrovelleaf\/releases\/(?:tag|download)\/(v[\w.-]+)/g))
+    assert.equal(tag, 'v0.1.0-beta.1', path);
+}
 assert(html('agents/chrovelleaf.md').includes(readFileSync(new URL('../docs/wiki/First-Window.md',import.meta.url),'utf8')
   .replaceAll('\r\n','\n').split('[Continue to the settings panel]')[0].trim()));
 for (const path of controls) {
@@ -33,6 +47,7 @@ for (const path of controls) {
   assert(files.get(path).includes('web/demo.html?control='+name+'&amp;v='+version+'"'),name);
   assert(files.get(path).includes('This demo runs in your browser'),name);
   const markdown=files.get(path+'page.md').toString();
+  assert(markdown.includes('/'+revision+'/examples/'),name+' must link to the release example');
   assert(!/^\| `\d+` \|/m.test(markdown),name+' has a numeric API name');
   if (['CloseButton','Card','AssetCard','ProductCard','UserCard'].includes(name)) {
     const prop=name==='CloseButton'?'system-canvas-present':'preview-visible';
@@ -65,7 +80,7 @@ for (const path of pages) {
   const props=JSON.parse(text.match(/id="page-data">([^<]*)<\/script>/)[1]);
   if (props.blocks) {
     const md=html(props.path+'page.md');
-    assert(md.startsWith('# '+props.title+' · Chrovelleaf Preview 8'),path);
+    assert(md.startsWith('# '+props.title+' · Chrovelleaf Beta 1'),path);
     assert(!/undefined|~\/site\/|file:\/\/\/|\.project-local|NATIVEIMAGE/.test(md),path);
   }
   assert.equal(props.search.length,142);
