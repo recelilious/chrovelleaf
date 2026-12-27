@@ -9,7 +9,7 @@ import {checkNavigation} from './test-navigation.mjs';
 import {checkArticle} from './test-article.mjs';
 import {checkSearch} from './test-search.mjs';
 import {checkSidebar} from './test-sidebar.mjs';
-import {archive, archiveName, bundleDigest, bundleName, digest, evidence, release, releaseLabel, revision, source, tag, version} from './release.mjs';
+import {archive, archiveName, bundleDigest, bundleName, digest, evidence, release, releaseLabel, releaseNotes, revision, source, tag, version} from './release.mjs';
 
 const root = fileURLToPath(new URL('./dist/', import.meta.url));
 const prefix = '/chrovelleaf/';
@@ -28,7 +28,8 @@ assert.equal(controls.length,137);
 assert(html('').includes('href="'+release+'"') && html('').includes(releaseLabel));
 assert(html('components/').replaceAll('<!-- -->','').includes(releaseLabel+' · Reference'));
 assert(html('llms.txt').includes(release));
-for (const id of ['download-preview-8-and-create-an-app','download-beta-1-and-create-an-app','download-beta-2-and-create-an-app'])
+for (const id of ['download-preview-8-and-create-an-app','download-beta-1-and-create-an-app',
+  'download-beta-2-and-create-an-app','download-rc1-and-create-an-app'])
   assert(html('guides/first-window/').includes('id="'+id+'"'), id);
 for (const path of ['guides/first-window/', 'agents/chrovelleaf.md']) {
   for (const value of [archive+archiveName, archive+'SHA256SUMS', digest, revision, '../chrovelleaf-'+version])
@@ -38,10 +39,17 @@ assert(html('agents/chrovelleaf.md').includes('version = "='+version+'"'));
 assert(html('agents/chrovelleaf.md').includes(bundleDigest));
 assert(html('examples/').includes('Both captures show Preview 7 controls'));
 for (const path of ['platforms/', 'agents/chrovelleaf.md']) {
-  for (const value of [archive+bundleName, evidence, source+'docs/windows-host.md', source+'docs/overlays.md#stock-modal-commands'])
+  for (const value of [archive+bundleName, evidence, releaseNotes, source+'docs/windows-host.md',
+    source+'docs/overlays.md#stock-modal-commands', 'notify-on-fine-escape: false', 'remember_before_clear()',
+    source+'docs/text-fields-verification.md#selection-replacement-history'])
     assert(html(path).includes(value), path+' must point to '+value);
 }
 assert(html('components/NumberField/').includes(source+'docs/windows-host.md'));
+assert(html('components/NumberField/').includes(source+'docs/numberfield-stock-tab.md#when-the-host-explicitly-clears-a-sibling'));
+assert(html('components/TableView/page.md').includes('| `notify-on-fine-escape` | `bool` | in |'));
+assert(html('components/EditableCell/page.md').includes('| `notify-on-escape` | `bool` | in |'));
+for (const name of ['TextField','TextArea','SearchField'])
+  assert(html('components/'+name+'/page.md').includes('Stock Slint 1.19.1 keeps separate deletion and insertion steps.'), name);
 for (const name of ['Dialog','AlertDialog']) {
   const markdown = html('components/'+name+'/page.md');
   assert(markdown.includes('| `guard-actions` | `bool` | in |'), name);
@@ -52,7 +60,7 @@ for (const [path, data] of files) {
   if (!/\/$|\.(md|txt)$/.test(path)) continue;
   for (const [,linkedTag] of data.toString().matchAll(/chrovelleaf\/releases\/(?:tag|download)\/(v[\w.-]+)/g))
     assert.equal(linkedTag, tag, path);
-  assert(!data.includes('chrovelleaf-0.1.0.crate') && !data.includes('chrovelleaf-extended-0.1.0-v1.tar.gz'), path);
+  assert(!/chrovelleaf-(?:extended-)?0\.1\.0(?:-beta\.2)?(?:\.crate|-v1\.tar\.gz)\b/.test(data.toString()), path);
 }
 assert(html('agents/chrovelleaf.md').includes(readFileSync(new URL('../docs/wiki/First-Window.md',import.meta.url),'utf8')
   .replaceAll('\r\n','\n').split('[Continue to the settings panel]')[0].trim()));

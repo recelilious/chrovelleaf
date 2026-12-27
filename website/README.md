@@ -1,6 +1,6 @@
 # Documentation site
 
-GitHub Pages serves the static site built locally from this directory. Adobe React Spectrum 2 powers the documentation UI and the behavior examples. The public guides follow the published Beta 2 source. The native library has no dependency on this site.
+GitHub Pages serves the static site built locally from this directory. Adobe React Spectrum 2 powers the documentation UI and the behavior examples. This build documents RC1. The native library has no dependency on this site.
 
 ## Publishing contract
 
@@ -11,7 +11,7 @@ GitHub Pages serves the static site built locally from this directory. Adobe Rea
 
 ## Build and check
 
-Use Node 24, npm, Git and tar. A full checkout must contain the [frozen Beta 2 commit](https://github.com/recelilious/chrovelleaf/commit/8d7736d01afac08d92515330426a41ffcf0f0eb7). Run these commands at the repository root after checking the project gate.
+Use Node 24, npm, Git and tar. A full checkout must contain the [frozen RC1 commit](https://github.com/recelilious/chrovelleaf/commit/85367d700b3e9ea3094392738245a1bcdb1060a7). Run these commands at the repository root after checking the project gate.
 
 ```sh
 npm ci --prefix website

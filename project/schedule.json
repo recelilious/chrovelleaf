@@ -7,7 +7,7 @@
     "candidateIssue": 730,
     "candidate": {
       "version": "0.1.0-rc.1",
-      "published": false,
+      "published": true,
       "revision": "85367d700b3e9ea3094392738245a1bcdb1060a7",
       "sha256": {
         "SHA256SUMS": "e6bcfa29d4ce7df4dfc1e11576070490558fe433d2f96170e2d5e9abed8493bd",
@@ -42,6 +42,18 @@
         },
         "evidence": "docs/rc-1.md#frozen-candidate"
       }
+    },
+    "publicationIssue": 732,
+    "publication": {
+      "releaseNotes": "docs/rc-1-release-notes.md",
+      "status": "published",
+      "prerelease": true,
+      "id": 499553115,
+      "url": "https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-rc.1",
+      "publishedAt": "2026-12-27T12:56:37Z",
+      "downloadedAssetsVerified": 4,
+      "remoteTagCreated": true,
+      "registryUpload": false
     }
   },
   "beta2": {
@@ -426,6 +438,20 @@
     }
   ],
   "tasks": [
+    {
+      "id": "publish-rc1",
+      "issue": 732,
+      "title": "Publish the frozen RC1 pre-release and synchronize installation guides",
+      "owner": "root",
+      "branch": "codex/publish-rc1",
+      "pr": null,
+      "needs": [
+        "rc1-candidate"
+      ],
+      "status": "in-progress",
+      "acceptance": "Publish the four frozen files at the exact tested tag, verify anonymous downloads, build both tutorials and check the RC1 README, Pages and Wiki. No crates.io upload.",
+      "resume": "Tag and public release confirmed at 85367d70. Verified all four downloads and compiled the public lessons. Finish live Pages and Wiki verification."
+    },
     {
       "id": "rc1-candidate",
       "issue": 730,

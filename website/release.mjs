@@ -8,11 +8,11 @@ import {parseNamedExports, readDeliveryStatus, readPublicExports, stripSlintComm
 import {packageIdentity} from '../tools/distribution/package-identity.mjs';
 
 export const repo = 'https://github.com/recelilious/chrovelleaf';
-const {candidate} = JSON.parse(readFileSync(new URL('../project/schedule.json', import.meta.url), 'utf8')).beta2;
-assert.equal(candidate.version, '0.1.0-beta.2');
+const {candidate} = JSON.parse(readFileSync(new URL('../project/schedule.json', import.meta.url), 'utf8')).rc1;
+assert.equal(candidate.version, '0.1.0-rc.1');
 assert.equal(candidate.acceptance.result, 'passed');
 export const {version, archive: archiveName, bundle: bundleName} = packageIdentity(candidate.version);
-export const releaseLabel = 'Beta 2';
+export const releaseLabel = 'RC1';
 export const tag = 'v' + version;
 export const revision = candidate.revision;
 export const release = repo + '/releases/tag/' + tag;
@@ -22,6 +22,7 @@ export const bundleDigest = candidate.sha256[bundleName];
 assert.match(digest, /^[a-f0-9]{64}$/);
 assert.match(bundleDigest, /^[a-f0-9]{64}$/);
 export const evidence = new URL(candidate.acceptance.evidence, repo + '/blob/main/').href;
+export const releaseNotes = repo + '/blob/main/docs/rc-1-release-notes.md';
 export const source = repo + '/blob/' + revision + '/';
 export const targets = {
   'windows-winit': 'Windows', 'linux-wslg-wayland': 'WSLg Wayland',
