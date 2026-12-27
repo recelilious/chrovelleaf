@@ -4,6 +4,14 @@
   "beta1": {
     "plan": "docs/beta-1.md",
     "trackingIssue": 682,
+    "draft": {
+      "tagName": "v0.1.0-beta.1",
+      "releaseNotes": "docs/beta-1-release-notes.md",
+      "status": "verified-unpublished",
+      "downloadedAssetsVerified": 4,
+      "remoteTagCreated": false,
+      "registryUpload": false
+    },
     "candidate": {
       "version": "0.1.0-beta.1",
       "published": false,
@@ -305,6 +313,18 @@
     }
   ],
   "tasks": [
+    {
+      "id": "beta1-draft",
+      "issue": 706,
+      "title": "Prepare the verified Beta 1 release draft",
+      "owner": "root",
+      "branch": "codex/beta1-draft",
+      "pr": 707,
+      "needs": ["docs-interactions", "beta1-candidate"],
+      "status": "done",
+      "acceptance": "Use the four frozen files from the accepted revision. Verify provenance, six retained receipts and downloaded draft bytes. Leave public releases, tags and crates.io unchanged.",
+      "resume": "The unpublished GitHub prerelease draft targets 161affc7. Local SHA-256 and GitHub asset metadata matched four fresh downloads. Rechecked six saved build and launch receipts, both profiles and the embedded stock crate. The tag does not exist. Preserve these bytes and await a separate publication decision."
+    },
     {
       "id": "docs-interactions",
       "issue": 704,

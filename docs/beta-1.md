@@ -1,6 +1,8 @@
 # 0.1.0-beta.1 candidate
 
-**Internal candidate · six downstream checks passed.** The verified source is [`161affc7`](https://github.com/recelilious/chrovelleaf/commit/161affc76d4dc2a9f3b2671119165b4a1ba0f245). [Preview 8](next-preview.md) remains the published release. No beta tag, release or registry upload has been made.
+**Unpublished GitHub draft · six downstream checks passed.** The verified source is [`161affc7`](https://github.com/recelilious/chrovelleaf/commit/161affc76d4dc2a9f3b2671119165b4a1ba0f245). [Preview 8](next-preview.md) remains the public release. No beta tag or registry upload has been made.
+
+The draft targets the frozen revision and uses the [Beta 1 release notes](beta-1-release-notes.md). We downloaded all four assets from GitHub and matched their sizes and SHA-256 digests to the retained distribution. We also matched the embedded stock crate, the source and tool revisions, the six build and launch records and their page logs. The documentation update did not change the accepted source. No native rebuild was required.
 
 ## Downstream results
 
@@ -43,7 +45,7 @@ The stock host must explicitly wire the documented integrations. Keep the existi
 - **Menus on Windows.** Enable `windows-menu-capture` on the runtime dependency. Use [the single-window runner](menus.md#windows-host-capture-integration) in place of `ui.run()` or keep one low-level guard per managed window. An application that only imports the Slint controls does not receive Win32 capture-loss events. [Packaged input results](menus-verification.md#single-window-runner-after-preview-8)
 - **Selection commands under a dialog.** Bind the [ActionBar enabled state](actions.md#actionbar-behind-a-modal) to the background or parent layer. Stock Slint can still expose disabled text and controls. For provider-tree isolation use the extended workspace. [Windows provider results](modal-collection-action.md#stock-actionbar-binding)
 - **Keyboard input.** Stock hosts can opt into the [NumberField Tab handoff](numberfield-stock-tab.md). Injecting supplementary characters as Windows Unicode packets requires the prepared winit repair. Regular IME composition and clipboard input follow separate paths. [Packet evidence](windows-unicode-packets.md)
-- **Tutorials.** The [GitHub Wiki](https://github.com/recelilious/chrovelleaf/wiki) teaches the published Preview 8 API. Both lessons compiled with its archived crate in a separate Windows project. The new startup helper requires a newer source revision.
+- **Tutorials.** The [documentation site](https://recelilious.github.io/chrovelleaf/) teaches the published Preview 8 API. Both lessons compiled with its archived crate in a separate Windows project. The new startup helper requires Beta 1. Recheck the lessons with the frozen archive before updating the public guides.
 
 The internal candidate uses the existing `0.1.0` source package naming convention. Identify the build by its Git revision and SHA-256, since the archive filename alone also matches earlier previews. The extended configuration retains fractional Divider placement and the Unicode packet repair. Experimental rendering and incremental text profiles remain separate opt-ins.
 
