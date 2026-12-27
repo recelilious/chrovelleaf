@@ -1,4 +1,4 @@
-# UserCard · Chrovelleaf Preview 8
+# UserCard · Chrovelleaf Beta 1
 
 https://recelilious.github.io/chrovelleaf/components/UserCard/
 
@@ -16,7 +16,7 @@ New to Slint? [Register the library in your application.](https://recelilious.gi
 
 ## In context
 
-See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/examples/cards/ui/main.slint#L99-L102).
+See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/examples/cards/ui/main.slint#L99-L102).
 
 Slint example excerpt
 
@@ -29,7 +29,7 @@ user := UserCard {
 
 ## API reference
 
-Selected Slint declarations from Preview 8, including inherited members. See the family guide for defaults and usage.
+Selected Slint declarations from Beta 1, including inherited members. See the family guide for defaults and usage.
 
 | Name | Type or signature | Kind |
 | --- | --- | --- |
@@ -72,11 +72,11 @@ Selected Slint declarations from Preview 8, including inherited members. See the
 | `double-clicked` | `()` | callback |
 | `natural-height` | `length` | out |
 
-[Family guide](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/docs/cards-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/ui/controls/card.slint)
+[Family guide](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/cards-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/ui/controls/card.slint)
 
 ## Run the example
 
-From the root of the [Preview 8 source checkout](https://github.com/recelilious/chrovelleaf/tree/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a), run the family example with its lockfile.
+From the root of the [Beta 1 source checkout](https://github.com/recelilious/chrovelleaf/tree/161affc76d4dc2a9f3b2671119165b4a1ba0f245), run the family example with its lockfile.
 
 Shell
 
@@ -84,7 +84,7 @@ Shell
 cargo run --locked --manifest-path examples/cards/Cargo.toml
 ```
 
-[Example source](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/examples/cards/ui/main.slint#L99)
+[Example source](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/examples/cards/ui/main.slint#L99)
 
 ## Platform evidence
 
@@ -97,7 +97,7 @@ These are the strongest recorded checks for this import. “Compared” covers s
 - Linux Wayland — Untested
 - Linux X11 — Untested
 
-[Test conditions](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/docs/cards.md#platform-results) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/docs/cards.md#known-differences)
+[Test conditions](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/cards.md#platform-results) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/cards.md#known-differences)
 
 ## Related imports
 

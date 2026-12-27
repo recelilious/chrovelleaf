@@ -1,4 +1,4 @@
-# FullscreenDialog · Chrovelleaf Preview 8
+# FullscreenDialog · Chrovelleaf Beta 1
 
 https://recelilious.github.io/chrovelleaf/components/FullscreenDialog/
 
@@ -16,7 +16,7 @@ New to Slint? [Register the library in your application.](https://recelilious.gi
 
 ## In context
 
-See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/examples/consumer/ui/public-api.slint#L755-L757).
+See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/examples/consumer/ui/public-api.slint#L755-L757).
 
 Slint example excerpt
 
@@ -28,7 +28,7 @@ PublicFullscreenDialog {
 
 ## API reference
 
-Selected Slint declarations from Preview 8, including inherited members. See the family guide for defaults and usage.
+Selected Slint declarations from Beta 1, including inherited members. See the family guide for defaults and usage.
 
 | Name | Type or signature | Kind |
 | --- | --- | --- |
@@ -87,11 +87,11 @@ Selected Slint declarations from Preview 8, including inherited members. See the
 | `interactive` | `bool` | out |
 | `pointer-interactive` | `bool` | out |
 
-[Family guide](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/docs/overlays-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/ui/overlays/dialogs.slint)
+[Family guide](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/overlays-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/ui/overlays/dialogs.slint)
 
 ## Run the example
 
-From the root of the [Preview 8 source checkout](https://github.com/recelilious/chrovelleaf/tree/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a), run the family example with its lockfile.
+From the root of the [Beta 1 source checkout](https://github.com/recelilious/chrovelleaf/tree/161affc76d4dc2a9f3b2671119165b4a1ba0f245), run the family example with its lockfile.
 
 Shell
 
@@ -99,7 +99,7 @@ Shell
 cargo run --locked --manifest-path examples/consumer/Cargo.toml --example overlays -- --demo dialog
 ```
 
-[Example source](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/examples/consumer/ui/overlays-fixture.slint#L301)
+[Example source](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/examples/consumer/ui/overlays-fixture.slint#L301)
 
 ## Platform evidence
 
@@ -112,7 +112,7 @@ These are the strongest recorded checks for this import. “Compared” covers s
 - Linux Wayland — Untested
 - Linux X11 — Untested
 
-[Test conditions](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/docs/overlays.md#local-platform-evidence) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/docs/overlays.md#comparison-scope-and-known-differences)
+[Test conditions](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/overlays.md#local-platform-evidence) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/overlays.md#comparison-scope-and-known-differences)
 
 ## Related imports
 

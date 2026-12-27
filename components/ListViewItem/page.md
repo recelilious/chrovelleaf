@@ -1,4 +1,4 @@
-# ListViewItem · Chrovelleaf Preview 8
+# ListViewItem · Chrovelleaf Beta 1
 
 https://recelilious.github.io/chrovelleaf/components/ListViewItem/
 
@@ -16,7 +16,7 @@ New to Slint? [Register the library in your application.](https://recelilious.gi
 
 ## In context
 
-See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/examples/collections/ui/grid-semantics.slint#L64-L68).
+See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/examples/collections/ui/grid-semantics.slint#L64-L68).
 
 Slint example excerpt
 
@@ -30,7 +30,7 @@ ListViewItem {
 
 ## API reference
 
-Selected Slint declarations from Preview 8, including inherited members. See the family guide for defaults and usage.
+Selected Slint declarations from Beta 1, including inherited members. See the family guide for defaults and usage.
 
 | Name | Type or signature | Kind |
 | --- | --- | --- |
@@ -40,6 +40,8 @@ Selected Slint declarations from Preview 8, including inherited members. See the
 | `hovered` | `bool` | in |
 | `pressed` | `bool` | in |
 | `focus-visible` | `bool` | in |
+| `checkbox-focused` | `bool` | in |
+| `checkbox-pressed` | `bool` | in |
 | `previous-selected` | `bool` | in |
 | `next-selected` | `bool` | in |
 | `last-row` | `bool` | in |
@@ -62,11 +64,11 @@ Selected Slint declarations from Preview 8, including inherited members. See the
 | `checkbox-left` | `length` | out |
 | `action-x` | `length` | out |
 
-[Family guide](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/docs/collections.md#native-api) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/ui/controls/list-view.slint)
+[Family guide](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/collections.md#native-api) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/ui/controls/list-view.slint)
 
 ## Run the example
 
-From the root of the [Preview 8 source checkout](https://github.com/recelilious/chrovelleaf/tree/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a), run the family example with its lockfile.
+From the root of the [Beta 1 source checkout](https://github.com/recelilious/chrovelleaf/tree/161affc76d4dc2a9f3b2671119165b4a1ba0f245), run the family example with its lockfile.
 
 Shell
 
@@ -74,7 +76,7 @@ Shell
 cargo run --locked --manifest-path examples/collections/Cargo.toml
 ```
 
-[Example source](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/examples/collections/ui/grid-semantics.slint#L64)
+[Example source](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/examples/collections/ui/grid-semantics.slint#L64)
 
 ## Platform evidence
 
@@ -87,7 +89,7 @@ These are the strongest recorded checks for this import. “Compared” covers s
 - Linux Wayland — Untested
 - Linux X11 — Untested
 
-[Test conditions](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/docs/collections.md#comparison) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/docs/collections.md#known-differences)
+[Test conditions](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/collections.md#comparison) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/collections.md#known-differences)
 
 ## Related imports
 

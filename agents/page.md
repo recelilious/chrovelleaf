@@ -1,10 +1,10 @@
-# Use with your agent · Chrovelleaf Preview 8
+# Use with your agent · Chrovelleaf Beta 1
 
 https://recelilious.github.io/chrovelleaf/agents/
 
 Give your coding assistant the exact release, native build steps and a working example. Start with the prompt or attach the Markdown guide if your agent cannot open links.
 
-**Chrovelleaf · Preview 8**Setup, source files and checks
+**Chrovelleaf · Beta 1**Setup, source files and checks
 
  [Download guide](https://recelilious.github.io/chrovelleaf/agents/chrovelleaf.md)
 
@@ -13,7 +13,7 @@ Give your coding assistant the exact release, native build steps and a working e
 Agent instructions
 
 ```
-Use Chrovelleaf Preview 8 to build a native Rust + Slint desktop UI with winit. Read the setup guide at https://recelilious.github.io/chrovelleaf/agents/chrovelleaf.md before editing. If you cannot access it, ask me for chrovelleaf.md.
+Use Chrovelleaf Beta 1 to build a native Rust + Slint desktop UI with winit. Read the setup guide at https://recelilious.github.io/chrovelleaf/agents/chrovelleaf.md before editing. If you cannot access it, ask me for chrovelleaf.md.
 
 Check the existing project structure, target OS, Slint versions and build script first. Keep existing windows, bindings and application state. For a new app, start with the Save button example.
 
@@ -30,7 +30,7 @@ Add the platform, the files your agent should edit, the controls you need and wh
 
 ## Check the integration
 
-Use the [Preview 8 archive](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-preview.8/chrovelleaf-0.1.0.crate) and verify [SHA256SUMS](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-preview.8/SHA256SUMS). The extracted library sits beside the example app. For existing projects, adjust the relative path and merge the entries into the existing files.
+Use the [Beta 1 archive](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-beta.1/chrovelleaf-0.1.0.crate) and verify [SHA256SUMS](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-beta.1/SHA256SUMS). The extracted library sits beside the example app. For existing projects, adjust the relative path and merge the entries into the existing files.
 
 Cargo.toml
 

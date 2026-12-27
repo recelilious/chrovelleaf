@@ -1,4 +1,4 @@
-# NumberField · Chrovelleaf Preview 8
+# NumberField · Chrovelleaf Beta 1
 
 https://recelilious.github.io/chrovelleaf/components/NumberField/
 
@@ -16,7 +16,7 @@ New to Slint? [Register the library in your application.](https://recelilious.gi
 
 ## In context
 
-See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/examples/numbers/ui/fixture.slint#L272-L278).
+See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/examples/numbers/ui/fixture.slint#L322-L328).
 
 Slint example excerpt
 
@@ -32,7 +32,7 @@ fractional-number := NumberField {
 
 ## API reference
 
-Selected Slint declarations from Preview 8, including inherited members. See the family guide for defaults and usage.
+Selected Slint declarations from Beta 1, including inherited members. See the family guide for defaults and usage.
 
 | Name | Type or signature | Kind |
 | --- | --- | --- |
@@ -57,7 +57,9 @@ Selected Slint declarations from Preview 8, including inherited members. See the
 | `hide-stepper` | `bool` | in |
 | `wheel-disabled` | `bool` | in |
 | `focus-entry-modality` | `NumericFocusModality` | in |
+| `pointer-restore-generation` | `int` | in |
 | `stepper-repeat-state` | `NumericStepperRepeatState` | in |
+| `stepper-key-replayed` | `bool` | in |
 | `dark` | `bool` | in |
 | `font-family` | `string` | in |
 | `rtl` | `bool` | in |
@@ -71,12 +73,14 @@ Selected Slint declarations from Preview 8, including inherited members. See the
 | `changed` | `(NumericValue)` | callback |
 | `format-number` | `(float) -> string` | callback |
 | `parse-number` | `(string) -> NumericParse` | callback |
+| `remember-tab-origin` | `()` | callback |
+| `focus-generation` | `int` | out |
 
-[Family guide](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/docs/numbers-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/ui/controls/number-field.slint)
+[Family guide](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/numbers-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/ui/controls/number-field.slint)
 
 ## Run the example
 
-From the root of the [Preview 8 source checkout](https://github.com/recelilious/chrovelleaf/tree/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a), run the family example with its lockfile.
+From the root of the [Beta 1 source checkout](https://github.com/recelilious/chrovelleaf/tree/161affc76d4dc2a9f3b2671119165b4a1ba0f245), run the family example with its lockfile.
 
 Shell
 
@@ -84,7 +88,7 @@ Shell
 cargo run --locked --manifest-path examples/numbers/Cargo.toml
 ```
 
-[Example source](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/examples/numbers/ui/currency.slint#L42)
+[Example source](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/examples/numbers/ui/currency.slint#L42)
 
 ## Platform evidence
 
@@ -97,7 +101,7 @@ These are the strongest recorded checks for this import. “Compared” covers s
 - Linux Wayland — Untested
 - Linux X11 — Untested
 
-[Test conditions](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/docs/numbers-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/docs/numbers-verification.md#known-differences)
+[Test conditions](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/numbers-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/numbers-verification.md#known-differences)
 
 ## Related imports
 

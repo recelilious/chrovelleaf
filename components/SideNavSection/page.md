@@ -1,4 +1,4 @@
-# SideNavSection · Chrovelleaf Preview 8
+# SideNavSection · Chrovelleaf Beta 1
 
 https://recelilious.github.io/chrovelleaf/components/SideNavSection/
 
@@ -16,7 +16,7 @@ New to Slint? [Register the library in your application.](https://recelilious.gi
 
 ## API reference
 
-Selected Slint declarations from Preview 8, including inherited members. See the family guide for defaults and usage.
+Selected Slint declarations from Beta 1, including inherited members. See the family guide for defaults and usage.
 
 | Name | Type or signature | Kind |
 | --- | --- | --- |
@@ -35,11 +35,11 @@ Selected Slint declarations from Preview 8, including inherited members. See the
 | `ring` | `color` | out |
 | `transition` | `duration` | out |
 
-[Family guide](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/docs/navigation-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/ui/navigation/side-nav.slint)
+[Family guide](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/navigation-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/ui/navigation/side-nav.slint)
 
 ## Run the example
 
-From the root of the [Preview 8 source checkout](https://github.com/recelilious/chrovelleaf/tree/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a), run the family example with its lockfile.
+From the root of the [Beta 1 source checkout](https://github.com/recelilious/chrovelleaf/tree/161affc76d4dc2a9f3b2671119165b4a1ba0f245), run the family example with its lockfile.
 
 Shell
 
@@ -47,7 +47,7 @@ Shell
 cargo run --locked --manifest-path examples/navigation/Cargo.toml
 ```
 
-[Example source](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/examples/navigation/ui/main.slint#L120)
+[Example source](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/examples/navigation/ui/main.slint#L120)
 
 ## Platform evidence
 
@@ -60,7 +60,7 @@ These are the strongest recorded checks for this import. “Compared” covers s
 - Linux Wayland — Untested
 - Linux X11 — Untested
 
-[Test conditions](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/docs/navigation-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/docs/navigation-verification.md#known-differences)
+[Test conditions](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/navigation-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/navigation-verification.md#known-differences)
 
 ## Related imports
 

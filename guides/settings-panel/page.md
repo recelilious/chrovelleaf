@@ -1,10 +1,10 @@
-# Build a settings panel · Chrovelleaf Preview 8
+# Build a settings panel · Chrovelleaf Beta 1
 
 https://recelilious.github.io/chrovelleaf/guides/settings-panel/
 
 Choose an export format, set two preferences and apply them. The panel shows the last applied values so you can see the difference between editing a setting and committing it.
 
-Start with the project from [First window](https://recelilious.github.io/chrovelleaf/guides/first-window/). Keep its Preview 8 archive, Slint 1.19.1 features, `Cargo.toml`, `build.rs` and `src/main.rs`. Replace only `ui/main.slint`.
+Keep the Beta 1 archive, Slint 1.19.1 features, `Cargo.toml`, `build.rs` and `src/main.rs` from the first project. Replace only `ui/main.slint`. [First window](https://recelilious.github.io/chrovelleaf/guides/first-window/)
 
 ## Bind the draft settings
 
@@ -69,8 +69,8 @@ export component AppWindow inherits Window {
 - From a fresh window, press Tab to enter the radio group at PDF, then Down to select PNG. Tab to the checkbox and press Space to turn metadata off. Tab to the switch and press Space to turn it on. 
 - Tab to **Apply settings** and press Space. The summary changes to **PNG · Metadata off · Open file on**. Change one of the choices and verify that the summary still shows the applied values until you activate the button again. You can repeat the same check by clicking the visible labels and button.  
 
-For more input cases and the pinned Adobe source paths, see the [Preview 8 selection contract](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/docs/selection-contract.md) and [comparison conditions](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/docs/selection-verification.md).
+For more input cases and the pinned Adobe source paths, see the Beta 1 references. [Selection contract](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/selection-contract.md) · [Comparison conditions](https://github.com/recelilious/chrovelleaf/blob/161affc76d4dc2a9f3b2671119165b4a1ba0f245/docs/selection-verification.md)
 
-[Back to the visual tour](https://recelilious.github.io/chrovelleaf/examples/) · [Find another Preview 8 control](https://recelilious.github.io/chrovelleaf/components/)
+[Back to the visual tour](https://recelilious.github.io/chrovelleaf/examples/) · [Find another Beta 1 control](https://recelilious.github.io/chrovelleaf/components/)
 
  [Native examples](https://recelilious.github.io/chrovelleaf/examples/)
