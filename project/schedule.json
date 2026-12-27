@@ -16,7 +16,33 @@
         "SHA256SUMS": "639c3ac9e1d7321f03d5cbdf24ea2a959f29c87f8a0fd2039ffd6daec7a899a2"
       },
       "acceptance": {
-        "result": "in-progress"
+        "result": "passed",
+        "clients": 6,
+        "renderer": "software",
+        "profiles": [
+          "stock",
+          "extended"
+        ],
+        "targets": [
+          "windows-winit",
+          "linux-wslg-wayland",
+          "linux-wslg-xwayland"
+        ],
+        "pageLogSha256": "e396b737817c3a88e57bbd1902d9c693cc95dd84ccb94734b434cd13562ccb8d",
+        "lockfiles": {
+          "stock": "f0ad84d0cb9f482d7f76117a3a79ce817e8f0c84bbe8a6a2e677dc0ae0a7b830",
+          "extended": "7ca7191d8fc264b8ad78ef331381ae50584b7d45758efacc3682b67f2c25b6b2"
+        },
+        "bundleManifestSha256": "6fb8de682cec3bbdb536d968688998bdb263d525b4b358bcd91dea266924de95",
+        "firstWindow": {
+          "target": "windows-winit",
+          "rust": "1.95.0",
+          "initialLockfile": false,
+          "focusWithTab": true,
+          "savedAfterSpace": true,
+          "binarySha256": "446fae21ae54014b075c2a53854fb567408cac1388de7e7ba499b44ea765fdac"
+        },
+        "evidence": "docs/rc-2.md#frozen-candidate"
       }
     }
   },
@@ -470,13 +496,13 @@
       "title": "Freeze RC2 and verify both profiles in six clean downstream clients",
       "owner": "root",
       "branch": "codex/rc2-candidate",
-      "pr": null,
+      "pr": 741,
       "needs": [
         "rc2"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify the four frozen files and test separate stock and extended applications on Windows, WSLg Wayland and WSLg XWayland. Reuse valid evidence. No publication.",
-      "resume": "Preserve the four files from 02e0b35e. Check the local candidate record for completed runs and reuse the matching clients."
+      "resume": "Six release clients and the Windows first-window keyboard check passed. Retain the four files from 02e0b35e for a separate publication decision. See docs/rc-2.md#frozen-candidate."
     },
     {
       "id": "rc2",

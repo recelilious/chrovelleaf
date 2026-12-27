@@ -6,6 +6,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+. (Join-Path $PSScriptRoot 'fixture-window.ps1')
+$fw = [Chrovelleaf.FixtureWindow]
 Add-Type @"
 using System;
 using System.Runtime.InteropServices;
@@ -29,6 +31,9 @@ function Wait-WindowState([string]$Description, [ScriptBlock]$Check) {
 
 # Post a key pair to the example HWND. The top two bits mark a released key.
 function Send-ExampleKey([int]$VirtualKey, [int]$ScanCode) {
+    if ($FocusWithTab -and $fw::GetForegroundWindow() -ne $handle) {
+        throw 'The example lost the foreground before input.'
+    }
     $down = [long](1 + ($ScanCode -shl 16))
     $up = $down -bor 0xC0000000L
     if (-not [FirstWindow]::PostMessage($handle, 0x100, [IntPtr]$VirtualKey, [IntPtr]$down) -or
@@ -53,6 +58,7 @@ $buttonCondition = [System.Windows.Automation.PropertyCondition]::new(
     [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
     [System.Windows.Automation.ControlType]::Button)
 $path = (Resolve-Path -LiteralPath $Fixture).ProviderPath
+$previous = $fw::GetForegroundWindow()
 $app = Start-Process -FilePath $path -PassThru -WindowStyle Hidden
 try {
     $handle = Wait-WindowState 'the Chrovelleaf example window' {
@@ -64,6 +70,17 @@ try {
         $button = Get-ExampleButton
         if ($button -and $button.Current.Name -ceq 'Save' -and $button.Current.IsEnabled) { $button }
     }
+    if ($FocusWithTab -and $fw::GetForegroundWindow() -ne $handle) {
+        # Directed messages can reach a background HWND while UIA still reports
+        # keyboard focus in a different application. Activate only this window.
+        Write-Verbose 'The example opened in the background. Requesting foreground ownership.'
+        [void]$fw::SetForegroundWindow($handle)
+        $save = Wait-WindowState 'the example to own the foreground before Tab' {
+            if ($fw::GetForegroundWindow() -ne $handle) { return }
+            $button = Get-ExampleButton
+            if ($button -and $button.Current.Name -ceq 'Save' -and $button.Current.IsEnabled) { $button }
+        }
+    }
     $identity = $save.GetRuntimeId() -join ','
     if (!$identity) { throw 'Save has no accessible identity.' }
     if ($FocusWithTab) {
@@ -73,12 +90,18 @@ try {
         $save.SetFocus()
     }
     $focused = Wait-WindowState 'keyboard focus on Save' {
+        if ($FocusWithTab -and $fw::GetForegroundWindow() -ne $handle) {
+            throw 'The example lost the foreground after Tab.'
+        }
         $button = Get-ExampleButton
         if ($button -and $button.Current.Name -ceq 'Save' -and $button.Current.HasKeyboardFocus) { $button }
     }
     if (($focused.GetRuntimeId() -join ',') -ne $identity) { throw 'Focus moved to a different Save button.' }
     Send-ExampleKey 0x20 0x39
     $saved = Wait-WindowState 'the Saved label after Space' {
+        if ($FocusWithTab -and $fw::GetForegroundWindow() -ne $handle) {
+            throw 'The example lost the foreground after Space.'
+        }
         $button = Get-ExampleButton
         if ($button -and $button.Current.Name -ceq 'Saved') { $button }
     }
@@ -92,6 +115,10 @@ try {
         'Verified the focused Save button changed to Saved after directed Space.'
     }
 } finally {
+    if ($FocusWithTab -and $previous -ne [IntPtr]::Zero -and $handle -and
+        $fw::GetForegroundWindow() -eq $handle) {
+        [void]$fw::SetForegroundWindow($previous)
+    }
     if (!$app.HasExited) {
         [void]$app.CloseMainWindow()
         if (!$app.WaitForExit(5000)) { $app.Kill() }
