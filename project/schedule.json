@@ -455,9 +455,9 @@
       "needs": [
         "publish-rc1"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Land the two P0 fixes first, then limit P1 work to low-risk guidance and confirmed regressions. Reuse RC1 evidence. No freeze or publication.",
-      "resume": "Both P0 fixes landed on the branch. Complete #738 and audit the development package before merge."
+      "resume": "Both blockers addressed. Integration archive 145d9b4e passed source, bundle and API checks. See docs/rc-2.md. Candidate freeze and downstream acceptance remain separate."
     },
     {
       "id": "rc2-focus",
@@ -513,9 +513,9 @@
         "rc2-distribution",
         "rc2-site"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Document the native multiple-zone drop path, ActionBar and table provider limits, and profile differences. Avoid changes to working runtime defaults.",
-      "resume": "Check the existing adapters and add a decision guide. No provider or default changes."
+      "resume": "145d9b4e. See docs/build.md#choose-a-runtime and docs/transfer.md#incoming-windows-files. Existing provider limits remain documented."
     },
     {
       "id": "publish-rc1",
