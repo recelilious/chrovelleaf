@@ -306,6 +306,18 @@
   ],
   "tasks": [
     {
+      "id": "docs-pages",
+      "issue": 694,
+      "title": "Publish a custom GitHub Pages documentation site for Chrovelleaf",
+      "owner": "root",
+      "branch": "codex/docs-pages",
+      "pr": 695,
+      "needs": ["beta1-candidate", "wiki-start"],
+      "status": "done",
+      "acceptance": "Build a self-contained site locally. Check Preview 8 guides, the searchable 137-import directory, native media, keyboard and mobile behavior and the public Pages URL. Preserve old Wiki links.",
+      "resume": "Live at https://recelilious.github.io/chrovelleaf/ from gh-pages e3284d798116f88ed456b8ae47d82ae387068a09, built locally from 0fd886efa70b84a598ac192e95b5fee70bb7293a. Checked 143 pages, both tutorial listings, desktop and phone layouts and 17 live file hashes. Wiki b9ec1363f6b0f90fb3969c8da263a650980d3a23 keeps old links. Follow website/README.md for the next release."
+    },
+    {
       "id": "beta1-candidate",
       "issue": 691,
       "title": "Freeze and verify the internal Beta 1 source candidate",

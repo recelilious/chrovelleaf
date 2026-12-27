@@ -1,5 +1,7 @@
 # Chrovelleaf
 
+**[Open the documentation site](https://recelilious.github.io/chrovelleaf/)** · [Follow the tutorials](https://recelilious.github.io/chrovelleaf/guides/first-window/) · [Search components](https://recelilious.github.io/chrovelleaf/components/)
+
 Build a native desktop interface with Spectrum 2 controls for Rust and Slint. Import controls from `@chrovelleaf` and keep your application state, window and event loop in your own project.
 
 | I want to… | Start here |

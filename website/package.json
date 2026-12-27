@@ -1,0 +1,14 @@
+{
+  "name": "chrovelleaf-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "5.2.8",
+    "highlight.js": "11.11.1",
+    "marked": "17.0.1"
+  }
+}
