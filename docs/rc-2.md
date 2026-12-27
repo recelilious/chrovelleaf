@@ -1,12 +1,12 @@
-# RC2 stabilization
+# RC2 release and verification
 
-[Tracking issue](https://github.com/recelilious/chrovelleaf/issues/734) · [Published RC1](rc-1.md)
+**[Download RC2](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-rc.2)** · [Release notes](rc-2-release-notes.md) · [First window](https://recelilious.github.io/chrovelleaf/guides/first-window/) · [Previous release](rc-1.md)
 
-**RC2 passed clean downstream acceptance.** The four frozen files are eligible for a GitHub pre-release. RC1 remains the published version. The candidate has no public tag, release or registry upload.
+Chrovelleaf `0.1.0-rc.2` is a GitHub pre-release for Windows 11 x64. Linux remains Beta and macOS is unsupported. RC2 fixes Shift+Tab traversal across a decorative image after a custom control clears its focus. Existing RC1 imports and Cargo features remain available. No package was uploaded to crates.io.
 
 ## Frozen candidate
 
-For [issue #740](https://github.com/recelilious/chrovelleaf/issues/740) we froze the clean merged source at [`02e0b35e`](https://github.com/recelilious/chrovelleaf/commit/02e0b35e532ee26d4f05ca40a08863e7935cf273). Use that exact revision for a future `v0.1.0-rc.2` tag. Upload the retained files unchanged.
+The public tag [`v0.1.0-rc.2`](https://github.com/recelilious/chrovelleaf/tree/v0.1.0-rc.2) points to [`02e0b35e`](https://github.com/recelilious/chrovelleaf/commit/02e0b35e532ee26d4f05ca40a08863e7935cf273), the exact source used for [downstream acceptance](https://github.com/recelilious/chrovelleaf/issues/740). All four files were published unchanged on December 27, 2026 UTC. The README inside the tag and crate predates publication. Use the [RC2 installation guide](build.md#use-the-release-archive) for these downloads.
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
@@ -36,6 +36,16 @@ Fedora warned that the systemd user session failed to start. We used the project
 The only stock file that changed since the [development package](#development-package) was Cargo's revision metadata. The extended bundle changed its README revision links and embedded crate and audit. All tools, patches, licenses and pins matched. We reused the focused NumberField, static API and version checks below.
 
 [Stock procedure](release-verification.md#run-a-retained-stock-build) · [Extended procedure](extended-workspace-verification.md#render-all-public-imports-from-an-extended-bundle) · [Compare launch records](release-verification.md#compare-saved-runs-across-clients) · [Machine-readable evidence](../project/schedule.json)
+
+## Publication checklist
+
+| Check | Result |
+| --- | --- |
+| Source identity | The remote tag, Cargo source audit and extended bundle identify the same accepted commit. |
+| Public downloads | All four anonymous downloads matched the frozen sizes and SHA-256 values. The embedded stock crate, audit and bundle manifest also matched acceptance. |
+| Tutorials | Both the first window and the settings panel built on Windows from the public stock download in a new Cargo application. |
+| Compatibility | The stock tutorial passed on Rust 1.95.0. RC2 preserves the [existing API contract](rc1-api.md). |
+| Distribution | GitHub pre-release only. See the [license and attribution guide](distribution.md). |
 
 ## Acceptance order
 

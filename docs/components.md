@@ -13,7 +13,7 @@ Choose a family for its import names, runnable example and API guide. Run the co
 | Present content | [Content, typography and provider](#content-typography-and-provider) · [Spectrum artwork](#spectrum-artwork) · [Avatars, badges and loading](#avatars-badges-and-loading) · [Divider](#divider) |
 | Show feedback or a dialog | [Progress indicators and meters](#progress-indicators-and-meters) · [Alerts and toasts](#alerts-and-toasts) · [Overlays, tooltips and dialogs](#overlays-tooltips-and-dialogs) |
 
-**Platform evidence.** RC1 supports Windows 11 x64. Linux is Beta, with stock and extended runs on WSLg Wayland and XWayland. Earlier builds ran on private Weston and Xvfb. macOS is unsupported, with earlier Intel and Apple Silicon compile checks only. [Quick start and platform support](build.md)
+**Platform evidence.** RC2 supports Windows 11 x64. Linux is Beta, with stock and extended runs on WSLg Wayland and XWayland. Earlier builds ran on private Weston and Xvfb. macOS is unsupported, with earlier Intel and Apple Silicon compile checks only. [Quick start and platform support](build.md)
 
 <details>
 <summary>How to read the platform evidence in each family</summary>

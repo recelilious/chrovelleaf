@@ -7,7 +7,7 @@
     "candidateIssue": 740,
     "candidate": {
       "version": "0.1.0-rc.2",
-      "published": false,
+      "published": true,
       "revision": "02e0b35e532ee26d4f05ca40a08863e7935cf273",
       "sha256": {
         "chrovelleaf-0.1.0-rc.2.crate": "8388db04470e9dc605928888fcedd6168bb8c2beee8f096e0118e15e990bb604",
@@ -44,6 +44,19 @@
         },
         "evidence": "docs/rc-2.md#frozen-candidate"
       }
+    },
+    "publicationIssue": 742,
+    "publication": {
+      "tagName": "v0.1.0-rc.2",
+      "releaseNotes": "docs/rc-2-release-notes.md",
+      "status": "published",
+      "prerelease": true,
+      "id": 499684402,
+      "url": "https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-rc.2",
+      "publishedAt": "2026-12-27T15:15:01Z",
+      "remoteTagCreated": true,
+      "registryUpload": false,
+      "downloadedAssetsVerified": 4
     }
   },
   "rc1": {
@@ -490,6 +503,20 @@
     }
   ],
   "tasks": [
+    {
+      "id": "publish-rc2",
+      "issue": 742,
+      "title": "Publish RC2 and synchronize the documentation site",
+      "owner": "root",
+      "branch": "codex/publish-rc2",
+      "pr": null,
+      "needs": [
+        "rc2-candidate"
+      ],
+      "status": "in-progress",
+      "acceptance": "Publish only the four accepted files from 02e0b35e with a matching public pre-release tag. Verify anonymous downloads and embedded copies. Synchronize the README, tutorials, site and agent guide. No registry upload.",
+      "resume": "Verified all published downloads and tutorial builds. Deploy and verify Pages and the Wiki from this source."
+    },
     {
       "id": "rc2-candidate",
       "issue": 740,
