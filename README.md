@@ -2,7 +2,7 @@
 
 Native controls based on [Adobe's Spectrum 2](#adobe-spectrum-2-sources) for **Rust and Slint**. Import buttons, menus, tables and date pickers into your own Slint UI. Your application owns the window and state, and runs on winit without a browser or JavaScript runtime.
 
-**[Build your first window](docs/build.md#build-the-first-window)** · [Browse the components](docs/components.md) · [Download Preview 8](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.8)
+**[Start with the Wiki](https://github.com/recelilious/chrovelleaf/wiki)** · [Build your first window](docs/build.md#build-the-first-window) · [Browse the components](docs/components.md) · [Download Preview 8](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.8)
 
 <img src="https://raw.githubusercontent.com/recelilious/chrovelleaf/main/docs/media/preview.png" width="800" alt="Export settings in a native Slint app. PDF is selected, project metadata is checked and the progress bar shows the preview is complete.">
 
@@ -38,6 +38,7 @@ For Preview 8, use the pinned Git dependency or unpack the Cargo source archive 
 
 | I want to… | Start here |
 | --- | --- |
+| See an example and follow along | [Visual tour](https://github.com/recelilious/chrovelleaf/wiki/Visual-Tour) → [First window](https://github.com/recelilious/chrovelleaf/wiki/First-Window) → [Build a settings panel](https://github.com/recelilious/chrovelleaf/wiki/Settings-Panel) |
 | Find a control or try its example | [136 visual controls and the Collection data model](docs/components.md) |
 | Follow the OS theme or accessibility preferences | [Native host preferences](docs/preferences.md) |
 | Localize dates and resolve time zones | [Date locale guide](docs/date-locale.md) |

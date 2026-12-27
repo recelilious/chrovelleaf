@@ -280,6 +280,30 @@
   ],
   "tasks": [
     {
+      "id": "beta1-candidate",
+      "issue": 691,
+      "title": "Freeze and verify the internal Beta 1 source candidate",
+      "owner": "root",
+      "branch": "codex/beta1-candidate",
+      "pr": null,
+      "needs": ["beta1-integration"],
+      "status": "in-progress",
+      "acceptance": "Audit a frozen stock and extended pair and verify all public imports from each on Windows, WSLg Wayland and WSLg XWayland. Keep publication separate.",
+      "resume": "Use the reviewed main revision after #690 and record the archive digests and the six downstream outcomes."
+    },
+    {
+      "id": "beta1-integration",
+      "issue": 690,
+      "title": "Connect the live Wiki and record Windows Beta 1 integration results",
+      "owner": "root",
+      "branch": "codex/beta1-integration",
+      "pr": null,
+      "needs": ["wiki-start", "beta1-modal", "beta1-capture"],
+      "status": "in-progress",
+      "acceptance": "Verify links from the repository, the hosted Wiki and both targeted Windows consumer checks. Reconcile the schedule and board before freeze.",
+      "resume": "Check the package regressions and record outcomes for the two integrations."
+    },
+    {
       "id": "beta1-plan",
       "issue": 682,
       "title": "Define the Beta 1 release criteria and downstream checks",
@@ -299,13 +323,13 @@
       "title": "Teach a first window and a settings panel in the GitHub Wiki",
       "owner": "wiki-start",
       "branch": "codex/wiki-start",
-      "pr": null,
+      "pr": 688,
       "needs": [
         "beta1-plan"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Provide an English Wiki home, sidebar, visual tour and progressive tutorials using the released Preview 8 archive. Check the snippets in a separate consumer and verify media and links. The root publishes the reviewed pages.",
-      "resume": "Check the Preview 8 download and write the first two lessons under docs/wiki."
+      "resume": "Published the reviewed Preview 8 lessons, tour and sidebar at Wiki commit e49cf8d. Both lessons compiled in a separate Windows consumer. Checked all four rendered pages, navigation and the screenshot in Chrome."
     },
     {
       "id": "beta1-modal",
@@ -313,14 +337,14 @@
       "title": "Prevent covered ActionBar commands in a stock modal host",
       "owner": "beta1-modal",
       "branch": "codex/beta1-modal",
-      "pr": null,
+      "pr": 689,
       "needs": [
         "beta1-plan",
         "modal-collection-close-focus"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Provide a supported way to disable a covered ActionBar, including a retained exit. Test that Copy and clear cannot fire, preserve exit timing and sibling actions, and verify the uncovered path. Document host bindings and remaining provider limits.",
-      "resume": "Start with the stock host in tools/modal-collection-action. Keep the unguarded baseline."
+      "resume": "6168dbd8 passed Windows UIA with an enabled binding, both close orders, held and fresh requests, sibling actions and focus restoration. The fixed-clock Actions test passed. A disabled provider can remain readable on stock Slint."
     },
     {
       "id": "beta1-capture",

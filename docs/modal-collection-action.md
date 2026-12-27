@@ -51,6 +51,14 @@ Build the fixture with Chrovelleaf from the revision under test and stock Slint 
 
 The probe samples a shown toolbar and two retained exits at 1× with the same 128× animation slowdown. It records discoverable covered nodes and requests Invoke and focus using held Copy and Clear handles. It also tries fresh Invoke and checks both app counters after the requests. The early-close path targets 60 ms of animation time. It checks the button bounds against the collection clip before and after close, then invokes both buttons during the retained exit. The late path samples at 145 ms and keeps the modal open until the toolbar detaches. In a stock Windows run that closed the modal at about 145 ms, fresh lookup still found the retained count after close, while fully clipped Copy and Clear were already absent. Each exit exercises the modal and sibling actions independently. Omit `--guard-actions` and use a fresh output directory to reproduce the unbound stock baseline. The extended checks continue to use `--profile extended` with the prepared runtime. [Host binding](actions.md#actionbar-behind-a-modal)
 
+#### Windows results for the guarded host
+
+The stock Windows 11 x64 winit/software probe passed with the fixture and ActionBar in [6168dbd8](https://github.com/recelilious/chrovelleaf/commit/6168dbd8ac681cc55663b2ae5ab87ad7c3bd6dcf). The staged client used local package sources. Its ActionBar and fixture files matched the reviewed revision byte for byte. The test used UI Automation at scale 1, an instant dialog and 128× slower ActionBar animation.
+
+All six fresh covered Copy and Clear requests returned `ElementNotEnabledException`. Requests through retained handles also left the application counters unchanged. Both modal and sibling actions succeeded in each exit order. All three dismissals restored opener focus. With the dialog closed while the commands were still visible, both commands worked again during exit. The fixed-clock Actions test separately checked pointer, keyboard and unchanged vertical placement.
+
+An initial early-close probe at 145 ms found that stock Slint had already removed both clipped buttons from lookup, leaving the count. The corrected probe closes at 60 ms and checks both button bounds before and after dismissal. The second scenario keeps the modal open through removal. This result does not establish full provider isolation, access to clipped controls, screen-reader speech or behavior on another platform.
+
 ## Release inputs
 
 | Input | Identity |
