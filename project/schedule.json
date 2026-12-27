@@ -7,7 +7,7 @@
     "candidateIssue": 740,
     "candidate": {
       "version": "0.1.0-rc.2",
-      "published": false,
+      "published": true,
       "revision": "02e0b35e532ee26d4f05ca40a08863e7935cf273",
       "sha256": {
         "chrovelleaf-0.1.0-rc.2.crate": "8388db04470e9dc605928888fcedd6168bb8c2beee8f096e0118e15e990bb604",
@@ -43,6 +43,27 @@
           "binarySha256": "446fae21ae54014b075c2a53854fb567408cac1388de7e7ba499b44ea765fdac"
         },
         "evidence": "docs/rc-2.md#frozen-candidate"
+      }
+    },
+    "publicationIssue": 742,
+    "publication": {
+      "tagName": "v0.1.0-rc.2",
+      "releaseNotes": "docs/rc-2-release-notes.md",
+      "status": "published",
+      "prerelease": true,
+      "id": 499684402,
+      "url": "https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-rc.2",
+      "publishedAt": "2026-12-27T15:15:01Z",
+      "remoteTagCreated": true,
+      "registryUpload": false,
+      "downloadedAssetsVerified": 4,
+      "documentation": {
+        "source": "c0ca5960ec827e01a83d3053442b983caf9c5d03",
+        "pages": "994a299d3f3cf5cb5dddf4f3577256e6073f5eed",
+        "wiki": "9226867c82717d260e9053033a29260e1e448f93",
+        "verifiedFiles": 28,
+        "verifiedWikiFiles": 5,
+        "tutorialsBuilt": 2
       }
     }
   },
@@ -490,6 +511,20 @@
     }
   ],
   "tasks": [
+    {
+      "id": "publish-rc2",
+      "issue": 742,
+      "title": "Publish RC2 and synchronize the documentation site",
+      "owner": "root",
+      "branch": "codex/publish-rc2",
+      "pr": 743,
+      "needs": [
+        "rc2-candidate"
+      ],
+      "status": "done",
+      "acceptance": "Publish only the four accepted files from 02e0b35e with a matching public pre-release tag. Verify anonymous downloads and embedded copies. Synchronize the README, tutorials, site and agent guide. No registry upload.",
+      "resume": "Public v0.1.0-rc.2 points to 02e0b35e. The four downloads and embedded copies matched. Verified Pages 994a299d and Wiki 9226867. See docs/rc-2.md#publication-checklist. No registry upload."
+    },
     {
       "id": "rc2-candidate",
       "issue": 740,

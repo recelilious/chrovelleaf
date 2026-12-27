@@ -41,14 +41,17 @@ for (const path of ['guides/first-window/', 'agents/chrovelleaf.md']) {
 assert(html('agents/chrovelleaf.md').includes('version = "='+version+'"'));
 assert(html('agents/chrovelleaf.md').includes(bundleDigest));
 assert(html('examples/').includes('Both captures show Preview 7 controls'));
+const numberFieldRegression = source+'docs/numberfield-stock-tab.md#rc2-regression-with-a-decorative-image';
 for (const path of ['platforms/', 'agents/chrovelleaf.md']) {
   for (const value of [archive+bundleName, evidence, releaseNotes, source+'docs/windows-host.md',
     source+'docs/overlays.md#stock-modal-commands', 'notify-on-fine-escape: false', 'remember_before_clear()',
-    source+'docs/text-fields-verification.md#selection-replacement-history'])
+    source+'docs/text-fields-verification.md#selection-replacement-history', numberFieldRegression,
+    source+'docs/tables-accessibility.md#adapter-limits'])
     assert(html(path).includes(value), path+' must point to '+value);
 }
 assert(html('components/NumberField/').includes(source+'docs/windows-host.md'));
 assert(html('components/NumberField/').includes(source+'docs/numberfield-stock-tab.md#when-the-host-explicitly-clears-a-sibling'));
+assert(html('components/NumberField/').includes(numberFieldRegression));
 assert(html('components/TableView/page.md').includes('| `notify-on-fine-escape` | `bool` | in |'));
 assert(html('components/EditableCell/page.md').includes('| `notify-on-escape` | `bool` | in |'));
 for (const name of ['TextField','TextArea','SearchField'])

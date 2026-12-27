@@ -1,12 +1,12 @@
 # RC1 release and verification
 
-**[Download RC1](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-rc.1)** · [Release notes](rc-1-release-notes.md) · [First window](https://recelilious.github.io/chrovelleaf/guides/first-window/) · [Previous release](beta-2.md)
+**[Current pre-release · RC2](rc-2.md)** · [Download RC1](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-rc.1) · [Release notes](rc-1-release-notes.md) · [RC1 first window](https://github.com/recelilious/chrovelleaf/blob/12046f9523f75a204c26e61d276eb4f61bd686b4/docs/wiki/First-Window.md) · [Previous release](beta-2.md)
 
 Chrovelleaf `0.1.0-rc.1` is a GitHub pre-release for Windows 11 x64 with Slint 1.19.1 and winit. Linux remains Beta. macOS is unsupported. The project has no crates.io release.
 
 ## Frozen candidate
 
-The public tag [`v0.1.0-rc.1`](https://github.com/recelilious/chrovelleaf/tree/v0.1.0-rc.1) points to [`85367d70`](https://github.com/recelilious/chrovelleaf/commit/85367d700b3e9ea3094392738245a1bcdb1060a7), the exact commit used in [downstream acceptance](https://github.com/recelilious/chrovelleaf/issues/730). On December 27, 2026 we published the four frozen files and verified anonymous downloads against their original SHA-256 digests. The copies embedded in the extended download match the public crate and source audit. The tagged README predates publication. Use the [current installation guide](build.md#use-the-release-archive) with these downloads.
+The public tag [`v0.1.0-rc.1`](https://github.com/recelilious/chrovelleaf/tree/v0.1.0-rc.1) points to [`85367d70`](https://github.com/recelilious/chrovelleaf/commit/85367d700b3e9ea3094392738245a1bcdb1060a7), the exact commit used in [downstream acceptance](https://github.com/recelilious/chrovelleaf/issues/730). On December 27, 2026 we published the four frozen files and verified anonymous downloads against their original SHA-256 digests. The copies embedded in the extended download match the public crate and source audit. The tagged README predates publication. Use the [RC1 installation guide](https://github.com/recelilious/chrovelleaf/blob/12046f9523f75a204c26e61d276eb4f61bd686b4/docs/build.md#use-the-release-archive) with these downloads.
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
