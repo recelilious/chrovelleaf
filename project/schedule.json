@@ -4,7 +4,33 @@
   "beta1": {
     "plan": "docs/beta-1.md",
     "trackingIssue": 682,
-    "candidate": null
+    "candidate": {
+      "version": "0.1.0-beta.1",
+      "published": false,
+      "revision": "161affc76d4dc2a9f3b2671119165b4a1ba0f245",
+      "sha256": {
+        "chrovelleaf-0.1.0.crate": "7e3331af239feda43e05ae36224e44c9dafe97d55f1ea33b1370f8c22718c6c6",
+        "chrovelleaf-extended-0.1.0-v1.tar.gz": "199bbd0088621057ce5c8da7f13589f078916c8f899b1c886f8d146cb0acb8ef",
+        "source-audit.json": "434745156ecb479dace7896c9c69e21f401264051ccf7f907cbbf6c138bde8fa",
+        "SHA256SUMS": "4ad34e2b331567e87f8aa464f7f2e2bf371b5b3340695ebaa1b06cfaf87915b2"
+      },
+      "acceptance": {
+        "result": "passed",
+        "clients": 6,
+        "renderer": "software",
+        "profiles": [
+          "stock",
+          "extended"
+        ],
+        "targets": [
+          "windows-winit",
+          "linux-wslg-wayland",
+          "linux-wslg-xwayland"
+        ],
+        "pageLogSha256": "e396b737817c3a88e57bbd1902d9c693cc95dd84ccb94734b434cd13562ccb8d",
+        "evidence": "docs/beta-1.md#downstream-results"
+      }
+    }
   },
   "nextPreview": {
     "plan": "docs/next-preview.md",
@@ -285,11 +311,11 @@
       "title": "Freeze and verify the internal Beta 1 source candidate",
       "owner": "root",
       "branch": "codex/beta1-candidate",
-      "pr": null,
+      "pr": 693,
       "needs": ["beta1-integration"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Audit a frozen stock and extended pair and verify all public imports from each on Windows, WSLg Wayland and WSLg XWayland. Keep publication separate.",
-      "resume": "Use the reviewed main revision after #690 and record the archive digests and the six downstream outcomes."
+      "resume": "Rejected 3bf24baa before launch because the extended kit could not load a module. All six clients passed at 161affc7. Retain those exact bytes pending a publication decision. See docs/beta-1.md."
     },
     {
       "id": "beta1-integration",
@@ -297,11 +323,11 @@
       "title": "Connect the live Wiki and record Windows Beta 1 integration results",
       "owner": "root",
       "branch": "codex/beta1-integration",
-      "pr": null,
+      "pr": 692,
       "needs": ["wiki-start", "beta1-modal", "beta1-capture"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify links from the repository, the hosted Wiki and both targeted Windows consumer checks. Reconcile the schedule and board before freeze.",
-      "resume": "Check the package regressions and record outcomes for the two integrations."
+      "resume": "Merged at 3bf24baa. The Wiki is live. The reviewed menu and ActionBar results and integration steps are linked from docs/beta-1.md."
     },
     {
       "id": "beta1-plan",
