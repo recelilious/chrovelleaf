@@ -8,6 +8,12 @@ The host resolves aliases in the main checkout's ignored `.project-local/chat-ma
 
 Root review includes package contents, behavior and rendering against the pinned reference, runtime dependency licensing, per-platform execution evidence and performance measurements. The maintainer retains publication authority. Release readiness and registry publication are separate events.
 
+## Update the GitHub Wiki
+
+Keep the [public Wiki](https://github.com/recelilious/chrovelleaf/wiki) focused on what someone can do with a released archive. Review the Markdown in `docs/wiki/` through a normal PR. Use extensionless page names in links between Wiki pages and pin source links to the revision that the lesson uses. Label earlier screenshots with the version they show. Keep detailed contracts and test evidence in the main repository.
+
+Before merging a lesson, compile its code in a separate consumer using the named archive. Then pull the Wiki repository at `git@github.com:recelilious/chrovelleaf.wiki.git`, check for independent edits and copy only the reviewed pages from the merge. Inspect the diff and push a normal fast-forward update. Check the rendered links, sidebar and images on GitHub, then record the Wiki revision in the schedule.
+
 ## Sync the project board
 
 Run `node tools/sync-board.mjs` from a checkout with an authenticated GitHub CLI. It compares the four scheduling fields on every scheduled issue with `project/schedule.json` and returns a nonzero exit code for drift. Add new issue cards to the project before running the sync.
