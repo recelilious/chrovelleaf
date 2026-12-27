@@ -67,11 +67,28 @@ Measurements used 800×680 logical pixels, 2× scale, fine input and light/dark 
 
 The Windows samples agree on border and fill colors and on the 24/32/40/48 px single-line heights. Title and the size matrix also agree on vertical positions in the test layout. The initial two-line TextArea measures 53 px in Slint and 54 px in Chromium, placing the following search field 1 px higher in Slint. Chromium hides the outer focus outline after pointer selection. Slint keeps it for focused editors because the field's native focus API does not expose input modality. Native text and selection painting use Slint font metrics, selection palette and rasterization.
 
-Native undo restores a selection replacement in two steps. Chromium groups it as one edit. Chromium's injected marked-text update produced an intermediate search edit and candidate Enter produced a form submission. Slint consumes search Enter/Escape during preedit and emits the edit only on commitment. Both fixtures verify clear action ordering, focus after clearing, the absence of a clear tab stop, and hidden clear affordances on empty and read-only values. In the native API, a host can route read-only search Enter to the form using `form-accepted`.
+Chromium's injected marked-text update produced an intermediate search edit and candidate Enter produced a form submission. Slint consumes search Enter/Escape during preedit and emits the edit only on commitment. Both fixtures verify clear action ordering, focus after clearing, the absence of a clear tab stop, and hidden clear affordances on empty and read-only values. In the native API, a host can route read-only search Enter to the form using `form-accepted`. See [selection replacement history](#selection-replacement-history) for the stock and extended undo behavior.
 
 The Windows Chromium fixture and directed Slint fixture exercise Enter and Escape with all 15 nonempty combinations of Shift, Control, Alt and Meta. Among the modified chords, only Shift+Enter takes the form route. Enter chords containing Control, Alt or Meta perform no field action. Modified Escape clears an editable search through `edited` only. Bare Escape and the clear button still emit `cleared` after `edited`. The valid TextField form test holds Enter for one repetition and receives two submissions. The Windows directed fixture supplies winit's unmodified named-key text to distinguish Control+Alt from AltGr. The full chord matrix verifies delivered input and does not exercise OS-reserved global shortcuts.
 
 The recorded native accessibility tree exposes text input name, value, enabled and read-only state, placeholder and description, and a clear button action. Required/error states share the description channel. The reference DOM uses native/ARIA state and an ID relationship. Slint's winit adapter source carries multiline and form roles, and the native search field has the ordinary text-input role. The Windows adapter maps the placeholder to HelpText and the description to FullDescription. System screen-reader announcements, host clipboard interoperability, forced colors, RTL layout and presentation timing remain unmeasured in this profile. The separate desktop check below covers Microsoft Pinyin on Windows.
+
+## Selection replacement history
+
+The pinned S2 1.8.2 `src/TextField.tsx` and `src/SearchField.tsx` supply native browser editing elements. In Chromium headless shell 141.0.7390.37 on Windows, the TextField held `Alpha Beta` with a backward selection of `Beta`. Typing `Z`, then Undo and Redo, yielded `Alpha Z`, `Alpha Beta`, `Alpha Z`. Undo restored the backward selection, Redo placed the caret after `Z`, and each operation emitted one change. Typing `Y` immediately after `Z` grouped both characters into the same replacement. [Pinned Spectrum source](https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src)
+
+Stock Slint 1.19.1 records the deletion and insertion separately inside `TextInput`. Assigning the public `text` property from the host resets native history. The extended patch records both changed slices in one undo item and retains the original byte offsets. It uses the same native path for typed text, clipboard insertion and IME commitment. Edits with no selection keep the existing insertion grouping and skip the intermediate deletion pass. The stock crate and Slint import continue to use the same public API. [Pinned Slint editor](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/core/items/text.rs) · [Slint licensing terms in the extended source bundle](extended-workspace.md)
+
+The focused Rust fixture uses the Slint testing backend and its private clipboard. It checks the stock two-step history, then the extended one-step history with caret direction, exact callback payloads, ordinary typing, an intervening edit and read-only behavior. It also checks replacing a Unicode selection by pasting multiline TextArea content and committing SearchField composition after a preedit that emits no changes. Reproduce with the exact candidate archive and two new directories.
+
+```powershell
+node tools/native-semantics/prepare.mjs stock $archive $stock --text-fields
+cargo run --locked --offline --manifest-path "$stock/consumer/Cargo.toml" --no-default-features --features fixture -- --selection-history stock
+node tools/native-semantics/prepare.mjs extended $archive $extended --text-fields
+cargo run --offline --manifest-path "$extended/consumer/Cargo.toml" --no-default-features --features fixture -- --selection-history extended
+```
+
+The focused pass uses directed events on Windows. Physical IMEs, X11, Wayland and macOS remain untested for this patch.
 
 ## Windows Microsoft Pinyin desktop check
 

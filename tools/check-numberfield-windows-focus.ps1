@@ -12,11 +12,15 @@ param(
     [switch]$WindowInput,
     [switch]$RetainedOutline,
     [switch]$TabOrigin,
+    [switch]$TabScopeOnly,
     [switch]$TabGuardsOnly,
     [switch]$ModifierReleaseOnly,
     [string]$ReuseChromium
 )
 $ErrorActionPreference = 'Stop'
+if ($TabScopeOnly -and (!$TabOrigin -or !$ReuseChromium -or $TabGuardsOnly)) {
+    throw '-TabScopeOnly needs the stock Tab-origin fixture and an archived Chromium run.'
+}
 if ($RetainedOutline -and ($Profile -ne 'stock' -or !$BlankPointerOnly -or !$WindowInput)) {
     throw '-RetainedOutline requires -Profile stock, -BlankPointerOnly and -WindowInput.'
 }
@@ -48,6 +52,13 @@ public static class NumericDesktopInput {
     [DllImport("user32.dll", SetLastError = true)]
     private static extern uint SendInput(uint count, Input[] inputs, int size);
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
+    [DllImport("user32.dll")] private static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
+    // Only balance a down edge that this probe already injected. If ownership
+    // changed, abort the sample without leaving Tab or Shift held globally.
+    public static void BalanceNavigationKey(byte key) {
+        if (GetAsyncKeyState(key) < 0) keybd_event(key, 0, 2, UIntPtr.Zero);
+    }
     [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr window, int command);
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr window);
     [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr window);
@@ -287,9 +298,15 @@ function Check-TabGuards {
     }
 }
 
+function Release-NavigationKey([byte]$Key) {
+    try { [PacketInput]::KeyEdge($hwnd, [uint32]$ready.pid, $Key, $false) }
+    catch { [NumericDesktopInput]::BalanceNavigationKey($Key); throw }
+}
+
 function Check-TabBlur {
     foreach ($route in @('normal', 'direct-disabled', 'direct-reenabled', 'retained-disabled',
                          'retained-reenabled', 'draft-reenabled', 'host-focus', 'host-clear')) {
+        if ($TabScopeOnly -and $route -notin 'direct-reenabled','host-focus','host-clear') { continue }
         foreach ($direction in @('forward','reverse')) {
             $reverse = $direction -eq 'reverse'
             $prefix = "$route/$direction"
@@ -326,10 +343,10 @@ function Check-TabBlur {
             if ($reverse) { [PacketInput]::KeyEdge($hwnd, [uint32]$ready.pid, 16, $true) }
             try {
                 [PacketInput]::KeyEdge($hwnd, [uint32]$ready.pid, 9, $true)
-                Sample "$prefix/press" $keyRoute
+                try { Sample "$prefix/press" $keyRoute }
+                finally { Release-NavigationKey 9 }
             } finally {
-                [PacketInput]::KeyEdge($hwnd, [uint32]$ready.pid, 9, $false)
-                if ($reverse) { [PacketInput]::KeyEdge($hwnd, [uint32]$ready.pid, 16, $false) }
+                if ($reverse) { Release-NavigationKey 16 }
             }
             Sample "$prefix/release" $keyRoute
             if ($route.EndsWith('-reenabled')) {
@@ -491,6 +508,7 @@ function Test-Window([string]$Endpoint, [string]$Theme) {
     if ($Endpoint -eq 'native' -and $WindowInput) { $arguments += '--window-input' }
     if ($Endpoint -eq 'native' -and $RetainedOutline) { $arguments += '--retained-outline' }
     if ($Endpoint -eq 'native' -and $TabOrigin) { $arguments += '--tab-origin' }
+    if ($Endpoint -eq 'native' -and $TabScopeOnly) { $arguments += '--tab-scope' }
     if ($Theme -eq 'dark') { $arguments += '--dark' }
     if ($TabBlurOnly -or $BlankPointerOnly) { $arguments += '--tab-blur' }
     if ($Endpoint -eq 'chromium') { $env:NUMBERS_REFERENCE_OUTPUT = $session }
@@ -663,6 +681,7 @@ try {
     [ordered]@{ completed = $completed; profile = $Profile; restoreOnly = $RestoreOnly.IsPresent; tabBlurOnly = $TabBlurOnly.IsPresent; blankPointerOnly = $BlankPointerOnly.IsPresent; windowInput = $WindowInput.IsPresent
         retainedOutline = $RetainedOutline.IsPresent; tabOrigin = $TabOrigin.IsPresent; reusedChromium = [bool]$ReuseChromium
         tabGuardsOnly = $TabGuardsOnly.IsPresent
+        tabScopeOnly = $TabScopeOnly.IsPresent
         modifierReleaseOnly = $ModifierReleaseOnly.IsPresent
         nativeSha256 = (Get-FileHash $Executable).Hash.ToLowerInvariant()
         foregroundRestored = $fw::GetForegroundWindow() -eq $original } |

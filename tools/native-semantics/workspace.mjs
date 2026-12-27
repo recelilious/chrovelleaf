@@ -25,6 +25,7 @@ const commonBundleFiles = [
   'tools/native-semantics/menu-patches.mjs',
   'tools/native-semantics/modal-patches.mjs', 'tools/native-semantics/numberfield-focus-patches.mjs',
   'tools/native-semantics/tabs-panel-patches.mjs', 'tools/native-semantics/windows-skia-performance.mjs',
+  'tools/native-semantics/text-replacement-patches.mjs',
   'tools/native-semantics/windows-uia-performance.mjs', 'tools/native-semantics/windows-winit-performance.mjs',
   'tools/native-semantics/windows-flip.mjs', 'tools/native-semantics/windows-flip.rs',
   'tools/native-semantics/fast-bindings.mjs', 'tools/native-semantics/fast-bindings.rs',

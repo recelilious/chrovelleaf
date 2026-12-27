@@ -66,6 +66,9 @@ export component NumericBehavior inherits Window {
 
     callback number-event(NumericValue);
     callback remember-tab-origin();
+    callback remember-before-clear();
+    out property <int> explicit-blurs;
+    private property <bool> counting-blurs;
     callback clear-tab-origin();
     out property <int> focus-generation: amount.focus-generation;
     callback reentrant-sibling-focused(bool);
@@ -98,6 +101,9 @@ export component NumericBehavior inherits Window {
     public function focus-after() { after-amount.focus(); }
     public function focus-after-then-clear() {
         after-amount.focus();
+        root.explicit-blurs = 0;
+        root.counting-blurs = true;
+        if after-amount.has-focus { root.remember-before-clear(); }
         after-amount.clear-focus();
     }
     public function focus-slider() { level.focus(); }
@@ -179,7 +185,13 @@ export component NumericBehavior inherits Window {
                 clicked => { if !root.retained-sibling-fixture { after-amount.focus(); } }
             }
         }
+        focus-lost(reason) => {
+            if root.counting-blurs && reason != FocusReason.window-activation {
+                root.explicit-blurs += 1;
+            }
+        }
         focus-gained(reason) => {
+            root.counting-blurs = false;
             if reason != FocusReason.window-activation { root.clear-tab-origin(); }
             if root.retained-outline-integration && reason != FocusReason.window-activation {
                 amount.clear-retained-focus-paint();

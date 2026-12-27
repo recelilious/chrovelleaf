@@ -45,7 +45,32 @@ if input.resume_numberfield_tab(window, event, allowed, &origin, || app.get_focu
 
 Only a handled key-down suppresses normal dispatch. Forward the release as usual. A host-owned Tab can leave the position available for a later press. On a custom sibling's **accepted focus**, call `origin.clear()` before redirecting or clearing focus. Ignore window activation alone. Chrovelleaf buttons using `PressCore`, Slider, RangeSlider and NumberField publish accepted focus through the shared generation.
 
-## Windows results
+## When the host explicitly clears a sibling
+
+With the RC1 sources, a host that focuses and immediately clears its own `FocusScope` can also keep that sibling's place in the Tab order. First discard the old editor position when the sibling accepts focus. Then save the sibling synchronously, just before clearing it.
+
+```slint
+callback remember-before-clear();
+public function clear-after() {
+    if after-amount.has-focus {
+        root.remember-before-clear();
+        after-amount.clear-focus();
+    }
+}
+```
+
+With `WindowsHost`, connect the callback before `host.run`.
+
+```rust
+let sibling = host.tab_origin();
+app.on_remember_before_clear(move || sibling.remember_before_clear());
+```
+
+With the low-level adapter, call `origin.remember_before_clear(app.window(), app.get_focus_generation())` instead. Keep the existing key handler. If you omit this callback, Slint still resumes from the window boundary. The new handoff consumes one eligible press. It never refocuses the cleared sibling just to send it another blur.
+
+On Windows x64 the [numeric fixture](../examples/numbers/ui/fixture.slint) exercised both themes on a Slint software window. After disabling and re-enabling Amount, focusing After amount and clearing it, the forward walk reached **Last** and the reverse walk reached **Amount**. The fixture saw one blur per clear, consumed the position once and rejected stale generations and subsequent owners. The desktop capture confirmed forward key-down and release in light mode before a later foreground change interrupted the reverse capture. This is partial desktop evidence.
+
+## Windows results before the explicit handoff
 
 The pinned [Adobe S2](https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2) 1.8.2 window in Chromium 141.0.7390.37 uses five stops in order. First and Last expose a mistaken jump to a window boundary.
 
@@ -64,7 +89,7 @@ Each row below covers one theme. Both light and dark had identical counts. The c
 | Stock with the handoff | 84 | 80 | 4 |
 | Prepared, without the stock adapter | 84 | 80 | 4 |
 
-**The four remaining differences** cover the press and release in both directions after the host explicitly cleared its own sibling. The original field's origin is gone. Chromium remembers the sibling's position and Slint starts at the window edge. The verifier rejects a difference in any other frame.
+**The four differences without the new callback** cover the press and release in both directions after the host explicitly cleared its own sibling. Chromium remembers the sibling's position and Slint starts at the window edge. The original verifier rejects a difference in any other frame.
 
 A separate native Win32 regression in both themes changed the tree in the pre-dispatch handler. Inserting a stop moved focus to Inserted. Removing it selected After amount. Hiding the field or opening and closing a popup invalidated the old position. A consumed shortcut left the window unfocused until a fresh Tab reached After amount. These 21 samples per theme use the workspace fixture and do not count toward the browser comparison.
 
@@ -92,6 +117,11 @@ $run = $probe + @('-Output', $capture, '-TabOrigin', '-ReuseChromium', $browser)
 & ./tools/with-desktop.ps1 -RequireQuotaGate -Program pwsh.exe -ArgumentList $run
 node reference/compare-numberfield-tab-after-blur.mjs stock-integrated $capture
 
+# For the RC1 sibling handoff alone, use a fresh output directory and the saved browser recording.
+$scope = $probe + @('-Output', $scopeCapture, '-TabOrigin', '-TabScopeOnly', '-ReuseChromium', $browser)
+& ./tools/with-desktop.ps1 -RequireQuotaGate -Program pwsh.exe -ArgumentList $scope
+node reference/compare-numberfield-tab-after-blur.mjs stock-integrated $scopeCapture
+
 $extra = $probe + @('-Output', $guards, '-TabOrigin', '-TabGuardsOnly')
 & ./tools/with-desktop.ps1 -RequireQuotaGate -Program pwsh.exe -ArgumentList $extra
 ```
@@ -118,7 +148,7 @@ Use the [socket and executable check](numberfield-stock-outline.md#reproduce-on-
 
 The [adapter](../src/numeric_window_input.rs) depends on the pinned Slint tree and `i-slint-core/window.rs`. At the first eligible press it materializes the current tree, checks ownership and identifies an inert boundary in the field. The body precedes the tab entries and the help text follows the steppers. Slint immediately takes this cursor for native traversal. Both items ignore focus loss and neither receives focus. A changed tree shape, popup generation, accepted owner or hidden field cancels the saved route. Recheck these assumptions when upgrading Slint or restructuring the field.
 
-A field already scrolled wholly outside a Flickable can fall back to the boundary. Slint's exact Flickable-aware visibility predicate is private. Physical input, standalone Linux and macOS remain unverified here.
+The explicit handoff supports a visible `FocusScope`. Forward traversal begins at its next item. Reverse traversal uses Slint's previous-item walk from an inert neighbor or selects an adjacent enabled tab stop. An unknown custom neighbor can fall back to ordinary traversal. A field already scrolled wholly outside a Flickable can also fall back to the boundary. Slint's exact Flickable-aware visibility predicate is private. Physical input, standalone Linux and macOS remain unverified here.
 
 ### Build identity
 

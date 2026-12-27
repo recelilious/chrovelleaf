@@ -219,10 +219,11 @@ export function checkLocalSetup(root, {archive, bundle, directory, version}) {
   const read = path => readFileSync(join(root, path), 'utf8').replaceAll('\r\n', '\n');
   const readme = read('README.md');
   const build = read('docs/build.md');
+  const host = read('docs/windows-host.md');
   const section = title => build.split(/^## /m).find(part => part.startsWith(title + '\n')) ?? '';
   const firstWindow = section('Build the first window');
   const archiveSetup = section('Use the release archive');
-  const windowsHost = read('docs/windows-host.md').match(/^chrovelleaf\s*=.+$/gm);
+  const windowsHost = host.match(/^chrovelleaf\s*=.+$/gm);
   if (windowsHost?.length !== 1 || windowsHost[0].trim() !==
       `chrovelleaf = { path = "../${directory}", version = "=${version}", default-features = false, features = ["windows-host"] }`) {
     throw Error('The Windows runtime and build script must use the same versioned local package.');
@@ -241,6 +242,25 @@ export function checkLocalSetup(root, {archive, bundle, directory, version}) {
   }
   if (!archiveSetup.includes('SHA256SUMS') || /\b[0-9a-f]{64}\b/i.test(archiveSetup)) {
     throw Error('Archive setup must use a separate SHA256SUMS without embedding a release checksum.');
+  }
+
+  for (const [path, guide] of [['README.md', readme], ['docs/build.md', build], ['docs/windows-host.md', host]]) {
+    const localSetup = guide.split(/^## /m)
+      .filter(part => !part.startsWith('Published release documentation\n')).join('\n');
+    const files = localSetup.match(/chrovelleaf-(?:extended-)?\d[\w.+-]*\.(?:crate|tar\.gz)\b/g) ?? [];
+    const stale = files.find(name => name !== archive && name !== bundle);
+    if (stale) throw Error(`Stale archive in local setup in ${path}: ${stale}`);
+
+    const releases = localSetup.matchAll(/https:\/\/github\.com\/recelilious\/chrovelleaf\/releases\/(?:download|tag)\/v([\w.+-]+)/g);
+    for (const [, release] of releases) {
+      if (release !== version) throw Error(`Stale release link in local setup in ${path}: v${release}`);
+    }
+    if (/https:\/\/recelilious\.github\.io\/chrovelleaf\//.test(localSetup)) {
+      throw Error(`Published website link in local setup in ${path}. Use a separate published release documentation section.`);
+    }
+    if (/https:\/\/github\.com\/recelilious\/chrovelleaf\/tree\/[^/]+\/examples\/(?:consumer|windows-host)\b/.test(localSetup)) {
+      throw Error(`External checkout example in local setup in ${path}. Use the matching source checkout.`);
+    }
   }
 }
 

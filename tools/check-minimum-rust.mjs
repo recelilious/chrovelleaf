@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: Apache-2.0
+// Run the tutorial with Cargo's default resolver in a new, unrelated project.
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync} from 'node:fs';
+import {basename, isAbsolute, join, relative, resolve, sep} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {unpackConsumerArchive} from './distribution/consumer.mjs';
+import {readPackageIdentity} from './distribution/package-identity.mjs';
+
+const root = realpathSync(fileURLToPath(new URL('../', import.meta.url)));
+const [archive, destination, ...extra] = process.argv.slice(2);
+assert(archive && destination && !extra.length, 'Usage: node tools/check-minimum-rust.mjs ARCHIVE NEW_EXTERNAL_DIRECTORY');
+const read = path => readFileSync(path, 'utf8').replaceAll('\r\n', '\n');
+const identity = readPackageIdentity(root);
+assert.equal(basename(archive), identity.archive);
+const target = join(realpathSync(resolve(destination, '..')), basename(resolve(destination)));
+const rel = relative(root, target);
+assert(rel.startsWith('..' + sep) || isAbsolute(rel), 'Choose a directory outside the repository');
+mkdirSync(target);
+const {archiveRoot, report} = unpackConsumerArchive(root, resolve(archive), target);
+const packaged = join(target, archiveRoot);
+const minimum = path => read(path).match(/^rust-version\s*=\s*"(\d+\.\d+)"$/m)?.[1];
+const version = minimum(join(root, 'Cargo.toml'));
+assert(version, 'Declare a minimum Rust version in Cargo.toml');
+assert.equal(minimum(join(packaged, 'Cargo.toml')), version);
+const toolchain = '+' + version + '.0';
+const guide = read(join(packaged, 'docs/build.md')).split(/^## Build the first window$/m)[1].split(/^## /m)[0];
+const snippets = language => Array.from(guide.matchAll(new RegExp('^```'+language+'\\n([\\s\\S]*?)^```$', 'gm')), m => m[1]);
+const [build, main] = snippets('rust');
+const [ui] = snippets('slint');
+const [deps] = snippets('toml');
+assert(build && main && ui && deps, 'Expected a complete first-window lesson');
+assert(deps.includes('path = "../' + archiveRoot + '"'));
+const cargo = (cwd, ...args) => execFileSync('cargo', [toolchain, ...args], {cwd, stdio:'inherit'});
+const app = join(target, 'spectrum-example');
+cargo(target, 'new', '--vcs', 'none', '--bin', 'spectrum-example');
+mkdirSync(join(app, 'ui'));
+const manifest = join(app, 'Cargo.toml');
+writeFileSync(manifest, read(manifest).split('[dependencies]')[0] + deps);
+writeFileSync(join(app, 'build.rs'), build);
+writeFileSync(join(app, 'src/main.rs'), main);
+writeFileSync(join(app, 'ui/main.slint'), ui);
+const lock = join(app, 'Cargo.lock');
+assert(!existsSync(lock), 'Do not seed a lockfile');
+cargo(app, 'build');
+const locked = read(lock);
+assert(locked.includes('name = "chrovelleaf"\nversion = "' + identity.version + '"'));
+console.log(JSON.stringify({minimum:version, version:identity.version, archive:report.sha256,
+  packages:locked.split('[[package]]').length - 1, parlance:locked.match(/name = "parlance"\nversion = "([^"]+)"/)?.[1]}));

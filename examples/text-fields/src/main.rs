@@ -46,6 +46,26 @@ fn main() -> Result<(), slint::PlatformError> {
     #[cfg(feature = "fixture")]
     let mode = args.next();
     #[cfg(feature = "fixture")]
+    if mode
+        .as_deref()
+        .is_some_and(|arg| arg == "--selection-history")
+    {
+        let profile = args
+            .next()
+            .expect("stock or extended selection history profile");
+        let extended = match profile.to_str() {
+            Some("stock") => false,
+            Some("extended") => true,
+            _ => panic!("expected stock or extended selection history profile"),
+        };
+        i_slint_backend_testing::init_no_event_loop();
+        let app = application()?;
+        app.show()?;
+        fixture::verify_selection_history(&app, extended);
+        app.hide()?;
+        return Ok(());
+    }
+    #[cfg(feature = "fixture")]
     if mode.as_deref().is_some_and(|arg| arg == "--isolated") {
         i_slint_backend_testing::init_no_event_loop();
         let app = application()?;

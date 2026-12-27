@@ -34,26 +34,41 @@ test('the base kit loads its preparation modules outside the checkout', async t 
 });
 
 test('the extended manifest rejects an audit from another crate version or digest', () => {
-  const version = '0.1.0-beta.2';
-  const archive = 'chrovelleaf-0.1.0-beta.2.crate';
+  const version = '0.1.0-rc.1';
+  const archive = 'chrovelleaf-0.1.0-rc.1.crate';
   const audit = {archive, sourceRevision: 'a'.repeat(40), sha256: 'b'.repeat(64)};
   const manifest = {crateVersion: version, sourceRevision: audit.sourceRevision, files: {[archive]: audit.sha256}};
   const identity = verifyBundleIdentity(manifest, audit);
-  assert.equal(identity.bundle, 'chrovelleaf-extended-0.1.0-beta.2-v1.tar.gz');
-  assert.equal(identity.directory, 'chrovelleaf-0.1.0-beta.2');
+  assert.equal(identity.bundle, 'chrovelleaf-extended-0.1.0-rc.1-v1.tar.gz');
+  assert.equal(identity.directory, 'chrovelleaf-0.1.0-rc.1');
   assert.deepEqual(identity, archiveIdentity(archive));
   assert(bundleFiles(version).includes(archive));
-  assert(!bundleFiles(version).includes('chrovelleaf-0.1.0.crate'));
-  assert.throws(() => verifyBundleIdentity(manifest, {...audit, archive: 'chrovelleaf-0.1.0.crate'}), /archive names differ/);
+  assert(!bundleFiles(version).includes('chrovelleaf-0.1.0-beta.2.crate'));
+  assert.throws(() => verifyBundleIdentity(manifest, {...audit, archive: 'chrovelleaf-0.1.0-beta.2.crate'}), /archive names differ/);
   assert.throws(() => verifyBundleIdentity(manifest, {...audit, sha256: 'c'.repeat(64)}), /archive digests differ/);
 });
 
 test('assembly rejects a stale output filename before inspecting the candidate', () => {
   const cli = fileURLToPath(new URL('./bundle.mjs', import.meta.url));
-  const result = spawnSync(process.execPath, [cli, 'chrovelleaf-0.1.0-beta.2.crate',
-    'chrovelleaf-extended-0.1.0-v1.tar.gz'], {encoding: 'utf8'});
+  const result = spawnSync(process.execPath, [cli, 'chrovelleaf-0.1.0-rc.1.crate',
+    'chrovelleaf-extended-0.1.0-beta.2-v1.tar.gz'], {encoding: 'utf8'});
   assert.equal(result.status, 1);
   assert.match(result.stderr, /extended bundle filename must use the Cargo archive version/);
+});
+
+test('the retained bundle inventory matches its release generation', {
+  skip: !bundle ? 'Supply the retained release bundle' : false,
+}, () => {
+  const options = {input: readFileSync(bundle), encoding: 'utf8'};
+  const read = path => JSON.parse(execFileSync('tar', ['-xOf', '-', path], options));
+  const listing = execFileSync('tar', ['-tzf', '-'], options).trim().split(/\r?\n/);
+  const audit = read('bundle.json');
+  const {version} = archiveIdentity(read('source-audit.json').archive);
+  const legacy = /^0\.1\.0-(?:preview|beta)\.\d+$/.test(version);
+  const files = bundleFiles(version, audit.windowsUnicodePackets)
+    .filter(file => audit.crateVersion || file !== 'tools/distribution/package-identity.mjs')
+    .filter(file => !legacy || file !== 'tools/native-semantics/text-replacement-patches.mjs');
+  assert.deepEqual(listing.sort(), [...files, 'bundle.json'].sort());
 });
 
 test('the shipped bundle prepares and verifies independently owned Cargo workspaces', {
@@ -66,13 +81,10 @@ test('the shipped bundle prepares and verifies independently owned Cargo workspa
   const prepared = join(scratch, 'préparé 构建');
   mkdirSync(release);
   const archive = readFileSync(bundle);
-  const listing = execFileSync('tar', ['-tzf', '-'], {...options, input: archive}).trim().split(/\r?\n/);
   execFileSync('tar', ['-xzf', '-'], {...options, cwd: release, input: archive});
   const audit = JSON.parse(readFileSync(join(release, 'bundle.json'), 'utf8'));
   const sourceAudit = JSON.parse(readFileSync(join(release, 'source-audit.json'), 'utf8'));
   const identity = archiveIdentity(sourceAudit.archive);
-  assert.deepEqual(listing.sort(), [...bundleFiles(identity.version, audit.windowsUnicodePackets)
-    .filter(file => audit.crateVersion || file !== 'tools/distribution/package-identity.mjs'), 'bundle.json'].sort());
   const linkedRelease = join(scratch, 'linked release');
   symlinkSync(release, linkedRelease, 'junction');
   const cli = join(linkedRelease, 'tools', 'native-semantics', 'workspace.mjs');

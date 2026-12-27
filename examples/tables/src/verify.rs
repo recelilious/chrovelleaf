@@ -973,3 +973,113 @@ pub fn run(
     let outcome = result.borrow_mut().take().ok_or("fixture did not run")?;
     outcome
 }
+
+#[cfg(test)]
+mod editor_cancel {
+    use super::*;
+    use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
+
+    struct Offscreen(Rc<MinimalSoftwareWindow>);
+
+    impl slint::platform::Platform for Offscreen {
+        fn create_window_adapter(
+            &self,
+        ) -> Result<Rc<dyn slint::platform::WindowAdapter>, slint::PlatformError> {
+            Ok(self.0.clone())
+        }
+    }
+
+    #[test]
+    fn table_editor_escape_policy() -> Result<(), Box<dyn Error>> {
+        let surface = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+        slint::platform::set_platform(Box::new(Offscreen(surface.clone())))?;
+        let window = TablesDemo::new()?;
+        let state = connect(&window);
+        configure(&window, &state);
+        window.set_fixture(true);
+        window.show()?;
+        surface.set_size(PhysicalSize::new(740, 470));
+        window
+            .window()
+            .dispatch_event(WindowEvent::WindowActiveChanged(true));
+
+        let events = || state.borrow().events.clone();
+        let canceled = json!(["edit-cancel", "r0", "c1"]);
+        let opened = json!(["edit-open", "r0", "c1"]);
+        let committed = || {
+            window
+                .get_rows()
+                .row_data(2)
+                .unwrap()
+                .cells
+                .row_data(1)
+                .unwrap()
+                .text
+        };
+
+        window.invoke_open_editor(0, 1);
+        assert!(window.get_editing());
+        key(&window, "9");
+        state.borrow_mut().records.swap(0, 2);
+        publish_table(&window, &state);
+        let before = events().len();
+        key(&window, Key::Escape);
+        assert!(!window.get_editing());
+        assert_eq!(&events()[before..], &[] as &[Value]);
+        assert_eq!(committed(), "10 units");
+        assert_eq!(state.borrow().table.focused_key(), Some("r0"));
+        assert_eq!(window.get_focused_column(), 1);
+
+        key(&window, Key::F2);
+        assert!(window.get_editing());
+        assert_eq!(events().last(), Some(&opened));
+        key(&window, Key::Return);
+        assert!(!window.get_editing());
+        assert_eq!(
+            events().last(),
+            Some(&json!(["edit-submit", "r0", "c1", "10 units"]))
+        );
+
+        key(&window, Key::F2);
+        assert!(window.get_editing());
+        key(&window, "8");
+        let before = events().len();
+        key(&window, Key::Tab);
+        key(&window, Key::Space);
+        assert!(!window.get_editing());
+        assert_eq!(committed(), "10 units");
+        assert_eq!(&events()[before..], std::slice::from_ref(&canceled));
+        assert_eq!(state.borrow().table.focused_key(), Some("r0"));
+
+        for (coarse, notify) in [(false, true), (true, false)] {
+            window.set_coarse(coarse);
+            window.set_notify_on_fine_escape(notify);
+            window.invoke_open_editor(2, 1);
+            assert!(window.get_editing());
+            let before = events().len();
+            key(&window, Key::Escape);
+            assert!(!window.get_editing());
+            assert_eq!(&events()[before..], std::slice::from_ref(&canceled));
+        }
+
+        window.set_coarse(false);
+        window.invoke_open_editor(2, 1);
+        assert!(window.get_editing());
+        let before = events().len();
+        window.set_table_enabled(false);
+        slint::platform::update_timers_and_animations();
+        assert!(!window.get_editing());
+        assert_eq!(&events()[before..], std::slice::from_ref(&canceled));
+        window.set_table_enabled(true);
+
+        window.invoke_open_editor(2, 1);
+        assert!(window.get_editing());
+        let before = events().len();
+        state.borrow_mut().records.remove(2);
+        publish_table(&window, &state);
+        slint::platform::update_timers_and_animations();
+        assert!(!window.get_editing());
+        assert_eq!(&events()[before..], std::slice::from_ref(&canceled));
+        Ok(())
+    }
+}

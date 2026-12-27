@@ -384,6 +384,110 @@
   ],
   "tasks": [
     {
+      "id": "rc1",
+      "issue": 722,
+      "title": "Prepare RC1 and preserve Beta 2 application behavior",
+      "owner": "root",
+      "branch": "codex/rc1-stability",
+      "pr": 729,
+      "needs": [
+        "publish-beta2"
+      ],
+      "status": "done",
+      "acceptance": "Finish the three release prerequisites before the targeted input changes. Record evidence and limitations. Do not tag or publish.",
+      "resume": "Development changes and package integration passed at 3aead878. See docs/rc-1.md. No freeze, tag, registry upload or publication. Finish the partial Windows desktop capture in an exclusive session."
+    },
+    {
+      "id": "rc1-api",
+      "issue": 723,
+      "title": "Freeze the RC1 compatibility contract against Beta 2",
+      "owner": "beta2-runtime",
+      "branch": "codex/rc1-stability",
+      "pr": 729,
+      "needs": [
+        "publish-beta2"
+      ],
+      "status": "done",
+      "acceptance": "Pin the Beta 2 comparison independent of Pages, cover public Slint functions and Rust host use, and document stable and optional surfaces.",
+      "resume": "Retained 320 exports, 5,228 signatures and enum entries and 16 feature entries against pinned Beta 2. The earlier Windows consumer and low-level host probe compiled. See docs/rc1-api.md."
+    },
+    {
+      "id": "rc1-rust",
+      "issue": 724,
+      "title": "Prove the minimum supported Rust toolchain",
+      "owner": "root",
+      "branch": "codex/rc1-stability",
+      "pr": 729,
+      "needs": [
+        "publish-beta2"
+      ],
+      "status": "done",
+      "acceptance": "Declare a verified Rust minimum and resolve a new Windows consumer against the RC archive, without a seed lockfile.",
+      "resume": "Rust 1.95.0 MSVC built the unpacked stock tutorial from a fresh resolution. See docs/rc-1.md."
+    },
+    {
+      "id": "rc1-package",
+      "issue": 725,
+      "title": "Version RC1 installation guides before packaging",
+      "owner": "beta2-package",
+      "branch": "codex/rc1-stability",
+      "pr": 729,
+      "needs": [
+        "publish-beta2"
+      ],
+      "status": "done",
+      "acceptance": "Use the RC version in Cargo and shipped instructions. Reject stale archive calls to action while keeping public downloads on Beta 2.",
+      "resume": "The 189-member local archive passed the guide, version and Rust minimum audit. Public Beta 2 material is separate. See docs/rc-1.md."
+    },
+    {
+      "id": "rc1-undo",
+      "issue": 726,
+      "title": "Group a selection replacement into one undo operation",
+      "owner": "beta2-runtime",
+      "branch": "codex/rc1-stability",
+      "pr": 729,
+      "needs": [
+        "rc1-api",
+        "rc1-rust",
+        "rc1-package"
+      ],
+      "status": "done",
+      "acceptance": "Match the pinned control for replacement and redo, preserving normal typing, callbacks and selection behavior.",
+      "resume": "Extended selection replacement, Undo and Redo passed the offscreen fixture with a stock two-step control. See docs/text-fields-verification.md."
+    },
+    {
+      "id": "rc1-table",
+      "issue": 727,
+      "title": "Distinguish Escape dismissal from explicit table cancellation",
+      "owner": "beta2-package",
+      "branch": "codex/rc1-stability",
+      "pr": 729,
+      "needs": [
+        "rc1-api",
+        "rc1-rust",
+        "rc1-package"
+      ],
+      "status": "done",
+      "acceptance": "Compare fine-pointer Escape and explicit Cancel with the pinned source, preserving existing application handlers and keys.",
+      "resume": "Opt-in fine-pointer Escape, explicit cancellation and focus after a reorder passed the Windows offscreen fixture. See docs/tables-verification.md."
+    },
+    {
+      "id": "rc1-focus",
+      "issue": 728,
+      "title": "Preserve the Tab origin after an explicit sibling focus clear",
+      "owner": "root",
+      "branch": "codex/rc1-stability",
+      "pr": 729,
+      "needs": [
+        "rc1-api",
+        "rc1-rust",
+        "rc1-package"
+      ],
+      "status": "done",
+      "acceptance": "Keep the disabled editor handoff intact and cover both traversal directions with no stale origin after intervening input.",
+      "resume": "Explicit scope handoff passed both directions and themes offscreen. Light desktop matched the first 34 of 36 frames before foreground loss. See docs/numberfield-stock-tab.md."
+    },
+    {
       "id": "publish-beta2",
       "issue": 720,
       "title": "Publish Beta 2 on GitHub and synchronize the documentation",

@@ -1,16 +1,14 @@
 # Single-window Windows host
 
-Run `cargo run --locked --manifest-path examples/windows-host/Cargo.toml` from a source checkout. In the print preview, press F6 while editing Copies, then Tab or Shift+Tab. Review opens a confirmation dialog. Cancel returns to Review. The example simulates the queue and never contacts a printer.
-
 Enable `windows-host` on the Chrovelleaf runtime dependency for a Windows app
-using stock Slint 1.19.1 with winit. The [Windows host example](https://github.com/recelilious/chrovelleaf/tree/main/examples/windows-host)
+using stock Slint 1.19.1 with winit. The [Windows host example](#run-the-checkout-example)
 combines command-menu capture cancellation, NumberField input and Windows
 appearance and accessibility preferences. Keep `library_paths()` in the build
-script for the `@chrovelleaf` import. The [quick start](https://github.com/recelilious/chrovelleaf/blob/main/docs/build.md) covers that setup.
+script for the `@chrovelleaf` import. The [quick start](build.md) covers that setup.
 
 ```toml
 [dependencies]
-chrovelleaf = { path = "../chrovelleaf-0.1.0-beta.2", version = "=0.1.0-beta.2", default-features = false, features = ["windows-host"] }
+chrovelleaf = { path = "../chrovelleaf-0.1.0-rc.1", version = "=0.1.0-rc.1", default-features = false, features = ["windows-host"] }
 ```
 
 Keep `[build-dependencies]` as shown in the quick start. When both dependency
@@ -64,7 +62,10 @@ host.run(
 properties and feedback bindings used by the Rust callbacks. For a custom
 sibling, clone the origin and call `clear()` when that control accepts focus,
 before redirecting or clearing focus. If the field retains paint, clear that
-paint from the same accepted focus callback. [NumberField handoff](https://github.com/recelilious/chrovelleaf/blob/main/docs/numberfield-stock-tab.md) ·
+paint from the same accepted focus callback. To preserve a custom `FocusScope`'s
+place in the Tab order, call `remember_before_clear()` on the handle immediately
+before explicitly clearing that focused scope. Omit it to resume at the window
+boundary. [NumberField handoff](https://github.com/recelilious/chrovelleaf/blob/main/docs/numberfield-stock-tab.md) ·
 [Retained outline](https://github.com/recelilious/chrovelleaf/blob/main/docs/numberfield-stock-outline.md) ·
 [Theme mapping](https://github.com/recelilious/chrovelleaf/blob/main/docs/preferences.md)
 
@@ -90,6 +91,16 @@ For multiple windows or an application-owned event loop, use the existing
 [NumberField observer](https://github.com/recelilious/chrovelleaf/blob/main/docs/numberfield-stock-tab.md) and
 [preference subscription](https://github.com/recelilious/chrovelleaf/blob/main/docs/preferences.md#public-api) directly. For a window that
 replaces its event filter after `run` returns, install the next filter explicitly.
+
+## Run the checkout example
+
+From the root of a source checkout with package version `0.1.0-rc.1`, run the print preview with its own lockfile.
+
+```sh
+cargo run --locked --manifest-path examples/windows-host/Cargo.toml
+```
+
+In the print preview, press F6 while editing Copies, then Tab or Shift+Tab. Review opens a confirmation dialog. Cancel returns to Review. The example simulates the queue.
 
 ## When to add another adapter
 

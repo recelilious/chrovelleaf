@@ -14,6 +14,7 @@ import {menuExtensions, menuWidgets} from './menu-patches.mjs';
 import {modalExtensions, modalWidgets} from './modal-patches.mjs';
 import {numberFieldFocusExtensions} from './numberfield-focus-patches.mjs';
 import {tabsPanelExtensions, tabsPanelWidgets} from './tabs-panel-patches.mjs';
+import {textReplacementChanges} from './text-replacement-patches.mjs';
 import {windowsSkiaPerformance} from './windows-skia-performance.mjs';
 import {windowsUiaPerformance} from './windows-uia-performance.mjs';
 import {windowsWinitPerformance} from './windows-winit-performance.mjs';
@@ -187,6 +188,7 @@ for (const [name, changes] of Object.entries(numberFieldFocusExtensions)) upstre
 for (const [name, changes] of Object.entries(listViewGridExtensions)) upstream[name].changes.push(...changes);
 for (const [name, changes] of Object.entries(listViewAtspiTableExtensions)) upstream[name].changes.push(...changes);
 
+upstream['i-slint-core'].changes.push(...textReplacementChanges);
 upstream['i-slint-backend-winit'].changes.push(...windowsWinitPerformance);
 upstream.accesskit_windows.changes.push(...windowsUiaPerformance);
 

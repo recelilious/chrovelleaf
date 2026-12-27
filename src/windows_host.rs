@@ -50,6 +50,15 @@ impl<C: ComponentHandle> WindowTabOrigin<C> {
         }
     }
 
+    /// Preserve the current custom FocusScope as the starting point for Tab
+    /// immediately before the host explicitly clears that scope's focus.
+    pub fn remember_before_clear(&self) {
+        if let Some(owner) = self.owner.upgrade() {
+            self.origin
+                .remember_before_clear(owner.window(), (self.generation)(&owner));
+        }
+    }
+
     /// Forget the origin when an unrelated host control accepts focus.
     pub fn clear(&self) {
         self.origin.clear();
