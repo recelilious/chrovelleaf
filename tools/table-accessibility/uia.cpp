@@ -302,7 +302,64 @@ void verify_cells(Fixture& app, IUIAutomationElement* inventory, bool extended) 
     app.send("ltr");
 }
 
-void verify(Fixture& app, DWORD pid, bool extended, bool columns_only) {
+void verify_headers(Fixture& app, IUIAutomationElement* inventory, bool extended) {
+    require(flag(inventory, UIA_IsGridPatternAvailablePropertyId) == extended
+        && flag(inventory, UIA_IsTablePatternAvailablePropertyId) == extended,
+        "Grid and Table availability");
+    if (!extended) return;
+    auto grid = pattern<IUIAutomationGridPattern>(inventory, UIA_GridPatternId);
+    auto table = pattern<IUIAutomationTablePattern>(inventory, UIA_TablePatternId);
+    RowOrColumnMajor order{};
+    check(table->get_CurrentRowOrColumnMajor(&order), "read table traversal order");
+    require(order == RowOrColumnMajor_RowMajor, "table must be row-major");
+    auto at = [&](int r, int c) {
+        ComPtr<IUIAutomationElement> item;
+        check(grid->GetItem(r, c, &item), "get realized cell");
+        require(item.Get(), "expected a realized cell");
+        return item;
+    };
+    auto length = [](IUIAutomationElementArray* array) {
+        int size = 0;
+        if (array) check(array->get_Length(&size), "read header count");
+        return size;
+    };
+    auto same = [&](IUIAutomationElementArray* headers, int index, IUIAutomationElement* expected) {
+        ComPtr<IUIAutomationElement> actual;
+        require(headers && index < length(headers), "missing table header");
+        check(headers->GetElement(index, &actual), "read header element");
+        BOOL equal = FALSE;
+        check(app.automation->CompareElements(expected, actual.Get(), &equal), "compare header identity");
+        require(equal, "header must be the same provider as Grid.GetItem");
+    };
+    const auto alpha = at(1, 0), quantity = at(0, 1), value = at(1, 1);
+    require(text(alpha.Get(), UIA_NamePropertyId) == L"Alpha"
+        && text(quantity.Get(), UIA_NamePropertyId) == L"Quantity"
+        && text(value.Get(), UIA_NamePropertyId) == L"10 units", "header probe coordinates");
+    ComPtr<IUIAutomationElementArray> rows, columns;
+    check(table->GetCurrentRowHeaders(&rows), "read row headers");
+    check(table->GetCurrentColumnHeaders(&columns), "read column headers");
+    require(length(columns.Get()) == 4, "expected four column headers");
+    for (int c = 0; c < 4; ++c) same(columns.Get(), c, at(0, c).Get());
+    same(rows.Get(), 0, alpha.Get());
+    auto cell = pattern<IUIAutomationTableItemPattern>(value.Get(), UIA_TableItemPatternId);
+    check(cell->GetCurrentRowHeaderItems(&rows), "read quantity cell row header");
+    check(cell->GetCurrentColumnHeaderItems(&columns), "read quantity cell column header");
+    require(length(rows.Get()) == 1 && length(columns.Get()) == 1, "unrelated cell headers");
+    same(rows.Get(), 0, alpha.Get());
+    same(columns.Get(), 0, quantity.Get());
+    auto header = pattern<IUIAutomationTableItemPattern>(quantity.Get(), UIA_TableItemPatternId);
+    check(header->GetCurrentColumnHeaderItems(&columns), "query the column header itself");
+    require(length(columns.Get()) == 0, "self-referential column header");
+    header = pattern<IUIAutomationTableItemPattern>(alpha.Get(), UIA_TableItemPatternId);
+    check(header->GetCurrentRowHeaderItems(&rows), "query the row header itself");
+    require(length(rows.Get()) == 0, "self-referential row header");
+    ComPtr<IUIAutomationElement> unavailable;
+    grid->GetItem(9, 1, &unavailable);
+    require(!unavailable.Get(), "header lookup realized an offscreen cell");
+    std::puts("Table and TableItem returned matching realized Grid providers");
+}
+
+void verify(Fixture& app, DWORD pid, bool extended, bool columns_only, bool headers_only) {
     HWND fixture_window = nullptr;
     wait_for("attached to the native Inventory table", [&] {
         WindowSearch search{pid};
@@ -319,17 +376,17 @@ void verify(Fixture& app, DWORD pid, bool extended, bool columns_only) {
         verify_columns(app, extended, false);
         return;
     }
+    const auto inventory = app.node(L"Inventory", UIA_TableControlTypeId);
+    verify_headers(app, inventory.Get(), extended);
+    if (headers_only) return;
     wait_for("the fixture window has foreground focus", [&] { return GetForegroundWindow() == fixture_window; });
     app.node(L"Folders", UIA_TreeControlTypeId);
     const int tree_item = extended ? UIA_TreeItemControlTypeId : UIA_ListItemControlTypeId;
     const int row = extended ? UIA_DataItemControlTypeId : UIA_ListItemControlTypeId;
     const int header = extended ? UIA_DataItemControlTypeId : UIA_ButtonControlTypeId;
     const std::wstring_view row_role = extended ? L"row" : L"";
-    const auto inventory = app.node(L"Inventory", UIA_TableControlTypeId);
     require(aria(inventory.Get(), L"rowcount=10") == extended, "table row count includes header and footer");
     require(aria(inventory.Get(), L"colcount=4") == extended, "table data column count");
-    require(flag(inventory.Get(), UIA_IsGridPatternAvailablePropertyId) == extended
-        && !flag(inventory.Get(), UIA_IsTablePatternAvailablePropertyId), "Grid lookup is available in extended mode");
     if (extended) {
         const auto name = app.node(L"Name", header);
         const auto header_row = app.parent(name.Get());
@@ -554,8 +611,9 @@ void verify_columns(Fixture& app, bool extended, bool foreground) {
 
 int wmain(int argc, wchar_t** argv) {
     const bool columns_only = argc == 5 && std::wstring_view(argv[4]) == L"--columns-only";
-    if ((argc != 4 && !columns_only) || (std::wstring_view(argv[2]) != L"stock" && std::wstring_view(argv[2]) != L"extended")) {
-        std::fputs("usage: uia.exe <pid> <stock|extended> <fixture command file> [--columns-only]\n", stderr);
+    const bool headers_only = argc == 5 && std::wstring_view(argv[4]) == L"--headers-only";
+    if ((argc != 4 && !columns_only && !headers_only) || (std::wstring_view(argv[2]) != L"stock" && std::wstring_view(argv[2]) != L"extended")) {
+        std::fputs("usage: uia.exe <pid> <stock|extended> <fixture command file> [--columns-only|--headers-only]\n", stderr);
         return 2;
     }
     if (FAILED(CoInitializeEx(nullptr, COINIT_MULTITHREADED))) return 2;
@@ -565,7 +623,7 @@ int wmain(int argc, wchar_t** argv) {
         check(CoCreateInstance(CLSID_CUIAutomation, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&uia)),
               "start UI Automation");
         Fixture app{uia.Get(), argv[3], {}};
-        verify(app, std::stoul(argv[1]), std::wstring_view(argv[2]) == L"extended", columns_only);
+        verify(app, std::stoul(argv[1]), std::wstring_view(argv[2]) == L"extended", columns_only, headers_only);
     } catch (const std::exception& error) {
         std::fprintf(stderr, "UIA table and tree probe: %s\n", error.what());
         ComPtr<IUIAutomationElement> focused;

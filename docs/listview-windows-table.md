@@ -4,7 +4,7 @@ Issue [#568](https://github.com/recelilious/chrovelleaf/issues/568) uses the one
 
 In the prepared Windows adapter, the headerless ListView grid supplies Table with RowMajor traversal. Its realized data cells supply TableItem. Both container header queries and both cell header queries return empty arrays. Existing Grid and GridItem supply zero-based coordinates, logical dimensions and containing-grid identity. Reordering updates coordinates while surviving items keep their provider identities. Removed items are absent from new lookups. Table and TableItem queries create no delegates and use no list model traversal.
 
-The ordinary list and stock ListView retain their list roles. Prepared TableView retains its existing Grid and GridItem contract. The Windows-only adapter change uses the existing pinned AccessKit Windows source and its notices. ListView input, selection and keyed providers continue to use the existing models. AT-SPI table queries and Windows selection membership are tracked separately in [#560](https://github.com/recelilious/chrovelleaf/issues/560) and [#567](https://github.com/recelilious/chrovelleaf/issues/567).
+The ordinary list and stock ListView retain their list roles. Prepared TableView additionally supplies [realized headers](table-cell-accessibility.md#windows-header-relationships) through the same Grid providers. The Windows-only adapter change uses the existing pinned AccessKit Windows source and its notices. ListView input, selection and keyed providers continue to use the existing models. AT-SPI table queries and Windows selection membership are tracked separately in [#560](https://github.com/recelilious/chrovelleaf/issues/560) and [#567](https://github.com/recelilious/chrovelleaf/issues/567).
 
 ## Reproduce
 

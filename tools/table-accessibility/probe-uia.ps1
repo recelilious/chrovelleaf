@@ -4,10 +4,12 @@ param(
     [Parameter(Mandatory)][string] $Client,
     [Parameter(Mandatory)][string] $Probe,
     [Parameter(Mandatory)][ValidateSet('stock','extended')][string] $Mode,
-    [switch] $ColumnsOnly
+    [switch] $ColumnsOnly,
+    [switch] $HeadersOnly
 )
 
 $ErrorActionPreference = 'Stop'
+if ($ColumnsOnly -and $HeadersOnly) { throw 'Choose only one scoped probe.' }
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 . (Join-Path $PSScriptRoot '../fixture-window.ps1')
 $previousWindow = [Chrovelleaf.FixtureWindow]::GetForegroundWindow()
@@ -21,7 +23,7 @@ $start.ArgumentList.Add('--accessibility')
 $start.ArgumentList.Add($commandFile)
 $fixture = [Diagnostics.Process]::Start($start)
 try {
-    if (!$ColumnsOnly) {
+    if (!$ColumnsOnly -and !$HeadersOnly) {
         $deadline = [DateTime]::UtcNow.AddSeconds(15)
         do {
             $fixture.Refresh()
@@ -44,6 +46,7 @@ try {
     }
     $probeArgs = @($fixture.Id, $Mode, $commandFile)
     if ($ColumnsOnly) { $probeArgs += '--columns-only' }
+    if ($HeadersOnly) { $probeArgs += '--headers-only' }
     & (Resolve-Path -LiteralPath $Probe).Path @probeArgs
     exit $LASTEXITCODE
 } finally {

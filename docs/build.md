@@ -168,8 +168,9 @@ Start with the stock archive for the first window. Use the [extended workspace](
 | [Open a modal dialog](overlays.md) | Guard background commands. Disabled controls can remain in the accessibility tree. | Keep the guards. The provider also excludes the background during the modal. |
 | [Inspect an exiting ActionBar](https://github.com/recelilious/chrovelleaf/blob/main/docs/action-bar-offscreen.md) | Fully clipped buttons can disappear before dismissal. | Retained buttons keep their identity and report offscreen until they reappear or the bar closes. |
 | [Find a table cell](https://github.com/recelilious/chrovelleaf/blob/main/docs/tables-accessibility.md#adapter-limits) | Query visible row and cell labels. | Use UI Automation Grid and GridItem or AT-SPI coordinate attributes. |
+| Read TableView headers on Windows | Query visible labels. | Use UI Automation Table and TableItem to find the realized row and column headers. |
 
-Neither runtime implements the UI Automation Table and TableItem patterns or the AT-SPI Table interface. After scrolling a virtualized table, query the current cells again. A previous handle may now represent different data.
+Neither TableView profile exposes the AT-SPI Table interface. After scrolling a virtualized table, query the current cells again. A previous handle may now represent different data.
 
 ## Add features to your application
 
