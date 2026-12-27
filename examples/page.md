@@ -1,4 +1,4 @@
-# Visual tour · Chrovelleaf RC1
+# Visual tour · Chrovelleaf RC2
 
 https://recelilious.github.io/chrovelleaf/examples/
 
@@ -6,16 +6,16 @@ The export window brings several controls together in one task. Choose a format 
 
 [Native recording](https://recelilious.github.io/chrovelleaf/assets/interaction.gif)
 
-Both captures show Preview 7 controls with Slint's software renderer on Windows. The settings panel lesson uses RC1 and confirms the selected options with a text summary. [Settings panel lesson](https://recelilious.github.io/chrovelleaf/guides/settings-panel/)
+Both captures show Preview 7 controls with Slint's software renderer on Windows. The settings panel lesson uses RC2 and confirms the selected options with a text summary. [Settings panel lesson](https://recelilious.github.io/chrovelleaf/guides/settings-panel/)
 
 ## Explore a control family
 
-| For this task | Start with these imports | Explore in RC1 |
+| For this task | Start with these imports | Explore in RC2 |
 | --- | --- | --- |
-  | Trigger a command or separate sections | `Button`, `Divider` | [Button API and interaction](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/button-contract.md) · [Divider API and layout](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/divider.md) |
- | Choose a format or toggle an option | `RadioGroup`, `Checkbox`, `Switch` | [Selection guide](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/selection-contract.md) · [Selection example source](https://github.com/recelilious/chrovelleaf/tree/85367d700b3e9ea3094392738245a1bcdb1060a7/examples/selection) |
- | Report progress | `ProgressBar`, `ProgressCircle` | [Indicator guide](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/indicators-contract.md) · [Indicator example source](https://github.com/recelilious/chrovelleaf/tree/85367d700b3e9ea3094392738245a1bcdb1060a7/examples/indicators) |
- | Schedule a date or time | `DatePicker`, `TimeField` | [Dates API](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/dates-contract.md) · [Dates example source](https://github.com/recelilious/chrovelleaf/tree/85367d700b3e9ea3094392738245a1bcdb1060a7/examples/dates-consumer) |
+  | Trigger a command or separate sections | `Button`, `Divider` | [Button API and interaction](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/button-contract.md) · [Divider API and layout](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/divider.md) |
+ | Choose a format or toggle an option | `RadioGroup`, `Checkbox`, `Switch` | [Selection guide](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/selection-contract.md) · [Selection example source](https://github.com/recelilious/chrovelleaf/tree/02e0b35e532ee26d4f05ca40a08863e7935cf273/examples/selection) |
+ | Report progress | `ProgressBar`, `ProgressCircle` | [Indicator guide](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/indicators-contract.md) · [Indicator example source](https://github.com/recelilious/chrovelleaf/tree/02e0b35e532ee26d4f05ca40a08863e7935cf273/examples/indicators) |
+ | Schedule a date or time | `DatePicker`, `TimeField` | [Dates API](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/dates-contract.md) · [Dates example source](https://github.com/recelilious/chrovelleaf/tree/02e0b35e532ee26d4f05ca40a08863e7935cf273/examples/dates-consumer) |
 
 [Browse the component directory](https://recelilious.github.io/chrovelleaf/components/) · [Build a first window](https://recelilious.github.io/chrovelleaf/guides/first-window/)
 
@@ -31,4 +31,4 @@ These demos illustrate upstream behavior. They use Inter in place of the Adobe f
 
 Chrovelleaf uses Adobe's React Spectrum 2 controls as its behavior and appearance reference, Adobe's design tokens for its theme values, and six Adobe workflow icons as native artwork. [React Spectrum 2 source](https://github.com/adobe/react-spectrum/tree/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2) · [Spectrum Tokens source](https://github.com/adobe/spectrum-design-data/tree/a7c33c00c13b543ab75f71e0bd0360a1fed394a3/packages/tokens) · [Spectrum CSS Workflow Icons source](https://github.com/adobe/spectrum-css-workflow-icons/tree/37db6450fdc3fa8bb45b27cf6541e5e51dd946f8/icons/assets/svg)
 
-The Preview 7 captures are stored in the Preview 8 source tree. Original project material uses the Apache License 2.0. The RC1 distribution guide identifies upstream notices and licensing for an application that ships these controls. [Capture source files](https://github.com/recelilious/chrovelleaf/tree/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/docs/media) · [Project license](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/LICENSE) · [Distribution guide](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/distribution.md)
+The Preview 7 captures are stored in the Preview 8 source tree. Original project material uses the Apache License 2.0. The RC2 distribution guide identifies upstream notices and licensing for an application that ships these controls. [Capture source files](https://github.com/recelilious/chrovelleaf/tree/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/docs/media) · [Project license](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/LICENSE) · [Distribution guide](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/distribution.md)

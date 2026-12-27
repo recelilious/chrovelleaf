@@ -1,4 +1,4 @@
-# UnavailableMenuItemTrigger · Chrovelleaf RC1
+# UnavailableMenuItemTrigger · Chrovelleaf RC2
 
 https://recelilious.github.io/chrovelleaf/components/UnavailableMenuItemTrigger/
 
@@ -16,7 +16,7 @@ New to Slint? [Register the library in your application.](https://recelilious.gi
 
 ## In context
 
-See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/examples/menus-consumer/ui/main.slint#L228-L234).
+See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/examples/menus-consumer/ui/main.slint#L228-L234).
 
 Slint example excerpt
 
@@ -32,7 +32,7 @@ part-unavailable := UnavailableMenuItemTrigger {
 
 ## API reference
 
-Selected Slint declarations from RC1, including inherited members. See the family guide for defaults and usage.
+Selected Slint declarations from RC2, including inherited members. See the family guide for defaults and usage.
 
 | Name | Type or signature | Kind |
 | --- | --- | --- |
@@ -85,11 +85,11 @@ Selected Slint declarations from RC1, including inherited members. See the famil
 | `invalid-color` | `color` | out |
 | `border-color-token` | `color` | out |
 
-[Family guide](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/menus-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/ui/menus/items.slint)
+[Family guide](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/menus-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/ui/menus/items.slint)
 
 ## Run the example
 
-From the root of the [RC1 source checkout](https://github.com/recelilious/chrovelleaf/tree/85367d700b3e9ea3094392738245a1bcdb1060a7), run the family example with its lockfile.
+From the root of the [RC2 source checkout](https://github.com/recelilious/chrovelleaf/tree/02e0b35e532ee26d4f05ca40a08863e7935cf273), run the family example with its lockfile.
 
 Shell
 
@@ -97,7 +97,7 @@ Shell
 cargo run --locked --manifest-path examples/menus-consumer/Cargo.toml
 ```
 
-[Example source](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/examples/menus-consumer/ui/main.slint#L228)
+[Example source](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/examples/menus-consumer/ui/main.slint#L228)
 
 ## Platform evidence
 
@@ -110,7 +110,7 @@ These are the strongest recorded checks for this import. “Compared” covers s
 - Linux Wayland — Untested
 - Linux X11 — Untested
 
-[Test conditions](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/menus-verification.md#reproduce) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/menus-verification.md#known-differences)
+[Test conditions](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/menus-verification.md#reproduce) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/menus-verification.md#known-differences)
 
 ## Related imports
 

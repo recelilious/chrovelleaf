@@ -1,8 +1,8 @@
-# Platform support · Chrovelleaf RC1
+# Platform support · Chrovelleaf RC2
 
 https://recelilious.github.io/chrovelleaf/platforms/
 
-Use RC1 with Rust 1.95 or newer, Slint 1.19.1 and the winit backend. The application owns the window and event loop.
+Use RC2 with Rust 1.95 or newer, Slint 1.19.1 and the winit backend. The application owns the window and event loop.
 
 ## Windows
 
@@ -12,26 +12,26 @@ Supported on Windows 11 x64. Install the MSVC toolchain, Visual Studio C++ build
 
 Beta. The Wayland and X11 clients ran on Fedora 44 in WSLg, with XWayland for X11. Earlier builds also ran on private Weston and Xvfb displays. Native Linux desktop timing and compositor differences still need hardware testing.
 
-[Set up Fedora under WSLg](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/linux-wslg.md) · [Earlier virtual display checks](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/linux-servers.md)
+[Set up Fedora under WSLg](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/linux-wslg.md) · [Earlier virtual display checks](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/linux-servers.md)
 
 ## macOS
 
-Unsupported. Earlier Intel and Apple Silicon compile checks are available. RC1 has no Mac desktop verification.
+Unsupported. Earlier Intel and Apple Silicon compile checks are available. RC2 has no Mac desktop verification.
 
 ## Choosing a package
 
-Start with the [stock Cargo archive](https://recelilious.github.io/chrovelleaf/guides/first-window/). The [matching extended bundle](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-rc.1/chrovelleaf-extended-0.1.0-rc.1-v1.tar.gz) adds native accessibility and overlay behavior through patched dependencies. Compare the download against its entry in [SHA256SUMS](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-rc.1/SHA256SUMS). Follow the [licensing and distribution guide](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/distribution.md) before shipping an application.
+Start with the [stock Cargo archive](https://recelilious.github.io/chrovelleaf/guides/first-window/). The [matching extended bundle](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-rc.2/chrovelleaf-extended-0.1.0-rc.2-v1.tar.gz) adds native accessibility and overlay behavior through patched dependencies. [Compare the profiles and their limits](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/build.md#choose-a-runtime). Compare the download against its entry in [SHA256SUMS](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-rc.2/SHA256SUMS). Follow the [licensing and distribution guide](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/distribution.md) before shipping an application.
 
-Both packages passed the [six downstream checks](https://github.com/recelilious/chrovelleaf/blob/main/docs/rc-1.md#frozen-candidate) with software rendering on Windows and both WSLg client paths.
+Both packages passed the [six downstream checks](https://github.com/recelilious/chrovelleaf/blob/main/docs/rc-2.md#frozen-candidate) with software rendering on Windows and both WSLg client paths.
 
-## Upgrading to RC1
+## Upgrading to RC2
 
-Keep the `@chrovelleaf` import and `library_paths()` build setup. Pin the resolved package to `0.1.0-rc.1`.
+Keep the `@chrovelleaf` import and `library_paths()` build setup. Pin the resolved package to `0.1.0-rc.2`.
 
-- Use the extended bundle for one-step undo of text replacement. Stock Slint 1.19.1 still records deletion and insertion separately. [Replacement history](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/text-fields-verification.md#selection-replacement-history)
-- Set `notify-on-fine-escape: false` on `TableView` to dismiss a fine-pointer edit without a cancellation callback. The default preserves existing handlers. Explicit Cancel and coarse-pointer Escape still notify. [Table editing rules](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/tables-contract.md#model-and-input)
-- For stock NumberField navigation on Windows, call `remember_before_clear()` immediately before a focused custom sibling clears its own focus. Use the opt-in `windows-host` or low-level adapter. [Custom focus handoff](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/numberfield-stock-tab.md#when-the-host-explicitly-clears-a-sibling) · [Windows host setup](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/windows-host.md)
+- Use the extended bundle for one-step undo of text replacement. Stock Slint 1.19.1 still records deletion and insertion separately. [Replacement history](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/text-fields-verification.md#selection-replacement-history)
+- Set `notify-on-fine-escape: false` on `TableView` to dismiss a fine-pointer edit without a cancellation callback. The default preserves existing handlers. Explicit Cancel and coarse-pointer Escape still notify. [Table editing rules](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/tables-contract.md#model-and-input)
+- On Windows, the opt-in NumberField handoff lets Shift+Tab pass a decorative image after a custom sibling explicitly clears focus. Call `remember_before_clear()` immediately before the clear through `windows-host` or the low-level adapter. Unknown custom items and fields wholly outside a Flickable can still fall back to ordinary Tab traversal. [Windows regression](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/numberfield-stock-tab.md#rc2-regression-with-a-decorative-image) · [Windows host setup](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/windows-host.md)
 
-The stock [guarded dialog setup](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/overlays.md#stock-modal-commands) is unchanged. Stock Slint may still expose covered content as disabled or readable. The extended profile provides full provider-tree isolation.
+Use the stock [guarded dialog setup](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/overlays.md#stock-modal-commands) for background commands. Stock Slint may still expose covered content as disabled or readable. The extended profile provides full provider-tree isolation. Both profiles lack UI Automation Table and TableItem patterns and the AT-SPI Table interface. [Table accessibility limits](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/tables-accessibility.md#adapter-limits)
 
-[Release notes and known limits](https://github.com/recelilious/chrovelleaf/blob/main/docs/rc-1-release-notes.md) · [GitHub downloads](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-rc.1)
+[Release notes and known limits](https://github.com/recelilious/chrovelleaf/blob/main/docs/rc-2-release-notes.md) · [GitHub downloads](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-rc.2)

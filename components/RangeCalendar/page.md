@@ -1,4 +1,4 @@
-# RangeCalendar · Chrovelleaf RC1
+# RangeCalendar · Chrovelleaf RC2
 
 https://recelilious.github.io/chrovelleaf/components/RangeCalendar/
 
@@ -16,7 +16,7 @@ New to Slint? [Register the library in your application.](https://recelilious.gi
 
 ## In context
 
-See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/examples/dates-consumer/ui/main.slint#L115-L121).
+See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/examples/dates-consumer/ui/main.slint#L115-L121).
 
 Slint example excerpt
 
@@ -32,7 +32,7 @@ range-calendar := RangeCalendar {
 
 ## API reference
 
-Selected Slint declarations from RC1, including inherited members. See the family guide for defaults and usage.
+Selected Slint declarations from RC2, including inherited members. See the family guide for defaults and usage.
 
 | Name | Type or signature | Kind |
 | --- | --- | --- |
@@ -78,11 +78,11 @@ Selected Slint declarations from RC1, including inherited members. See the famil
 | `cancel-preview` | `()` | callback |
 | `leave-grid` | `()` | callback |
 
-[Family guide](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/dates-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/ui/dates/calendar.slint)
+[Family guide](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/dates-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/ui/dates/calendar.slint)
 
 ## Run the example
 
-From the root of the [RC1 source checkout](https://github.com/recelilious/chrovelleaf/tree/85367d700b3e9ea3094392738245a1bcdb1060a7), run the family example with its lockfile.
+From the root of the [RC2 source checkout](https://github.com/recelilious/chrovelleaf/tree/02e0b35e532ee26d4f05ca40a08863e7935cf273), run the family example with its lockfile.
 
 Shell
 
@@ -90,7 +90,7 @@ Shell
 cargo run --locked --manifest-path examples/dates-consumer/Cargo.toml
 ```
 
-[Example source](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/examples/dates-consumer/ui/main.slint#L115)
+[Example source](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/examples/dates-consumer/ui/main.slint#L115)
 
 ## Platform evidence
 
@@ -103,7 +103,7 @@ These are the strongest recorded checks for this import. “Compared” covers s
 - Linux Wayland — Untested
 - Linux X11 — Untested
 
-[Test conditions](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/dates-verification.md#reproduction) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/85367d700b3e9ea3094392738245a1bcdb1060a7/docs/dates-verification.md#known-differences)
+[Test conditions](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/dates-verification.md#reproduction) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/02e0b35e532ee26d4f05ca40a08863e7935cf273/docs/dates-verification.md#known-differences)
 
 ## Related imports
 
