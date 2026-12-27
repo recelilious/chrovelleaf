@@ -107,7 +107,7 @@ node reference/cards-reflow-compare.mjs "$capture/browser" "$capture/layout.json
 & ./tools/with-desktop.ps1 -Program $fixture -ArgumentList @('--reflow-trace', "$capture/windows")
 node reference/cards-reflow-compare.mjs "$capture/browser" "$capture/layout.json" "$capture/windows"
 node tools/check-consumer-package.mjs --audit --save-archive "$capture/archive"
-node tools/check-consumer-package.mjs --archive "$capture/archive/chrovelleaf-0.1.0-rc.2.crate" --run --fixture cards -- --headless-reflow "$capture/archive-run"
+node tools/check-consumer-package.mjs --archive "$capture/archive/chrovelleaf-0.1.0.crate" --run --fixture cards -- --headless-reflow "$capture/archive-run"
 node reference/cards-reflow-compare.mjs "$capture/browser" "$capture/layout.json" "$capture/archive-run"
 ```
 

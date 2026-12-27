@@ -2,7 +2,7 @@
 
 Native controls based on [Adobe's Spectrum 2](#adobe-spectrum-2-sources) for **Rust and Slint**. Import buttons, menus, tables and date pickers into your own Slint UI. Your application owns the window and state, and runs on winit without a browser or JavaScript runtime.
 
-**[Download RC2](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-rc.2)** · [Build your first window](docs/build.md#build-the-first-window) · [Browse 137 imports](docs/components.md) · [Interactive docs and AI guide](#published-release-documentation)
+**[Get the published RC2 release](#published-release-documentation)** · [Build with this copy](docs/build.md#build-the-first-window) · [Browse 137 imports](docs/components.md)
 
 <img src="https://raw.githubusercontent.com/recelilious/chrovelleaf/main/docs/media/preview.png" width="800" alt="Export settings in a native Slint app. PDF is selected, project metadata is checked and the progress bar shows the preview is complete.">
 
@@ -22,13 +22,13 @@ export component SaveButton inherits Button {
 }
 ```
 
-Download [`chrovelleaf-0.1.0-rc.2.crate`](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-rc.2/chrovelleaf-0.1.0-rc.2.crate) and [SHA256SUMS](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-rc.2/SHA256SUMS). [Verify the archive](docs/build.md#use-the-release-archive) and unpack it beside your app. Use Rust 1.95 or newer and Slint 1.19.1. RC2 is a GitHub pre-release.
+Build from this `0.1.0` source or [verify a matching local `chrovelleaf-0.1.0.crate`](docs/build.md#use-the-release-archive) and unpack it beside your app. Use Rust 1.95 or newer and Slint 1.19.1.
 
-## Upgrading from RC1
+## Updating an application
 
 **Shift+Tab now returns to the preceding field across a decorative image.** Previously, when the host explicitly cleared a focused sibling, reverse navigation could jump to the last control in the window. Keep calling `remember_before_clear()` just before clearing the scope. [NumberField example](https://github.com/recelilious/chrovelleaf/blob/main/docs/numberfield-stock-tab.md#rc2-regression-with-a-decorative-image)
 
-Update the path and exact version in Cargo for both build and runtime dependencies. Keep your `@chrovelleaf` imports and build-script registration. [Release notes](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-rc.2) · [Choose a runtime](docs/build.md#choose-a-runtime) · [Compatibility guarantees](https://github.com/recelilious/chrovelleaf/blob/main/docs/rc1-api.md)
+Update the path and exact version in Cargo for both build and runtime dependencies. Keep your `@chrovelleaf` imports and build-script registration. [Choose a runtime](docs/build.md#choose-a-runtime) · [Compatibility guarantees](https://github.com/recelilious/chrovelleaf/blob/main/docs/rc1-api.md)
 
 ## Windows integration
 

@@ -690,7 +690,7 @@ dependencies = [
 
 [[package]]
 name = "chrovelleaf"
-version = "0.1.0-rc.2"
+version = "0.1.0"
 dependencies = [
  "i-slint-core",
  "icu_collator",

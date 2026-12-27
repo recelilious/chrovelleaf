@@ -216,7 +216,8 @@ export function checkPackagedGuides(root) {
 }
 
 export function checkLocalSetup(root, {archive, bundle, directory, version}) {
-  const read = path => readFileSync(join(root, path), 'utf8').replaceAll('\r\n', '\n');
+  const read = path => readFileSync(join(root, path), 'utf8').replaceAll('\r\n', '\n')
+    .split(/(?=^## )/m).filter(section => !section.startsWith('## Published release documentation\n')).join('');
   const readme = read('README.md');
   const build = read('docs/build.md');
   const host = read('docs/windows-host.md');
@@ -244,9 +245,7 @@ export function checkLocalSetup(root, {archive, bundle, directory, version}) {
     throw Error('Archive setup must use a separate SHA256SUMS without embedding a release checksum.');
   }
 
-  for (const [path, guide] of [['README.md', readme], ['docs/build.md', build], ['docs/windows-host.md', host]]) {
-    const localSetup = guide.split(/^## /m)
-      .filter(part => !part.startsWith('Published release documentation\n')).join('\n');
+  for (const [path, localSetup] of [['README.md', readme], ['docs/build.md', build], ['docs/windows-host.md', host]]) {
     const files = localSetup.match(/chrovelleaf-(?:extended-)?\d[\w.+-]*\.(?:crate|tar\.gz)\b/g) ?? [];
     const stale = files.find(name => name !== archive && name !== bundle);
     if (stale) throw Error(`Stale archive in local setup in ${path}: ${stale}`);
@@ -254,6 +253,9 @@ export function checkLocalSetup(root, {archive, bundle, directory, version}) {
     const releases = localSetup.matchAll(/https:\/\/github\.com\/recelilious\/chrovelleaf\/releases\/(?:download|tag)\/v([\w.+-]+)/g);
     for (const [, release] of releases) {
       if (release !== version) throw Error(`Stale release link in local setup in ${path}: v${release}`);
+    }
+    if (/https:\/\/github\.com\/recelilious\/chrovelleaf\/releases\/latest\b/.test(localSetup)) {
+      throw Error(`Unversioned release link in local setup in ${path}. Use the matching version or a local archive.`);
     }
     if (/https:\/\/recelilious\.github\.io\/chrovelleaf\//.test(localSetup)) {
       throw Error(`Published website link in local setup in ${path}. Use a separate published release documentation section.`);
