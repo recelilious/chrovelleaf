@@ -1,0 +1,6 @@
+- [Home](Home)
+- [Visual tour](Visual-Tour)
+- [First window](First-Window)
+- [Settings panel](Settings-Panel)
+- [Preview 8 component index](https://github.com/recelilious/chrovelleaf/blob/3d3ed4f76a6848f28ac4eca8c3fbcc231647761a/docs/components.md)
+- [Preview 8 downloads](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-preview.8)
