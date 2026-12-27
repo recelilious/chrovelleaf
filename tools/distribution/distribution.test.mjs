@@ -7,14 +7,15 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { cargoExecutable, checkPublicPages, hasReviewedDependencies, parseConsumerOptions, runFixture, selectExecutable, verifyConsumer } from './consumer.mjs';
 import { checkLocalSetup, checkMembers, checkPackagedGuides, checkProvenance } from './inventory.mjs';
-import { auditedArchivePath, readPackageIdentity } from './package-identity.mjs';
+import { auditedArchivePath, packageIdentity, readPackageIdentity } from './package-identity.mjs';
 import { relocateManifest } from './manifest.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const inventory = () => JSON.parse(readFileSync(join(root, 'distribution-inventory.json'), 'utf8'));
 
 test('native evidence uses the retained basename for both legacy and current archives', () => {
-  for (const archive of ['chrovelleaf-0.1.0.crate', readPackageIdentity(root).archive]) {
+  const archives = new Set(['chrovelleaf-0.1.0.crate', 'chrovelleaf-0.1.0-rc.1.crate', readPackageIdentity(root).archive]);
+  for (const archive of archives) {
     assert.equal(auditedArchivePath(root, {archive}), join(root, archive));
     assert.throws(() => auditedArchivePath(root, {archive: '../' + archive}));
   }
@@ -139,65 +140,82 @@ test('every embedded artwork module is bound to reviewed source records and its 
   assert.throws(() => checkProvenance(undeclared, root), /Missing reviewed artwork sources/);
 });
 
-test('the local installation guide rejects stale Cargo pins, archive names and checksums', t => {
-  const source = readFileSync(join(root, 'docs/build.md'), 'utf8');
-  const identity = readPackageIdentity(root);
+const setupGuides = ['README.md', 'docs/build.md', 'docs/windows-host.md'];
+const checkoutVersion = readPackageIdentity(root).version;
+
+function stageInstallGuides(t, version) {
   const stage = mkdtempSync(join(tmpdir(), 'chrovelleaf-install-guide-'));
   t.after(() => rmSync(stage, {recursive: true, force: true}));
   mkdirSync(join(stage, 'docs'));
-  writeFileSync(join(stage, 'README.md'), readFileSync(join(root, 'README.md')));
-  const guide = join(stage, 'docs/build.md');
-  const host = join(stage, 'docs/windows-host.md');
-  const runtime = readFileSync(join(root, 'docs/windows-host.md'), 'utf8');
-  writeFileSync(host, runtime.replace(identity.version, '0.1.0'));
-  writeFileSync(guide, source);
-  assert.throws(() => checkLocalSetup(stage, identity), /Windows runtime/);
-  writeFileSync(host, runtime);
-  assert.doesNotThrow(() => checkLocalSetup(stage, identity));
+  for (const path of setupGuides) {
+    const guides = readFileSync(join(root, path), 'utf8').split(/(?=^## )/m);
+    writeFileSync(join(stage, path), guides.map(section => section.startsWith('## Published release documentation\n')
+      ? section : section.replaceAll(checkoutVersion, version)).join(''));
+  }
+  return stage;
+}
+
+const previousPackage = packageIdentity('0.1.0-rc.1');
+for (const version of new Set([checkoutVersion, '0.1.0-rc.2', '0.1.0'])) {
+  test(`the local installation guide for ${version} rejects stale Cargo pins, archive names and checksums`, t => {
+    const stage = stageInstallGuides(t, version);
+    const identity = packageIdentity(version);
+    const validate = () => checkLocalSetup(stage, identity);
+    assert.doesNotThrow(validate);
+
+    const host = join(stage, 'docs/windows-host.md');
+    const runtime = readFileSync(host, 'utf8');
+    writeFileSync(host, runtime.replace(`version = "=${version}"`, `version = "=${previousPackage.version}"`));
+    assert.throws(validate, /Windows runtime/);
+    writeFileSync(host, runtime);
+
+    const guide = join(stage, 'docs/build.md');
+    const source = readFileSync(guide, 'utf8');
+    for (const [stale, error] of [
+      [source.replace(`version = "=${version}"`, `version = "=${previousPackage.version}"`), /exact Cargo version/],
+      [source.replace(`path = "../${identity.directory}"`, `path = "../${previousPackage.directory}"`), /local chrovelleaf/],
+      [source.replace(`$archive = '${identity.archive}'`, `$archive = '${previousPackage.archive}'`), /Archive setup must name/],
+      [source.replace(`tar -xf ${identity.archive}`, `tar -xf ${previousPackage.archive}`), /Archive setup must name/],
+      [source.replace(identity.bundle, previousPackage.bundle), /Archive setup must name/],
+      [source.replace('## Use the release archive', '$&\n\nSHA-256 `' + 'a'.repeat(64) + '`'), /separate SHA256SUMS/],
+    ]) {
+      assert.notEqual(stale, source, 'The negative case must change the current guide');
+      writeFileSync(guide, stale);
+      assert.throws(validate, error);
+    }
+  });
+
+  test(`the shipped instructions for ${version} keep the published release separate from the local package`, t => {
+    const stage = stageInstallGuides(t, version);
+    const identity = packageIdentity(version);
+    const validate = () => checkLocalSetup(stage, identity);
+    assert.doesNotThrow(validate);
+
+    const previous = 'https://github.com/recelilious/chrovelleaf/releases/';
+    for (const [path, link, error] of [
+      ['README.md', `[Download RC1](${previous}tag/v${previousPackage.version})`, /Stale release link.*README/],
+      ['docs/build.md', `[Download checksums](${previous}download/v${previousPackage.version}/SHA256SUMS)`, /Stale release link.*build/],
+      ['docs/build.md', `Unpack \`${previousPackage.archive}\` first.`, /Stale archive.*build/],
+      ['docs/windows-host.md', '[Tutorial](https://recelilious.github.io/chrovelleaf/guides/first-window/)', /Published website link.*windows-host/],
+      ['docs/build.md', '[Example](https://github.com/recelilious/chrovelleaf/tree/85367d700b3e9ea3094392738245a1bcdb1060a7/examples/consumer)', /External checkout example.*build/],
+    ]) {
+      const target = join(stage, path);
+      const guide = readFileSync(target, 'utf8');
+      writeFileSync(target, link + '\n\n' + guide);
+      assert.throws(validate, error);
+      writeFileSync(target, guide);
+    }
+  });
+}
+
+test('shipping guides reject stale fixture archive commands', t => {
+  const stage = stageInstallGuides(t, checkoutVersion);
   const sample = join(stage, 'docs/fixture.md');
   writeFileSync(join(stage, 'distribution-inventory.json'), JSON.stringify({files: {'docs/build.md': {}, 'docs/fixture.md': {}}}));
   writeFileSync(join(stage, 'Cargo.toml'), readFileSync(join(root, 'Cargo.toml')));
-  writeFileSync(sample, 'node tools/check-consumer-package.mjs --archive ./chrovelleaf-0.0.1.crate');
-  writeFileSync(guide, 'Fixture reproduction');
+  writeFileSync(sample, `node tools/check-consumer-package.mjs --archive ./${previousPackage.archive}`);
+  writeFileSync(join(stage, 'docs/build.md'), 'Fixture reproduction');
   assert.throws(() => checkPackagedGuides(stage), /Stale archive in docs\/fixture.md/);
-  writeFileSync(guide, source);
-  for (const [stale, error] of [
-    [source.replace(`version = "=${identity.version}"`, 'version = "=0.1.0"'), /exact Cargo version/],
-    [source.replace(`path = "../${identity.directory}"`, 'path = "../chrovelleaf-0.1.0"'), /local chrovelleaf/],
-    [source.replace(`$archive = '${identity.archive}'`, "$archive = 'chrovelleaf-0.1.0.crate'"), /Archive setup must name/],
-    [source.replace(`tar -xf ${identity.archive}`, 'tar -xf chrovelleaf-0.1.0.crate'), /Archive setup must name/],
-    [source.replace(identity.bundle, 'chrovelleaf-extended-0.1.0-v1.tar.gz'), /Archive setup must name/],
-    [source.replace('## Use the release archive', '$&\n\nSHA-256 `' + 'a'.repeat(64) + '`'), /separate SHA256SUMS/],
-  ]) {
-    assert.notEqual(stale, source, 'The negative case must change the current guide');
-    writeFileSync(guide, stale);
-    assert.throws(() => checkLocalSetup(stage, identity), error);
-  }
-});
-
-test('the shipped instructions keep the published release separate from the local package', t => {
-  const identity = readPackageIdentity(root);
-  const stage = mkdtempSync(join(tmpdir(), 'chrovelleaf-install-links-'));
-  t.after(() => rmSync(stage, {recursive: true, force: true}));
-  mkdirSync(join(stage, 'docs'));
-  const paths = ['README.md', 'docs/build.md', 'docs/windows-host.md'];
-  for (const path of paths) writeFileSync(join(stage, path), readFileSync(join(root, path)));
-  assert.doesNotThrow(() => checkLocalSetup(stage, identity));
-
-  const previous = 'https://github.com/recelilious/chrovelleaf/releases/';
-  for (const [path, link, error] of [
-    ['README.md', `[Download Beta 2](${previous}tag/v0.1.0-beta.2)`, /Stale release link.*README/],
-    ['docs/build.md', `[Download checksums](${previous}download/v0.1.0-beta.2/SHA256SUMS)`, /Stale release link.*build/],
-    ['docs/build.md', 'Unpack `chrovelleaf-0.1.0-beta.2.crate` first.', /Stale archive.*build/],
-    ['docs/windows-host.md', '[Tutorial](https://recelilious.github.io/chrovelleaf/guides/first-window/)', /Published website link.*windows-host/],
-    ['docs/build.md', '[Example](https://github.com/recelilious/chrovelleaf/tree/8d7736d01afac08d92515330426a41ffcf0f0eb7/examples/consumer)', /External checkout example.*build/],
-  ]) {
-    const target = join(stage, path);
-    const guide = readFileSync(target, 'utf8');
-    writeFileSync(target, link + '\n\n' + guide);
-    assert.throws(() => checkLocalSetup(stage, identity), error);
-    writeFileSync(target, guide);
-  }
 });
 
 test('license declarations cannot remove required upstream texts or make them optional', () => {

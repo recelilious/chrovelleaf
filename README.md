@@ -2,7 +2,7 @@
 
 Native controls based on [Adobe's Spectrum 2](#adobe-spectrum-2-sources) for **Rust and Slint**. Import buttons, menus, tables and date pickers into your own Slint UI. Your application owns the window and state, and runs on winit without a browser or JavaScript runtime.
 
-**[Download RC1](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-rc.1)** · [Build your first window](docs/build.md#build-the-first-window) · [Browse 137 imports](docs/components.md) · [Interactive docs and AI guide](#published-release-documentation)
+**[Get the published RC1 release](#published-release-documentation)** · [Build with this copy](docs/build.md#build-the-first-window) · [Browse 137 imports](docs/components.md)
 
 <img src="https://raw.githubusercontent.com/recelilious/chrovelleaf/main/docs/media/preview.png" width="800" alt="Export settings in a native Slint app. PDF is selected, project metadata is checked and the progress bar shows the preview is complete.">
 
@@ -22,13 +22,13 @@ export component SaveButton inherits Button {
 }
 ```
 
-Start with [`chrovelleaf-0.1.0-rc.1.crate`](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-rc.1/chrovelleaf-0.1.0-rc.1.crate) and [SHA256SUMS](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-rc.1/SHA256SUMS). [Verify the archive](docs/build.md#use-the-release-archive) and unpack it beside your app. Use Rust 1.95 or newer and Slint 1.19.1. RC1 is available on GitHub only.
+This development checkout uses `0.1.0-rc.2`. Build from this source or [verify a local `chrovelleaf-0.1.0-rc.2.crate`](docs/build.md#use-the-release-archive) and unpack it beside your app. Use Rust 1.95 or newer and Slint 1.19.1.
 
-## What changed in RC1
+## Editing and focus
 
-Upgrading from Beta 2? Update both the path and exact version in Cargo. Keep `@chrovelleaf` and your build-script registration. [Migration notes](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-rc.1) · [Compatibility guarantees](https://github.com/recelilious/chrovelleaf/blob/main/docs/rc1-api.md)
+When switching versions, update both the path and exact version in Cargo. Keep `@chrovelleaf` and your build-script registration. [Compatibility guarantees](https://github.com/recelilious/chrovelleaf/blob/main/docs/rc1-api.md)
 
-- **Undo a text replacement in one step** with the [extended workspace](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0-rc.1/chrovelleaf-extended-0.1.0-rc.1-v1.tar.gz). Stock Slint still uses two steps.
+- **Undo a text replacement in one step** with the [extended workspace](docs/build.md#use-the-release-archive). Stock Slint still uses two steps.
 - **Dismiss a table edit with Escape** without notifying the host of an explicit cancellation. Set `notify-on-fine-escape: false` for fine-pointer input. The default preserves existing callbacks.
 - **Keep the Tab order after clearing a sibling’s focus.** Call `remember_before_clear()` on the Windows host handle just before clearing the scope. [NumberField example](https://github.com/recelilious/chrovelleaf/blob/main/docs/numberfield-stock-tab.md#when-the-host-explicitly-clears-a-sibling)
 
@@ -61,6 +61,8 @@ All six RC1 downstream applications rendered 20 pages, mounted 136 visual contro
 | Contribute a fix or comparison | [Contribution guide](https://github.com/recelilious/chrovelleaf/blob/main/CONTRIBUTING.md) · [Project charter](https://github.com/recelilious/chrovelleaf/blob/main/docs/charter.md) |
 
 ## Published release documentation
+
+RC1 is the current public release on GitHub. Its downloads and published tutorials use `0.1.0-rc.1`. [RC1 downloads and release notes](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0-rc.1)
 
 **[RC1 documentation](https://recelilious.github.io/chrovelleaf/)** · [First window](https://recelilious.github.io/chrovelleaf/guides/first-window/) · [Interactive examples](https://recelilious.github.io/chrovelleaf/components/) · [Use with your AI agent](https://recelilious.github.io/chrovelleaf/agents/)
 
