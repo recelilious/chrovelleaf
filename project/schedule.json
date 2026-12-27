@@ -1,6 +1,22 @@
 {
   "format": 1,
   "repo": "recelilious/chrovelleaf",
+  "rc1": {
+    "plan": "docs/rc-1.md",
+    "trackingIssue": 722,
+    "candidateIssue": 730,
+    "candidate": {
+      "version": "0.1.0-rc.1",
+      "published": false,
+      "revision": "85367d700b3e9ea3094392738245a1bcdb1060a7",
+      "sha256": {
+        "SHA256SUMS": "e6bcfa29d4ce7df4dfc1e11576070490558fe433d2f96170e2d5e9abed8493bd",
+        "chrovelleaf-0.1.0-rc.1.crate": "ead28a79f4d679439ea24e2638b143f3147716a071cb6d7f2ccc09b6bfad4354",
+        "chrovelleaf-extended-0.1.0-rc.1-v1.tar.gz": "8d098885ec4cafc1668a9457fc25ae400c0f8207dc798bd67d6c085c79bbcccd",
+        "source-audit.json": "95627e50c8efe271fef5c4200045b6e5a4c960f71ee033a2adf1e2f9b8eed3b0"
+      }
+    }
+  },
   "beta2": {
     "plan": "docs/beta-2.md",
     "trackingIssue": 712,
@@ -383,6 +399,20 @@
     }
   ],
   "tasks": [
+    {
+      "id": "rc1-candidate",
+      "issue": 730,
+      "title": "Freeze RC1 and verify both archives in clean downstream applications",
+      "owner": "root",
+      "branch": "codex/rc1-candidate",
+      "pr": null,
+      "needs": [
+        "rc1"
+      ],
+      "status": "in-progress",
+      "acceptance": "Freeze the four files at one revision. Verify both profiles with clean Windows, WSLg Wayland and XWayland clients. Complete NumberField desktop evidence. Keep the candidate private.",
+      "resume": "Frozen at 85367d70. Both profiles use the same crate. Keep the local candidate and verify the saved live records against each build before a release decision."
+    },
     {
       "id": "rc1",
       "issue": 722,
