@@ -1,6 +1,49 @@
 {
   "format": 1,
   "repo": "recelilious/chrovelleaf",
+  "rc1": {
+    "plan": "docs/rc-1.md",
+    "trackingIssue": 722,
+    "candidateIssue": 730,
+    "candidate": {
+      "version": "0.1.0-rc.1",
+      "published": false,
+      "revision": "85367d700b3e9ea3094392738245a1bcdb1060a7",
+      "sha256": {
+        "SHA256SUMS": "e6bcfa29d4ce7df4dfc1e11576070490558fe433d2f96170e2d5e9abed8493bd",
+        "chrovelleaf-0.1.0-rc.1.crate": "ead28a79f4d679439ea24e2638b143f3147716a071cb6d7f2ccc09b6bfad4354",
+        "chrovelleaf-extended-0.1.0-rc.1-v1.tar.gz": "8d098885ec4cafc1668a9457fc25ae400c0f8207dc798bd67d6c085c79bbcccd",
+        "source-audit.json": "95627e50c8efe271fef5c4200045b6e5a4c960f71ee033a2adf1e2f9b8eed3b0"
+      },
+      "acceptance": {
+        "result": "passed",
+        "clients": 6,
+        "renderer": "software",
+        "profiles": [
+          "stock",
+          "extended"
+        ],
+        "targets": [
+          "windows-winit",
+          "linux-wslg-wayland",
+          "linux-wslg-xwayland"
+        ],
+        "pageLogSha256": "e396b737817c3a88e57bbd1902d9c693cc95dd84ccb94734b434cd13562ccb8d",
+        "lockfiles": {
+          "stock": "bf52e425ae0b8057bf4bd38a125b3edf128df79065a0139c9890c6778166a867",
+          "extended": "f27145c785eb8e07242ae03c9c819d766ef120147949bf4f4d720986a686dc74"
+        },
+        "bundleManifestSha256": "bd4c95f7c25e98c65f382cf7bc4a830bd75e09e1ab6f63ea875d8920dbd2577b",
+        "numberFieldDesktop": {
+          "observations": 72,
+          "light": 36,
+          "dark": 36,
+          "fixtureSha256": "caea106ea043c03170db94c2ac9e806ea25cb66b602ea34c9fdbbf37493594a8"
+        },
+        "evidence": "docs/rc-1.md#frozen-candidate"
+      }
+    }
+  },
   "beta2": {
     "plan": "docs/beta-2.md",
     "trackingIssue": 712,
@@ -383,6 +426,20 @@
     }
   ],
   "tasks": [
+    {
+      "id": "rc1-candidate",
+      "issue": 730,
+      "title": "Freeze RC1 and verify both archives in clean downstream applications",
+      "owner": "root",
+      "branch": "codex/rc1-candidate",
+      "pr": 731,
+      "needs": [
+        "rc1"
+      ],
+      "status": "done",
+      "acceptance": "Freeze the four files at one revision. Verify both profiles with clean Windows, WSLg Wayland and XWayland clients. Complete NumberField desktop evidence. Keep the candidate private.",
+      "resume": "Six external applications passed on Windows and WSLg. All 72 NumberField desktop observations matched. Retain the four frozen files from 85367d70 for a separate GitHub pre-release decision. See docs/rc-1.md."
+    },
     {
       "id": "rc1",
       "issue": 722,
