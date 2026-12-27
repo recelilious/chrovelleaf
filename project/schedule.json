@@ -393,9 +393,9 @@
       "needs": [
         "publish-beta2"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Finish the three release prerequisites before the targeted input changes. Record evidence and limitations. Do not tag or publish.",
-      "resume": "See docs/rc-1.md for sequencing, scope and evidence."
+      "resume": "Development changes and package integration passed at 3aead878. See docs/rc-1.md. No freeze, tag, registry upload or publication. Finish the partial Windows desktop capture in an exclusive session."
     },
     {
       "id": "rc1-api",
@@ -451,9 +451,9 @@
         "rc1-rust",
         "rc1-package"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Match the pinned control for replacement and redo, preserving normal typing, callbacks and selection behavior.",
-      "resume": "Verify selection replacement and undo/redo against pinned sources."
+      "resume": "Extended selection replacement, Undo and Redo passed the offscreen fixture with a stock two-step control. See docs/text-fields-verification.md."
     },
     {
       "id": "rc1-table",
@@ -467,9 +467,9 @@
         "rc1-rust",
         "rc1-package"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compare fine-pointer Escape and explicit Cancel with the pinned source, preserving existing application handlers and keys.",
-      "resume": "Review the existing host callback contract and pinned fine-pointer Escape behavior."
+      "resume": "Opt-in fine-pointer Escape, explicit cancellation and focus after a reorder passed the Windows offscreen fixture. See docs/tables-verification.md."
     },
     {
       "id": "rc1-focus",
@@ -483,9 +483,9 @@
         "rc1-rust",
         "rc1-package"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Keep the disabled editor handoff intact and cover both traversal directions with no stale origin after intervening input.",
-      "resume": "Check the explicit sibling focus-clear contract against the retained Chromium traversal."
+      "resume": "Explicit scope handoff passed both directions and themes offscreen. Light desktop matched the first 34 of 36 frames before foreground loss. See docs/numberfield-stock-tab.md."
     },
     {
       "id": "publish-beta2",
