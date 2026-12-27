@@ -345,9 +345,9 @@
       "needs": [
         "publish-beta1"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Carry over the accepted Beta 1 inputs. Close three P0 items, then validate high-impact P1 integrations. Do not publish.",
-      "resume": "See docs/beta-2.md for scope and acceptance."
+      "resume": "P0 and focused P1 integration complete. See docs/beta-2.md for evidence and limits. Keep public Beta 1 until a separate candidate and release decision."
     },
     {
       "id": "beta2-package",
@@ -359,9 +359,9 @@
       "needs": [
         "publish-beta1"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Reject stale installation pins and checksums. Preserve public guides for Beta 1 and verify unique stock and extended names.",
-      "resume": "See docs/beta-2.md for scope and acceptance."
+      "resume": "a0713ae4 archive audit and offline extended preparation passed. Stock and embedded crate digests match. Rebuild and freeze only at candidate selection."
     },
     {
       "id": "beta2-modal",
@@ -373,9 +373,9 @@
       "needs": [
         "publish-beta1"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Prevent covered activation, preserve the sibling and restore focus across nested and interrupted dialogs with documented stock bindings.",
-      "resume": "See docs/beta-2.md for scope and acceptance."
+      "resume": "Windows stock UIA covered command counts dropped from one per layer to zero with the guard. Sibling, reversal and focus fallback passed. Full provider isolation still requires the extended host."
     },
     {
       "id": "beta2-runtime",
@@ -387,9 +387,9 @@
       "needs": [
         "publish-beta1"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Compose per-window input, capture cancellation and preferences. Retain existing host APIs and avoid idle or per-frame polling.",
-      "resume": "See docs/beta-2.md for scope and acceptance."
+      "resume": "The combined host passed 66 library tests and downstream checks. Standalone capture still links. Keep the runtime feature optional."
     },
     {
       "id": "beta2-example",
@@ -403,9 +403,9 @@
         "beta2-modal",
         "beta2-runtime"
       ],
-      "status": "blocked",
+      "status": "done",
       "acceptance": "Use the packaged library in one consumer. Check focus, cancellation, preferences and modal behavior. Document remaining P1 exceptions.",
-      "resume": "See docs/beta-2.md for scope and acceptance."
+      "resume": "The packaged consumer passed disabled-editor traversal in both directions, modal restoration and menu checks. All 12 capture paths passed. See docs/beta-2.md for the compatibility check and remaining exceptions."
     },
     {
       "id": "publish-beta1",

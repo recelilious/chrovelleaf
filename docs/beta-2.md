@@ -22,7 +22,7 @@ Run `node tools/check-release-api.mjs PATH_TO_UNPACKED_CRATE` from a full checko
 
 ## Targeted results
 
-The local development package at [a1857f0f](https://github.com/recelilious/chrovelleaf/commit/a1857f0f7bca9c89d1eb0628f755eb9921ef68bb) contained 189 stock files. The extended source bundle had 48 manifest entries, the identical stock crate, prepared Divider placement and the Windows Unicode packet fix. The bundle loaded its staged modules and its extracted verifier matched the embedded archive, source revision and crate version. Later changes to the example, checks and instructions are outside those bytes. This is development evidence. No public tag, frozen release candidate or registry upload is implied.
+The local development package at [a1857f0f](https://github.com/recelilious/chrovelleaf/commit/a1857f0f7bca9c89d1eb0628f755eb9921ef68bb) contained 189 stock files. The extended source bundle had 48 manifest entries, the identical stock crate, prepared Divider placement and the Windows Unicode packet fix. The bundle loaded its staged modules and its extracted verifier matched the embedded archive, source revision and crate version. The final development repack at [a0713ae4](https://github.com/recelilious/chrovelleaf/commit/a0713ae4f222b24e9eed9a5111a37960b37b894d) passed the archive audit, API comparison, embedded digest check and offline preparation. All 189 file paths matched. Only three guides and Cargo revision metadata changed, so the earlier runtime checks still apply. This is development evidence. No public tag, frozen release candidate or registry upload is implied.
 
 | Path | What passed |
 | --- | --- |
