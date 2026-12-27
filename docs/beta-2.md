@@ -34,6 +34,12 @@ The stock audit covers 189 files. The extended manifest covers 48 entries. Both 
 
 Before freezing, we corrected stale archive names in five packaged fixture guides and added a check for old names in commands. Against the integration archive at `a1857f0f`, only seven guides and Cargo revision metadata changed. We reused the Windows behavior and compatibility results below. To reproduce the candidate checks, use the [stock consumer](release-verification.md#run-a-retained-stock-build) and [extended consumer](extended-workspace-verification.md#render-all-public-imports-from-an-extended-bundle) from the tested revision.
 
+## Published documentation
+
+Use the [Beta 2 first window](https://recelilious.github.io/chrovelleaf/guides/first-window/) and [settings panel](https://recelilious.github.io/chrovelleaf/guides/settings-panel/) for the current setup. Both compiled in a new Windows Cargo project against the public download. The tag and frozen archives preserve the pre-publication README. Follow the [release notes](beta-2-release-notes.md) for the download links and upgrade instructions.
+
+The [Pages build](https://github.com/recelilious/chrovelleaf/commit/91ce53a5f67fb3a51c574e1bec9595fcae8fd1de) uses the frozen source for declarations and the [published guide sources](https://github.com/recelilious/chrovelleaf/commit/cb17fbd760ab9c9f372ecb6ac20a62eb22c9e16d) for setup. Local Chromium checks covered 144 pages, 8,820 references and all 137 Adobe React Spectrum examples. We matched 24 deployed files against the build and verified the public home, first window, Dialog, agent and platform pages in headless Chrome 159 at 1512 pixels wide and Edge 159 at 390 pixels. These browser checks cover the site. The native acceptance results above come from the six Rust applications.
+
 ## Integration requirements
 
 1. **Package identity** (#713). Carry the same unique version through Cargo, the stock archive, the embedded crate and the extended bundle. A first-time user following the packaged README and installation instructions must build against the unpacked library without fetching a previous preview. Check the actual archive and reject negative cases. Avoid a circular dependency on the archive's own digest.
