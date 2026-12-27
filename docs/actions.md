@@ -83,13 +83,31 @@ S2 `src/ActionBar.tsx` (`ActionBar` and `useActionBarContainer`), `src/ListView.
 
 The host overlays the collection bar at the bottom of a clipping viewport, with 8 logical px on the inline sides, room for any overlapping scrollbar, and a maximum width of 960. Align the bar’s untransformed bottom with the viewport bottom. In both standalone and collection placement the contents rest 8 px above that edge, with the outer layout box staying at its host position. The standalone bar appears and disappears immediately. With `collection-hosted: true`, the contents travel between one bar height below the host edge and the resting position. Entry and exit use 200 ms and the S2 cubic Bézier `(0.45, 0, 0.4, 1)`. A reversal starts at the sampled position and shortens the time by the CSS reversing factor. The bar maintains full opacity. Bind the ListView’s `content-bottom-inset` to `collection-bottom-inset` to reserve the measured bar height plus 16 px in the scroll content and the keyboard reveal area. The viewport height stays fixed. The inset is zero once the exit completes.
 
-First selection leaves keyboard focus where it was. Positive selection changes and select-all update `displayed-count-text` without restarting motion or emitting events. Clear sets `shown` false and retains the last displayed string, controls, focus eligibility, access to actions and scroll inset until exit ends. Only the exposed portion receives pointer hits. A child that still holds keyboard focus can activate after its pointer hit region slides below the clip. Action items stay host-controlled throughout. Reselection sets the label immediately, reverses any running exit in place and cancels focus restoration. When the exit finishes with focus still inside the bar, `restore-focus()` lets the host focus the original trigger if it survives or choose a collection fallback. A move to another control during exit leaves focus there. Each distinct Escape or Clear button activation requests clearing while the bar is presented, including during exit. Key repeat does not emit another request.
+First selection leaves keyboard focus where it was. Positive selection changes and select-all update `displayed-count-text` without restarting motion or emitting events. Clear sets `shown` false and retains the last displayed string, controls and scroll inset until exit ends. By default the bar remains enabled while `presented` is true. Only the exposed portion receives pointer hits. A child that still holds keyboard focus can activate after its pointer hit region slides below the clip. Action items stay host-controlled throughout. Reselection sets the label immediately, reverses any running exit in place and cancels focus restoration. When the exit finishes with focus still inside the bar, `restore-focus()` lets the host focus the original trigger if it survives or choose a collection fallback. A move to another control during exit leaves focus there. Each distinct Escape or Clear button activation requests clearing while the bar is presented and enabled. Key repeat does not emit another request.
 
 To follow the browser's keyboard sequence when the trigger is gone, the collection example focuses a neutral `FocusScope` after the viewport. The next Tab advances to the following control, Shift+Tab enters the collection, and ArrowDown leaves the collection alone. The scope takes focus programmatically and is skipped during ordinary traversal. The host still chooses its fallback in `restore-focus()`. [Keyboard and provider replay](https://github.com/recelilious/chrovelleaf/blob/74f37814903c28db148a48f4f9492ff51a10c6ce/docs/action-bar-restoration-anchor.md)
 
 ActionBar’s `reduced-motion` defaults to false, matching the pinned collection transition under both browser media preferences. A host can set it to true or bind it to its own motion policy, including `provider.settings.reduced-motion`. An explicit opt-out makes visibility, inset and dismissal focus update immediately and keeps the same 8 px resting placement. The contained buttons use the same explicit motion input.
 
 The native control keeps its buttons in a fixed, noninteractive Flickable that clips their paint and pointer hit regions at the host edge. Slint 1.19.1 keeps the actual focused item when a Flickable clips it. This lets the focused action handle its ordinary keyboard events until dismissal. The host still clips the moving surface and shadow to its viewport. [Slint item visibility](https://github.com/slint-ui/slint/blob/v1.19.1/internal/core/item_tree.rs)
+
+#### ActionBar behind a modal
+
+In the [overlay host example](overlays.md), place the ActionBar inside `OverlayFocusBackground` and bind it to that window's `OverlayFocusHost`. For a bar inside a modal covered by a nested modal, use the parent layer's `interactive` output as its eligibility signal.
+
+```slint
+selection-actions := ActionBar {
+    enabled: self.presented && focus-host.background-enabled;
+    selected-count: root.selected-count;
+    items: [{ key: "copy", text: "Copy" }];
+    activated(key) => { root.run-selection-command(key); }
+    clear-selection => { root.clear-selection(); }
+}
+```
+
+While disabled, the bar's commands and Clear button use their disabled states, and Escape in the bar cannot emit `clear-selection()`. The binding covers pointer, keyboard and provider requests during the entire retained exit. Selection, count, layout and transition timing follow their own inputs. When the host enables a still-presented bar again, its eligible actions can resume immediately. A separate window supplies its own eligibility. Direct calls to the host's command functions or callbacks remain under host control.
+
+The pinned Spectrum 2 ActionBar retains its exit while React Aria's open modal uses `ariaHideOutside` with `shouldUseInert: true`. In stock Slint, covered ActionBar nodes can remain discoverable as disabled or readable content, and a provider can retain an action handle. The binding guards widget activation locally. Full window-tree isolation is available with the extended workspace. [Pinned ActionBar](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/ActionBar.tsx) · [Pinned React Aria modal overlay](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria/src/overlays/useModalOverlay.ts) · [Provider isolation](https://github.com/recelilious/chrovelleaf/blob/main/docs/modal-provider-isolation.md)
 
 ## Pinned browser observations
 
