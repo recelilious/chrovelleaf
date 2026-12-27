@@ -12,6 +12,7 @@ import tempfile
 import time
 
 SLOWDOWN = 128
+STOCK_EARLY_CLOSE_MS = 60
 HOST = "Chrovelleaf modal collection host"
 SIBLING = "Chrovelleaf modal collection sibling"
 COPY = "Collection Copy"
@@ -239,11 +240,18 @@ def exercise(process, directory, provider, profile, require_offscreen, diagnose_
         assert actual["shown"] == before["shown"] and actual["presented"], actual
         return {**result, "countersAfter": actual}
 
-    def uncovered_toolbar():
-        current = toolbar(details=require_offscreen)
+    def commands_in_clip(current, clip_bottom):
+        return all((item := current.get(name)) and not item["offscreen"]
+                   and (bounds := item["bounds"]) and bounds["height"] > 0 and bounds["y"] < clip_bottom
+                   for name in (COPY, CLEAR))
+
+    def uncovered_toolbar(clip_bottom=None):
+        current = toolbar(details=require_offscreen or clip_bottom is not None)
         if set(current) != {COPY, CLEAR, COUNT}:
             return None
         if guard_actions and not all(current[name]["enabled"] and current[name]["invoke"] for name in (COPY, CLEAR)):
+            return None
+        if clip_bottom is not None and not commands_in_clip(current, clip_bottom):
             return None
         return current
 
@@ -450,8 +458,20 @@ def exercise(process, directory, provider, profile, require_offscreen, diagnose_
             assert modal_and_sibling["clears"] == overlap["clears"], modal_and_sibling
         else:
             assert COPY in covered and fresh is True and modal_and_sibling["copies"] > before + 1, (covered, fresh, modal_and_sibling)
+        early_close = None
         late = None
-        if extended or guard_actions:
+        if guard_actions and not after_removal:
+            sample = app("early exit under modal", lambda data: data["modalOpen"] and data["presented"]
+                         and not data["shown"] and data["exitMs"] >= STOCK_EARLY_CLOSE_MS * SLOWDOWN)
+            ordinary = provider.lookup(OPEN, details=True)
+            assert ordinary and ordinary["bounds"], ordinary
+            # At scale 1, the opener sits at y=16 and the collection clip ends at y=282.
+            clip_bottom = ordinary["bounds"]["y"] - 16 + 282
+            visible = toolbar(details=True)
+            assert commands_in_clip(visible, clip_bottom), (sample, clip_bottom, visible)
+            assert all(not visible[name]["enabled"] for name in (COPY, CLEAR)), visible
+            early_close = {"sample": sample, "clipBottom": clip_bottom, "coveredToolbar": visible}
+        if extended or (guard_actions and after_removal):
             late = app("late exit under modal", lambda data:
                        data["modalOpen"] and data["presented"]
                        and data["exitMs"] >= (150 if require_offscreen else 145) * SLOWDOWN)
@@ -473,17 +493,18 @@ def exercise(process, directory, provider, profile, require_offscreen, diagnose_
         focus(OPEN)
         current = toolbar()
         if (extended or guard_actions) and not after_removal:
-            current = wait("uncovered retained toolbar", uncovered_toolbar, timeout=1.5)
+            current = wait("uncovered retained toolbar",
+                           lambda: uncovered_toolbar(early_close["clipBottom"] if early_close else None), timeout=1.5)
             if require_offscreen:
                 assert all(item["offscreen"] for item in current.values()), current
             before_uncovered = snapshot()["copies"]
             invoke(COPY)
-            app("restored late Copy callback", lambda data: data["copies"] == before_uncovered + 1
+            app("restored Copy callback during exit", lambda data: data["copies"] == before_uncovered + 1
                 and data["exitingCopies"] >= 1)
             if guard_actions:
                 before_clear = snapshot()["clears"]
                 invoke(CLEAR)
-                app("restored late Clear callback", lambda data: data["clears"] == before_clear + 1
+                app("restored Clear callback during exit", lambda data: data["clears"] == before_clear + 1
                     and data["presented"] and not data["shown"])
         if not after_removal:
             app("toolbar still exiting before reversal", lambda data: data["presented"] and not data["shown"])
@@ -505,6 +526,8 @@ def exercise(process, directory, provider, profile, require_offscreen, diagnose_
             "held": after_held, "freshCoveredInvoke": fresh, "activeCounters": modal_and_sibling,
             "late": late, "restored": restored, "restoredToolbar": current, "stale": stale, "final": final,
         }
+        if early_close:
+            profiles[phase]["earlyClose"] = early_close
     result = {"provider": provider.name, "animationSlowdown": SLOWDOWN, "dialogMotion": "instant", "profile": profile,
               "offscreen": clipping, "scenarios": profiles}
     if guard_actions:
