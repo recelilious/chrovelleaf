@@ -2,7 +2,29 @@
 
 ## Windows host capture integration
 
-Enable the optional `windows-menu-capture` Cargo feature for a Windows application using the Slint winit backend. Install one `chrovelleaf::menus::WindowsMenuCapture` for each displayed window containing command menus. Hold the returned registration on the UI thread until the window closes. The registration uses a weak component handle. A duplicate install reports `AlreadyExists`, and dropping the original registration allows a fresh install.
+If a pressed command loses mouse capture and the pointer returns to the row, stock winit can still deliver the release. Enable `windows-menu-capture` on your Chrovelleaf **runtime** dependency to cancel that interrupted press. Use the same revision as your build dependency. Keep your existing menu logic and application callbacks.
+
+### Single main window on the development branch
+
+Replace the final `ui.run()` with the following startup path. This helper is new since Preview 8. It owns the event loop, installs the guard on the UI thread when winit creates the window and releases it on return. A failed installation ends startup with a `slint::PlatformError`.
+
+```rust
+use slint::ComponentHandle;
+slint::include_modules!();
+
+fn main() -> Result<(), slint::PlatformError> {
+    let ui = App::new()?;
+    // Connect your menu logic and application callbacks here.
+    #[cfg(target_os = "windows")]
+    return chrovelleaf::menus::WindowsMenuCapture::run(&ui);
+    #[cfg(not(target_os = "windows"))]
+    ui.run()
+}
+```
+
+### Preview 8, multiple windows or a host-managed event loop
+
+Install one `chrovelleaf::menus::WindowsMenuCapture` for each displayed window containing command menus. Hold the returned registration on the UI thread until the window closes. The registration uses a weak component handle. A duplicate install reports `AlreadyExists`, and dropping the original registration allows a fresh install. Use only one startup path per window.
 
 On winit, `show()` can return before the event loop creates the Win32 window. Queue the installation from `show()` using `upgrade_in_event_loop`. This runs the callback on the UI thread once the event loop starts. The example keeps a guard for one window through shutdown. For multiple windows, keep one guard per window in your UI-thread state.
 

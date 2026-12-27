@@ -5,7 +5,7 @@ use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use slint::{platform::WindowEvent, ComponentHandle};
 use std::{
     cell::Cell,
-    io::{Error, ErrorKind, Result},
+    io::{Error, ErrorKind, Result as IoResult},
     panic::{catch_unwind, AssertUnwindSafe},
     ptr,
     rc::Rc,
@@ -54,11 +54,46 @@ pub struct WindowsMenuCapture {
 }
 
 impl WindowsMenuCapture {
+    /// Show a single main window, protect its menu presses and run Slint's event loop.
+    ///
+    /// Use this in place of `component.run()` on Windows with winit. The first event-loop
+    /// turn supplies the native window. An installation error stops startup and reaches
+    /// the caller. The registration is released when the loop returns.
+    ///
+    /// For an existing event loop or independently managed windows, use [Self::install].
+    pub fn run<C: ComponentHandle + 'static>(component: &C) -> Result<(), slint::PlatformError> {
+        let outcome = Rc::new(Cell::new(None));
+        let pending = outcome.clone();
+        let window = component.as_weak();
+        // Queue once on the UI thread. winit can defer HWND creation until the loop
+        // resumes. Keeping the task handle lets us cancel it on an early startup exit.
+        let setup = slint::spawn_local(async move {
+            if let Some(window) = window.upgrade() {
+                let registration = Self::install(&window);
+                if registration.is_err() {
+                    let _ = window.hide();
+                    let _ = slint::quit_event_loop();
+                }
+                pending.set(Some(registration));
+            }
+        })
+        .map_err(|error| slint::PlatformError::OtherError(Box::new(error)))?;
+        let result = component.run();
+        setup.abort();
+        match outcome.take() {
+            Some(Err(error)) => Err(slint::PlatformError::OtherError(Box::new(error))),
+            Some(Ok(_guard)) => result,
+            None => result.and(Err(slint::PlatformError::Other(
+                "window closed before Windows menu capture could start".into(),
+            ))),
+        }
+    }
+
     /// Install for the component's own window after its native handle is available.
     ///
     /// A duplicate install returns [ErrorKind::AlreadyExists]. A window with no native
     /// handle yet returns [ErrorKind::NotFound].
-    pub fn install<C: ComponentHandle + 'static>(component: &C) -> Result<Self> {
+    pub fn install<C: ComponentHandle + 'static>(component: &C) -> IoResult<Self> {
         let handle = component.window().window_handle();
         let raw = handle
             .window_handle()

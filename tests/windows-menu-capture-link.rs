@@ -15,4 +15,8 @@ fn the_capture_installer_links_without_a_common_controls_manifest() {
     // Retain the installer and its Win32 imports without linking the winit event loop,
     // which can supply its own ordinal imports and hide an invalid name-based import.
     black_box(WindowsMenuCapture::install::<Probe> as fn(&Probe) -> Result<WindowsMenuCapture>);
+    black_box(
+        WindowsMenuCapture::run::<Probe>
+            as fn(&Probe) -> std::result::Result<(), slint::PlatformError>,
+    );
 }
