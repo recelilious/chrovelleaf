@@ -1,6 +1,32 @@
-# Road to 0.1.0-beta.1
+# 0.1.0-beta.1 candidate
 
-**Development only.** [Preview 8](next-preview.md) is the published starting point. Its checksums, examples and platform results apply to that release. The beta has no frozen archive yet.
+**Internal candidate · six downstream checks passed.** The verified source is [`161affc7`](https://github.com/recelilious/chrovelleaf/commit/161affc76d4dc2a9f3b2671119165b4a1ba0f245). [Preview 8](next-preview.md) remains the published release. No beta tag, release or registry upload has been made.
+
+## Downstream results
+
+On December 27, 2026, each of six external Rust applications built from the retained archives with Slint 1.19.1 and winit. Each rendered all 20 pages with the software renderer, mounted 136 visual controls, checked the `Collection` data model and exited successfully. The launcher matched each process to its offscreen build by executable SHA-256. The comparison verified the same dependency lock across platforms within each profile and the same page log across all six applications.
+
+| Client | Stock | Extended | Observed on this candidate |
+| --- | --- | --- | --- |
+| Windows 11 x64 · supported | Pass | Pass | Each process owned a visible window and produced a frame report. |
+| Fedora 44 under WSLg · Linux Beta | Pass | Pass | Native Wayland clients connected to the projected socket, committed shared-memory buffers and received compositor frame callbacks. |
+| Fedora 44 under WSLg XWayland · Linux Beta | Pass | Pass | Native X11 clients connected to the projected socket and owned viewable windows on the XWayland server. |
+| macOS · unsupported | Unrun | Unrun | Earlier compile checks only. No Mac runtime was available. |
+
+The [stock check](release-verification.md#run-a-retained-stock-build) and [extended check](extended-workspace-verification.md#render-all-public-imports-from-an-extended-bundle) used separate consumer directories. The Fedora builds used a Windows-mounted volume and temporary build storage. The WSLg sockets were used directly because the Fedora systemd user session did not start. These checks cover imports, rendering, live presentation and shutdown. The page log records component counts. It does not measure pixel parity, input latency or physical refresh rate.
+
+### Frozen inputs
+
+The first attempt at `3bf24baa` failed during independent preparation. The extended kit omitted `fast-bindings.mjs` and its Rust source. The corrected kit includes both files and the packer now loads its own staged modules before producing an archive. We verified the 187-member stock inventory, all 47 extended manifest entries and the embedded stock archive. The source and tooling both point to `161affc7`.
+
+| File | SHA-256 |
+| --- | --- |
+| `chrovelleaf-0.1.0.crate` | `7e3331af239feda43e05ae36224e44c9dafe97d55f1ea33b1370f8c22718c6c6` |
+| `chrovelleaf-extended-0.1.0-v1.tar.gz` | `199bbd0088621057ce5c8da7f13589f078916c8f899b1c886f8d146cb0acb8ef` |
+| `source-audit.json` | `434745156ecb479dace7896c9c69e21f401264051ccf7f907cbbf6c138bde8fa` |
+| `SHA256SUMS` | `4ad34e2b331567e87f8aa464f7f2e2bf371b5b3340695ebaa1b06cfaf87915b2` |
+
+See the [machine-readable record](../project/schedule.json) for the page log digest. Use the retained bytes for any release decision. Later documentation and scheduling commits are outside the candidate.
 
 ## What an application must be able to do
 
@@ -21,7 +47,7 @@ The stock host must explicitly wire the documented integrations. Keep the existi
 
 The internal candidate uses the existing `0.1.0` source package naming convention. Identify the build by its Git revision and SHA-256, since the archive filename alone also matches earlier previews. The extended configuration retains fractional Divider placement and the Unicode packet repair. Experimental rendering and incremental text profiles remain separate opt-ins.
 
-## Before freezing
+## Verification procedure
 
 1. Review each fix against the pinned reference and run its affected regression. Retain the [NumberField focus evidence](numberfield-stock-tab.md) and [Windows Unicode packet limits](windows-unicode-packets.md). Keep exceptional cases in the release notes. Do not intercept system-wide input or change IME handling to repair injected packets.
 2. Check the archive inventory, feature and license notices, upgrade instructions and platform claims. Keep Windows supported, Linux Beta (WSLg Wayland and XWayland, plus the documented virtual display checks) and macOS unsupported (compile checks only).

@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {constants, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {basename, dirname, join, resolve} from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 import {parseArgs} from 'node:util';
 import {bundleGuide} from './bundle-guide.mjs';
 import {cachedRegistryArchives, prepareSources, registrySources, windowsPacketWinit} from './sources.mjs';
@@ -68,6 +68,9 @@ try {
     writeFileSync(path, source);
     return [file, digest(source)];
   }));
+  // Resolve the module graph from the staged kit before emitting a distributable.
+  // Preparation in the checkout can hide missing modules in the file inventory.
+  await import(pathToFileURL(join(bundle, 'tools', 'native-semantics', 'sources.mjs')));
   const manifest = {format, sourceRevision, toolRevision, preparedSha256: treeDigest(prepared), sources, files,
     ...(fastRendering ? {fastRendering: true} : {}),
     ...(incrementalText ? {incrementalText: true} : {}),

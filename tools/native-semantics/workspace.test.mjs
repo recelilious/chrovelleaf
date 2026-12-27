@@ -6,13 +6,28 @@ import {appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {test} from 'node:test';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 import {bundleFiles, digest} from './workspace.mjs';
 import {verifyPreparedAccessKitNotices, windowsPacketWinitLicenseSha256} from './sources.mjs';
 
 const bundle = process.env.CHROVELLEAF_TEST_EXTENDED_BUNDLE;
 const inputs = process.env.CHROVELLEAF_TEST_EXTENDED_INPUTS;
 const stage = fileURLToPath(new URL('./stage-external-app.mjs', import.meta.url));
+
+test('the base kit loads its preparation modules outside the checkout', async t => {
+  const scratch = mkdtempSync(join(tmpdir(), 'chrovelleaf-kit-'));
+  t.after(() => rmSync(scratch, {recursive: true, force: true}));
+  const scripts = bundleFiles(false).filter(file => file.startsWith('tools/'));
+  for (const file of scripts) {
+    cpSync(new URL('../../' + file, import.meta.url), join(scratch, file));
+  }
+  const base = join(scratch, 'tools', 'native-semantics');
+  const sources = await import(pathToFileURL(join(base, 'sources.mjs')));
+  assert.equal(typeof sources.prepareSources, 'function');
+  // The JS loader is imported for every profile. Its Rust source is opened
+  // lazily when a host explicitly opts into fast rendering.
+  assert.ok(statSync(join(base, 'fast-bindings.rs')).isFile());
+});
 
 test('the shipped bundle prepares and verifies independently owned Cargo workspaces', {
   skip: !bundle || !inputs ? 'Supply the retained release bundle and fetched overlay archives' : false,

@@ -28,6 +28,7 @@ export const bundledFiles = [
   'tools/native-semantics/tabs-panel-patches.mjs', 'tools/native-semantics/windows-skia-performance.mjs',
   'tools/native-semantics/windows-uia-performance.mjs', 'tools/native-semantics/windows-winit-performance.mjs',
   'tools/native-semantics/windows-flip.mjs', 'tools/native-semantics/windows-flip.rs',
+  'tools/native-semantics/fast-bindings.mjs', 'tools/native-semantics/fast-bindings.rs',
   'tools/native-semantics/fast-paint.mjs', 'tools/native-semantics/fast-paint.test.rs',
   'tools/native-semantics/fast-text.mjs', 'tools/native-semantics/text-cache.rs',
   'tools/native-semantics/paragraph-runs.mjs', 'tools/native-semantics/paragraph-runs.rs',
