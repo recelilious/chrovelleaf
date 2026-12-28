@@ -12,7 +12,7 @@ export function validPage(page) {
 // payload for the destination, keeping the old page visible until it is ready.
 // A different bundle or a missing payload requires an ordinary document load.
 function createRouter(initial,setPage) {
-  let root, canonicalRoot, pending, active, saved;
+  let root, canonical, canonicalRoot, pending, active, saved;
   let sequence=0;
   const positions=new Map();
   function scroller() {
@@ -67,8 +67,7 @@ function createRouter(initial,setPage) {
         document.body.dataset.base=next.base;
         document.title=next.title+' · Chrovelleaf';
         document.querySelector('meta[name=description]').content=next.description;
-        const canonical=document.querySelector('link[rel=canonical]');
-        canonical.href=new URL(path,canonicalRoot);
+        if (canonical) canonical.href=new URL(path,canonicalRoot);
         flushSync(()=>setPage(next));
       }
       position(url,back);
@@ -84,7 +83,9 @@ function createRouter(initial,setPage) {
     navigate:href=>open(new URL(href,href.startsWith('#')?location.href:new URL(saved,root))),
     mount() {
       root=new URL(initial.base,location.href);
-      canonicalRoot=new URL(initial.base,document.querySelector('link[rel=canonical]').href);
+      // Local candidates deliberately omit the public canonical link.
+      canonical=document.querySelector('link[rel=canonical]');
+      if (canonical) canonicalRoot=new URL(initial.base,canonical.href);
       saved=initial.path;
       active=entry();
       const restoration=history.scrollRestoration;

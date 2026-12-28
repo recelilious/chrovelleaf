@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {packageIdentity} from '../tools/distribution/package-identity.mjs';
+import {assertRegistryLesson, cargoPin, firstWindowLesson} from './install.mjs';
 import {assertFirstWindowRelease, assertReleaseReferences, preserveDownloadAnchors, releaseAnchors, repo,
-  selectPublishedRelease, windowsGuidance} from './publication.mjs';
+  selectCandidatePreview, selectPublishedRelease, windowsGuidance} from './publication.mjs';
 
 const schedule = JSON.parse(readFileSync(new URL('../project/schedule.json', import.meta.url), 'utf8'));
 const {rc1, beta1, beta2} = schedule;
@@ -81,4 +82,57 @@ test('future releases retain published anchors and select the new canonical upgr
   assert.equal(active.upgrade, 'upgrading-to-0-1-0');
   assert(active.upgradeAliases.includes('upgrading-to-rc1'));
   assert(active.upgradeAliases.includes('upgrading-to-rc2'));
+});
+
+test('0.1.1 registry guidance stays private until publication and retains the local archive fallback', () => {
+  const local = addRelease('0.1.1', '2026-12-30T10:00:00Z', false, false);
+  const inputs = {stable, release011: local};
+  const archive = selectPublishedRelease(inputs);
+  assert.equal(archive.version, '0.1.0');
+  assert.equal(archive.registryUpload, false);
+
+  const template = `# Build your first window
+
+Linux is Beta, with 0.1.0 checks on WSLg Wayland and XWayland.
+
+## 1. Download 0.1.0 and create an app
+
+[Stock](${archive.archive}${archive.archiveName})
+
+## 2. Pin Slint
+
+\`\`\`toml
+[build-dependencies]
+${cargoPin(archive, true)}
+slint-build = "=1.19.1"
+\`\`\`
+
+## 3. Build the UI
+Register chrovelleaf::library_paths().
+`;
+  assert.equal(firstWindowLesson(template, archive), template);
+  const staged = selectCandidatePreview(inputs);
+  const preview = firstWindowLesson(template, staged);
+  assertRegistryLesson(preview, staged);
+  assert.match(preview, /0\.1\.0 checks on WSLg/);
+  assert.equal(staged.evidence, repo + '/blob/main/docs/release-011.md#frozen-candidate');
+  assert.match(preview, /unavailable from crates\.io and GitHub Releases/);
+  assert.match(preview, /tar -xf chrovelleaf-0\.1\.1\.crate/);
+  assert.match(preview, /published 0\.1\.0 guide/);
+  assert(!preview.includes(repo + '/releases/'));
+  assert.throws(() => assertReleaseReferences(repo + '/releases/download/v0.1.1/chrovelleaf-0.1.1.crate', staged, 'candidate'),
+    /unpublished candidate release/);
+
+  const release011 = {...local, candidate: {...local.candidate, published: true},
+    publication: {...local.publication, status: 'published', registryUpload: true}};
+  const registry = selectPublishedRelease({stable, release011});
+  assert.equal(registry.version, '0.1.1');
+  assert.equal(registry.registryUpload, true);
+  const guide = firstWindowLesson(template, registry);
+  assertRegistryLesson(guide, registry);
+  assert.match(guide, /available from crates\.io/);
+  assert(guide.includes('slint-build = "=1.19.1"'));
+  assert.throws(() => assertRegistryLesson(guide.replace(cargoPin(registry, false),
+    cargoPin(registry, false).replace('default-features = false', 'default-features = true')), registry), /registry setup value/);
+  assert.throws(() => selectCandidatePreview({stable, release011}), /unpublished 0\.1\.1 candidate/);
 });

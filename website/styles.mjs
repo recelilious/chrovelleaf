@@ -7,7 +7,7 @@ const {style, color, baseColor, focusRing, space, lightDark} = require('@react-s
 
 // Use Adobe's compiler in the local build. Only the generated classes and
 // stylesheet reach the page. The server and browser share one class map.
-export function spectrumStyles() {
+export function spectrumStyles(stylesheet) {
   // Adapted from Adobe's s2-docs Header, Link and SearchMenuTrigger (Apache-2.0).
   // Keep React Aria interaction states in the S2 macro, including keyboard focus.
   const surface = {
@@ -78,7 +78,7 @@ export function spectrumStyles() {
     code:'indigo-1000',string:'green-1000',symbol:'red-1000',highlight:'blue-200',
     lilac:'indigo-100',sky:'blue-100',mint:'seafoam-100'};
   const variables = Object.entries(palette).map(([role,key])=>'--'+role+':'+color(key)+';').join('');
-  writeFileSync('dist/web/spectrum.css',':root{'+variables+'}\n'+[...css].join('\n'));
+  writeFileSync(stylesheet,':root{'+variables+'}\n'+[...css].join('\n'));
   return {name:'spectrum-classes',setup(builder){
     builder.onResolve({filter:/^site-styles$/},()=>({path:'site-styles',namespace:'spectrum'}));
     builder.onLoad({filter:/.*/,namespace:'spectrum'},()=>({contents:'export const s={'+classes.join(',')+'}'}));
