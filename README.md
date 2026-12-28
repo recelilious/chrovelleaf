@@ -2,15 +2,39 @@
 
 Native controls based on [Adobe's Spectrum 2](#adobe-spectrum-2-sources) for **Rust and Slint**. Import buttons, menus, tables and date pickers into your own Slint UI. Your application owns the window and state, and runs on winit without a browser or JavaScript runtime.
 
-**[Download v0.1.0](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0)** · [Quick start](docs/build.md#build-the-first-window) · [Browse 137 imports](docs/components.md) · [Interactive docs and AI guide](#published-release-documentation)
+**[Quick start](docs/build.md#build-the-first-window)** · [Browse 137 imports](docs/components.md) · [Downloads, interactive docs and AI guide](#published-release-documentation)
 
 <img src="https://raw.githubusercontent.com/recelilious/chrovelleaf/main/docs/media/preview.png" width="800" alt="Export settings in a native Slint app. PDF is selected, project metadata is checked and the progress bar shows the preview is complete.">
 
 [Watch the 7.5-second interaction (GIF)](https://raw.githubusercontent.com/recelilious/chrovelleaf/main/docs/media/interaction.gif) to see the radio buttons, checkbox, switch and export button in use. The screenshot and GIF were captured with Preview 7 and Slint's software renderer on Windows. The example simulates export progress.
 
+## Add to a Slint app
+
+Use Rust 1.95 or newer with Slint 1.19.1. Chrovelleaf registers its controls at build time. The host application selects winit and a renderer.
+
+**Using crates.io** · Once version `0.1.1` is available in the registry, add these entries to your application's `Cargo.toml`.
+
+```toml
+[build-dependencies]
+chrovelleaf = { version = "=0.1.1", default-features = false }
+slint-build = "=1.19.1"
+```
+
+**Using a local copy** · [Verify and extract](docs/build.md#use-the-release-archive) `chrovelleaf-0.1.1.crate` beside your app or use a checkout. Add `path = "../chrovelleaf-0.1.1"` to the Chrovelleaf entry, adjusting the path to match your directory. For the currently published version, follow the [release guide](#published-release-documentation).
+
+Register the library in `build.rs`. Keep any other library paths your application already uses.
+
+```rust
+fn main() {
+    let config = slint_build::CompilerConfiguration::new()
+        .with_library_paths(chrovelleaf::library_paths());
+    slint_build::compile_with_config("ui/main.slint", config).expect("compile the app UI");
+}
+```
+
 ## Use a control
 
-Register the library once in your Rust build script. Each Slint file can then import the controls it uses. Here the application changes the button label when the user activates it.
+In `ui/main.slint`, import only the names you need. This button displays the state your application owns.
 
 ```slint
 import { Button } from "@chrovelleaf";
@@ -22,14 +46,11 @@ export component SaveButton inherits Button {
 }
 ```
 
-Download [`chrovelleaf-0.1.0.crate`](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0/chrovelleaf-0.1.0.crate) and [`SHA256SUMS`](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0/SHA256SUMS). [Verify and extract the archive](docs/build.md#use-the-release-archive) beside your app. Use Rust 1.95 or newer, Slint 1.19.1 and a local Cargo path dependency.
+[Build a complete window](docs/build.md#build-the-first-window) · [Choose a runtime](docs/build.md#choose-a-runtime) · [Compatibility guarantees](https://github.com/recelilious/chrovelleaf/blob/main/docs/rc1-api.md)
 
-## Upgrading from RC2
+## Upgrading from 0.1.0
 
-Update the path and pin both build and runtime dependencies to `=0.1.0`. Keep your `@chrovelleaf` imports and build-script registration. [Choose a runtime](docs/build.md#choose-a-runtime) · [Compatibility guarantees](https://github.com/recelilious/chrovelleaf/blob/main/docs/rc1-api.md)
-
-- **Reverse keyboard navigation.** After a host explicitly clears focus, Shift+Tab can cross a decorative path and reach a field inside a scroller. Keep calling `remember_before_clear()` just before the clear. [NumberField example](https://github.com/recelilious/chrovelleaf/blob/main/docs/numberfield-stock-tab.md#reverse-traversal-through-paths-and-scroll-clips)
-- **Windows table headers.** The extended workspace exposes realized row and column headers through UI Automation. Query the current cells again after scrolling. [TableView accessibility](https://github.com/recelilious/chrovelleaf/blob/main/docs/table-cell-accessibility.md#windows-header-relationships)
+Keep your Slint imports and registration. If you also use Rust helpers, use the same exact version and source in both dependency tables. The optional extended workspace stays a separate GitHub download. The 0.1.1 lockfile selects `field-offset 0.3.8`. Applications with older locks can update that transitive dependency with `cargo update -p field-offset --precise 0.3.8`.
 
 ## Windows integration
 
@@ -39,9 +60,9 @@ Update the path and pin both build and runtime dependencies to `=0.1.0`. Keep yo
 
 ## Platform support
 
-Chrovelleaf 0.1.0 was tested with Slint 1.19.1, winit and software rendering.
+The 0.1.0 baseline was tested with Slint 1.19.1, winit and software rendering.
 
-| Platform | 0.1.0 status | Tested environment |
+| Platform | Support | Tested environment |
 | --- | --- | --- |
 | Windows | **Supported** | Stock and extended applications passed on Windows 11 x64 with winit and the software renderer. |
 | Linux | **Beta** | Both profiles passed on Fedora 44 under WSLg using Wayland and XWayland. Earlier builds also ran under private Weston and Xvfb. Physical desktop testing is pending. |
@@ -62,9 +83,9 @@ All six 0.1.0 downstream applications rendered 20 pages, mounted 136 visual cont
 
 ## Published release documentation
 
-The [0.1.0 release notes](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-010-notes.md) cover both the stock archive and the [extended bundle](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.0/chrovelleaf-extended-0.1.0-v1.tar.gz). Use these tutorials with the matching 0.1.0 download.
+Use the [latest GitHub release](https://github.com/recelilious/chrovelleaf/releases/latest) for the stock archive, the extended bundle, the source audit and checksums. Match the tutorial to the version you install.
 
-**[0.1.0 documentation](https://recelilious.github.io/chrovelleaf/)** · [First window](https://recelilious.github.io/chrovelleaf/guides/first-window/) · [Interactive examples](https://recelilious.github.io/chrovelleaf/components/) · [Use with your AI agent](https://recelilious.github.io/chrovelleaf/agents/)
+**[Documentation site](https://recelilious.github.io/chrovelleaf/)** · [First window](https://recelilious.github.io/chrovelleaf/guides/first-window/) · [Interactive examples](https://recelilious.github.io/chrovelleaf/components/) · [Use with your AI agent](https://recelilious.github.io/chrovelleaf/agents/)
 
 The browser demos show Adobe React Spectrum 2 reference behavior. The Rust application uses native Slint controls.
 

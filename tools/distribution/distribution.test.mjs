@@ -143,7 +143,10 @@ test('every embedded artwork module is bound to reviewed source records and its 
 const setupGuides = ['README.md', 'docs/build.md', 'docs/windows-host.md'];
 const checkoutVersion = readPackageIdentity(root).version;
 const checkoutVersionPattern = new RegExp(String.raw`${RegExp.escape(checkoutVersion)}(?=$|[^\w.+-]|\.crate\b|-v1\.tar\.gz\b)`, 'gm');
-const olderPackage = version => packageIdentity(version === '0.1.0-rc.2' ? '0.1.0-rc.1' : '0.1.0-rc.2');
+const olderPackage = version => packageIdentity({
+  '0.1.0-rc.2': '0.1.0-rc.1',
+  '0.1.0': '0.1.0-rc.2',
+}[version] ?? '0.1.0');
 
 function stageInstallGuides(t, version) {
   const stage = mkdtempSync(join(tmpdir(), 'chrovelleaf-install-guide-'));
@@ -174,7 +177,9 @@ for (const version of new Set([checkoutVersion, '0.1.0-rc.2', '0.1.0'])) {
     const guide = join(stage, 'docs/build.md');
     const source = readFileSync(guide, 'utf8');
     for (const [stale, error] of [
-      [source.replace(`version = "=${version}"`, `version = "=${previousPackage.version}"`), /exact Cargo version/],
+      [source.replace(`version = "=${version}"`, `version = "=${previousPackage.version}"`), /Registry setup in docs\/build.md/],
+      [source.replace(`path = "../${identity.directory}", version = "=${version}"`,
+        `path = "../${identity.directory}", version = "=${previousPackage.version}"`), /First-window setup/],
       [source.replace(`path = "../${identity.directory}"`, `path = "../${previousPackage.directory}"`), /local chrovelleaf/],
       [source.replace(`$archive = '${identity.archive}'`, `$archive = '${previousPackage.archive}'`), /Archive setup must name/],
       [source.replace(`tar -xf ${identity.archive}`, `tar -xf ${previousPackage.archive}`), /Archive setup must name/],
@@ -211,6 +216,8 @@ for (const version of new Set([checkoutVersion, '0.1.0-rc.2', '0.1.0'])) {
 
     const readme = join(stage, 'README.md');
     const guide = readFileSync(readme, 'utf8');
+    writeFileSync(readme, guide.replace(`version = "=${version}"`, `version = "=${previousPackage.version}"`));
+    assert.throws(validate, /Registry setup in README.md/);
     const archive = `\`${identity.archive}\``;
     writeFileSync(readme, guide.replace(archive, 'the local archive')
       .replace('## Published release documentation', '## Published release documentation\n\n' + archive));

@@ -1,16 +1,25 @@
-//! Native Spectrum 2 controls for Slint applications.
+//! Native Spectrum 2 controls for Rust and Slint desktop applications.
 //!
-//! In your Rust build script, pass [`library_paths`] to
-//! `slint_build::CompilerConfiguration::with_library_paths`. Your Slint files
-//! can then import controls such as `Button` and `Divider` from `"@chrovelleaf"`.
-//! The [quick start](https://github.com/recelilious/chrovelleaf/blob/main/docs/build.md)
-//! walks through a first window. The [component index](https://github.com/recelilious/chrovelleaf/blob/main/docs/components.md)
-//! links to each control's Slint API, examples and verification records.
+//! # Add controls to an existing Slint application
 //!
-//! This Rust reference covers build integration and host-side APIs. Its module
-//! list depends on the selected target and Cargo features. See the
-//! [local API reference guide](https://github.com/recelilious/chrovelleaf/blob/main/docs/distribution.md#generate-the-rust-api-reference)
-//! to include optional integrations such as the per-window NumberField observer.
+//! Use this crate as a build dependency with Slint 1.19.1 and Rust 1.95 or newer.
+//! Pass [`library_paths`] to `slint_build::CompilerConfiguration::with_library_paths`
+//! before compiling your application's Slint entry file. In that file, use
+//! `import { Button, Divider } from "@chrovelleaf";`.
+//!
+//! [First window](https://recelilious.github.io/chrovelleaf/guides/first-window/) ·
+//! [Slint properties, examples and callbacks](https://recelilious.github.io/chrovelleaf/components/)
+//!
+//! # Host integration
+//!
+//! Add a matching runtime dependency when using a Rust helper. The `windows-host`
+//! feature combines focus handoff, menu capture and desktop preferences. Use
+//! `date-locale` for calendar data. The transfer module provides separate features
+//! for file dialogs, the clipboard and platform drag and drop.
+//! The application selects its own winit backend and renderer.
+//!
+//! On docs.rs, use the platform selector to switch between Windows and Linux APIs.
+//! [Feature and platform guide](https://github.com/recelilious/chrovelleaf/blob/main/docs/build.md#choose-a-runtime)
 
 pub mod collection;
 
@@ -53,6 +62,13 @@ pub mod menus;
 /// Maps the Slint import `"@chrovelleaf"` to the library's packaged entry file.
 ///
 /// Pass the map to `slint_build::CompilerConfiguration::with_library_paths`.
+/// The Slint compiler reads the entry file and its imports from the crate.
+///
+/// ```
+/// let paths = chrovelleaf::library_paths();
+/// assert!(paths["chrovelleaf"].ends_with("ui/chrovelleaf.slint"));
+/// assert!(paths["chrovelleaf"].is_file());
+/// ```
 pub fn library_paths() -> HashMap<String, PathBuf> {
     let entry = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("ui/chrovelleaf.slint");
     HashMap::from([(String::from("chrovelleaf"), entry)])

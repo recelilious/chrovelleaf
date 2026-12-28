@@ -415,6 +415,12 @@
         "chrovelleaf"
       ]
     },
+    "tests/windows-menu-capture-link.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
     "ui/chrovelleaf.slint": {
       "kind": "slint",
       "origins": [

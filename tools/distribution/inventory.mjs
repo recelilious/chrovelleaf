@@ -224,6 +224,18 @@ export function checkLocalSetup(root, {archive, bundle, directory, version}) {
   const section = title => build.split(/^## /m).find(part => part.startsWith(title + '\n')) ?? '';
   const firstWindow = section('Build the first window');
   const archiveSetup = section('Use the release archive');
+  // Earlier releases only documented path dependencies. For a registry guide
+  // verify both copies independently of the local path example.
+  const registry = section('Use a registry dependency');
+  const registryLine = `chrovelleaf = { version = "=${version}", default-features = false }`;
+  if (registry || /^chrovelleaf\s*=/m.test(readme)) {
+    for (const [path, text] of [['docs/build.md', registry], ['README.md', readme]]) {
+      const lines = text.match(/^chrovelleaf\s*=.+$/gm);
+      if (lines?.length !== 1 || lines[0].trim() !== registryLine) {
+        throw Error(`Registry setup in ${path} must use the exact Cargo version and no path.`);
+      }
+    }
+  }
   const windowsHost = host.match(/^chrovelleaf\s*=.+$/gm);
   if (windowsHost?.length !== 1 || windowsHost[0].trim() !==
       `chrovelleaf = { path = "../${directory}", version = "=${version}", default-features = false, features = ["windows-host"] }`) {
