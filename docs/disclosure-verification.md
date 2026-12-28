@@ -383,6 +383,26 @@ Both separate AT-SPI 2.60.6 sessions exposed the wide tab-panel role as `scroll-
 
 After replacing the example's duplicated panels, Windows winit/software and Fedora 44 WSLg Wayland and XWayland each passed the updated 71-checkpoint comparison, five width boundaries and the separate draft-state profile. All twelve WSLg launches produced software-rendering receipts and exited cleanly. Windows UI Automation reported `Pane` at both widths. AT-SPI reported `scroll-pane` at both widths on each WSLg protocol. All three native tree probes verified the name change, scoped content and options, disabled precedence, delegated focus and selected content after commit. The table above records the earlier static-role runs and their protocol receipts.
 
+### Dynamic titles at fixed width
+
+The [dynamic title option](disclosure-contract.md#titles-that-change-at-a-fixed-width) extends the default `CollapsingTabs` behavior in [S2 1.8.2](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Tabs.tsx#L755). Run the focused regression on Windows with Arial and Courier New installed.
+
+```sh
+cargo run --locked --manifest-path examples/disclosure/Cargo.toml -- --tabs-dynamic-titles
+```
+
+The testing backend advances mock time and dispatches window key events. Both densities passed at a fixed 310 logical pixels. Default updates retained the last presentation. With `remeasure-on-content-change` enabled, in-place edits and model replacement switched the header in both directions. The test checks the selected key, active panel and name, no extra callbacks, focus in the draft, Tab entry and manual arrow navigation past a disabled item. Switching fonts crossed the fit boundary in both directions. A long vertical strip stayed expanded.
+
+A separate Windows x64 winit software-renderer consumer compared the header with an independent `TabList.preferred-width`, using three keys and a title growing from `main.rs` to a path and back. At 100%, 125% and 150% scale the regular strip went from 187 to 487 logical pixels. Each scale covered two model update strategies, three header layouts (regular, deliberately clipped regular and compact) and seven settled steps. Only the two fixed-width rename steps failed the continuous-fit criterion in the retained 0.1.0 traces.
+
+| Display scale | 0.1.0 mismatches | Development build with option enabled | Lost selections with option enabled |
+| --- | ---: | ---: | ---: |
+| 100% | 12 / 42 | 0 / 42 | 0 |
+| 125% | 12 / 42 | 0 / 42 | 0 |
+| 150% | 12 / 42 | 0 / 42 | 0 |
+
+Each settled sample followed a 500 ms wait. This comparison concerns header choice, independently of the clipped indicator. It did not measure frame time, physical mixed-DPI transitions, assistive technology or other operating systems.
+
 ## Stateful responsive TabPanel
 
 The packaged fixture uses one public `TabPanel` per key. It binds `compact` to `Tabs.collapsed`, `accessible-name` to `Tabs.active-panel-name`, and `selected-key` to `Tabs.effective-selected-key`. Stock Slint 1.19.1 exposes that single element as a tab panel in both layouts. The pinned native-semantics overlay maps its compact state to an AccessKit group and preserves the accessible descendants. [Panel recipe and adapter setup](native-semantics.md)

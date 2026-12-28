@@ -75,6 +75,7 @@ All six 0.1.0 downstream applications rendered 20 pages, mounted 136 visual cont
 | I want to… | Start here |
 | --- | --- |
 | Find a control or try its example | [136 visual controls and the Collection data model](docs/components.md) |
+| Keep a file tree, tabs and editor in sync | [Editor integration and keyboard walkthrough](https://github.com/recelilious/chrovelleaf/blob/main/docs/editor-integration.md) |
 | Follow the OS theme or accessibility preferences | [Native host preferences](docs/preferences.md) |
 | Localize dates and resolve time zones | [Date locale guide](docs/date-locale.md) |
 | Enable extended accessibility and overlay behavior | [Prepare an extended workspace](https://github.com/recelilious/chrovelleaf/blob/main/docs/extended-workspace.md) |

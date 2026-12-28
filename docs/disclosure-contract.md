@@ -72,6 +72,21 @@ When the strip model changes, preserve focus on the same enabled key if it survi
 
 The shared `CenterBaseline` positions the disclosure glyph. The shared press primitive supplies cancellation, focus and activation. The native example exercises the same public named-library import used by downstream code.
 
+### Titles that change at a fixed width
+
+Leave `remeasure-on-content-change` at its default `false` for the S2 1.8.2 behavior above. Set it to `true` for an editor where renaming a file can make the row too wide or short enough to fit again. This native extension observes the unwrapped strip's preferred width, including while the picker is visible. It uses the same fit rule as a container resize. An empty or vertical strip stays expanded. A change to the displayed title alone must never emit `selection-changed`, switch the effective key or move focus out of a panel.
+
+```slint
+Tabs {
+    width: 310px;
+    remeasure-on-content-change: true;
+    entries: root.files;
+    selected-key <=> root.active-file;
+}
+```
+
+The host supplies `files` as a model of `TabEntry` rows with stable keys and `active-file` as a string. Use a persistent file ID for each key so changing the label does not replace the selection. The setting belongs to the development checkout. It is absent from 0.1.0 and the frozen 0.1.1 package.
+
 ### Native Disclosure actions and relationships
 
 The locked S2 `src/Disclosure.tsx` renders `DisclosureTitle` as a heading containing a trigger button and defaults its level to 3. React Aria 3.53.1 `dist/private/disclosure/useDisclosure.mjs` binds `aria-controls` to the panel ID and `aria-labelledby` back to the trigger ID. It sets `aria-hidden` when the disclosure starts to close. The `DisclosurePanel` defaults to a group and accepts an explicit region role. Accordion title and panel parts follow the same contract through S2 `src/Accordion.tsx`.

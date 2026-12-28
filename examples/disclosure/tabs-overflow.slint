@@ -46,6 +46,7 @@ export component TabsOverflowExample inherits Window {
     in property <bool> manual;
     in property <bool> vertical;
     in property <bool> enabled: true;
+    in property <string> tab-font-family: "Arial";
     in property <string> disabled-keys: "|b|";
     in property <[TabEntry]> entries: [
         { key: "a", label: "Overview" }, { key: "b", label: "Details" }, { key: "c", label: "History" }
@@ -63,6 +64,7 @@ export component TabsOverflowExample inherits Window {
 
     public function focus-before() { before.focus(); }
     public function focus-draft() { a.focus-draft(); }
+    public function enable-title-remeasurement() { tabs.remeasure-on-content-change = true; }
 
     before := FocusScope {
         x: 24px; y: 24px; width: 70px; height: 24px;
@@ -75,7 +77,7 @@ export component TabsOverflowExample inherits Window {
         disabled-keys: root.disabled-keys;
         accessible-name: "Sections";
         enabled: root.enabled;
-        font-family: "Arial";
+        font-family: root.tab-font-family;
         reduced-motion: true;
         density: root.compact ? TabsDensity.compact : TabsDensity.regular;
         orientation: root.vertical ? Orientation.vertical : Orientation.horizontal;
