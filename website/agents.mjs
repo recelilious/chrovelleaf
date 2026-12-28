@@ -90,6 +90,14 @@ ${lesson}
 - [Windows host setup](${source}docs/windows-host.md)
 - [Guarded dialog setup](${source}docs/overlays.md#stock-modal-commands)${preview ? '' : `\n- [Archive checksums](${archive}SHA256SUMS)`}
 
+## Build a screen
+
+- [Navigate a file tree](${indexBase}components/TreeView/) · [Rust controller](${source}examples/tables/src/main.rs) · [Slint presenter](${source}examples/tables/ui/main.slint)
+- [Switch documents](${indexBase}components/Tabs/) · [Keep panel state](${indexBase}components/TabPanel/)
+- [Switch a view](${indexBase}components/SegmentedControl/) · [Choose one permission](${indexBase}components/RadioGroup/) · [Toggle one setting](${indexBase}components/ToggleButton/)
+- [Rank Quick Open results](${source}docs/menus.md#asynchronous-results)
+- [Check which document receives an edit in the development guide](${repo}/blob/main/docs/editor-integration.md)
+
 ## Slint imports
 
 ${entries.map(e=>'- ['+e.name+']('+indexBase+'components/'+e.name+'/)').join('\n')}

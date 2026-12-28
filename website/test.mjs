@@ -42,6 +42,11 @@ assert.equal(controls.length,137);
 assert(html('').includes('href="'+release+'"') && html('').includes(releaseLabel));
 assert(html('components/').replaceAll('<!-- -->','').includes(releaseLabel+' · Reference'));
 assert(html('llms.txt').includes(release));
+const tasks = html('llms.txt').split('## Build a screen\n')[1]?.split('## Slint imports')[0];
+for (const name of ['TreeView','Tabs','TabPanel','SegmentedControl','RadioGroup','ToggleButton']) {
+  assert(tasks?.includes('components/'+name+'/') && files.has(prefix+'components/'+name+'/'), name+' task entry');
+}
+assert(tasks.includes(source+'docs/menus.md#asynchronous-results'));
 for (const id of anchors.downloadAliases)
   assert(html('guides/first-window/').includes('id="'+id+'"'), id);
 for (const id of [...anchors.upgradeAliases, anchors.upgrade])

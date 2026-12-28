@@ -628,6 +628,21 @@
   ],
   "tasks": [
     {
+      "id": "editor-tutorial",
+      "issue": 760,
+      "title": "Ship a two-file tutorial and verify the offline package documentation",
+      "owner": "root",
+      "branch": null,
+      "pr": null,
+      "needs": [
+        "editor-integration",
+        "tabs-intrinsic-width"
+      ],
+      "status": "backlog",
+      "acceptance": "Test two files with a focused row, a committed document and a background switch. Check permissions via keyboard and validate package-local guides and examples.",
+      "resume": "Follow docs/editor-integration.md. Cover the 21 family links and verify the next edit target in each capture."
+    },
+    {
       "id": "tabs-intrinsic-width",
       "issue": 757,
       "title": "Recompute Tabs overflow when a label changes at fixed width",

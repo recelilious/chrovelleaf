@@ -109,6 +109,8 @@ cargo run
 
 Click **Save**, or focus the button with Tab and press Space. Its label changes to **Saved**. Commit the `Cargo.lock` that Cargo creates on the first build. It records the versions of transitive dependencies for your application. Rebuild those versions with `cargo build --locked`. [Run the matching checkout examples](#run-the-checkout-examples) · [Find your next control](components.md)
 
+For a multi-file application, follow the [editor integration walkthrough](https://github.com/recelilious/chrovelleaf/blob/main/docs/editor-integration.md). It explains which file receives the next edit when keyboard focus, the visible tab and a background open request disagree. Check the version notes before enabling development-only features.
+
 ## Use the release archive
 
 Use `chrovelleaf-0.1.1.crate` and `SHA256SUMS` from the same release or candidate directory. In PowerShell 7, run the following from that directory.
