@@ -120,9 +120,12 @@ export component TreeViewItem inherits Row {
     private property <string> status-description: self.decoration.status-label == ""
         ? self.decoration.status : self.decoration.status-label;
 
-    row-data: {key: item.key, text-value: item.text-value == "" ? item.label : item.text-value,
-        accessible-label: item.accessible-label == "" ? item.label : item.accessible-label,
-        disabled: item.disabled, draggable: item.draggable};
+    row-data: {
+        let data = self.item;
+        return {key: data.key, text-value: data.text-value == "" ? data.label : data.text-value,
+            accessible-label: data.accessible-label == "" ? data.label : data.accessible-label,
+            disabled: data.disabled, draggable: data.draggable};
+    }
     show-rule: false;
     tint-focus: true;
     border-radius: 4px * self.scale;
@@ -135,9 +138,36 @@ export component TreeViewItem inherits Row {
         if (root.enabled && root.item.has-children && !root.item.expanded) { root.toggle-expansion(); }
     }
 
-    TreeViewItemContent {
-        x: root.right-to-left ? root.leading : root.text-start;
-        width: max(0px, parent.width - root.text-start - root.leading);
+    // Keep undecorated labels independent of the icon and status layout.
+    private property <bool> has-decoration: {
+        let mark = self.decoration;
+        return mark.status != "" || mark.icon.width > 0;
+    }
+    private property <length> content-start: self.right-to-left ? self.leading : self.text-start;
+    private property <length> content-width: max(0px, self.width - self.text-start - self.leading);
+    if !has-decoration && !custom-content: TablesSurface {
+        x: root.content-start;
+        width: root.content-width;
+        height: parent.height;
+        settings: root.settings;
+        clip: true;
+        Text {
+            x: 0px;
+            width: parent.width;
+            height: parent.height;
+            text: root.item.label;
+            color: root.ink;
+            font-size: parent.font-size;
+            font-family: parent.font-family;
+            horizontal-alignment: parent.right-to-left ? right : left;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-role: none;
+        }
+    }
+    if has-decoration: TreeViewItemContent {
+        x: root.content-start;
+        width: root.content-width;
         height: parent.height;
         settings: root.settings;
         text: root.item.label;
@@ -331,7 +361,10 @@ export component TreeView inherits TablesInteraction {
                 width: parent.width;
                 height: parent.height;
                 item: parent.data;
-                decoration: self.item.key == "" ? {} : root.decoration-for(self.item.key);
+                decoration: {
+                    let key = self.item.key;
+                    return key == "" ? {} : root.decoration-for(key);
+                }
                 max-indent: root.max-indent;
                 row-index: parent.at;
                 settings: root.settings;
