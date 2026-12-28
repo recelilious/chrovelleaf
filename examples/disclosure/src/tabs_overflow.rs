@@ -8,9 +8,31 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
 
-struct Trace {
+struct Trace<W: Write> {
     app: TabsOverflowExample,
-    output: BufWriter<File>,
+    output: W,
+}
+
+pub fn run_dynamic_titles() -> Result<(), slint::PlatformError> {
+    i_slint_backend_testing::init_no_event_loop();
+    for compact in [false, true] {
+        let app = TabsOverflowExample::new()?;
+        app.set_tab_width(310.);
+        app.set_selected_key("a".into());
+        app.set_compact(compact);
+        app.set_demo(true);
+        app.set_manual(true);
+        app.show()?;
+        let trace = Trace {
+            app,
+            output: std::io::sink(),
+        };
+        trace.dynamic_titles();
+        trace.app.hide()?;
+        let density = if compact { "compact" } else { "regular" };
+        println!("tabs-dynamic-titles\t{density}\tpassed");
+    }
+    Ok(())
 }
 
 pub fn check_standalone_tab() -> Result<(), slint::PlatformError> {
@@ -85,7 +107,91 @@ fn tap_key(app: &TabsOverflowExample, key: Key, pump: impl Fn()) {
     pump();
 }
 
-impl Trace {
+impl<W: Write> Trace<W> {
+    fn dynamic_titles(&self) {
+        const LONG: &str = "Overview with a very long title for the current historical records";
+        const FONT_PROBE: &str = "iiiiiiiiiiiiiiiiiiiiii";
+        let order = [0, 1, 2];
+        let short = self.app.get_entries().iter().collect::<Vec<_>>();
+        let short_label = short[0].label.as_str();
+        let mut long = short.clone();
+        long[0].label = LONG.into();
+
+        let entries = self.replace(&short, &order);
+        self.expect_title_state("initial", "strip", short_label);
+        entries.set_row_data(0, long[0].clone());
+        self.expect_title_state("default mutation", "strip", LONG);
+        entries.set_row_data(0, short[0].clone());
+        self.replace(&long, &order);
+        self.expect_title_state("default replacement", "strip", LONG);
+
+        let entries = self.replace(&short, &order);
+        self.app.invoke_enable_title_remeasurement();
+        self.app.invoke_focus_draft();
+        entries.set_row_data(0, long[0].clone());
+        self.expect_title_state("title grows in place", "picker", LONG);
+        assert!(self.app.get_draft_snapshot().ends_with("|true"));
+        self.tab_from_before();
+        assert_eq!(self.app.get_focused(), "picker");
+        self.key(Key::Tab);
+        assert!(self.app.get_draft_snapshot().ends_with("|true"));
+
+        self.replace(&short, &order);
+        self.expect_title_state("replacement shrinks title", "strip", short_label);
+        assert!(self.app.get_draft_snapshot().ends_with("|true"));
+        self.tab_from_before();
+        assert_eq!(self.app.get_focused(), "a");
+        self.key(Key::RightArrow);
+        assert_eq!(self.app.get_focused(), "c");
+        self.app.invoke_focus_draft();
+
+        let entries = self.replace(&long, &order);
+        self.expect_title_state("replacement grows title", "picker", LONG);
+        assert!(self.app.get_draft_snapshot().ends_with("|true"));
+        entries.set_row_data(0, short[0].clone());
+        self.expect_title_state("title shrinks in replacement model", "strip", short_label);
+        assert!(self.app.get_draft_snapshot().ends_with("|true"));
+
+        // The narrow letters fit in Arial. The same labels overflow in Courier New.
+        let mut font_probe = short[0].clone();
+        font_probe.label = FONT_PROBE.into();
+        entries.set_row_data(0, font_probe);
+        self.expect_title_state("proportional font", "strip", FONT_PROBE);
+        self.app.set_tab_font_family("Courier New".into());
+        self.expect_title_state("monospace font", "picker", FONT_PROBE);
+        self.app.set_tab_font_family("Arial".into());
+        self.expect_title_state("proportional font restored", "strip", FONT_PROBE);
+        assert!(self.app.get_draft_snapshot().ends_with("|true"));
+
+        self.app.set_vertical(true);
+        entries.set_row_data(0, long[0].clone());
+        self.expect_title_state("long vertical title", "strip", LONG);
+        self.app.set_vertical(false);
+        self.expect_title_state("same title on horizontal return", "picker", LONG);
+    }
+
+    fn expect_title_state(&self, step: &str, mode: &str, selected_label: &str) {
+        for elapsed in [0, 16, 250] {
+            i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(elapsed));
+            self.pump();
+            assert_eq!(self.mode(), mode, "header at {step}");
+        }
+        assert_eq!(self.app.get_tab_width(), 310., "fixed width at {step}");
+        assert_eq!(self.app.get_selected_key(), "a", "selected key at {step}");
+        assert_eq!(self.app.get_panel(), "a", "active panel at {step}");
+        assert_eq!(self.app.get_commits(), "", "selection callbacks at {step}");
+        let panel_name = if mode == "picker" {
+            format!("Sections {selected_label}")
+        } else {
+            selected_label.to_owned()
+        };
+        assert_eq!(
+            self.app.get_panel_name().as_str(),
+            panel_name,
+            "panel name at {step}"
+        );
+    }
+
     fn stateful_panel(&mut self) {
         self.app.invoke_focus_draft();
         for character in ["a", "b", "c"] {

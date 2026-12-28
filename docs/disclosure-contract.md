@@ -54,21 +54,6 @@ The pinned `CollapsingTabs` in `src/Tabs.tsx` measures the last logical hidden t
 
 S2 observes container resize, collection size, orientation and font readiness. In the fixed-width fixture a same-count label edit changes the tab widths while preserving the current header presentation. The next container measurement switches to the appropriate presentation. When collapsed, the selected label and group name still update immediately. Width, height, collection count, orientation and host typography/layout settings give native `Tabs` its measurement checkpoints.
 
-### Titles that change at a fixed width
-
-Leave `remeasure-on-content-change` at its default `false` for the S2 1.8.2 behavior above. Set it to `true` for an editor where renaming a file can make the row too wide or short enough to fit again. This native extension observes the unwrapped strip's preferred width, including while the picker is visible. It uses the same fit rule as a container resize. An empty or vertical strip stays expanded. A change to the displayed title alone must never emit `selection-changed`, switch the effective key or move focus out of a panel.
-
-```slint
-Tabs {
-    width: 310px;
-    remeasure-on-content-change: true;
-    entries: root.files;
-    selected-key <=> root.active-file;
-}
-```
-
-The host supplies `files` as a model of `TabEntry` rows with stable keys and `active-file` as a string. Use a persistent file ID for each key so changing the label does not replace the selection. The setting belongs to the development checkout. It is absent from 0.1.0 and the frozen 0.1.1 package.
-
 `src/TabsPicker.tsx` uses a quiet button with the selected option, a 32px compact or 48px regular track, and a 2px underline rendered by `Picker`. The picker and strip share the selected key and active panel. Resizing emits no selection callback. Chromium unmounts the outgoing focused header or popup, so traversal can reach the new header's single stop from before the control. Manual mode previews focus without selecting on the wide strip. The narrow picker skips disabled options, commits via a keyboard or pointer selection, and keeps host selection changes silent. Native `Tabs` keeps its existing named-library import and requires no host callbacks or menu setup for the fallback.
 
 The strip disables entries marked by `TabEntry.disabled` or included in `Tabs.disabled-keys`. The pinned S2 `TabsMenu` passes `disabledKeys` through to the narrow picker and overrides individual `isDisabled` when rendering `PickerItem`. The narrow picker therefore honors the key set even when an entry also sets its own flag, and a row flag alone affects only the strip. Top-level `enabled: false` disables either header. An already selected key stays selected when it is disabled. Opening the picker takes focus to the first enabled option if the selected key is disabled, or to the list itself if no options are enabled. The picker can select a row whose own flag disables it in the strip. Widening preserves that selection and its panel. Tab from before a composed wide strip with a disabled selected row moves directly to the active panel. A standalone native `TabList` retains its own focus behavior.
@@ -86,6 +71,21 @@ Use unique nonempty string keys. Concatenate `DisclosureKeys.token(key)` results
 When the strip model changes, preserve focus on the same enabled key if it survives. If it is removed or replaced, restore focus to the selected enabled tab or the first enabled tab. An empty list clears the reported focus key. An arrow sent with the model update moves from the recovered key. Model reconciliation updates `focused-key` without committing a selection.
 
 The shared `CenterBaseline` positions the disclosure glyph. The shared press primitive supplies cancellation, focus and activation. The native example exercises the same public named-library import used by downstream code.
+
+### Titles that change at a fixed width
+
+Leave `remeasure-on-content-change` at its default `false` for the S2 1.8.2 behavior above. Set it to `true` for an editor where renaming a file can make the row too wide or short enough to fit again. This native extension observes the unwrapped strip's preferred width, including while the picker is visible. It uses the same fit rule as a container resize. An empty or vertical strip stays expanded. A change to the displayed title alone must never emit `selection-changed`, switch the effective key or move focus out of a panel.
+
+```slint
+Tabs {
+    width: 310px;
+    remeasure-on-content-change: true;
+    entries: root.files;
+    selected-key <=> root.active-file;
+}
+```
+
+The host supplies `files` as a model of `TabEntry` rows with stable keys and `active-file` as a string. Use a persistent file ID for each key so changing the label does not replace the selection. The setting belongs to the development checkout. It is absent from 0.1.0 and the frozen 0.1.1 package.
 
 ### Native Disclosure actions and relationships
 

@@ -83,6 +83,9 @@ fn main() -> Result<(), slint::PlatformError> {
         app.set_selected_key("a".into());
         return app.run();
     }
+    if mode == "--tabs-dynamic-titles" {
+        return tabs_overflow::run_dynamic_titles();
+    }
     if mode == "--standalone-tab" {
         return StandaloneTabExample::new()?.run();
     }
@@ -122,7 +125,7 @@ fn main() -> Result<(), slint::PlatformError> {
     } else {
         assert_eq!(
             mode, "--trace",
-            "use --headless, --trace, --trace-profile, --accordion-parts, --interruption-profile, --tabs-demo, --tabs-overflow, or --tabs-accessibility"
+            "use --headless, --trace, --trace-profile, --accordion-parts, --interruption-profile, --tabs-demo, --tabs-dynamic-titles, --tabs-overflow, or --tabs-accessibility"
         );
         None
     };

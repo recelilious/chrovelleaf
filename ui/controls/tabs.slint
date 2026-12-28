@@ -819,6 +819,7 @@ component TabsOverflowPicker inherits MenuStyle {
 
 export component Tabs inherits Rectangle {
     in property <[TabEntry]> entries;
+    in property <bool> remeasure-on-content-change: false;
     in property <string> disabled-keys;
     in-out property <string> selected-key;
     in property <string> accessible-name;
@@ -845,6 +846,13 @@ export component Tabs inherits Rectangle {
     callback selection-changed(string);
 
     private property <int> row-count: entries.length;
+    // Only opt-in horizontal hosts track the unwrapped strip. Its preferred
+    // width is independent of which header is visible and the picker's size.
+    private property <length> watched-strip-width:
+        remeasure-on-content-change && orientation == Orientation.horizontal ? list.preferred-width : -1px;
+    changed watched-strip-width => {
+        if (watched-strip-width >= 0px) { measure-overflow(); }
+    }
     function measure-overflow() {
         // Like the reference ResizeObserver, use the latest intrinsic width at layout checkpoints.
         collapsed = row-count > 0 && orientation == Orientation.horizontal && self.width < list.preferred-width;
