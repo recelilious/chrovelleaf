@@ -648,11 +648,11 @@
       "title": "Recompute Tabs overflow when a label changes at fixed width",
       "owner": "root",
       "branch": "codex/tabs-title-measure",
-      "pr": null,
+      "pr": 761,
       "needs": [],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Track width changes for dynamic titles in both directions with no polling. Verify updates and replacement, densities, font, keyboard, selection, silent callbacks and vertical strips. Preserve the pinned default and frozen candidate.",
-      "resume": "Root integrates the fixture from tabs-regression. See docs/disclosure-contract.md."
+      "resume": "The default matches the pinned S2 behavior. The opt-in tracked width passed the mock-time keyboard fixture and all 126 desktop samples. See docs/disclosure-verification.md#dynamic-titles-at-fixed-width. Use c9bba545 for the separate frozen release."
     },
     {
       "id": "editor-integration",
@@ -660,11 +660,11 @@
       "title": "Triage editor integration evidence and document host boundaries",
       "owner": "editor-guidance",
       "branch": "codex/tabs-title-measure",
-      "pr": null,
+      "pr": 761,
       "needs": [],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Classify 14 observations and provide guidance on controlled state, headers, control choice and frequent updates. No private traces.",
-      "resume": "Root coordinates follow-ups and adapter boundaries."
+      "resume": "See docs/editor-integration.md for all 14 decisions. Track the capability proposals in #759 and the packaged tutorial in #760."
     },
     {
       "id": "editor-capabilities",
