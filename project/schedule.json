@@ -350,6 +350,24 @@
   "project": "https://github.com/users/recelilious/projects/1/views/1",
   "chats": [
     {
+      "alias": "tree-decorations",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "pane-splitter",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "editor-lesson",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
       "alias": "editor-guidance",
       "parent": "root",
       "model": "gpt-6.2-sol",
@@ -628,19 +646,63 @@
   ],
   "tasks": [
     {
+      "id": "tree-decorations",
+      "issue": 762,
+      "title": "Decorate keyed TreeView rows within the virtualized presenter",
+      "owner": "tree-decorations",
+      "branch": "codex/editor-p1",
+      "pr": null,
+      "needs": [
+        "editor-integration"
+      ],
+      "status": "in-progress",
+      "acceptance": "Preserve the existing row contract. Check keyed icons, status, semantics and capped indent through scrolling, narrow RTL layout and separate focus and selection. Bound reads by realized rows.",
+      "resume": "Implement the keyed decoration contract in docs/editor-p1.md."
+    },
+    {
+      "id": "pane-splitter",
+      "issue": 763,
+      "title": "Add an accessible native Splitter for resizable panes",
+      "owner": "pane-splitter",
+      "branch": "codex/editor-p1",
+      "pr": null,
+      "needs": [
+        "editor-integration"
+      ],
+      "status": "in-progress",
+      "acceptance": "Verify pointer and keyboard operation, bounds, steps, reversal, cancel, disabled, reset, scale and range semantics on both axes.",
+      "resume": "Implement docs/editor-p1.md. Root integrates exports and packaging."
+    },
+    {
+      "id": "editor-p1-package",
+      "issue": 764,
+      "title": "Verify the offline package and integrate the native editor controls",
+      "owner": "root",
+      "branch": "codex/editor-p1",
+      "pr": null,
+      "needs": [
+        "tree-decorations",
+        "pane-splitter",
+        "editor-tutorial"
+      ],
+      "status": "in-progress",
+      "acceptance": "Validate all 21 local family guides, offline tutorial and the audited archive in a fresh consumer. Keep c9bba545 and the four retained files intact.",
+      "resume": "Development only. Do not publish."
+    },
+    {
       "id": "editor-tutorial",
       "issue": 760,
       "title": "Ship a two-file tutorial and verify the offline package documentation",
-      "owner": "root",
-      "branch": null,
+      "owner": "editor-lesson",
+      "branch": "codex/editor-p1",
       "pr": null,
       "needs": [
         "editor-integration",
         "tabs-intrinsic-width"
       ],
-      "status": "backlog",
+      "status": "in-progress",
       "acceptance": "Test two files with a focused row, a committed document and a background switch. Check permissions via keyboard and validate package-local guides and examples.",
-      "resume": "Follow docs/editor-integration.md. Cover the 21 family links and verify the next edit target in each capture."
+      "resume": "Build the two-file lesson under docs/two-files. Root audits the package."
     },
     {
       "id": "tabs-intrinsic-width",
