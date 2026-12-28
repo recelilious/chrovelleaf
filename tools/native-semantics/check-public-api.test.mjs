@@ -224,12 +224,12 @@ test('a linked parent keeps the configured overlay path and resolves the staged 
   t.after(() => rmSync(root, {recursive: true, force: true}));
   const original = join(root, 'real directory');
   const link = join(root, 'link');
-  const library = join(original, 'prepared', 'chrovelleaf-0.1.0');
+  const library = join(original, 'prepared', 'chrovelleaf-0.1.1');
   mkdirSync(library, {recursive: true});
-  writeFileSync(join(library, 'Cargo.toml'), '[package]\nname = "chrovelleaf"\nversion = "0.1.0"\n');
+  writeFileSync(join(library, 'Cargo.toml'), '[package]\nname = "chrovelleaf"\nversion = "0.1.1"\n');
   symlinkSync(original, link, process.platform === 'win32' ? 'junction' : 'dir');
   const prepared = join(link, 'prepared');
   assert.deepEqual(stagePaths(prepared, join(link, 'run')), {
-    sources: prepared, destination: join(realpathSync(original), 'run'), archiveRoot: '../prepared/chrovelleaf-0.1.0',
+    sources: prepared, destination: join(realpathSync(original), 'run'), archiveRoot: '../prepared/chrovelleaf-0.1.1',
   });
 });
