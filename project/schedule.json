@@ -621,15 +621,15 @@
       "title": "Prepare Chrovelleaf 0.1.1 for crates.io and local distribution",
       "owner": "root",
       "branch": "codex/prepare-0.1.1",
-      "pr": null,
+      "pr": 756,
       "needs": [
         "prepare-011-locks",
         "prepare-011-pages",
         "prepare-011-docs"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify the candidate, Cargo dry run and clean downstream usage. Preserve the 0.1.0 release, Pages and Wiki. No tag, registry upload or deployment.",
-      "resume": "See #752 and docs/release-011.md."
+      "resume": "Package preflight passed at c9bba545. Retain the four files and wait for separate publication authorization. See docs/release-011.md#pending-publication."
     },
     {
       "id": "prepare-011-locks",
@@ -637,11 +637,11 @@
       "title": "Refresh 0.1.1 locks and stock package setup checks",
       "owner": "beta2-package",
       "branch": "codex/prepare-0.1.1",
-      "pr": null,
+      "pr": 756,
       "needs": [],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Resolve field-offset 0.3.8 without unrelated upgrades. Check fixture pins and the archive inventory.",
-      "resume": "See #753 and docs/release-011.md."
+      "resume": "The field-offset 0.3.8 locks, version fixtures, audit and external registry consumer passed. Use the retained crate from c9bba545."
     },
     {
       "id": "prepare-011-pages",
@@ -649,11 +649,11 @@
       "title": "Prepare the 0.1.1 registry guide and documentation site",
       "owner": "beta2-runtime",
       "branch": "codex/prepare-0.1.1",
-      "pr": null,
+      "pr": 756,
       "needs": [],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Keep the active installation flow on 0.1.0 and stage 0.1.1 registry and archive guidance for people and agents. Check both states locally.",
-      "resume": "See #754 and docs/release-011.md."
+      "resume": "Both local builds passed the site and navigation checks. Keep the public 0.1.0 Pages and Wiki until authorized publication."
     },
     {
       "id": "prepare-011-docs",
@@ -661,11 +661,11 @@
       "title": "Prepare crate metadata and Rust API documentation for 0.1.1",
       "owner": "root",
       "branch": "codex/prepare-0.1.1",
-      "pr": null,
+      "pr": 756,
       "needs": [],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Check Cargo metadata, Rust API docs, README, setup examples and public API compatibility from the package.",
-      "resume": "See #755 and docs/release-011.md."
+      "resume": "The packaged doctest, Windows link test, Rust API docs on Windows and Fedora, and 0.1.0 API comparison passed. Verify docs.rs after registry publication."
     },
     {
       "id": "publish-010",
