@@ -13,8 +13,8 @@ The reference is `@react-spectrum/s2` 1.8.2 at
 `064154814f6de5cd96968947b982431f8e6ff605` and
 `@adobe/spectrum-tokens` 15.9.1 at
 `a7c33c00c13b543ab75f71e0bd0360a1fed394a3`. Archive integrity and the export
-inventory are in [the lock](../research/upstreams.json) and
-[coverage](../research/coverage.json). Source paths below are relative to the S2
+inventory are in [the lock](https://github.com/recelilious/chrovelleaf/blob/9223d7fcf963c1ef3c0d41fcfa8d554efe77ebf3/research/upstreams.json) and
+[coverage](https://github.com/recelilious/chrovelleaf/blob/9223d7fcf963c1ef3c0d41fcfa8d554efe77ebf3/research/coverage.json). Source paths below are relative to the S2
 package. For primitives and aliases, consult `style/spectrum-theme.ts`,
 `style/tokens.ts`, and `src/style-utils.ts`. The reference runner uses the pinned
 npm lock and captures the published CSS. Run it in Chromium at 2× with fine input,
@@ -50,4 +50,4 @@ fixtures draw synthetic solid shapes to compare fills, masks, and stacking.
 Consumer photos, artwork, and fallbacks are application inputs.
 
 Native accessibility uses the available Slint 1.19.1 roles. Platform observations
-and exact reproduction commands are recorded in [identity verification](identity-verification.md).
+and exact reproduction commands are recorded in [identity verification](https://github.com/recelilious/chrovelleaf/blob/9223d7fcf963c1ef3c0d41fcfa8d554efe77ebf3/docs/identity-verification.md).

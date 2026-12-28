@@ -109,7 +109,11 @@ cargo run
 
 Click **Save**, or focus the button with Tab and press Space. Its label changes to **Saved**. Commit the `Cargo.lock` that Cargo creates on the first build. It records the versions of transitive dependencies for your application. Rebuild those versions with `cargo build --locked`. [Run the matching checkout examples](#run-the-checkout-examples) · [Find your next control](components.md)
 
-For a multi-file application, follow the [editor integration walkthrough](https://github.com/recelilious/chrovelleaf/blob/main/docs/editor-integration.md). It explains which file receives the next edit when keyboard focus, the visible tab and a background open request disagree. Check the version notes before enabling development-only features.
+### Next, edit two files
+
+[Run the two-file editor](two-files/README.md) from this package. Move keyboard focus to the other file, activate it, then let the host change the active document. After each step, predict which buffer will receive the next edit. The [integration guide](editor-integration.md) explains why the file tree, tabs, editor and permission controls have different state.
+
+The [component index](components.md) links to all 21 family APIs locally. Read the Markdown, source and screenshots offline. Cargo needs a populated dependency cache and an installed toolchain for an offline build. The family comparison programs, raw measurements and upstream sources live in the linked repositories.
 
 ## Use the release archive
 

@@ -8,6 +8,7 @@
     "Show feedback or a dialog": ["indicators", "notifications", "overlays"]
   },
   "additionalModules": {
+    "ui/controls/splitter.slint": "divider",
     "ui/internal/glyph.slint": "artwork",
     "ui/overlays/focus-host.slint": "overlays"
   },

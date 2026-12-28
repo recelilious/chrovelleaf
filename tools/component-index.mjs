@@ -176,7 +176,11 @@ export function generateComponentIndex(root) {
     'Import the names below from ' + quoted('@chrovelleaf') + '. The named Slint entry point covers ' +
       publicCount + ' of ' + total + ' pinned upstream entries through ' + counts + '. ' + link('docs/build.md', 'Build a consumer'),
     '',
-    'Choose a family for its import names, runnable example and API guide. Run the commands from the source checkout matching your package version.',
+    'All family API links open packaged Markdown. The family commands below run from the matching source checkout. External evidence and reference links require a connection.',
+    '',
+    link('docs/two-files/README.md', 'Build the packaged two-file editor') + ' · ' +
+      link('docs/splitter.md', 'Resize a pane with Splitter') + ' · ' +
+      link('docs/editor-integration.md', 'Coordinate the tree, tabs and edit target'),
     '',
     '| I want to… | Component families |', '| --- | --- |', ...directory,
     '',

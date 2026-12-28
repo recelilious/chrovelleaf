@@ -5,6 +5,8 @@
 *.slint text eol=lf
 *.toml text eol=lf
 Cargo.lock text eol=lf
+docs/two-files/*.in text eol=lf
+docs/two-files/*.png binary
 *.sh text eol=lf
 website/*.mjs text eol=lf
 website/*.js text eol=lf

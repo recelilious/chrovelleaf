@@ -40,7 +40,7 @@ test('the checked-in guide reproduces every current upstream control and exact a
   }
   assert.match(markdown, /\| `Collection` \| Model \(struct\) \|/);
   if (expected.length === 137) assert.match(markdown, /137 of 137 pinned upstream entries through 136 components and 1 model struct/);
-  for (const name of ['OverlayFocusHost', 'OverlayFocusBackground', 'SpectrumGlyph']) {
+  for (const name of ['OverlayFocusHost', 'OverlayFocusBackground', 'SpectrumGlyph', 'Splitter']) {
     assert.ok(markdown.includes('`' + name + '`'));
     assert.ok(!names.includes(name));
   }
@@ -51,6 +51,19 @@ test('both packaged entry guides link to the component index', () => {
   assert.match(read('docs/build.md'), /\]\(components\.md\)/);
   assert.match(read('Cargo.toml'), /"\/docs\/components\.md"/);
   assert.equal(json('distribution-inventory.json').files['docs/components.md'].kind, 'documentation');
+});
+
+test('all family APIs and the editor lesson resolve inside the stock package', () => {
+  const index = read('docs/components.md');
+  const files = json('distribution-inventory.json').files;
+  const docs = [...index.matchAll(/\[Family API\]\(([^)#]+)(?:#[^)]*)?\)/g)].map(m => m[1]);
+  assert.deepEqual(docs.sort(), Object.values(json('project/component-index.json').families)
+    .map(family => family.api.split('#')[0]).sort());
+  for (const guide of [...docs, 'two-files/README.md', 'editor-integration.md', 'splitter.md']) {
+    assert.ok(index.includes('](' + guide), guide);
+    assert.equal(files['docs/' + guide]?.kind, 'documentation', guide);
+    assert.ok(!files['docs/' + guide].optional, guide);
+  }
 });
 
 function fullWaveFixture(t) {
@@ -85,6 +98,9 @@ function fullWaveFixture(t) {
     'export { NativeControl, Context } from "internal/glyph.slint";');
   put('ui/internal/glyph.slint', 'export component NativeControl {}\nexport struct Context {}');
   put('docs/build.md', '# Build');
+  put('docs/two-files/README.md', '# Editor');
+  put('docs/editor-integration.md', '# State');
+  put('docs/splitter.md', '# Splitter');
   put('docs/platform-gaps.md', '# Platform observations');
 
   const documents = new Map();

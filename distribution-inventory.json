@@ -288,6 +288,159 @@
       "kind": "rust",
       "origins": ["chrovelleaf"]
     },
+    "docs/artwork-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/dates-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/identity.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/navigation-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/selection-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/tables-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/text-fields-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/editor-integration.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/editor-p1.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/splitter.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/table-column-resize.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/selection-rows.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/form-validation-contract.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/two-files/Cargo.toml.in": {
+      "kind": "cargo-metadata",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/two-files/Cargo.lock.in": {
+      "kind": "cargo-metadata",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/two-files/build.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/two-files/src/main.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/two-files/src/tree.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/two-files/src/verify.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/two-files/ui/main.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/two-files/README.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/two-files/resting.png": {
+      "kind": "binary-data",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "binarySha256": "04dfdbd0260ba95f3558d1320a497cf8f4802030981505bf71a14a79cdbb130e"
+    },
+    "docs/two-files/tree-focus.png": {
+      "kind": "binary-data",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "binarySha256": "ca37b4a655010e50eebd84d5d6e74f73cce305ee2ec8bdc82bfa0fbc5c5eb56f"
+    },
+    "docs/two-files/host-switch.png": {
+      "kind": "binary-data",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "binarySha256": "aa7eba3c8f91c370866d87dac8d0868ce273f74a92a04ddab7263c15e6b2ef73"
+    },
     "docs/windows-host.md": {
       "kind": "documentation",
       "origins": ["chrovelleaf"]
@@ -1398,6 +1551,12 @@
         "spectrum-s2-table-tree"
       ],
       "textSha256": "03fe9b4929cabca46a53b16cc94e5da45cb9fb1f96b502dff43bbab3664b0510"
+    },
+    "ui/controls/splitter.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
     },
     "ui/controls/tree-view.slint": {
       "kind": "slint",

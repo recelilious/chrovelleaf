@@ -30,9 +30,9 @@ cargo build --locked --manifest-path examples/tables/Cargo.toml
 node reference/tables-resize-compare.mjs "$out/reference/browser-resize.json" "$out/windows/native.json"
 ```
 
-Use the existing [WSLg table runner](tables-verification.md#reproduce-on-the-development-host) and the same comparator for each protocol's `native.json`. Run the [native accessibility probes](tables-accessibility.md) to open the column header menu and read the resizer through the platform provider. The directed fixtures keep keyboard and pointer events inside the test window.
+Use the existing [WSLg table runner](https://github.com/recelilious/chrovelleaf/blob/9223d7fcf963c1ef3c0d41fcfa8d554efe77ebf3/docs/tables-verification.md#reproduce-on-the-development-host) and the same comparator for each protocol's `native.json`. Run the [native accessibility probes](https://github.com/recelilious/chrovelleaf/blob/9223d7fcf963c1ef3c0d41fcfa8d554efe77ebf3/docs/tables-accessibility.md) to open the column header menu and read the resizer through the platform provider. The directed fixtures keep keyboard and pointer events inside the test window.
 
-To build from the inspected archive, use a clean checkout and a fresh output directory. Run `node tools/check-consumer-package.mjs --audit --save-archive <output>` and `node tools/check-consumer-package.mjs --fixture tables --archive <output>/chrovelleaf-0.1.0.crate`. The [table accessibility preparation](tables-accessibility.md#reproduce) can also stage a stock consumer from the same archive for interactive runs. For a Fedora shell without the Rust path, export `PATH="$HOME/.cargo/bin:$PATH"` before building through the project launcher.
+To build from the inspected archive, use a clean checkout and a fresh output directory. Run `node tools/check-consumer-package.mjs --audit --save-archive <output>` and `node tools/check-consumer-package.mjs --fixture tables --archive <output>/chrovelleaf-0.1.1.crate`. The [table accessibility preparation](https://github.com/recelilious/chrovelleaf/blob/9223d7fcf963c1ef3c0d41fcfa8d554efe77ebf3/docs/tables-accessibility.md#reproduce) can also stage a stock consumer from the same archive for interactive runs. For a Fedora shell without the Rust path, export `PATH="$HOME/.cargo/bin:$PATH"` before building through the project launcher.
 
 ## Pinned browser trace
 

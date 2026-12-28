@@ -11,6 +11,8 @@ The respective authors hold copyright in original Chrovelleaf code and documenta
 
 ## Cargo source package
 
+The [component index](components.md) links to the local API guides for all 21 families. The [two-file editor](two-files/README.md) includes its own Rust and Slint sources, manifest and lockfile templates, and screenshots of a synthetic workspace. These project materials use the [project license](../LICENSE). The sample relies on the same packaged controls and third-party attributions listed below. Cargo downloads third-party crates separately or uses a populated local cache.
+
 The crate contains the Rust build helper, Slint sources, package guides and their license and attribution files. The generated Slint modules include Spectrum design values and ported SVG geometry. The application supplies system fonts and host images.
 
 For a build-only dependency, set `default-features = false` to use the dependency-free `library_paths()` helper. At runtime the default `menu-locale` feature supplies ICU4X collation for ComboBox and Autocomplete matching, the installed SideNav row search and [collection typeahead](collections.md#typeahead). Command menus keep plain lowercase prefix matching. The `numeric-window-input` feature is an optional runtime adapter for NumberField owners using winit. The Cargo manifest also lists the optional runtime features for preferences, dates, menus, overlays, file dialogs and platform drag and drop. [Cargo features](../Cargo.toml) · [NumberField window input](numbers-contract.md#winit-integration-in-a-downstream-application)

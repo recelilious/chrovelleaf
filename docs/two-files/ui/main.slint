@@ -1,0 +1,246 @@
+import {
+    Button, ButtonVariant, ChrovelleafTheme, CollectionEvent, CollectionSelectionMode,
+    CollectionSelectionStyle, RadioGroup, SelectionOrientation, Splitter, TabEntry,
+    Tabs, TreeRowData, TreeView
+} from "@chrovelleaf";
+
+export { ChrovelleafTheme }
+
+export struct OpenDocument {
+    key: string,
+    name: string,
+}
+
+export component TwoFiles inherits Window {
+    title: "Fieldnotes · Two-file editor";
+    width: 840px;
+    height: 540px;
+    background: #f3f4f8;
+
+    in property <OpenDocument> document;
+    in property <[TreeRowData]> tree-rows;
+    in property <int> tree-index: -1;
+    in property <[TabEntry]> tabs-model;
+    in-out property <string> tab-key <=> tabs.selected-key;
+    in-out property <string> draft <=> editor.text;
+    in-out property <string> permission <=> permissions.selected-value;
+    in property <string> receipt: "Ready to send a sample request";
+    in property <bool> host-switch;
+
+    out property <string> shown-path: path.text;
+    out property <string> effective-tab: tabs.effective-selected-key;
+    out property <bool> navigator-focused: tree.keyboard-focus-visible;
+    out property <bool> editor-focused: editor.has-focus;
+    out property <string> permission-focused: permissions.focused-value;
+    out property <bool> send-focused: send.has-focus;
+
+    callback tree-event(CollectionEvent) -> bool;
+    pure callback tree-index-of(string) -> int;
+    callback tree-focus(string);
+    callback tree-expand(string, bool);
+    callback tab-requested(string);
+    callback edit(string);
+    callback background-requested();
+    callback request-sent(string);
+
+    public function focus-editor() { editor.focus(); }
+
+    private property <length> pane-width: 212px;
+    private property <color> ink: #202638;
+    private property <color> muted: #51596d;
+    private property <color> line: #d8dce8;
+
+    // The widget owns local focus. The shortcut only asks the host to publish another file.
+    FocusScope {
+        width: parent.width;
+        height: parent.height;
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            if (event.text == Key.F6 && editor.has-focus) {
+                if (!event.repeat) { root.background-requested(); }
+                return accept;
+            }
+            return reject;
+        }
+
+        Rectangle {
+            x: 0px; y: 0px;
+            width: parent.width;
+            height: 76px;
+            background: #23304a;
+
+            Text {
+                x: 25px; y: 13px;
+                text: "Fieldnotes";
+                font-weight: 700;
+                font-size: 25px;
+                color: white;
+            }
+            Text {
+                x: 26px; y: 46px;
+                text: "Two-file editor";
+                font-size: 13px;
+                color: #dce5f8;
+            }
+        }
+
+        Rectangle {
+            x: 20px; y: 96px;
+            width: parent.width - 40px;
+            height: parent.height - 222px;
+            background: white;
+            border-width: 1px;
+            border-color: root.line;
+            border-radius: 10px;
+            clip: true;
+
+            Rectangle {
+                x: 0px; y: 0px;
+                width: root.pane-width;
+                height: parent.height;
+                background: #f8f9fc;
+
+                Text {
+                    x: 14px; y: 15px;
+                    text: "Files";
+                    font-size: 15px;
+                    font-weight: 650;
+                    color: root.ink;
+                }
+                tree := TreeView {
+                    x: 8px; y: 45px;
+                    width: parent.width - 16px;
+                    height: parent.height - 87px;
+                    accessible-name: "Workshop files";
+                    items: root.tree-rows;
+                    focused-index: root.tree-index;
+                    selection-mode: CollectionSelectionMode.single;
+                    selection-style: CollectionSelectionStyle.highlight;
+                    max-indent: 32px;
+                    decoration-for(key) => {
+                        return key == "doc-theme" ? { status: "•", status-label: "Reference file" } : {};
+                    }
+                    is-selected(key, revision) => { return key == root.document.key; }
+                    item-event(event) => { return root.tree-event(event); }
+                    locate-item(key) => { return root.tree-index-of(key); }
+                    focus-request(key) => { root.tree-focus(key); }
+                    expand-request(key, expanded) => { root.tree-expand(key, expanded); }
+                }
+                Text {
+                    x: 14px; y: parent.height - 32px;
+                    text: "↑ ↓  Move     Enter  Open";
+                    font-size: 12px;
+                    color: root.muted;
+                }
+            }
+
+            Splitter {
+                x: root.pane-width - self.width / 2;
+                y: 0px;
+                height: parent.height;
+                value <=> root.pane-width;
+                minimum: 178px;
+                maximum: 300px;
+                default-value: 212px;
+                accessible-name: "Files pane width";
+            }
+
+            VerticalLayout {
+                x: root.pane-width + 20px; y: 9px;
+                width: parent.width - self.x - 20px;
+                height: parent.height - self.y - 15px;
+                spacing: 9px;
+
+                tabs := Tabs {
+                    height: self.preferred-height;
+                    accessible-name: "Open files";
+                    entries: root.tabs-model;
+                    selection-changed(key) => { root.tab-requested(key); }
+                }
+                path := Text {
+                    text: "Workshop / " + root.document.name;
+                    color: root.ink;
+                    font-size: 14px;
+                    font-weight: 650;
+                }
+                Rectangle {
+                    vertical-stretch: 1;
+                    background: #fbfcff;
+                    border-radius: 6px;
+                    border-width: editor.has-focus ? 2px : 1px;
+                    border-color: editor.has-focus ? #3c63cf : root.line;
+                    clip: true;
+
+                    editor := TextInput {
+                        x: 14px; y: 13px;
+                        width: parent.width - 28px;
+                        height: parent.height - 26px;
+                        font-size: 16px;
+                        color: root.ink;
+                        selection-background-color: #295dc2;
+                        selection-foreground-color: white;
+                        wrap: word-wrap;
+                        accessible-role: text-input;
+                        accessible-label: path.text;
+                        edited => { root.edit(self.text); }
+                    }
+                }
+                HorizontalLayout {
+                    Text {
+                        text: "F6  Switch files while editing";
+                        font-size: 12px;
+                        color: root.muted;
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        horizontal-alignment: right;
+                        visible: root.host-switch;
+                        text: "Switched by host";
+                        font-size: 12px;
+                        font-weight: 600;
+                        color: #24479c;
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            x: 20px; y: parent.height - 112px;
+            width: parent.width - 40px;
+            height: 92px;
+            background: #e9eef9;
+            border-width: 1px;
+            border-color: #d6e0f2;
+            border-radius: 10px;
+
+            permissions := RadioGroup {
+                x: 15px; y: 9px;
+                width: 430px;
+                height: self.preferred-height;
+                label: "Next request";
+                description: "Chat replies only · Read inspects files · Edit allows changes";
+                orientation: SelectionOrientation.horizontal;
+                options: [
+                    { key: "chat", label: "Chat" },
+                    { key: "read", label: "Read" },
+                    { key: "edit", label: "Edit" },
+                ];
+            }
+            send := Button {
+                x: parent.width - self.width - 14px; y: 12px;
+                width: self.preferred-width;
+                height: self.preferred-height;
+                variant: ButtonVariant.accent;
+                text: "Send sample request";
+                activated => { root.request-sent(root.permission); }
+            }
+            Text {
+                x: parent.width - self.width - 16px; y: 62px;
+                text: root.receipt;
+                font-size: 12px;
+                color: root.muted;
+            }
+        }
+    }
+}
