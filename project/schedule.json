@@ -583,6 +583,58 @@
   ],
   "tasks": [
     {
+      "id": "prepare-011",
+      "issue": 752,
+      "title": "Prepare Chrovelleaf 0.1.1 for crates.io and local distribution",
+      "owner": "root",
+      "branch": "codex/prepare-0.1.1",
+      "pr": null,
+      "needs": [
+        "prepare-011-locks",
+        "prepare-011-pages",
+        "prepare-011-docs"
+      ],
+      "status": "in-progress",
+      "acceptance": "Verify the candidate, Cargo dry run and clean downstream usage. Preserve the 0.1.0 release, Pages and Wiki. No tag, registry upload or deployment.",
+      "resume": "See #752 and docs/release-011.md."
+    },
+    {
+      "id": "prepare-011-locks",
+      "issue": 753,
+      "title": "Refresh 0.1.1 locks and stock package setup checks",
+      "owner": "beta2-package",
+      "branch": "codex/prepare-0.1.1",
+      "pr": null,
+      "needs": [],
+      "status": "in-progress",
+      "acceptance": "Resolve field-offset 0.3.8 without unrelated upgrades. Check fixture pins and the archive inventory.",
+      "resume": "See #753 and docs/release-011.md."
+    },
+    {
+      "id": "prepare-011-pages",
+      "issue": 754,
+      "title": "Prepare the 0.1.1 registry guide and documentation site",
+      "owner": "beta2-runtime",
+      "branch": "codex/prepare-0.1.1",
+      "pr": null,
+      "needs": [],
+      "status": "in-progress",
+      "acceptance": "Keep the active installation flow on 0.1.0 and stage 0.1.1 registry and archive guidance for people and agents. Check both states locally.",
+      "resume": "See #754 and docs/release-011.md."
+    },
+    {
+      "id": "prepare-011-docs",
+      "issue": 755,
+      "title": "Prepare crate metadata and Rust API documentation for 0.1.1",
+      "owner": "root",
+      "branch": "codex/prepare-0.1.1",
+      "pr": null,
+      "needs": [],
+      "status": "in-progress",
+      "acceptance": "Check Cargo metadata, Rust API docs, README, setup examples and public API compatibility from the package.",
+      "resume": "See #755 and docs/release-011.md."
+    },
+    {
       "id": "publish-010",
       "issue": 750,
       "title": "Publish v0.1.0 and synchronize the stable documentation",
