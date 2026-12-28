@@ -350,6 +350,18 @@
   "project": "https://github.com/users/recelilious/projects/1/views/1",
   "chats": [
     {
+      "alias": "editor-guidance",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "medium"
+    },
+    {
+      "alias": "tabs-regression",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
       "alias": "beta1-readiness",
       "parent": "root",
       "model": "gpt-6.1-sol",
@@ -615,6 +627,44 @@
     }
   ],
   "tasks": [
+    {
+      "id": "tabs-intrinsic-width",
+      "issue": 757,
+      "title": "Recompute Tabs overflow when a label changes at fixed width",
+      "owner": "root",
+      "branch": "codex/tabs-title-measure",
+      "pr": null,
+      "needs": [],
+      "status": "in-progress",
+      "acceptance": "Track width changes for dynamic titles in both directions with no polling. Verify updates and replacement, densities, font, keyboard, selection, silent callbacks and vertical strips. Preserve the pinned default and frozen candidate.",
+      "resume": "Root integrates the fixture from tabs-regression. See docs/disclosure-contract.md."
+    },
+    {
+      "id": "editor-integration",
+      "issue": 758,
+      "title": "Triage editor integration evidence and document host boundaries",
+      "owner": "editor-guidance",
+      "branch": "codex/tabs-title-measure",
+      "pr": null,
+      "needs": [],
+      "status": "in-progress",
+      "acceptance": "Classify 14 observations and provide guidance on controlled state, headers, control choice and frequent updates. No private traces.",
+      "resume": "Root coordinates follow-ups and adapter boundaries."
+    },
+    {
+      "id": "editor-capabilities",
+      "issue": 759,
+      "title": "Evaluate reusable editor integration capabilities",
+      "owner": "root",
+      "branch": null,
+      "pr": null,
+      "needs": [
+        "editor-integration"
+      ],
+      "status": "backlog",
+      "acceptance": "Check C01 through C05 against the pinned public API. Scope accessible contracts and consumer acceptance before new components.",
+      "resume": "Prioritize a single virtualized tree row. Check separate resizing, marked text, password entry and passive scroll hints next."
+    },
     {
       "id": "prepare-011",
       "issue": 752,
