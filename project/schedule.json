@@ -651,13 +651,13 @@
       "title": "Decorate keyed TreeView rows within the virtualized presenter",
       "owner": "tree-decorations",
       "branch": "codex/editor-p1",
-      "pr": null,
+      "pr": 765,
       "needs": [
         "editor-integration"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Preserve the existing row contract. Check keyed icons, status, semantics and capped indent through scrolling, narrow RTL layout and separate focus and selection. Bound reads by realized rows.",
-      "resume": "Implement the keyed decoration contract in docs/editor-p1.md."
+      "resume": "PR #765 verified keyed decoration and recycling, deep narrow RTL layout and stable model reads. See docs/editor-p1-verification.md for the plain label benchmark and the remaining capture-process CPU observation."
     },
     {
       "id": "pane-splitter",
@@ -665,13 +665,13 @@
       "title": "Add an accessible native Splitter for resizable panes",
       "owner": "pane-splitter",
       "branch": "codex/editor-p1",
-      "pr": null,
+      "pr": 765,
       "needs": [
         "editor-integration"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify pointer and keyboard operation, bounds, steps, reversal, cancel, disabled, reset, scale and range semantics on both axes.",
-      "resume": "Implement docs/editor-p1.md. Root integrates exports and packaging."
+      "resume": "PR #765 verified both axes at three software scales and an outside-window release with UI Automation at 125% on Windows. See docs/splitter.md for the capture caveat."
     },
     {
       "id": "editor-p1-package",
@@ -679,15 +679,15 @@
       "title": "Verify the offline package and integrate the native editor controls",
       "owner": "root",
       "branch": "codex/editor-p1",
-      "pr": null,
+      "pr": 765,
       "needs": [
         "tree-decorations",
         "pane-splitter",
         "editor-tutorial"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Validate all 21 local family guides, offline tutorial and the audited archive in a fresh consumer. Keep c9bba545 and the four retained files intact.",
-      "resume": "Development only. Do not publish."
+      "resume": "PR #765 checked the archive from fdb440de in a separate consumer, all 21 guides and the offline reader. See docs/editor-p1-verification.md. Keep the four files from c9bba545 frozen."
     },
     {
       "id": "editor-tutorial",
@@ -695,14 +695,14 @@
       "title": "Ship a two-file tutorial and verify the offline package documentation",
       "owner": "editor-lesson",
       "branch": "codex/editor-p1",
-      "pr": null,
+      "pr": 765,
       "needs": [
         "editor-integration",
         "tabs-intrinsic-width"
       ],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Test two files with a focused row, a committed document and a background switch. Check permissions via keyboard and validate package-local guides and examples.",
-      "resume": "Build the two-file lesson under docs/two-files. Root audits the package."
+      "resume": "PR #765 verified exact edit targets, keyboard focus, the host switch, one permission request and the three offline captures. See docs/two-files/README.md."
     },
     {
       "id": "tabs-intrinsic-width",
@@ -740,7 +740,7 @@
       ],
       "status": "backlog",
       "acceptance": "Check C01 through C05 against the pinned public API. Scope accessible contracts and consumer acceptance before new components.",
-      "resume": "Prioritize a single virtualized tree row. Check separate resizing, marked text, password entry and passive scroll hints next."
+      "resume": "PR #765 covers C01 and C02. Evaluate C03 search ranges, C04 masked entry and C05 passive scroll hints separately. See docs/editor-p1-verification.md for the second integration review."
     },
     {
       "id": "prepare-011",
