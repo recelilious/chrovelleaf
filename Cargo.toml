@@ -1,14 +1,19 @@
 [package]
 name = "chrovelleaf"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 rust-version = "1.95"
-description = "Import Adobe Spectrum 2 controls into a native Slint application"
+description = "Native Spectrum 2 controls for Rust and Slint desktop applications"
 license = "Apache-2.0"
 repository = "https://github.com/recelilious/chrovelleaf"
+homepage = "https://recelilious.github.io/chrovelleaf/"
+documentation = "https://docs.rs/chrovelleaf"
+keywords = ["slint", "gui", "widgets", "spectrum", "desktop"]
+categories = ["gui"]
 readme = "README.md"
 include = [
     "/distribution-inventory.json",
+    "/tests/windows-menu-capture-link.rs",
     "/src/lib.rs",
     "/src/navigation.rs",
     "/src/menus.rs",
@@ -77,6 +82,17 @@ include = [
     "/docs/date-locale.md",
     "/docs/date-locale-contract.md",
     "/LICENSE",
+]
+
+[package.metadata.docs.rs]
+default-target = "x86_64-pc-windows-msvc"
+targets = ["x86_64-unknown-linux-gnu"]
+# Host applications normally choose the backend and renderer.
+features = [
+    "windows-host", "windows-drag-source", "windows-drop-target",
+    "date-locale", "overlay-exit-paint", "file-dialog", "clipboard-paste",
+    "wayland-file-drop", "wayland-drag-source", "x11-drag-source", "x11-drop-target",
+    "slint/backend-winit", "slint/renderer-software",
 ]
 
 [features]

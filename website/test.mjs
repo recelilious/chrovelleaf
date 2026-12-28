@@ -4,15 +4,28 @@ import {createServer} from 'node:http';
 import {readFileSync, readdirSync} from 'node:fs';
 import {extname, join, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {parseArgs} from 'node:util';
 import {chromium} from '../reference/node_modules/playwright/index.mjs';
 import {checkNavigation} from './test-navigation.mjs';
 import {checkArticle} from './test-article.mjs';
 import {checkSearch} from './test-search.mjs';
 import {checkSidebar} from './test-sidebar.mjs';
-import {assertReleaseReferences} from './publication.mjs';
-import {anchors, archive, archiveName, bundleDigest, bundleName, digest, evidence, publication, release, releaseLabel, releaseNotes, revision, source, version, windows} from './release.mjs';
+import {assertRegistryLesson, firstWindowLesson, rebaseLesson, registryAvailability} from './install.mjs';
+import {previewDirectory} from './preview.mjs';
+import {assertReleaseReferences, releaseAnchors, selectCandidatePreview, windowsGuidance} from './publication.mjs';
+import {publication as published, schedule} from './release.mjs';
 
-const root = fileURLToPath(new URL('./dist/', import.meta.url));
+const {values: options} = parseArgs({options: {preview: {type: 'string'}, 'static-only': {type: 'boolean'}}});
+const publication = options.preview ? selectCandidatePreview(schedule) : published;
+const {archive, archiveName, bundleDigest, bundleName, digest, evidence, release, releaseLabel, releaseNotes,
+  revision, source, version, preview, registryUpload} = publication;
+const anchors = releaseAnchors(publication);
+const windows = windowsGuidance(version);
+const root = preview ? previewDirectory(options.preview) + sep : fileURLToPath(new URL('./dist/', import.meta.url));
+const lessonText = name => {
+  const wiki = readFileSync(new URL('../docs/wiki/'+name+'.md',import.meta.url),'utf8').replaceAll('\r\n','\n');
+  return name === 'First-Window' ? firstWindowLesson(wiki, publication) : rebaseLesson(wiki, publication);
+};
 const prefix = '/chrovelleaf/';
 const files = new Map();
 for (const item of readdirSync(root,{recursive:true,withFileTypes:true})) {
@@ -35,7 +48,8 @@ for (const id of [...anchors.upgradeAliases, anchors.upgrade])
   assert(html('platforms/').includes('id="'+id+'"'), id);
 assert(html('agents/').includes('/platforms/#'+anchors.upgrade));
 for (const path of ['guides/first-window/', 'agents/chrovelleaf.md']) {
-  for (const value of [archive+archiveName, archive+'SHA256SUMS', digest, revision, '../chrovelleaf-'+version])
+  const packageLinks = preview ? [archiveName, registryAvailability(publication)] : [archive+archiveName, archive+'SHA256SUMS'];
+  for (const value of [...packageLinks, digest, revision, '../chrovelleaf-'+version])
     assert(html(path).includes(value), path+' must match the frozen '+releaseLabel+' package: '+value);
 }
 assert(html('agents/chrovelleaf.md').includes('version = "='+version+'"'));
@@ -43,7 +57,7 @@ assert(html('agents/chrovelleaf.md').includes(bundleDigest));
 assert(html('examples/').includes('Both captures show Preview 7 controls'));
 const numberFieldRegression = source+'docs/numberfield-stock-tab.md#'+windows.regression;
 for (const path of ['platforms/', 'agents/chrovelleaf.md']) {
-  for (const value of [archive+bundleName, evidence, releaseNotes, source+'docs/windows-host.md',
+  for (const value of [preview ? bundleName : archive+bundleName, evidence, releaseNotes, source+'docs/windows-host.md',
     source+'docs/overlays.md#stock-modal-commands', 'notify-on-fine-escape: false', 'remember_before_clear()',
     source+'docs/text-fields-verification.md#selection-replacement-history', numberFieldRegression,
     windows.table, source+'docs/tables-accessibility.md#adapter-limits'])
@@ -66,11 +80,11 @@ for (const [path, data] of files) {
   if (!/\/$|\.(md|txt)$/.test(path)) continue;
   assertReleaseReferences(data.toString(), publication, path);
 }
-assert(html('agents/chrovelleaf.md').includes(readFileSync(new URL('../docs/wiki/First-Window.md',import.meta.url),'utf8')
-  .replaceAll('\r\n','\n').split('[Continue to the settings panel]')[0].trim()));
+assert(html('agents/chrovelleaf.md').includes(lessonText('First-Window').split('[Continue to the settings panel]')[0].trim()));
+if (preview || registryUpload) assertRegistryLesson(html('agents/chrovelleaf.md'), publication);
 for (const path of controls) {
   const name = path.split('/').at(-2);
-  assert(html('llms.txt').includes('chrovelleaf/components/'+name+'/'));
+  assert(html('llms.txt').includes((preview ? '' : 'chrovelleaf/')+'components/'+name+'/'));
   const version=html('web/demo.html').match(/frame\.js\?v=([a-f0-9]{16})/)[1];
   assert(files.get(path).includes('web/demo.html?control='+name+'&amp;v='+version+'"'),name);
   assert(files.get(path).includes('This demo runs in your browser'),name);
@@ -83,14 +97,14 @@ for (const path of controls) {
   }
 }
 assert(html('web/notices.txt').includes('@react-spectrum/s2 1.8.2'));
-assert(files.has(prefix+'.nojekyll'));
+assert.equal(files.has(prefix+'.nojekyll'), !preview);
 assert(!html('components/ActionButton/').match(/<code[^>]*>toggled<\/code>/));
 assert(html('components/ToggleButton/').match(/<code[^>]*>toggled<\/code>/));
 assert(html('components/Collection/').includes('[ListViewRow]'));
 assert(html('components/Button/').match(/<code[^>]*>text<\/code>/));
 assert(!html('examples/').includes('NATIVEIMAGE'));
 for (const [path,lesson] of [['guides/first-window/','First-Window'],['guides/settings-panel/','Settings-Panel']]) {
-  const md = readFileSync(new URL('../docs/wiki/'+lesson+'.md',import.meta.url),'utf8').replaceAll('\r\n','\n');
+  const md = lessonText(lesson);
   const snippets = [...md.matchAll(/```\w+\n([\s\S]*?)\n```/g)].map(m=>m[1]);
   const rendered = [...html(path).matchAll(/<pre[^>]*><code[^>]*>([\s\S]*?)<\/code>/g)].map(m=>m[1]
     .replace(/<[^>]+>/g,'').replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&quot;','"')
@@ -100,6 +114,10 @@ for (const [path,lesson] of [['guides/first-window/','First-Window'],['guides/se
 let checked = 0;
 for (const path of pages) {
   const text = files.get(path).toString();
+  if (preview) {
+    assert(text.includes('noindex, nofollow') && text.includes(registryAvailability(publication)), path+' candidate notice');
+    assert(!text.includes('rel="canonical"'), path+' candidate canonical URL');
+  }
   assert(!/undefined|~\/site\/|file:\/\/\/|\.project-local/.test(text),path);
   assert(text.includes('site-provider') && /web\/spectrum-[a-f0-9]{16}\.css/.test(text) &&
     /web\/site-[a-f0-9]{16}\.js/.test(text) && /web\/site-[a-f0-9]{16}\.css/.test(text) &&
@@ -122,7 +140,7 @@ for (const path of pages) {
   }
 }
 console.log(pages.length+' pages, '+checked+' local links, assets and anchors. Verified both tutorial listings.');
-if (process.argv.includes('--static-only')) process.exit(0);
+if (options['static-only']) process.exit(0);
 
 const types = {'.js':'text/javascript','.css':'text/css','.png':'image/png','.gif':'image/gif',
   '.svg':'image/svg+xml','.woff2':'font/woff2','.txt':'text/plain','.md':'text/markdown'};
@@ -137,7 +155,7 @@ const base = 'http://127.0.0.1:' + server.address().port + prefix;
 let browser;
 try {
   browser = await chromium.launch();
-  await checkNavigation(browser,base);
+  await checkNavigation(browser,base,5000,preview);
   await checkArticle(browser,base);
   await checkSearch(browser,base);
   await checkSidebar(browser,base);

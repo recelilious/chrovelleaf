@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import {build} from '../reference/node_modules/esbuild/lib/main.js';
-import {mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs';
+import {existsSync,mkdirSync,readFileSync,readdirSync,unlinkSync,writeFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {createHash} from 'node:crypto';
 import {spectrumStyles} from './styles.mjs';
@@ -60,7 +60,7 @@ function notices(meta) {
   ].join('\n\n---------------------------------------------------------\n\n')+'\n';
 }
 
-export async function buildBrowser(entries) {
+export async function buildBrowser(entries, output, preview) {
   assert.equal(checkPackage(s2.name).gitHead,s2.commit);
   assert.equal(checkPackage(s2.name).version,s2.version);
   assert.equal(lock['node_modules/'+s2.name].integrity,s2.integrity);
@@ -78,7 +78,8 @@ export async function buildBrowser(entries) {
       groups[name] = group;
     }
   }
-  mkdirSync('dist/web',{recursive:true});
+  const web = join(output, 'web');
+  mkdirSync(web,{recursive:true});
   // Keep old cached demo frames from accepting a new control protocol.
   const digest=createHash('sha256');
   for (const path of ['browser.mjs','playground.mjs','../reference/package-lock.json',
@@ -89,32 +90,38 @@ export async function buildBrowser(entries) {
   const common = {
     nodePaths:[modules],bundle:true,target:'es2022',external:['../assets/inter.woff2'],
     define:{'process.env.NODE_ENV':'"production"',DEMO_VERSION:JSON.stringify(version)},
-    plugins:[spectrumStyles(),{name:'local-fonts',setup(builder){
+    plugins:[spectrumStyles(join(web,'spectrum.css')),{name:'local-fonts',setup(builder){
       builder.onLoad({filter:/[\\/]s2[\\/]dist[\\/]private[\\/]Fonts\.mjs$/},()=>
         ({contents:'export const Fonts = () => null;',loader:'js'}));
     }}]
   };
   const {metafile} = await build({
-    ...common,entryPoints,outdir:'dist/web',splitting:true,format:'esm',minify:true,
+    ...common,entryPoints,outdir:web,splitting:true,format:'esm',minify:true,
     chunkNames:'chunks/[name]-[hash]',metafile:true,legalComments:'eof'
   });
   // Render exactly the same component tree into the initial HTML. Keep the
   // Node renderer in the disposable local cache, outside the Pages output.
-  const renderer = resolve('node_modules/.cache/chrovelleaf-render.cjs');
-  await build({...common,platform:'node',conditions:['module'],mainFields:['module','main'],
-    stdin:{contents:`import React from 'react';
+  const renderer = preview ? join(output, '.render.cjs') : resolve('node_modules/.cache/chrovelleaf-render.cjs');
+  let render;
+  try {
+    await build({...common,platform:'node',conditions:['module'],mainFields:['module','main'],
+      stdin:{contents:`import React from 'react';
       import {renderToString} from 'react-dom/server';
       import {Site} from './site.jsx';
       export const render = props=>renderToString(React.createElement(Site,props));`,resolveDir:process.cwd()},
-    loader:{'.css':'empty'},format:'cjs',outfile:renderer});
+      loader:{'.css':'empty'},format:'cjs',outfile:renderer});
+    ({render} = createRequire(import.meta.url)(renderer));
+  } finally {
+    if (preview && existsSync(renderer)) unlinkSync(renderer);
+  }
   for (const file of Object.keys(metafile.outputs)) {
     assert(!/typekit\.net|fonts\.adobe\.com/.test(readFileSync(file,'utf8')),file+' loads external fonts');
   }
-  writeFileSync('dist/web/notices.txt',notices(metafile));
-  writeFileSync('dist/web/groups.js',
+  writeFileSync(join(web,'notices.txt'),notices(metafile));
+  writeFileSync(join(web,'groups.js'),
     "try{document.documentElement.dataset.colorScheme=parent.document.documentElement.dataset.colorScheme||'light'}catch{}\n"+
     'window.demoGroups = '+JSON.stringify(groups)+';\n');
-  writeFileSync('dist/web/demo.html',`<!doctype html>
+  writeFileSync(join(web,'demo.html'),`<!doctype html>
 <html lang="en-US"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
@@ -123,5 +130,5 @@ export async function buildBrowser(entries) {
 <link rel="stylesheet" href="frame.css?v=${version}"><script src="frame.js?v=${version}" type="module"></script>
 </head><body><div id="app"></div></body></html>`);
   console.log('Embedded '+Object.keys(groups).length+' web reference entries from '+s2.name+' '+s2.version+'.');
-  return {groups,render:createRequire(import.meta.url)(renderer).render};
+  return {groups,render};
 }

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Project the same static article into Markdown, preserving the native source
 // verbatim. Never copy live form values or React preview output to an agent.
-export function pageMarkdown(title,url,fragment,releaseLabel) {
+export function pageMarkdown(title,url,fragment,releaseLabel,preview=false) {
+  const href = target => preview ? target : new URL(target,url).href;
+  if (preview) url = './';
   const raw=node=>node.value??node.childNodes?.map(raw).join('')??'';
   function render(node) {
     if (node.nodeName==='#text') return node.value.replace(/\s+/g,' ');
@@ -22,9 +24,9 @@ export function pageMarkdown(title,url,fragment,releaseLabel) {
     }
     const text=children.map(render).join('');
     switch (node.tagName) {
-      case 'figure': return '\n\n[Native recording]('+new URL('../assets/interaction.gif',url).href+')\n\n';
+      case 'figure': return '\n\n[Native recording]('+href('../assets/interaction.gif')+')\n\n';
       case 'h2': case 'h3': return '\n\n'+(node.tagName==='h2'?'## ':'### ')+text.trim()+'\n\n';
-      case 'a': return attrs.href ? '['+text.trim()+']('+new URL(attrs.href,url).href+')' : text;
+      case 'a': return attrs.href ? '['+text.trim()+']('+href(attrs.href)+')' : text;
       case 'p': case 'div': case 'section': case 'table': return '\n\n'+text.trim()+'\n\n';
       case 'ul': case 'ol': return '\n\n'+children.filter(c=>c.tagName==='li').map(render).join('').trim()+'\n\n';
       case 'li': return '\n- '+text.trim();

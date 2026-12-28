@@ -1,6 +1,39 @@
 {
   "format": 1,
   "repo": "recelilious/chrovelleaf",
+  "release011": {
+    "plan": "docs/release-011.md",
+    "trackingIssue": 752,
+    "candidate": {
+      "version": "0.1.1",
+      "published": false,
+      "revision": "c9bba54544022b5082f75bca66e9607bb5c071d8",
+      "sha256": {
+        "chrovelleaf-0.1.1.crate": "84e6cf39320f7e11da1de9400f2f3db2f62d079a43fc7559d36a44b75b56bdf8",
+        "chrovelleaf-extended-0.1.1-v1.tar.gz": "5bcd74c657d676272d9830129d326c1d01767af55e95b513c06924b64e1d22fa",
+        "source-audit.json": "b3d4ab2ae8beca8f1a96fcfcccbb458e0a21bfe01f05db198f64613ccca33148",
+        "SHA256SUMS": "c8fb9baaedaf083ef292e6ab0ec88a0b5333885d3eba1931ccc5a58d8933d3af"
+      },
+      "acceptance": {
+        "result": "passed",
+        "scope": "package-and-registry-preflight",
+        "cargoDryRun": true,
+        "registryConsumer": {
+          "source": "loopback-sparse",
+          "target": "x86_64-pc-windows-msvc",
+          "rust": "1.95.0",
+          "initialLockfile": false,
+          "downloadedSha256": "84e6cf39320f7e11da1de9400f2f3db2f62d079a43fc7559d36a44b75b56bdf8"
+        },
+        "rustdocTargets": [
+          "x86_64-pc-windows-msvc",
+          "x86_64-unknown-linux-gnu"
+        ],
+        "baseline": "3c5a87da4c948e0526312185ce010a08a9eae4ac",
+        "evidence": "docs/release-011.md#frozen-candidate"
+      }
+    }
+  },
   "stable": {
     "plan": "docs/release-010.md",
     "trackingIssue": 744,
@@ -582,6 +615,58 @@
     }
   ],
   "tasks": [
+    {
+      "id": "prepare-011",
+      "issue": 752,
+      "title": "Prepare Chrovelleaf 0.1.1 for crates.io and local distribution",
+      "owner": "root",
+      "branch": "codex/prepare-0.1.1",
+      "pr": 756,
+      "needs": [
+        "prepare-011-locks",
+        "prepare-011-pages",
+        "prepare-011-docs"
+      ],
+      "status": "done",
+      "acceptance": "Verify the candidate, Cargo dry run and clean downstream usage. Preserve the 0.1.0 release, Pages and Wiki. No tag, registry upload or deployment.",
+      "resume": "Package preflight passed at c9bba545. Retain the four files and wait for separate publication authorization. See docs/release-011.md#pending-publication."
+    },
+    {
+      "id": "prepare-011-locks",
+      "issue": 753,
+      "title": "Refresh 0.1.1 locks and stock package setup checks",
+      "owner": "beta2-package",
+      "branch": "codex/prepare-0.1.1",
+      "pr": 756,
+      "needs": [],
+      "status": "done",
+      "acceptance": "Resolve field-offset 0.3.8 without unrelated upgrades. Check fixture pins and the archive inventory.",
+      "resume": "The field-offset 0.3.8 locks, version fixtures, audit and external registry consumer passed. Use the retained crate from c9bba545."
+    },
+    {
+      "id": "prepare-011-pages",
+      "issue": 754,
+      "title": "Prepare the 0.1.1 registry guide and documentation site",
+      "owner": "beta2-runtime",
+      "branch": "codex/prepare-0.1.1",
+      "pr": 756,
+      "needs": [],
+      "status": "done",
+      "acceptance": "Keep the active installation flow on 0.1.0 and stage 0.1.1 registry and archive guidance for people and agents. Check both states locally.",
+      "resume": "Both local builds passed the site and navigation checks. Keep the public 0.1.0 Pages and Wiki until authorized publication."
+    },
+    {
+      "id": "prepare-011-docs",
+      "issue": 755,
+      "title": "Prepare crate metadata and Rust API documentation for 0.1.1",
+      "owner": "root",
+      "branch": "codex/prepare-0.1.1",
+      "pr": 756,
+      "needs": [],
+      "status": "done",
+      "acceptance": "Check Cargo metadata, Rust API docs, README, setup examples and public API compatibility from the package.",
+      "resume": "The packaged doctest, Windows link test, Rust API docs on Windows and Fedora, and 0.1.0 API comparison passed. Verify docs.rs after registry publication."
+    },
     {
       "id": "publish-010",
       "issue": 750,

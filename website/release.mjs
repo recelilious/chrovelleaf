@@ -8,7 +8,8 @@ import {parseNamedExports, readDeliveryStatus, readPublicExports, stripSlintComm
 import {releaseAnchors, repo, selectPublishedRelease, windowsGuidance} from './publication.mjs';
 
 export {repo};
-export const publication = selectPublishedRelease(JSON.parse(readFileSync(new URL('../project/schedule.json', import.meta.url), 'utf8')));
+export const schedule = JSON.parse(readFileSync(new URL('../project/schedule.json', import.meta.url), 'utf8'));
+export const publication = selectPublishedRelease(schedule);
 export const {version, archiveName, bundleName, releaseLabel, tag, revision, release, archive,
   digest, bundleDigest, evidence, releaseNotes, source} = publication;
 export const anchors = releaseAnchors(publication);
@@ -72,7 +73,7 @@ export function declarations(root) {
 
 // Only show whole, compact blocks. Their links include line numbers in the
 // release so readers can inspect imports, bindings and parent components.
-function attachExamples(root, base, controls) {
+function attachExamples(root, base, controls, source) {
   const files = readdirSync(join(root,base), {recursive:true})
     .filter(f=>f.endsWith('.slint')).map(f=>posix.join(base,f.replaceAll('\\','/'))).sort();
   for (const file of files) {
@@ -109,7 +110,7 @@ function attachExamples(root, base, controls) {
   }
 }
 
-export function readRelease() {
+export function readRelease({revision, source} = publication) {
   const root = mkdtempSync(join(tmpdir(), 'chrovelleaf-docs-'));
   try {
     const archive = execFileSync('git', ['-C', '..', 'archive', revision, 'ui', 'docs', 'research/coverage.json',
@@ -134,7 +135,7 @@ export function readRelease() {
       const base = 'examples/' + fixture;
       const command = ['cargo','run','--locked','--manifest-path',base + '/Cargo.toml', ...args].join(' ');
       const controls = entries.filter(item => item.family === id);
-      attachExamples(root, base, controls);
+      attachExamples(root, base, controls, source);
       for (const path of [base + '/Cargo.toml', ...['api','verification','differences']
         .map(k => 'docs/' + family[k].split('#')[0])]) assert(existsSync(join(root,path)),path);
       return {...family, id, controls, command, exampleURL:repo + '/tree/' + revision + '/' + base};

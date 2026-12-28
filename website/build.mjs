@@ -3,6 +3,7 @@ import {readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync} from 'node
 import {createHash} from 'node:crypto';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {parseArgs} from 'node:util';
 import {parseFragment, serialize, serializeOuter} from 'parse5';
 import {marked} from 'marked';
 import hljs from 'highlight.js/lib/core';
@@ -13,27 +14,40 @@ import {icon, art, logo} from './graphics.mjs';
 import {agentGuide} from './agents.mjs';
 import {pageMarkdown} from './page-markdown.mjs';
 import {buildBrowser} from './browser.mjs';
-import {assertFirstWindowRelease, assertReleaseReferences, preserveDownloadAnchors, sectionId} from './publication.mjs';
-import {anchors, archive, bundleName, evidence, publication, readRelease, releaseLabel, releaseNotes, repo, revision, release, source, version, labels, targets, windows} from './release.mjs';
+import {assertRegistryLesson, firstWindowLesson, publicSite, rebaseLesson, registryAvailability} from './install.mjs';
+import {previewDirectory} from './preview.mjs';
+import {assertFirstWindowRelease, assertReleaseReferences, preserveDownloadAnchors, releaseAnchors, sectionId,
+  selectCandidatePreview, windowsGuidance} from './publication.mjs';
+import {publication as published, readRelease, repo, labels, schedule, targets} from './release.mjs';
 
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
+const {values: {preview: previewPath}} = parseArgs({options: {preview: {type: 'string'}}});
+const publication = previewPath ? selectCandidatePreview(schedule) : published;
+const {archive, archiveName, bundleName, evidence, releaseLabel, releaseNotes, revision, release, source,
+  version, preview, registryUpload} = publication;
+const anchors = releaseAnchors(publication);
+const windows = windowsGuidance(version);
 const lessons = ['First-Window', 'Settings-Panel', 'Visual-Tour'].map(name => {
-  const text = readFileSync('../docs/wiki/' + name + '.md', 'utf8').replaceAll('\r\n', '\n');
-  if (name === 'First-Window') assertFirstWindowRelease(text, publication);
-  else assertReleaseReferences(text, publication, name + '.md');
+  const wiki = readFileSync('../docs/wiki/' + name + '.md', 'utf8').replaceAll('\r\n', '\n');
+  const text = name === 'First-Window' ? firstWindowLesson(wiki, publication) : rebaseLesson(wiki, publication);
+  if (name === 'First-Window') {
+    if (preview || registryUpload) assertRegistryLesson(text, publication);
+    else assertFirstWindowRelease(text, publication);
+  } else assertReleaseReferences(text, publication, name + '.md');
   return {name, text};
 });
-const {entries, families} = readRelease();
-const output = join(process.cwd(),'dist');
-rmSync(output, {recursive:true, force:true});
+const {entries, families} = readRelease(publication);
+const output = preview ? previewDirectory(previewPath) : join(process.cwd(),'dist');
+if (preview) mkdirSync(output);
+else rmSync(output, {recursive:true, force:true});
 const put = (path, text) => {
   if (typeof text === 'string' && /\.(?:html|md|txt)$/.test(path)) assertReleaseReferences(text, publication, path);
   const target = join(output,path);
   mkdirSync(dirname(target), {recursive:true});
   writeFileSync(target, text);
 };
-put('.nojekyll','');
-const {groups:web,render} = await buildBrowser(entries);
+if (!preview) put('.nojekyll','');
+const {groups:web,render} = await buildBrowser(entries, output, preview);
 if (entries.some(e=>!web[e.name])) throw Error('Missing web reference');
 // An old tab may still request the unversioned entries. New pages use an
 // immutable URL for each bundle so cached files cannot cross releases.
@@ -74,7 +88,7 @@ const linkTo = name => 'components/' + name + '/';
 const search = [...guides.map(([path,name])=>({name,path,category:'Guide'})), ...entries.map(e=>({
   name:e.name,path:linkTo(e.name),category:families.find(f=>f.id===e.family).title
 }))];
-const baseURL = 'https://recelilious.github.io/chrovelleaf/';
+const baseURL = publicSite;
 const common = {nav,guides,repo,release,releaseLabel,search,
   groups:families.map(f=>({title:f.title,id:f.id,names:f.controls.map(e=>e.name)}))};
 // Compatibility only for cached HTML from the first S2 site deployment.
@@ -86,21 +100,21 @@ function page(path,title,data={},description='A native Spectrum 2 component libr
   const markup = render(props);
   put(path+'index.html',`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light dark">${preview ? '\n<meta name="robots" content="noindex, nofollow">' : ''}
 <script>{
   let scheme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
   try{const t=localStorage.getItem('chrovelleaf.theme');if(t==='dark'||t==='light')scheme=t}catch{}
   document.documentElement.dataset.theme=document.documentElement.dataset.colorScheme=scheme;
 }</script>
-<style>html[data-color-scheme=dark]{color-scheme:dark}html[data-color-scheme=light]{color-scheme:light}html{background:light-dark(#fff,#111)}</style>
+<style>html[data-color-scheme=dark]{color-scheme:dark}html[data-color-scheme=light]{color-scheme:light}html{background:light-dark(#fff,#111)}${preview ? 'aside[aria-label="Release preview"]{background:light-dark(#eee9ff,#342a57);color:light-dark(#3b2468,#f0eaff);padding:6px 16px;font:500 13px/18px system-ui;text-align:center;text-wrap:balance}@media(min-width:1024px){html.js body .doc{height:calc(100dvh - 107px)}}' : ''}</style>
 <title>${esc(title)} · Chrovelleaf</title>
 <meta name="description" content="${esc(description)}">
-<link rel="canonical" href="${baseURL+path}"><link rel="icon" href="${base}assets/mark.svg" type="image/svg+xml">
+${preview ? '' : `<link rel="canonical" href="${baseURL+path}">`}<link rel="icon" href="${base}assets/mark.svg" type="image/svg+xml">
 <link rel="preload" href="${base}assets/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link href="${base}${spectrumCSS}" rel="stylesheet">
 <link href="${base}${siteCSS}" rel="stylesheet">
 <script src="${base}${siteJS}" type="module"></script>
-</head><body data-base="${base}"><div id="docs">${markup}</div>
+</head><body data-base="${base}">${preview ? `<aside aria-label="Release preview">${registryAvailability(publication)}</aside>` : ''}<div id="docs">${markup}</div>
 <script type="application/json" id="page-data">${JSON.stringify(props).replaceAll('<','\\u003c')}</script></body></html>`);
 }
 page('','Native UI for Rust and Slint');
@@ -131,11 +145,11 @@ function doc(path,title,category,html,family=null) {
   });
   const base='../'.repeat(path.split('/').filter(Boolean).length);
   const fragment=parseFragment(content.replaceAll('~/site/',base));
-  put(path+'page.md',pageMarkdown(title,baseURL+path,fragment,releaseLabel));
+  put(path+'page.md',pageMarkdown(title,baseURL+path,fragment,releaseLabel,preview));
   const blocks=fragment.childNodes.map(block).filter(b=>typeof b!=='string'||b.trim());
   page(path,title,{category,family:family?.id||null,sections,blocks});
 }
-agentGuide({baseURL,entries,put,doc,icon,code,esc,firstWindow:lessons[0].text});
+agentGuide({baseURL,entries,put,doc,icon,code,esc,firstWindow:lessons[0].text,active:publication,anchors,windows});
 for (const [index, {name:file, text}] of lessons.entries()){
   const [path]=guides[index];
   let md=text;
@@ -163,18 +177,19 @@ for (const [index, {name:file, text}] of lessons.entries()){
 }
 doc('platforms/','Platform support','Compatibility',`<p>Use ${releaseLabel} with Rust 1.95 or newer, Slint 1.19.1 and the winit backend. The application owns the window and event loop.</p>
 <h2>Windows</h2><p><b>Supported on Windows 11 x64.</b> Install the MSVC toolchain, Visual Studio C++ build tools and the Windows SDK. The stock <a href="~/site/guides/first-window/">first window</a> was verified with Rust 1.95 and uses Slint’s software renderer.</p>
-<h2>Linux</h2><p><b>Beta.</b> The Wayland and X11 clients ran on Fedora 44 in WSLg, with XWayland for X11. Earlier builds also ran on private Weston and Xvfb displays. Native Linux desktop timing and compositor differences still need hardware testing.</p>
+<h2>Linux</h2><p><b>Beta.</b> The 0.1.0 Wayland and X11 clients ran on Fedora 44 in WSLg, with XWayland for X11. Earlier builds also ran on private Weston and Xvfb displays. Native Linux desktop timing and compositor differences still need hardware testing.</p>
 <p><a href="${source}docs/linux-wslg.md">Set up Fedora under WSLg</a> · <a href="${source}docs/linux-servers.md">Earlier virtual display checks</a></p>
 <h2>macOS</h2><p><b>Unsupported.</b> Earlier Intel and Apple Silicon compile checks are available. ${releaseLabel} has no Mac desktop verification.</p>
-<h2>Choosing a package</h2><p>Start with the <a href="~/site/guides/first-window/">stock Cargo archive</a>. The <a href="${archive+bundleName}">matching extended bundle</a> adds native accessibility and overlay behavior through patched dependencies. <a href="${source}docs/build.md#choose-a-runtime">Compare the profiles and their limits</a>. Compare the download against its entry in <a href="${archive}SHA256SUMS">SHA256SUMS</a>. Follow the <a href="${source}docs/distribution.md">licensing and distribution guide</a> before shipping an application.</p>
-<p>Both packages passed the <a href="${evidence}">six downstream checks</a> with software rendering on Windows and both WSLg client paths.</p>
+<h2>Choosing a package</h2><p>${preview ? `${registryAvailability(publication)} Follow the <a href="~/site/guides/first-window/">local archive setup</a> with the retained <code>${archiveName}</code>. The retained <code>${bundleName}</code> adds native accessibility and overlay behavior through patched dependencies.`
+  : `${registryUpload ? 'Start with the <a href="~/site/guides/first-window/">exact crates.io build dependency</a> or the verified GitHub archive for a local path.' : 'Start with the <a href="~/site/guides/first-window/">stock Cargo archive</a>.'} The <a href="${archive+bundleName}">matching extended bundle</a> adds native accessibility and overlay behavior through patched dependencies.`} <a href="${source}docs/build.md#choose-a-runtime">Compare the profiles and their limits</a>. Compare the ${preview ? 'retained files with their accompanying <code>SHA256SUMS</code>' : `download against its entry in <a href="${archive}SHA256SUMS">SHA256SUMS</a>`}. Follow the <a href="${source}docs/distribution.md">licensing and distribution guide</a> before shipping an application.</p>
+<p>See the <a href="${evidence}">version-specific checks</a> for packaging and downstream evidence.</p>
 ${anchors.upgradeAliases.map(id=>`<a id="${id}"></a>`).join('')}<h2>Upgrading to ${releaseLabel}</h2>
 <p>Keep the <code>@chrovelleaf</code> import and <code>library_paths()</code> build setup. Pin the resolved package to <code>${version}</code>.</p>
 <ul><li>Use the extended bundle for one-step undo of text replacement. Stock Slint 1.19.1 still records deletion and insertion separately. <a href="${source}docs/text-fields-verification.md#selection-replacement-history">Replacement history</a></li>
 <li>Set <code>notify-on-fine-escape: false</code> on <code>TableView</code> to dismiss a fine-pointer edit without a cancellation callback. The default preserves existing handlers. Explicit Cancel and coarse-pointer Escape still notify. <a href="${source}docs/tables-contract.md#model-and-input">Table editing rules</a></li>
 <li>On Windows, the opt-in NumberField handoff lets Shift+Tab pass ${windows.focus} after a custom sibling explicitly clears focus. Call <code>remember_before_clear()</code> immediately before the clear through <code>windows-host</code> or the low-level adapter. ${windows.fallback} <a href="${source}docs/numberfield-stock-tab.md#${windows.regression}">Windows regression</a> · <a href="${source}docs/windows-host.md">Windows host setup</a></li></ul>
 <p>Use the stock <a href="${source}docs/overlays.md#stock-modal-commands">guarded dialog setup</a> for background commands. Stock Slint may still expose covered content as disabled or readable. The extended profile provides full provider-tree isolation. ${windows.table} <a href="${source}docs/tables-accessibility.md#adapter-limits">Table accessibility limits</a></p>
-<p><a href="${releaseNotes}">Release notes and known limits ${icon('out',14)}</a> · <a href="${release}">GitHub downloads</a></p>`);
+<p><a href="${releaseNotes}">Release notes and known limits ${icon('out',14)}</a> · <a href="${release}">${preview ? 'Frozen source revision' : 'GitHub downloads'}</a></p>`);
 page('components/','Components');
 const purpose = {
   actions:'Group related commands in a toolbar or keep a selection visible with a toggle.',

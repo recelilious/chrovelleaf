@@ -27,6 +27,17 @@ The tests serve the output on loopback under `/chrovelleaf/`, check internal lin
 
 Run `node --test website/test-publication.mjs` for release selection and stale asset regressions. Run `node website/test.mjs --static-only` after a build to check rendered release links and anchors without starting Chromium.
 
+### Preview the 0.1.1 candidate
+
+Once `project/schedule.json` records a frozen, unpublished `release011.candidate`, use a new output directory under `.project-local`. Run these commands from the repository root after checking the project gate.
+
+```sh
+node website/preview.mjs .project-local/site-011
+node website/test.mjs --preview .project-local/site-011 --static-only
+```
+
+The preview renders the complete site with the candidate source, local archive filenames and checksums, and the future exact crates.io dependency. Check both `guides/first-window/index.html` and `agents/chrovelleaf.md`. The preview carries a no-index notice and uses the verified local archive while publication is pending. Normal builds keep using the published release and `website/dist/`. After the real publication records `registryUpload: true`, normal builds use the registry pin and link the matching GitHub archive and extended bundle. Update the public Wiki and release notes as part of that publication.
+
 ## Site architecture
 
 `site.jsx` wraps all routes in the [pinned S2 Provider](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/Provider.tsx). The local build renders React to HTML and hydrates that same tree in the browser. Links, article text, code and semantic API tables remain readable with JavaScript disabled.

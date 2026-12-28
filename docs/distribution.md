@@ -28,7 +28,7 @@ For a build-only dependency, set `default-features = false` to use the dependenc
 
 The [distribution inventory](../distribution-inventory.json) assigns provenance to every archive member. It records upstream revisions, original SVG paths and Git blobs, corresponding license files, and reviewed content digests for generated Slint and Rust. The native preference palette mappings record their Chromium reference revision and source paths. The archived Slint paths carry the icon data. Source SVGs, downloadable fonts, binaries, examples, Chromium fixtures and local evidence stay in development or downstream applications.
 
-The README screenshot and animation show an original example layout with the packaged controls. They were rendered on Windows with the installed Segoe UI font. The images contain rendered pixels. The showcase does not distribute the font file.
+The Windows menu capture link test ships as a Rust integration test. It uses the optional menu capture feature and adds no runtime dependencies. The README screenshot and animation show an original example layout with the packaged controls. They were rendered on Windows with the installed Segoe UI font. The images contain rendered pixels. The showcase does not distribute the font file.
 
 ### Generate the Rust API reference
 
@@ -40,7 +40,9 @@ To include the optional Rust modules available on 64-bit Windows, choose winit a
 cargo doc --locked --no-deps --target x86_64-pc-windows-msvc --all-features --features "slint/backend-winit,slint/renderer-software" --open
 ```
 
-Preview 7 includes `library_paths` and the `collection` module. Later source snapshots also include `numeric_window_input::WindowInput::observe` for NumberField hosts. If you compare two archives with the same crate version using a shared `CARGO_TARGET_DIR`, give each archive its own target directory so its generated HTML reflects that source.
+The docs.rs metadata selects Windows x64 as the default target and Linux x64 as the additional target. It enables the host features, winit and software rendering for documentation. These choices leave application defaults unchanged. Windows builds include `windows_host`. The Linux target exposes its Wayland and X11 transfer APIs. Use the platform selector to find the appropriate module.
+
+To reproduce the feature set from a package, read `package.metadata.docs.rs.features` in `Cargo.toml` and pass the list to `cargo doc --locked --no-deps --features` for the relevant target. Use the same version for both build and runtime dependencies. The [installation guide](build.md#use-a-registry-dependency) includes both local and registry setup.
 
 ### Reproduce the source audit
 
@@ -50,7 +52,7 @@ Run locally from the checkout with Node 24, Cargo and `tar`. Use a clean commit 
 $audits = Join-Path (Split-Path (git rev-parse --path-format=absolute --git-common-dir)) '.project-local/distributions'
 $destination = Join-Path $audits (git rev-parse HEAD)
 node tools/check-consumer-package.mjs --audit --save-archive $destination
-node tools/check-consumer-package.mjs --audit --archive (Join-Path $destination 'chrovelleaf-0.1.0.crate')
+node tools/check-consumer-package.mjs --audit --archive (Join-Path $destination 'chrovelleaf-0.1.1.crate')
 ```
 
 The two reports for the same archive should match. Standard output is JSON, with the archive SHA-256, each file's size and SHA-256, and resource provenance. The verifier checks that the archive name, extraction directory, Cargo manifests, lockfile and local setup agree on the version. It also checks exact archive membership, pins against the checkout's upstream records, reviewed content digests for generated Slint, generated Rust, licenses and notices, relative links in shipped guides, and file-based Slint resource references. The content digest treats CRLF as LF and preserves all other bytes. Run the relevant generator checks against the pinned sources before changing a generated module. Record its new `textSha256` with `normalizedTextSha256` from `tools/distribution/inventory.mjs` and review the digest with the generated change. Update the inventory before adding any shipped file. [Token verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/tokens.md) · [Artwork verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/artwork-contract.md)
@@ -64,7 +66,7 @@ Use the inspected archive to build or run an independent example. [Consumer buil
 Use a clean checkout at the archive's exact source revision. With the release tool checkout as the working directory, run the command below using the project's Cargo 1.96 toolchain, Node 24, Git and tar. Cargo needs access to the crates.io index and dependencies for the registry dry run. Run it once on each build host to obtain independent receipts.
 
 ```sh
-node tools/distribution/reproduce.mjs /path/to/frozen-checkout /path/to/chrovelleaf-0.1.0.crate
+node tools/distribution/reproduce.mjs /path/to/frozen-checkout /path/to/chrovelleaf-0.1.1.crate
 ```
 
 The verifier audits the retained archive and a fresh package using the frozen checkout. It compares every byte, including Cargo-generated metadata, checks the complete per-file reports and reads the archive produced by `cargo publish --locked --dry-run --registry crates-io` from an isolated target. A successful run prints a JSON receipt with the revision, digest, byte and member counts, Cargo version and host platform.

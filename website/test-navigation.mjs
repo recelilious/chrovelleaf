@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 // Run the same checks on loopback and GitHub Pages. Use a light OS with a
 // saved dark preference to expose accidental fallback to either default.
-export async function checkNavigation(browser,base,timeout=5000) {
+export async function checkNavigation(browser,base,timeout=5000,preview=false) {
   const page=await browser.newPage({colorScheme:'light',viewport:{width:1340,height:870}});
   page.setDefaultTimeout(timeout);
   const errors=[];
@@ -81,7 +81,9 @@ export async function checkNavigation(browser,base,timeout=5000) {
     await page.waitForURL(base+'components/Button/');
     await page.frameLocator('iframe').locator('html[data-color-scheme=dark] #app[data-status=ready]').waitFor();
     assert.equal(await page.title(),'Button · Chrovelleaf');
-    assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),'https://recelilious.github.io/chrovelleaf/components/Button/');
+    const canonical=page.locator('link[rel=canonical]');
+    if (preview) assert.equal(await canonical.count(),0);
+    else assert.equal(await canonical.getAttribute('href'),'https://recelilious.github.io/chrovelleaf/components/Button/');
     assert.equal(await components.getAttribute('aria-current'),'location');
     assert(await page.evaluate(()=>window.originalHeader===document.querySelector('header')));
     const samples=await page.evaluate(()=>window.samples);

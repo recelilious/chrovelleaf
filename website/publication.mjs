@@ -27,6 +27,17 @@ function label(version) {
   return {rc: 'RC', beta: 'Beta ', preview: 'Preview '}[stage] + number;
 }
 
+function identity(candidate) {
+  const {version, directory, archive: archiveName, bundle: bundleName} = packageIdentity(candidate.version);
+  const {revision, sha256} = candidate;
+  assert.match(revision ?? '', /^[a-f0-9]{40}$/, 'Frozen source revision');
+  const digest = sha256?.[archiveName], bundleDigest = sha256?.[bundleName];
+  assert.match(digest ?? '', /^[a-f0-9]{64}$/, 'Missing published digest for ' + archiveName);
+  assert.match(bundleDigest ?? '', /^[a-f0-9]{64}$/, 'Missing published digest for ' + bundleName);
+  return {version, directory, archiveName, bundleName, revision, digest, bundleDigest,
+    releaseLabel: label(version), tag: 'v' + version, source: repo + '/blob/' + revision + '/'};
+}
+
 export function selectPublishedRelease(schedule) {
   const published = Object.values(schedule).flatMap(record => {
     const candidate = record?.candidate;
@@ -39,32 +50,42 @@ export function selectPublishedRelease(schedule) {
   assert(published.length, 'No published site release in project/schedule.json');
   const [{candidate, publication, publishedAt}, next] = published;
   assert(next?.publishedAt !== publishedAt, 'Ambiguous site release publication date');
-  const {version, directory, archive: archiveName, bundle: bundleName} = packageIdentity(candidate.version);
+  const active = identity(candidate);
   assert.equal(candidate.acceptance?.result, 'passed', 'Published release acceptance');
-  const tag = 'v' + version;
+  const {tag, version} = active;
   const release = repo + '/releases/tag/' + tag;
   assert.equal(publication.url, release, 'Published release URL must match ' + tag);
   if (publication.tagName !== undefined) assert.equal(publication.tagName, tag, 'Published release tag');
   assert.equal(publication.prerelease, version.split('+')[0].includes('-'), 'Published prerelease flag');
-  const {revision, sha256} = candidate;
-  assert.match(revision ?? '', /^[a-f0-9]{40}$/, 'Published source revision');
-  const digest = sha256?.[archiveName], bundleDigest = sha256?.[bundleName];
-  assert.match(digest ?? '', /^[a-f0-9]{64}$/, 'Missing published digest for ' + archiveName);
-  assert.match(bundleDigest ?? '', /^[a-f0-9]{64}$/, 'Missing published digest for ' + bundleName);
   assert.match(publication.releaseNotes ?? '', /^docs\/[\w/-]+\.md$/, 'Published release notes path');
   const notesRoot = repo + '/blob/main/';
   const evidence = candidate.acceptance.evidence;
   assert(evidence, 'Published acceptance evidence');
-  return {version, directory, archiveName, bundleName, tag, release, revision, digest, bundleDigest,
-    releaseLabel: label(version), archive: repo + '/releases/download/' + tag + '/',
+  return {...active, release, archive: repo + '/releases/download/' + tag + '/',
     evidence: new URL(evidence, notesRoot).href, releaseNotes: notesRoot + publication.releaseNotes,
-    source: repo + '/blob/' + revision + '/',
+    registryUpload: publication.registryUpload === true,
+    previous: next && {version: next.candidate.version, releaseLabel: label(next.candidate.version),
+      revision: next.candidate.revision, evidence: new URL(next.candidate.acceptance.evidence, notesRoot).href},
     history: published.map(({candidate, legacy}) => ({label: label(candidate.version), legacy}))};
+}
+
+export function selectCandidatePreview(schedule) {
+  const previous = selectPublishedRelease(schedule);
+  const candidate = schedule.release011?.candidate;
+  assert(candidate?.version === '0.1.1' && candidate.published === false,
+    'A frozen unpublished 0.1.1 candidate is required for the preview');
+  assert(schedule.release011.publication?.registryUpload !== true, 'The preview is for an unpublished registry candidate');
+  const active = identity(candidate);
+  return {...active, preview: true, registryUpload: false, previous,
+    history: [{label: active.releaseLabel, legacy: false}, ...previous.history],
+    evidence: repo + '/blob/main/docs/release-011.md#frozen-candidate',
+    releaseNotes: repo + '/blob/main/docs/release-011.md', release: repo + '/commit/' + active.revision};
 }
 
 export function assertReleaseReferences(text, active, location) {
   const assets = [active.archiveName, active.bundleName, 'SHA256SUMS', 'source-audit.json'];
   for (const [link] of text.matchAll(/https?:\/\/github\.com\/recelilious\/chrovelleaf\/releases\/(?:tag|download)\/[^\s`"'<>()[\]]+/g)) {
+    assert(!active.preview, location + ' links to an unpublished candidate release: ' + link);
     const [kind, tag, asset, ...rest] = new URL(link).pathname.split('/').slice(4).map(decodeURIComponent);
     assert.equal(tag, active.tag, location + ' release tag in ' + link);
     if (kind === 'download') assert(assets.includes(asset) && !rest.length, location + ' release asset in ' + link);
