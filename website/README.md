@@ -80,6 +80,16 @@ Chromium loads each import at a phone viewport and checks the frame for errors, 
 
 `agents.mjs` generates the [agent page](https://recelilious.github.io/chrovelleaf/agents/), a complete downloadable Markdown walkthrough and `llms.txt` with absolute links to all imports. `release.mjs` selects the accepted candidate whose release is marked published and has the latest publication date in `project/schedule.json`. It uses that source revision and derives the archive names from that version. When publishing, update the verified lessons under `docs/wiki` for the selected release. The build validates the first-window links, revision, digest and exact Cargo pin against the published metadata.
 
+## Read an audited package offline
+
+From the repository root, install the site dependencies with `npm ci --prefix website`. Build a self-contained reader using the directory extracted from the stock archive. Choose a new output filename.
+
+```sh
+node website/offline.mjs <extracted-package> <output.html>
+```
+
+The reader starts with the two-file lesson and inlines its three screenshots. All family API guides, linked package sources and notices remain local. The generator validates the internal destinations and reads the revision from the packaged `.cargo_vcs_info.json`. The result needs no server, scripts, external fonts or network to read. Online references are marked with an arrow.
+
 ## Deploy
 
 Check out `gh-pages` in a separate local worktree. Compare the build with that worktree, replace only its generated files and include the hidden `.nojekyll` marker. Inspect the staged changes. Commit with the source revision in the message and push a normal fast-forward update. Never initialize a Git repository inside the disposable build directory.

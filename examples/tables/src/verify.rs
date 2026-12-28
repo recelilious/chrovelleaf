@@ -974,9 +974,11 @@ pub fn run(
     outcome
 }
 
+#[cfg(all(test, feature = "fixture"))]
+mod tree_decoration;
+
 #[cfg(test)]
-mod editor_cancel {
-    use super::*;
+fn offscreen_window() -> Result<TablesDemo, Box<dyn Error>> {
     use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 
     struct Offscreen(Rc<MinimalSoftwareWindow>);
@@ -989,19 +991,27 @@ mod editor_cancel {
         }
     }
 
+    let surface = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+    slint::platform::set_platform(Box::new(Offscreen(surface.clone())))?;
+    let window = TablesDemo::new()?;
+    window.set_fixture(true);
+    window.show()?;
+    surface.set_size(PhysicalSize::new(740, 470));
+    window
+        .window()
+        .dispatch_event(WindowEvent::WindowActiveChanged(true));
+    Ok(window)
+}
+
+#[cfg(test)]
+mod editor_cancel {
+    use super::*;
+
     #[test]
     fn table_editor_escape_policy() -> Result<(), Box<dyn Error>> {
-        let surface = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
-        slint::platform::set_platform(Box::new(Offscreen(surface.clone())))?;
-        let window = TablesDemo::new()?;
+        let window = offscreen_window()?;
         let state = connect(&window);
         configure(&window, &state);
-        window.set_fixture(true);
-        window.show()?;
-        surface.set_size(PhysicalSize::new(740, 470));
-        window
-            .window()
-            .dispatch_event(WindowEvent::WindowActiveChanged(true));
 
         let events = || state.borrow().events.clone();
         let canceled = json!(["edit-cancel", "r0", "c1"]);

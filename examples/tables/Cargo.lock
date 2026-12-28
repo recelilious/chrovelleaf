@@ -706,6 +706,7 @@ name = "chrovelleaf-tables-consumer"
 version = "0.1.0"
 dependencies = [
  "chrovelleaf",
+ "i-slint-backend-testing",
  "png",
  "serde_json",
  "slint",

@@ -10,7 +10,7 @@ Use PascalCase component and enum names, kebab-case Slint properties and verb ca
 
 ## Control changes
 
-For auto static color, accept an effective `container-color: color` defaulting to the theme surface. Convert sRGB to D50 Lab lightness for the upstream 49.44 threshold. This also permits a host to bind the actual painted surface under an overlay. See [platform observations](platform-gaps.md) for the native separator role limitation and its acceptance impact.
+For auto static color, accept an effective `container-color: color` defaulting to the theme surface. Convert sRGB to D50 Lab lightness for the upstream 49.44 threshold. This also permits a host to bind the actual painted surface under an overlay. See [platform observations](https://github.com/recelilious/chrovelleaf/blob/9223d7fcf963c1ef3c0d41fcfa8d554efe77ebf3/docs/platform-gaps.md) for the native separator role limitation and its acceptance impact.
 
 For an absolutely positioned Divider in the prepared workspace, the omitted
 major extent follows the parent and the omitted minor extent follows the size

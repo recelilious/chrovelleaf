@@ -843,7 +843,20 @@ fn main() -> Result<(), Box<dyn Error>> {
             &state,
             args.next().ok_or("missing command file")?.into(),
         )?,
-        _ => window.run()?,
+        _ => {
+            window.on_tree_decoration(|key, _| {
+                if key == "drafts" {
+                    TreeRowDecoration {
+                        status: "*".into(),
+                        status_label: "Unsaved changes".into(),
+                        ..Default::default()
+                    }
+                } else {
+                    TreeRowDecoration::default()
+                }
+            });
+            window.run()?;
+        }
     }
     Ok(())
 }

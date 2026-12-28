@@ -6,6 +6,7 @@ publish = false
 
 [features]
 default = ["winit"]
+fixture = []
 winit = ["slint/backend-winit"]
 wayland = ["slint/backend-winit-wayland"]
 x11 = ["slint/backend-winit-x11"]
@@ -21,3 +22,6 @@ slint = { version = "=1.19.1", default-features = false, features = [
 [build-dependencies]
 chrovelleaf = { path = "../.." }
 slint-build = "=1.19.1"
+
+[dev-dependencies]
+i-slint-backend-testing = "=1.19.1"

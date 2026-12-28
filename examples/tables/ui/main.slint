@@ -1,9 +1,9 @@
 import { Button, TableView, TreeView, Cell, Column, EditableCell, Row, TableBody, TableFooter, TableHeader,
-    TreeViewItem, TreeViewItemContent, TreeViewLoadMoreItem, TableColumnData, TableRowData, TreeRowData,
+    TreeViewItem, TreeViewItemContent, TreeViewLoadMoreItem, TableColumnData, TableRowData, TreeRowData, TreeRowDecoration,
     CollectionEvent, CollectionSelectionMode, TableSort, TableDrag, ContentSettings, ContentDirection,
     TableDensity, TableOverflow } from "@chrovelleaf";
 
-export { TableColumnData, TableRowData, TreeRowData, CollectionEvent, TableSort, TableDrag }
+export { TableColumnData, TableRowData, TreeRowData, TreeRowDecoration, CollectionEvent, TableSort, TableDrag }
 
 export component TablesDemo inherits Window {
     title: "Chrovelleaf table and tree views";
@@ -18,6 +18,9 @@ export component TablesDemo inherits Window {
     in property <[TableRowData]> rows;
     in property <[TableRowData]> footer;
     in property <[TreeRowData]> tree-items;
+    in property <length> tree-width: 240px;
+    in property <length> tree-indent-limit: -1px;
+    in property <int> tree-decoration-revision;
     in property <TableSort> sorting;
     in property <int> table-index: -1;
     in property <int> tree-index: -1;
@@ -63,6 +66,7 @@ export component TablesDemo inherits Window {
     pure callback row-offset-at(length) -> int;
     pure callback column-key-at(string) -> int;
     pure callback tree-at(string) -> int;
+    pure callback tree-decoration(string, int) -> TreeRowDecoration;
     callback table-event(CollectionEvent) -> bool;
     callback tree-event(CollectionEvent) -> bool;
     callback sort-request(TableSort);
@@ -143,12 +147,13 @@ export component TablesDemo inherits Window {
     tree := TreeView {
         x: table.x + table.width + 20px;
         y: table.y;
-        width: 240px;
+        width: root.tree-width;
         height: table.height;
         settings: root.ui-settings;
         accessible-name: "Folders";
         empty-text: "No folders";
         items: root.tree-items;
+        max-indent: root.tree-indent-limit;
         selection-mode: CollectionSelectionMode.multiple;
         focused-index: root.tree-index;
         selection-revision: root.tree-selection-revision;
@@ -157,6 +162,7 @@ export component TablesDemo inherits Window {
         is-selected(key, rev) => { return root.tree-selected(key, rev); }
         item-event(event) => { return root.tree-event(event); }
         locate-item(key) => { return root.tree-at(key); }
+        decoration-for(key) => { return root.tree-decoration(key, root.tree-decoration-revision); }
         focus-request(key) => { root.focus-node(key); }
         expand-request(key, expanded) => { root.expand(key, expanded); }
         load-more(key, generation) => { root.tree-load(key, generation); }

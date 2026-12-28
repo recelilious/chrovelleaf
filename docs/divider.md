@@ -1,5 +1,7 @@
 # Divider
 
+`Divider` draws a passive rule. Use [Splitter](splitter.md) for a bar that moves a pane boundary with a pointer, keyboard or assistive technology.
+
 ## Public API
 
 Import `Divider`, `DividerSize`, `DividerOrientation`, `StaticColor` and, if setting the

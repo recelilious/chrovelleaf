@@ -8,7 +8,7 @@ The native control sizes its label from the available text column. The indicator
 
 ## Reproduce
 
-Use the pinned browser dependencies and a local output directory. Run the native consumer against the same crate archive in both modes. The extended preparation applies the project's existing opt-in Slint and AccessKit patches to the staged copy. [Native provider preparation](native-semantics.md)
+Use the pinned browser dependencies and a local output directory. Run the native consumer against the same crate archive in both modes. The extended preparation applies the project's existing opt-in Slint and AccessKit patches to the staged copy. [Native provider preparation](https://github.com/recelilious/chrovelleaf/blob/9223d7fcf963c1ef3c0d41fcfa8d554efe77ebf3/docs/native-semantics.md)
 
 ```powershell
 npm --prefix reference ci --ignore-scripts

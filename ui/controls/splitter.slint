@@ -1,0 +1,190 @@
+// SPDX-License-Identifier: Apache-2.0
+import { CollectionsTokens } from "../generated/collections-tokens.slint";
+import { BadgeVariant, SpectrumIdentityTokens } from "../generated/identity-tokens.slint";
+import { ChrovelleafTheme } from "../theme.slint";
+
+/// A movable boundary whose value and layout belong to the host.
+export component Splitter inherits Rectangle {
+    in property <Orientation> orientation: Orientation.vertical;
+    in property <bool> reverse;
+    in property <length> minimum;
+    in property <length> maximum: 100px;
+    in property <length> step: 10px;
+    in property <length> default-value: root.minimum;
+    in-out property <length> value: root.current-default;
+    in property <string> accessible-name;
+    in property <string> value-text;
+    in property <bool> enabled: true;
+    callback moved(length);
+    callback committed(length);
+
+    private property <bool> vertical-bar: root.orientation == Orientation.vertical;
+    private property <length> target-size: 12px;
+    private property <length> upper: max(root.minimum, root.maximum);
+    private property <length> increment: root.step > 0px ? root.step : 10px;
+    private property <length> current-value: root.limit(root.value);
+    private property <length> current-default: root.limit(root.default-value);
+    private property <bool> dragging;
+    private property <length> drag-start;
+    private property <length> drag-origin;
+    private property <bool> drag-moved;
+    private property <bool> drag-changed;
+    private property <bool> previous-click;
+    private property <bool> pointer-focus;
+    private property <bool> emphasized: root.dragging || (range.has-focus && !root.pointer-focus);
+    private property <color> accent: SpectrumIdentityTokens.badge-bold(BadgeVariant.informative, ChrovelleafTheme.dark);
+    private property <color> separator: ChrovelleafTheme.dark ? CollectionsTokens.separator-dark : CollectionsTokens.separator-light;
+    private property <color> muted: ChrovelleafTheme.dark ? CollectionsTokens.disabled-dark : CollectionsTokens.disabled-light;
+
+    preferred-width: root.vertical-bar ? root.target-size : 0px;
+    preferred-height: root.vertical-bar ? 0px : root.target-size;
+    horizontal-stretch: root.vertical-bar ? 0 : 1;
+    vertical-stretch: root.vertical-bar ? 1 : 0;
+    forward-focus: range;
+
+    changed enabled => { if !root.enabled { root.cancel-drag(); } }
+    changed orientation => { root.cancel-drag(); }
+    changed reverse => { root.cancel-drag(); }
+
+    pure function limit(size: length) -> length {
+        return clamp(size, root.minimum, root.upper);
+    }
+
+    pure function pointer-position() -> length {
+        return root.vertical-bar ? handle.absolute-position.x + handle.mouse-x
+            : handle.absolute-position.y + handle.mouse-y;
+    }
+
+    function publish(size: length) -> bool {
+        let next = root.limit(size);
+        if next == root.value { return false; }
+        root.value = next;
+        root.moved(next);
+        return true;
+    }
+
+    function adjust(size: length) {
+        if !root.enabled || root.dragging { return; }
+        if root.publish(size) { root.committed(root.current-value); }
+    }
+
+    function update-drag() {
+        let displacement = root.pointer-position() - root.drag-origin;
+        root.drag-moved = root.drag-moved || displacement != 0px;
+        let changed = root.publish(root.drag-start + displacement * (root.reverse ? -1 : 1));
+        root.drag-changed = root.drag-changed || changed;
+    }
+
+    function cancel-drag() {
+        root.previous-click = false;
+        if !root.dragging { return; }
+        root.dragging = false;
+        root.publish(root.drag-start);
+    }
+
+    Rectangle {
+        property <length> stroke: root.enabled && (root.dragging || handle.has-hover || root.emphasized) ? 2px : 1px;
+        width: root.vertical-bar ? self.stroke : parent.width;
+        height: root.vertical-bar ? parent.height : self.stroke;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        background: !root.enabled
+            ? (ChrovelleafTheme.forced-colors && ChrovelleafTheme.gray-text.alpha > 0 ? ChrovelleafTheme.gray-text : root.muted)
+            : root.emphasized || handle.has-hover
+                ? (ChrovelleafTheme.forced-colors && ChrovelleafTheme.highlight.alpha > 0 ? ChrovelleafTheme.highlight : root.accent)
+                : (ChrovelleafTheme.forced-colors && ChrovelleafTheme.button-border.alpha > 0 ? ChrovelleafTheme.button-border : root.separator);
+    }
+
+    range := FocusScope {
+        width: handle.width;
+        height: handle.height;
+        x: handle.x;
+        y: handle.y;
+        enabled: root.enabled;
+        focus-on-click: false;
+        accessible-role: slider;
+        accessible-label: root.accessible-name;
+        accessible-enabled: root.enabled;
+        accessible-orientation: root.vertical-bar ? Orientation.horizontal : Orientation.vertical;
+        accessible-value: root.current-value / 1px;
+        accessible-value-minimum: root.minimum / 1px;
+        accessible-value-maximum: root.upper / 1px;
+        accessible-value-step: root.increment / 1px;
+        accessible-description: root.value-text;
+        accessible-action-increment => { root.adjust(root.current-value + root.increment); }
+        accessible-action-decrement => { root.adjust(root.current-value - root.increment); }
+        accessible-action-set-value(text) => {
+            if text.is-float() && abs(text.to-float()) <= 2147483647 {
+                root.adjust(text.to-float() * 1px);
+            }
+        }
+
+        focus-lost => {
+            root.pointer-focus = false;
+            root.cancel-drag();
+        }
+        key-pressed(event) => {
+            if !root.enabled || event.modifiers.alt || event.modifiers.control || event.modifiers.meta { return reject; }
+            let key = event.text;
+            if key == Key.Escape && root.dragging {
+                root.pointer-focus = false;
+                root.cancel-drag();
+                return accept;
+            }
+            let forward = key == (root.vertical-bar ? Key.RightArrow : Key.DownArrow);
+            let backward = key == (root.vertical-bar ? Key.LeftArrow : Key.UpArrow);
+            if !forward && !backward && key != Key.Home && key != Key.End && key != Key.Return { return reject; }
+            root.pointer-focus = false;
+            if key == Key.Home { root.adjust(root.minimum); }
+            else if key == Key.End { root.adjust(root.upper); }
+            else if key == Key.Return {
+                if !event.repeat { root.adjust(root.current-default); }
+            } else {
+                root.adjust(root.current-value + (((forward && !root.reverse) || (backward && root.reverse)) ? root.increment : -root.increment));
+            }
+            return accept;
+        }
+    }
+
+    handle := TouchArea {
+        width: root.vertical-bar ? min(root.width, root.target-size) : root.width;
+        height: root.vertical-bar ? root.height : min(root.height, root.target-size);
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        enabled: root.enabled;
+        mouse-cursor: root.vertical-bar ? MouseCursor.col-resize : MouseCursor.row-resize;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.cancel { root.cancel-drag(); }
+            else if event.button == PointerEventButton.left && event.kind == PointerEventKind.down && root.enabled {
+                root.pointer-focus = true;
+                range.focus();
+                root.drag-origin = root.pointer-position();
+                root.drag-start = root.current-value;
+                root.drag-moved = false;
+                root.drag-changed = false;
+                root.dragging = true;
+            } else if event.kind == PointerEventKind.up && root.dragging {
+                if root.enabled && event.button == PointerEventButton.left {
+                    root.update-drag();
+                    if root.dragging && root.enabled {
+                        root.previous-click = !root.drag-moved && self.mouse-x >= 0px && self.mouse-x < self.width
+                            && self.mouse-y >= 0px && self.mouse-y < self.height;
+                        root.dragging = false;
+                        if root.drag-changed { root.committed(root.current-value); }
+                    } else { root.cancel-drag(); }
+                } else { root.cancel-drag(); }
+            }
+        }
+        moved => {
+            if root.dragging && root.enabled { root.update-drag(); }
+        }
+        double-clicked => {
+            // TouchArea can count a short drag as the first click of a pair.
+            if root.previous-click && root.dragging && !root.drag-moved && root.pointer-position() == root.drag-origin {
+                root.previous-click = false;
+                root.dragging = false;
+                root.adjust(root.current-default);
+            }
+        }
+    }
+}

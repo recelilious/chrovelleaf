@@ -3,7 +3,9 @@
 
 Import the names below from `@chrovelleaf`. The named Slint entry point covers 137 of 137 pinned upstream entries through 136 components and 1 model struct. [Build a consumer](build.md)
 
-Choose a family for its import names, runnable example and API guide. Run the commands from the source checkout matching your package version.
+All family API links open packaged Markdown. The family commands below run from the matching source checkout. External evidence and reference links require a connection.
+
+[Build the packaged two-file editor](two-files/README.md) · [Resize a pane with Splitter](splitter.md) · [Coordinate the tree, tabs and edit target](editor-integration.md)
 
 | I want to… | Component families |
 | --- | --- |
@@ -63,7 +65,7 @@ cargo run --locked --manifest-path examples/actions/Cargo.toml
 
 ## Spectrum artwork
 
-[Family API](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/artwork-contract.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/artwork-contract.md#observed-platform-results) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/artwork-contract.md#other-artwork-and-the-font-audit) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/artwork)
+[Family API](artwork-contract.md) · [Verification guide](artwork-contract.md#observed-platform-results) · [Known differences](artwork-contract.md#other-artwork-and-the-font-audit) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/artwork)
 
 ```sh
 cargo run --locked --manifest-path examples/artwork/Cargo.toml
@@ -195,7 +197,7 @@ cargo run --locked --manifest-path examples/content-consumer/Cargo.toml
 
 `Calendar`, `DateField`, `DatePicker`, `DateRangePicker`, `RangeCalendar`, `TimeField`
 
-[Family API](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/dates-contract.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/dates-verification.md#reproduction) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/dates-verification.md#known-differences) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/dates-consumer)
+[Family API](dates-contract.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/dates-verification.md#reproduction) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/dates-verification.md#known-differences) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/dates-consumer)
 
 ```sh
 cargo run --locked --manifest-path examples/dates-consumer/Cargo.toml
@@ -267,11 +269,13 @@ cargo run --locked --manifest-path examples/consumer/Cargo.toml --example divide
 
 </details>
 
+**Additional native support component** `Splitter`.
+
 ## Avatars, badges and loading
 
 `Avatar`, `AvatarGroup`, `Badge`, `IllustratedMessage`, `Image`, `ImageCoordinator`, `NotificationBadge`, `Skeleton`, `SkeletonCollection`, `StatusLight`
 
-[Family API](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/identity.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/identity-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/identity-verification.md#observations-and-limits) · [Example source](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/examples/consumer/examples/identity-matrix.rs)
+[Family API](identity.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/identity-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/identity-verification.md#observations-and-limits) · [Example source](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/examples/consumer/examples/identity-matrix.rs)
 
 ```sh
 cargo run --locked --manifest-path examples/consumer/Cargo.toml --example identity-matrix
@@ -354,7 +358,7 @@ cargo run --locked --manifest-path examples/menus-consumer/Cargo.toml
 
 `Breadcrumb`, `Breadcrumbs`, `SideNav`, `SideNavHeader`, `SideNavItem`, `SideNavItemContent`, `SideNavItemLink`, `SideNavPanel`, `SideNavSection`, `Tag`, `TagGroup`
 
-[Family API](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/navigation-contract.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/navigation-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/navigation-verification.md#known-differences) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/navigation)
+[Family API](navigation-contract.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/navigation-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/navigation-verification.md#known-differences) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/navigation)
 
 ```sh
 cargo run --locked --manifest-path examples/navigation/Cargo.toml
@@ -455,7 +459,7 @@ cargo run --locked --manifest-path examples/consumer/Cargo.toml --example overla
 
 `Checkbox`, `CheckboxGroup`, `Radio`, `RadioGroup`, `Switch`
 
-[Family API](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/selection-contract.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/selection-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/selection-verification.md#indicator-regression-check) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/selection)
+[Family API](selection-contract.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/selection-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/selection-verification.md#indicator-regression-check) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/selection)
 
 ```sh
 cargo run --locked --manifest-path examples/selection/Cargo.toml
@@ -478,7 +482,7 @@ cargo run --locked --manifest-path examples/selection/Cargo.toml
 
 `Cell`, `Column`, `EditableCell`, `Row`, `TableBody`, `TableFooter`, `TableHeader`, `TableView`, `TreeView`, `TreeViewItem`, `TreeViewItemContent`, `TreeViewLoadMoreItem`
 
-[Family API](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/tables-contract.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/tables-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/tables-verification.md#known-differences) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/tables)
+[Family API](tables-contract.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/tables-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/tables-verification.md#known-differences) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/tables)
 
 ```sh
 cargo run --locked --manifest-path examples/tables/Cargo.toml
@@ -508,7 +512,7 @@ cargo run --locked --manifest-path examples/tables/Cargo.toml
 
 `Form`, `SearchField`, `TextArea`, `TextField`
 
-[Family API](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/text-fields-contract.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/text-fields-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/text-fields-verification.md#results) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/text-fields)
+[Family API](text-fields-contract.md) · [Verification guide](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/text-fields-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/709aaee631e8752616f363e21e89ded01ea2ee62/docs/text-fields-verification.md#results) · [Example source](https://github.com/recelilious/chrovelleaf/tree/709aaee631e8752616f363e21e89ded01ea2ee62/examples/text-fields)
 
 ```sh
 cargo run --locked --manifest-path examples/text-fields/Cargo.toml
