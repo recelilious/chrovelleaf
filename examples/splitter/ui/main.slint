@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: Apache-2.0
+import { Button } from "std-widgets.slint";
+import { ChrovelleafTheme, Splitter } from "@chrovelleaf";
+export { ChrovelleafTheme }
+
+export component SplitterExample inherits Window {
+    title: "Chrovelleaf Splitter";
+    preferred-width: 620px;
+    preferred-height: 430px;
+    min-width: 480px;
+    min-height: 360px;
+    background: root.surface;
+
+    in-out property <length> pane-width: 176px;
+    in-out property <length> pane-minimum: 100px;
+    in-out property <length> pane-maximum: 320px;
+    in-out property <length> pane-default: 176px;
+    in-out property <length> footer-height: 104px;
+    in-out property <bool> splitters-enabled: true;
+    in-out property <bool> dark-mode <=> ChrovelleafTheme.dark;
+    in-out property <bool> contrast-mode <=> ChrovelleafTheme.forced-colors;
+    out property <length> pane-divider-x: body.x + pane.x + pane.width / 2;
+    out property <length> footer-divider-y: body.y + footer.y + footer.height / 2;
+    callback pane-moved(length);
+    callback pane-committed(length);
+    callback footer-moved(length);
+    callback footer-committed(length);
+    public function focus-toolbar() { appearance.focus(); }
+
+    private property <color> surface: root.contrast-mode ? #000000 : root.dark-mode ? #111111 : #ffffff;
+    private property <color> recessed: root.contrast-mode ? #000000 : root.dark-mode ? #1b1b1b : #f8f8f8;
+    private property <color> ink: root.contrast-mode || root.dark-mode ? #ffffff : #292929;
+
+    HorizontalLayout {
+        height: 72px;
+        padding: 12px;
+        spacing: 10px;
+        Text {
+            text: "Resize panes with the bars or axis arrows.";
+            color: root.ink;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        appearance := Button {
+            text: root.dark-mode ? "Light" : "Dark";
+            clicked => { root.dark-mode = !root.dark-mode; }
+        }
+        Button {
+            text: root.contrast-mode ? "Standard" : "High contrast";
+            clicked => { root.contrast-mode = !root.contrast-mode; }
+        }
+        Button {
+            text: root.splitters-enabled ? "Disable" : "Enable";
+            clicked => { root.splitters-enabled = !root.splitters-enabled; }
+        }
+    }
+
+    body := Rectangle {
+        x: 0px;
+        y: 72px;
+        width: parent.width;
+        height: parent.height - self.y;
+
+        Rectangle {
+            width: root.pane-width;
+            height: parent.height - root.footer-height;
+            background: root.recessed;
+            Text {
+                x: 12px;
+                y: 12px;
+                color: root.ink;
+                text: "Sidebar\n\{round(root.pane-width / 1px)} px";
+            }
+        }
+        Text {
+            x: root.pane-width + 12px;
+            y: 12px;
+            color: root.ink;
+            text: "Workspace";
+        }
+        Rectangle {
+            y: parent.height - root.footer-height;
+            height: root.footer-height;
+            width: parent.width;
+            background: root.recessed;
+            Text {
+                x: 12px;
+                y: 12px;
+                color: root.ink;
+                text: "Output · \{round(root.footer-height / 1px)} px";
+            }
+        }
+
+        pane := Splitter {
+            x: root.pane-width - self.width / 2;
+            width: self.preferred-width;
+            height: parent.height - root.footer-height;
+            minimum: root.pane-minimum;
+            maximum: root.pane-maximum;
+            default-value: root.pane-default;
+            value <=> root.pane-width;
+            enabled: root.splitters-enabled;
+            accessible-name: "Sidebar width";
+            value-text: "\{round(root.pane-width / 1px)} logical pixels wide";
+            moved(size) => { root.pane-moved(size); }
+            committed(size) => { root.pane-committed(size); }
+        }
+        footer := Splitter {
+            orientation: horizontal;
+            reverse: true;
+            y: parent.height - root.footer-height - self.height / 2;
+            height: self.preferred-height;
+            width: parent.width;
+            minimum: 60px;
+            maximum: 180px;
+            default-value: 104px;
+            value <=> root.footer-height;
+            enabled: root.splitters-enabled;
+            accessible-name: "Output height";
+            value-text: "\{round(root.footer-height / 1px)} logical pixels high";
+            moved(size) => { root.footer-moved(size); }
+            committed(size) => { root.footer-committed(size); }
+        }
+    }
+}
