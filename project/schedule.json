@@ -646,6 +646,20 @@
   ],
   "tasks": [
     {
+      "id": "tree-cpu-attribution",
+      "issue": 766,
+      "title": "Separate Windows desktop sampling cost from TreeView CPU measurements",
+      "owner": "root",
+      "branch": "codex/tree-cpu-attribution",
+      "pr": null,
+      "needs": [
+        "tree-decorations"
+      ],
+      "status": "in-progress",
+      "acceptance": "Compare plain keyed jumps with and without DXGI over the same measurement window. Separate UI, sampler and remaining process CPU. Retain marker paints, row reads and verification.",
+      "resume": "Compare 9223d7fc with b8be01cf using identical Windows instrumentation. Independent review by gpt-6.1-sol at medium effort."
+    },
+    {
       "id": "tree-decorations",
       "issue": 762,
       "title": "Decorate keyed TreeView rows within the virtualized presenter",
