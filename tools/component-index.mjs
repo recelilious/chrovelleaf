@@ -182,6 +182,9 @@ export function generateComponentIndex(root) {
       link('docs/splitter.md', 'Resize a pane with Splitter') + ' · ' +
       link('docs/editor-integration.md', 'Coordinate the tree, tabs and edit target'),
     '',
+    link('docs/editor-c03-c05.md', 'Highlight search hits, mask input and show scroll position') + ' · ' +
+      link('docs/scroll-indicator.md', 'ScrollIndicator geometry and usage'),
+    '',
     '| I want to… | Component families |', '| --- | --- |', ...directory,
     '',
     '**Platform evidence.** Chrovelleaf 0.1.0 supports Windows 11 x64. Linux is Beta, with stock and extended runs on WSLg Wayland and XWayland. ' +

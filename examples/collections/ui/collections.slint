@@ -1,5 +1,5 @@
 import { Button, ChrovelleafTheme, Collection, CollectionEvent, CollectionSelectionMode, CollectionSelectionStyle,
-    ListView, ListViewOverflow, ListViewRow } from "@chrovelleaf";
+    ListView, ListViewOverflow, ListViewRow, SearchField } from "@chrovelleaf";
 export { CollectionsPages } from "loading-pages.slint";
 export { GridSemanticsWindow } from "grid-semantics.slint";
 export { MenuLogic, MenuMovement, MenuRow, MenuRowKind } from "@chrovelleaf";
@@ -18,13 +18,13 @@ component FocusMarker inherits FocusScope {
 }
 
 export component CollectionsExample inherits Window {
-    title: "Chrovelleaf Collections";
-    preferred-width: 420px;
-    preferred-height: 240px;
-    min-width: 420px;
-    min-height: 240px;
-    max-width: 420px;
-    max-height: 240px;
+    title: search-mode ? "Find in files" : "Chrovelleaf Collections";
+    preferred-width: search-mode ? 520px : 420px;
+    preferred-height: search-mode ? 450px : 240px;
+    min-width: self.preferred-width;
+    min-height: self.preferred-height;
+    max-width: self.preferred-width;
+    max-height: self.preferred-height;
     background: dark ? #111111 : #ffffff;
     in property <bool> dark;
     in property <bool> use-meta-key;
@@ -64,6 +64,11 @@ export component CollectionsExample inherits Window {
     callback load-more();
     callback retry();
     in property <string> status;
+    in property <bool> search-mode;
+    in property <bool> show-hint: search-mode;
+    in property <length> bottom-inset;
+    in-out property <string> query: "theme";
+    pure callback mark(string, string, string, color) -> styled-text;
 
     public function focus-before() { before.focus(); }
     public function focus-after() { after.focus(); }
@@ -73,19 +78,34 @@ export component CollectionsExample inherits Window {
     public function measure-row(row: ListViewRow, last: bool) -> length { return view.measure-row(row, last); }
 
     before := FocusMarker {
+        visible: !root.search-mode;
+        enabled: !root.search-mode;
         label: "Before";
         x: 0px;
         y: 0px;
         width: 72px;
         height: 28px;
     }
+    if search-mode: SearchField {
+        x: 20px;
+        y: 14px;
+        width: parent.width - 40px;
+        height: self.preferred-height;
+        label: "Find in file previews";
+        placeholder: "Highlight a word or phrase";
+        text <=> root.query;
+    }
     view := ListView {
         enabled: root.list-enabled;
         visible: root.list-visible;
-        x: 0px;
-        y: 32px;
+        x: root.search-mode ? 20px : 0px;
+        y: root.search-mode ? 86px : 32px;
         width: root.list-width;
-        height: 160px;
+        height: root.search-mode ? 316px : 160px;
+        show-scroll-indicator: root.show-hint;
+        content-bottom-inset: root.bottom-inset;
+        highlight-descriptions: root.search-mode && !root.query.is-empty;
+        format-description(key, text, color) => { return root.mark(key, text, root.query, color); }
         accessible-name: "Files";
         selection-mode: root.mode;
         selection-style: root.style;
@@ -125,6 +145,8 @@ export component CollectionsExample inherits Window {
         }
     }
     after := FocusMarker {
+        visible: !root.search-mode;
+        enabled: !root.search-mode;
         label: "After";
         x: 0px;
         y: 200px;
@@ -132,9 +154,9 @@ export component CollectionsExample inherits Window {
         height: 28px;
     }
     Text {
-        x: 90px;
-        y: 204px;
-        text: root.status;
+        x: root.search-mode ? 20px : 90px;
+        y: root.search-mode ? 416px : 204px;
+        text: root.search-mode ? "Matches are case sensitive. Clear the field to see plain text." : root.status;
         color: root.dark ? #ffffff : #131313;
     }
 }

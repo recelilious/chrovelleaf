@@ -12,6 +12,7 @@ use std::{
 };
 
 mod grid_semantics;
+mod search;
 mod trace;
 slint::include_modules!();
 
@@ -382,6 +383,10 @@ fn main() -> Result<(), Box<dyn Error>> {
     window.set_use_meta_key(cfg!(target_os = "macos"));
     let state = connect(&window);
     match mode.as_deref() {
+        Some("--search") => {
+            search::setup(&window, &state);
+            window.run()?;
+        }
         Some(
             mode @ ("--trace" | "--row-heights" | "--loading" | "--typeahead" | "--tab-entry"
             | "--checkbox-entry"),

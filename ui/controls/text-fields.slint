@@ -110,6 +110,7 @@ component FieldBase inherits FieldMetrics {
     // Mode and events shared by the three public controls.
     in property <bool> multiline;
     in property <bool> search;
+    pure callback requests-masked-entry() -> bool;
     in property <string> clear-label: @tr("Clear search");
     callback accept-text(string);
     callback clear-search();
@@ -117,6 +118,7 @@ component FieldBase inherits FieldMetrics {
 
     private property <bool> validates-required: root.form-validation-context.mode == FormValidation.native
         && root.enabled && !root.read-only && root.required;
+    private property <bool> masked-entry: !root.multiline && !root.search && root.requests-masked-entry();
     private property <bool> missing-error;
     private property <bool> editing-pending;
     private property <string> editing-baseline;
@@ -386,15 +388,15 @@ component FieldBase inherits FieldMetrics {
                         activated => { editor.redo(); }
                     }
                     if !root.read-only: MenuSeparator {}
-                    if !root.read-only: MenuItem {
+                    if !root.read-only && !root.masked-entry: MenuItem {
                         title: @tr("Cut");
                         enabled: editor.has-selection;
-                        activated => { editor.cut(); }
+                        activated => { if !root.masked-entry { editor.cut(); } }
                     }
-                    MenuItem {
+                    if !root.masked-entry: MenuItem {
                         title: @tr("Copy");
                         enabled: editor.has-selection;
-                        activated => { editor.copy(); }
+                        activated => { if !root.masked-entry { editor.copy(); } }
                     }
                     if !root.read-only: MenuItem {
                         title: @tr("Paste");
@@ -426,6 +428,7 @@ component FieldBase inherits FieldMetrics {
                         enabled: root.enabled;
                         read-only: root.read-only;
                         single-line: !root.multiline;
+                        input-type: root.masked-entry ? InputType.password : InputType.text;
                         wrap: root.multiline ? word-wrap : no-wrap;
                         vertical-alignment: root.multiline ? TextVerticalAlignment.top : TextVerticalAlignment.center;
                         font-family: root.font-family;
@@ -438,6 +441,8 @@ component FieldBase inherits FieldMetrics {
                         accessible-description: root.editor-status.is-empty ? root.help
                             : root.help.is-empty ? root.editor-status : root.editor-status + ". " + root.help;
                         accessible-placeholder-text: root.placeholder;
+                        // The compiler's TextInput default exposes the unmasked text.
+                        accessible-value: root.masked-entry ? "" : self.text;
                         accessible-action-set-value(value) => {
                             if root.enabled && !root.read-only && value != self.text {
                                 self.text = value;
@@ -459,6 +464,13 @@ component FieldBase inherits FieldMetrics {
                         edited => { root.notify-edit(); }
                         changed has-focus => { if !self.has-focus { root.commit-edit(); } }
                         key-pressed(event) => {
+                            if root.masked-entry && event.modifiers.control && !event.modifiers.shift && !event.modifiers.alt && !event.modifiers.meta {
+                                let editing-key = event.text.to-lowercase();
+                                if editing-key == "c" || editing-key == "x" {
+                                    // Slint guards its clipboard methods. Consume these shortcuts before they bubble.
+                                    return accept;
+                                }
+                            }
                             if event.text != Key.Return && (event.text != Key.Escape || !root.search) {
                                 reject
                             } else if !self.preedit-text.is-empty {
@@ -566,7 +578,9 @@ component FieldBase inherits FieldMetrics {
 }
 
 export component TextField inherits FieldBase {
+    in property <bool> password: false;
     callback accepted(string);
+    requests-masked-entry => { root.password }
     accept-text(value) => { root.accepted(value); }
 }
 

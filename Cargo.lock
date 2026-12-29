@@ -519,6 +519,7 @@ dependencies = [
  "rfd",
  "rustix 1.1.6",
  "slint",
+ "unicode-segmentation",
  "wayland-client",
  "windows",
  "windows-core",

@@ -1,0 +1,60 @@
+import { ChrovelleafTheme, ScrollIndicator } from "@chrovelleaf";
+export { ChrovelleafTheme }
+
+export component ScrollIndicatorWindow inherits Window {
+    title: "Passive scroll indicator";
+    width: 256px;
+    height: 160px;
+    background: ChrovelleafTheme.dark ? #111111 : #ffffff;
+
+    in property <length> sample-height: 100px;
+    in property <length> sample-width: 200px;
+    in property <length> content-height: 193px;
+    in-out property <length> viewport-y <=> viewport.content-y;
+    in property <bool> right-to-left;
+    out property <length> thumb-x: indicator.thumb-x;
+    out property <length> thumb-y: indicator.thumb-y;
+    out property <length> thumb-width: indicator.thumb-width;
+    out property <length> thumb-height: indicator.thumb-height;
+    out property <int> clicks;
+
+    panel := Rectangle {
+        x: 24px;
+        y: 24px;
+        width: root.sample-width;
+        height: root.sample-height;
+
+        viewport := Flickable {
+            width: parent.width;
+            height: parent.height;
+            content-width: self.width;
+            content-height: max(self.height, root.content-height);
+
+            for label[index] in ["Readme", "Palette", "Settings", "References", "Loading…"]: Rectangle {
+                y: index * 40px;
+                width: viewport.width;
+                height: 39px;
+                background: index == Math.mod(root.clicks, 5) ? #3481f7 : #979797;
+                Text {
+                    x: 12px;
+                    text: label;
+                    color: #111111;
+                    vertical-alignment: center;
+                }
+            }
+
+            TouchArea {
+                width: viewport.content-width;
+                height: viewport.content-height;
+                clicked => { root.clicks += 1; }
+            }
+        }
+
+        indicator := ScrollIndicator {
+            viewport-height: viewport.height;
+            content-height: viewport.content-height;
+            scroll-offset: -viewport.content-y;
+            right-to-left: root.right-to-left;
+        }
+    }
+}

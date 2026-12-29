@@ -23,6 +23,12 @@
 
 pub mod collection;
 
+#[cfg(all(
+    feature = "search-highlights",
+    any(target_os = "windows", target_os = "macos", target_os = "linux")
+))]
+pub mod search_highlights;
+
 #[cfg(feature = "date-locale")]
 pub mod date_locale;
 

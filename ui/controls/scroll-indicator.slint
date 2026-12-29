@@ -1,0 +1,50 @@
+import { SpectrumTokens } from "../generated/tokens.slint";
+import { ChrovelleafTheme } from "../theme.slint";
+
+/// A passive vertical scroll position marker to overlay a viewport.
+export component ScrollIndicator inherits Rectangle {
+    in property <length> viewport-height: self.height;
+    in property <length> content-height;
+    /// Positive distance from the top of the content.
+    in property <length> scroll-offset;
+    in property <length> edge-inset: thickness;
+    in property <bool> dark: ChrovelleafTheme.dark;
+    in property <bool> right-to-left;
+
+    private property <length> viewport-extent: max(0px, min(root.height, viewport-height));
+    private property <length> overlay-width: max(0px, root.width);
+    private property <length> maximum-offset: max(0px, content-height - viewport-height);
+    private property <length> thickness: SpectrumTokens.bar-thickness-small-desktop;
+    private property <length> minimum-thumb: 2 * SpectrumTokens.spacing-100;
+    private property <length> vertical-inset: clamp((viewport-extent - minimum-thumb) / 2, 0px, thickness);
+    private property <length> trailing-inset: clamp(edge-inset, 0px, max(0px, overlay-width - thickness));
+    private property <length> track-height: viewport-extent - 2 * vertical-inset;
+    private property <bool> can-scroll: viewport-extent > 0px && overlay-width > 0px && maximum-offset > 0px;
+
+    out property <length> thumb-width: can-scroll ? min(overlay-width, thickness) : 0px;
+    out property <length> thumb-height: can-scroll
+        ? clamp(track-height * (viewport-height / content-height), min(minimum-thumb, track-height), track-height)
+        : 0px;
+    out property <length> thumb-x: !can-scroll ? 0px
+        : right-to-left ? trailing-inset : overlay-width - trailing-inset - thumb-width;
+    out property <length> thumb-y: can-scroll
+        ? vertical-inset + (track-height - thumb-height) * (clamp(scroll-offset, 0px, maximum-offset) / maximum-offset)
+        : 0px;
+
+    x: 0px;
+    y: 0px;
+    background: transparent;
+    accessible-role: none;
+
+    if root.can-scroll: Rectangle {
+        x: root.thumb-x;
+        y: root.thumb-y;
+        width: root.thumb-width;
+        height: root.thumb-height;
+        border-radius: min(self.width, self.height) * SpectrumTokens.corner-radius-full;
+        background: ChrovelleafTheme.forced-colors && ChrovelleafTheme.canvas-text.alpha > 0
+            ? ChrovelleafTheme.canvas-text
+            : root.dark ? SpectrumTokens.neutral-content-color-default-dark
+                : SpectrumTokens.neutral-content-color-default-light;
+    }
+}

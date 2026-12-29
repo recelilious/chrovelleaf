@@ -350,6 +350,24 @@
   "project": "https://github.com/users/recelilious/projects/1/views/1",
   "chats": [
     {
+      "alias": "search-ranges",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "masked-field",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "scroll-hint",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "medium"
+    },
+    {
       "alias": "tree-decorations",
       "parent": "root",
       "model": "gpt-6.2-sol",
@@ -646,6 +664,42 @@
   ],
   "tasks": [
     {
+      "id": "search-ranges",
+      "issue": 768,
+      "title": "Highlight search hits in virtual ListView descriptions",
+      "owner": "search-ranges",
+      "branch": "codex/editor-c03-c05",
+      "pr": 771,
+      "needs": ["editor-integration"],
+      "status": "done",
+      "acceptance": "Preserve literal text, grapheme boundaries, row semantics, input and bounded reads through recycling and elision.",
+      "resume": "Literal ranges, grapheme boundaries, elision, selection and virtual row reuse passed. See docs/editor-c03-c05-verification.md."
+    },
+    {
+      "id": "masked-field",
+      "issue": 769,
+      "title": "Provide masked single-line TextField entry",
+      "owner": "masked-field",
+      "branch": "codex/editor-c03-c05",
+      "pr": 771,
+      "needs": ["editor-integration"],
+      "status": "done",
+      "acceptance": "Check masking, paste, denied copy and cut, field chrome, focus, validation and accessible output using synthetic values.",
+      "resume": "Masked and ordinary editing passed with synthetic values, including Windows UI Automation. See docs/editor-c03-c05-verification.md for remaining platform coverage."
+    },
+    {
+      "id": "scroll-hint",
+      "issue": 770,
+      "title": "Provide a passive viewport scroll indicator",
+      "owner": "scroll-hint",
+      "branch": "codex/editor-c03-c05",
+      "pr": 771,
+      "needs": ["editor-integration"],
+      "status": "done",
+      "acceptance": "Check proportional placement, clamping, loading, shrinking, measured extents and pointer pass-through. Preserve opt-out virtualization.",
+      "resume": "Standalone, list and tree checks passed, including pointer pass-through and bounded model work. See docs/editor-c03-c05-verification.md."
+    },
+    {
       "id": "tree-cpu-attribution",
       "issue": 766,
       "title": "Separate Windows desktop sampling cost from TreeView CPU measurements",
@@ -747,14 +801,12 @@
       "issue": 759,
       "title": "Evaluate reusable editor integration capabilities",
       "owner": "root",
-      "branch": null,
-      "pr": null,
-      "needs": [
-        "editor-integration"
-      ],
-      "status": "backlog",
+      "branch": "codex/editor-c03-c05",
+      "pr": 771,
+      "needs": ["tree-decorations", "pane-splitter", "search-ranges", "masked-field", "scroll-hint"],
+      "status": "done",
       "acceptance": "Check C01 through C05 against the pinned public API. Scope accessible contracts and consumer acceptance before new components.",
-      "resume": "PR #765 covers C01 and C02. Evaluate C03 search ranges, C04 masked entry and C05 passive scroll hints separately. See docs/editor-p1-verification.md for the second integration review."
+      "resume": "PR #765 covers C01 and C02. PR #771 completes C03 through C05. See docs/editor-p1-verification.md and docs/editor-c03-c05-verification.md."
     },
     {
       "id": "prepare-011",

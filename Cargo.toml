@@ -27,6 +27,7 @@ include = [
     "/docs/cards-contract.md",
     "/src/text_fields.rs",
     "/src/collection.rs",
+    "/src/search_highlights.rs",
     "/src/notifications.rs",
     "/src/numeric_window_input.rs",
     "/src/windows_host.rs",
@@ -74,6 +75,8 @@ include = [
     "/docs/text-fields-contract.md",
     "/docs/editor-integration.md",
     "/docs/editor-p1.md",
+    "/docs/editor-c03-c05.md",
+    "/docs/scroll-indicator.md",
     "/docs/splitter.md",
     "/docs/table-column-resize.md",
     "/docs/contract.md",
@@ -115,13 +118,14 @@ targets = ["x86_64-unknown-linux-gnu"]
 # Host applications normally choose the backend and renderer.
 features = [
     "windows-host", "windows-drag-source", "windows-drop-target",
-    "date-locale", "overlay-exit-paint", "file-dialog", "clipboard-paste",
+    "date-locale", "overlay-exit-paint", "file-dialog", "clipboard-paste", "search-highlights",
     "wayland-file-drop", "wayland-drag-source", "x11-drag-source", "x11-drop-target",
     "slint/backend-winit", "slint/renderer-software",
 ]
 
 [features]
 default = ["menu-locale"]
+search-highlights = ["dep:slint", "dep:i-slint-core", "dep:unicode-segmentation"]
 menu-locale = [
     "dep:icu_collator", "dep:icu_locale_core", "dep:icu_locale_fallback", "dep:icu_normalizer",
     "dep:icu_provider", "dep:icu_provider_adapters", "dep:icu_provider_blob",
@@ -156,6 +160,7 @@ raw-window-handle = { version = "=0.6.2", optional = true }
 rfd = { version = "=0.17.2", optional = true }
 
 [target.'cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))'.dependencies]
+unicode-segmentation = { version = "=1.13.3", optional = true }
 i-slint-core = { version = "=1.19.1", default-features = false, features = ["std"], optional = true }
 i-slint-backend-winit = { version = "=1.19.1", default-features = false, optional = true }
 slint = { version = "=1.19.1", default-features = false, features = ["compat-1-2", "std"], optional = true }
