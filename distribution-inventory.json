@@ -342,6 +342,18 @@
         "chrovelleaf"
       ]
     },
+    "docs/editor-c03-c05.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/scroll-indicator.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
     "docs/splitter.md": {
       "kind": "documentation",
       "origins": [
@@ -962,6 +974,12 @@
         "react-stately-selection"
       ]
     },
+    "src/search_highlights.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
     "ui/controls/list-view.slint": {
       "kind": "slint",
       "origins": [
@@ -1551,6 +1569,12 @@
         "spectrum-s2-table-tree"
       ],
       "textSha256": "03fe9b4929cabca46a53b16cc94e5da45cb9fb1f96b502dff43bbab3664b0510"
+    },
+    "ui/controls/scroll-indicator.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
     },
     "ui/controls/splitter.slint": {
       "kind": "slint",

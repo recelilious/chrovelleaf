@@ -2,6 +2,7 @@ import { TablesTokens, TablesChevron } from "../generated/tables-tokens.slint";
 import { CollectionIntent, CollectionSelectionMode, CollectionSelectionStyle } from "list-view.slint";
 import { Row, TableDropPosition, TablesCheckbox, TablesLoading, TablesSurface } from "table-parts.slint";
 import { TableDragHandle, TablesInteraction } from "tables-interaction.slint";
+import { ScrollIndicator } from "scroll-indicator.slint";
 
 export struct TreeRowData {
     key: string,
@@ -240,6 +241,7 @@ export component TreeView inherits TablesInteraction {
     in property <string> loading-label: @tr("Loading more");
     in property <bool> loading;
     in property <length> row-height: self.coarse-input ? TablesTokens.tree-coarse : TablesTokens.tree-fine;
+    in property <bool> show-scroll-indicator;
     in property <length> max-indent: -1px;
     out property <int> realized-items: realized;
     out property <length> scroll-offset: -viewport.content-y;
@@ -442,6 +444,17 @@ export component TreeView inherits TablesInteraction {
                 background: root.drop-ink;
             }
         }
+    }
+    if show-scroll-indicator && items.length > 0: ScrollIndicator {
+        width: viewport.width;
+        height: viewport.height;
+        viewport-height: viewport.height;
+        // A fine tree row already reserves 4 px for its trailing edge.
+        edge-inset: 0px;
+        content-height: viewport.content-height;
+        scroll-offset: root.scroll-offset;
+        dark: root.dark;
+        right-to-left: root.right-to-left;
     }
     if items.length == 0 && loading: TablesLoading {
         width: parent.width;

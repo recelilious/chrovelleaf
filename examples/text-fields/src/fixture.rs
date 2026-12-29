@@ -1,6 +1,7 @@
-use crate::FieldWindow;
-use i_slint_backend_testing::{AccessibleRole, ElementHandle};
+use crate::{FieldWindow, PasswordWindow};
+use i_slint_backend_testing::{AccessibleRole, ElementHandle, ElementRoot};
 use i_slint_core::input::{InternalKeyEvent, KeyEventType};
+use i_slint_core::item_rendering::{PlainOrStyledText, RenderString};
 use i_slint_core::platform::Clipboard;
 use i_slint_core::window::WindowInner;
 use slint::platform::{Key, PointerEventButton, WindowEvent};
@@ -9,6 +10,127 @@ use std::fs::File;
 use std::io::Write;
 use std::path::Path;
 use std::time::Duration;
+
+pub fn verify_password(app: &PasswordWindow) {
+    let window = app.window();
+    let platform = WindowInner::from_pub(window).context();
+    let password = node(app, "Password");
+    let account = node(app, "Account");
+    assert_eq!(password.accessible_role(), Some(AccessibleRole::TextInput));
+    assert_eq!(password.accessible_value().unwrap_or_default(), "");
+    assert_eq!(
+        password.accessible_placeholder_text().as_deref(),
+        Some("Enter a sample password")
+    );
+    assert_eq!(
+        password.accessible_description().as_deref(),
+        Some("Required. Use a synthetic value.")
+    );
+    assert_eq!(
+        account.accessible_value().as_deref(),
+        Some("example-account")
+    );
+
+    app.invoke_focus_password();
+    assert!(app.get_password_focused());
+    let editor = WindowInner::from_pub(window)
+        .focus_item
+        .borrow()
+        .upgrade()
+        .unwrap();
+    let input = editor.downcast::<i_slint_core::items::TextInput>().unwrap();
+    let input = input.as_pin_ref();
+    assert!(input.is_password());
+    let PlainOrStyledText::Plain(rendered) = RenderString::text(input) else {
+        panic!("expected the Slint password mask");
+    };
+    assert_eq!(rendered, "●●●●●●●●●");
+
+    platform
+        .platform()
+        .set_clipboard_text("sample-é猫", Clipboard::DefaultClipboard);
+    platform
+        .platform()
+        .set_clipboard_text("primary-selection", Clipboard::SelectionClipboard);
+    let origin = password.absolute_position();
+    let size = password.size();
+    let y = origin.y + size.height / 2.0;
+    let end = origin.x + size.width - 2.0;
+    press(window, origin.x + 1.0, y);
+    window.dispatch_event(WindowEvent::PointerMoved {
+        position: LogicalPosition::new(end, y),
+    });
+    release(window, end, y);
+    assert_ne!(selection(window).0, selection(window).1);
+    assert_eq!(
+        platform
+            .platform()
+            .clipboard_text(Clipboard::SelectionClipboard)
+            .as_deref(),
+        Some("primary-selection")
+    );
+
+    key_with_modifiers(window, "a", true, false);
+    assert_eq!(selection(window), (0, 9));
+    for shortcut in ["c", "X"] {
+        key_with_modifiers(window, shortcut, true, false);
+        assert_eq!(clipboard(window).as_deref(), Some("sample-é猫"));
+        assert_eq!(app.get_password_value(), "demo-only");
+        assert_eq!(selection(window), (0, 9));
+    }
+    assert_eq!(app.get_password_edits(), 0);
+    password.mock_single_click(PointerEventButton::Right);
+    assert!(ElementHandle::find_by_accessible_label(app, "Paste")
+        .next()
+        .is_some());
+    for label in ["Cut", "Copy", "demo-only"] {
+        assert!(ElementHandle::find_by_accessible_label(app, label)
+            .next()
+            .is_none());
+    }
+    key(window, Key::Escape);
+    assert!(app.get_password_focused());
+
+    key_with_modifiers(window, "a", true, false);
+    key_with_modifiers(window, "v", true, false);
+    assert_eq!(app.get_password_value(), "sample-é猫");
+    assert_eq!(app.get_password_edits(), 1);
+    key(window, "!");
+    assert_eq!(app.get_password_value(), "sample-é猫!");
+    assert_eq!(app.get_password_edits(), 2);
+    assert_eq!(password.accessible_value().unwrap_or_default(), "");
+    key(window, Key::Tab);
+    assert!(app.get_account_focused());
+    assert_eq!(app.get_password_commits(), 1);
+
+    key_with_modifiers(window, "a", true, false);
+    key_with_modifiers(window, "c", true, false);
+    assert_eq!(clipboard(window).as_deref(), Some("example-account"));
+    key_with_modifiers(window, "x", true, false);
+    assert!(app.get_account_value().is_empty());
+
+    app.set_password_read_only(true);
+    assert_eq!(password.accessible_read_only(), Some(true));
+    app.invoke_focus_password();
+    key_with_modifiers(window, "a", true, false);
+    key_with_modifiers(window, "v", true, false);
+    assert_eq!(app.get_password_value(), "sample-é猫!");
+    assert_eq!(app.get_password_edits(), 2);
+
+    app.set_password_invalid(true);
+    assert_eq!(
+        password.accessible_description().as_deref(),
+        Some("Required. Invalid. Enter a different sample.")
+    );
+    app.set_password_read_only(false);
+    app.set_password_enabled(false);
+    assert_eq!(password.accessible_enabled(), Some(false));
+    key(window, "?");
+    password.set_accessible_value("disabled write".to_owned());
+    assert_eq!(app.get_password_value(), "sample-é猫!");
+    assert_eq!(app.get_password_edits(), 2);
+    println!("Masked entry and plain-text regression passed.");
+}
 
 pub fn verify(app: &FieldWindow, private_clipboard: bool) {
     let window = app.window();
@@ -718,7 +840,7 @@ pub fn run_windowed_fixture(
     slint::run_event_loop()
 }
 
-fn node(app: &FieldWindow, name: &str) -> ElementHandle {
+fn node(app: &impl ElementRoot, name: &str) -> ElementHandle {
     let mut matches = ElementHandle::find_by_accessible_label(app, name);
     let node = matches
         .next()

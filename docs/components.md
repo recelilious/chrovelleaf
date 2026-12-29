@@ -7,6 +7,8 @@ All family API links open packaged Markdown. The family commands below run from 
 
 [Build the packaged two-file editor](two-files/README.md) · [Resize a pane with Splitter](splitter.md) · [Coordinate the tree, tabs and edit target](editor-integration.md)
 
+[Highlight search hits, mask input and show scroll position](editor-c03-c05.md) · [ScrollIndicator geometry and usage](scroll-indicator.md)
+
 | I want to… | Component families |
 | --- | --- |
 | Trigger an action | [Button](#button) · [Actions and toggle buttons](#actions-and-toggle-buttons) · [Drag, drop and file triggers](#drag-drop-and-file-triggers) |
@@ -139,6 +141,8 @@ cargo run --locked --manifest-path examples/collections/Cargo.toml
 | `ListViewItem` | Component | Compared | Untested | Compared | Compared | Untested | Untested |
 
 </details>
+
+**Additional native support component** `ScrollIndicator`.
 
 ## Color fields and swatches
 

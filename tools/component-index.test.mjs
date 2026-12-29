@@ -40,7 +40,7 @@ test('the checked-in guide reproduces every current upstream control and exact a
   }
   assert.match(markdown, /\| `Collection` \| Model \(struct\) \|/);
   if (expected.length === 137) assert.match(markdown, /137 of 137 pinned upstream entries through 136 components and 1 model struct/);
-  for (const name of ['OverlayFocusHost', 'OverlayFocusBackground', 'SpectrumGlyph', 'Splitter']) {
+  for (const name of ['OverlayFocusHost', 'OverlayFocusBackground', 'SpectrumGlyph', 'Splitter', 'ScrollIndicator']) {
     assert.ok(markdown.includes('`' + name + '`'));
     assert.ok(!names.includes(name));
   }
@@ -101,6 +101,8 @@ function fullWaveFixture(t) {
   put('docs/two-files/README.md', '# Editor');
   put('docs/editor-integration.md', '# State');
   put('docs/splitter.md', '# Splitter');
+  put('docs/editor-c03-c05.md', '# Editor integration contract');
+  put('docs/scroll-indicator.md', '# ScrollIndicator');
   put('docs/platform-gaps.md', '# Platform observations');
 
   const documents = new Map();

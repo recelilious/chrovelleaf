@@ -4,6 +4,8 @@ import { CollectionsTokens } from "../generated/collections-tokens.slint";
 import { SelectionTokens } from "../generated/selection-tokens.slint";
 import { Checkbox } from "../selection.slint";
 import { ProgressCircle } from "../indicators.slint";
+import { ScrollIndicator } from "scroll-indicator.slint";
+import { ChrovelleafTheme } from "../theme.slint";
 
 export struct ListViewRow {
     key: string,
@@ -89,6 +91,50 @@ component RowTextMeasure inherits Rectangle {
     }
 }
 
+// One shaped run for the entire description. Slint 1.19 StyledText clips
+// after max-lines, so reserve a trailing ellipsis when the line is too long.
+component MarkedDescription inherits Rectangle {
+    in property <styled-text> content;
+    in property <color> ink;
+    in property <string> family;
+    in property <length> size;
+    in property <float> line-factor;
+    in property <bool> rtl;
+    in property <bool> truncate;
+    private property <bool> elided: truncate && body.preferred-width > self.width;
+    private property <length> suffix: elided ? dots.preferred-width : 0px;
+    min-width: 0px;
+    preferred-height: body.preferred-height * root.line-factor;
+    max-height: self.preferred-height;
+    clip: true;
+    accessible-role: none;
+    body := StyledText {
+        x: root.rtl ? root.suffix : 0px;
+        width: max(0px, parent.width - root.suffix);
+        height: parent.height;
+        text: root.content;
+        default-color: root.ink;
+        default-font-size: root.size;
+        default-font-family: root.family;
+        max-lines: root.truncate ? 1 : 0;
+        horizontal-alignment: root.rtl ? right : left;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+    dots := Text {
+        x: root.rtl ? 0px : parent.width - self.width;
+        width: root.suffix;
+        height: parent.height;
+        visible: root.elided;
+        text: "…";
+        color: root.ink;
+        font-size: root.size;
+        font-family: root.family;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+}
+
 export component ListViewItem inherits Rectangle {
     in property <ListViewRow> row-data;
     in property <int> row-index;
@@ -115,6 +161,10 @@ export component ListViewItem inherits Rectangle {
     in property <length> action-width;
     in property <float> label-line-height-factor: 1;
     in property <float> description-line-height-factor: 1;
+    in property <bool> highlight-descriptions;
+    in property <styled-text> highlighted-description;
+    private property <bool> marked: highlight-descriptions && active-row && row-data.description != ""
+        && highlighted-description != @markdown("");
     callback default-action();
     callback checkbox-action();
 
@@ -245,7 +295,7 @@ export component ListViewItem inherits Rectangle {
                     wrap: root.overflow-mode == ListViewOverflow.wrap ? word-wrap : no-wrap;
                     overflow: root.overflow-mode == ListViewOverflow.wrap ? clip : elide;
                 }
-                if root.row-data.description != "": SpectrumText {
+                if root.row-data.description != "" && !root.marked: SpectrumText {
                     settings: root.settings;
                     text: root.row-data.description;
                     foreground: root.active-row ? root.subdued : root.disabled-ink;
@@ -255,6 +305,15 @@ export component ListViewItem inherits Rectangle {
                     horizontal-alignment: root.right-to-left ? right : left;
                     wrap: root.overflow-mode == ListViewOverflow.wrap ? word-wrap : no-wrap;
                     overflow: root.overflow-mode == ListViewOverflow.wrap ? clip : elide;
+                }
+                if root.marked: MarkedDescription {
+                    content: root.highlighted-description;
+                    ink: root.subdued;
+                    family: root.font-family;
+                    size: root.description-font;
+                    line-factor: root.description-line-height-factor;
+                    rtl: root.right-to-left;
+                    truncate: root.overflow-mode == ListViewOverflow.truncate;
                 }
             }
         }
@@ -299,6 +358,12 @@ export component CollectionListView inherits Rectangle {
     in property <string> loading-more-text: loading-text == @tr("Loading…") ? @tr("Loading more…") : loading-text;
     in property <bool> loading;
     in property <bool> loading-more;
+    in property <bool> show-scroll-indicator;
+    in property <bool> highlight-descriptions;
+    in property <color> match-color: ChrovelleafTheme.forced-colors && ChrovelleafTheme.link-text.alpha > 0
+        ? ChrovelleafTheme.link-text
+        : dark ? CollectionsTokens.highlight-border-dark : CollectionsTokens.highlight-border-light;
+    pure callback format-description(string, string, color) -> styled-text;
     in property <bool> has-more;
     in property <int> load-generation;
     in property <bool> custom-empty-content;
@@ -624,6 +689,11 @@ export component CollectionListView inherits Rectangle {
             overflow-mode: root.overflow-mode;
             label-line-height-factor: root.measured ? measure.label-line-factor : 1;
             description-line-height-factor: root.measured ? measure.description-line-factor : 1;
+            highlight-descriptions: root.highlight-descriptions;
+            highlighted-description: {
+                let row = self.row-data;
+                return root.format-description(row.key, row.description, root.match-color);
+            }
             hovered: row-touch.has-hover && !root.coarse-input && !self.row-data.disabled;
             pressed: row-touch.pressed && row-touch.has-hover && row-touch.pressed-key == self.row-data.key;
             selected: root.selection-mode != CollectionSelectionMode.none && !self.row-data.disabled
@@ -692,6 +762,20 @@ export component CollectionListView inherits Rectangle {
             coarse-input: root.coarse-input;
             reduced-motion: root.settings.reduced-motion;
         }
+    }
+
+    if show-scroll-indicator && presented && count > 0: ScrollIndicator {
+        x: view.x;
+        y: view.y;
+        width: view.width;
+        height: view.height;
+        viewport-height: view.height;
+        // Leave one pixel between the text column and the trailing mark.
+        edge-inset: 1px;
+        content-height: view.content-height;
+        scroll-offset: root.scroll-offset;
+        dark: root.dark;
+        right-to-left: root.right-to-left;
     }
 
     Rectangle {

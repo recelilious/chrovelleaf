@@ -218,6 +218,28 @@ fn tree_decorations_follow_keys_and_preserve_row_interaction() -> Result<(), Box
     );
     window.invoke_tree_jump(100_008);
     assert!(icon_pixels(&window).is_empty());
+    let ordinary = window.window().take_snapshot()?;
+    let reads = nodes.reads.get();
+    window.set_tree_scroll_hint(true);
+    let with_hint = window.window().take_snapshot()?;
+    assert_eq!(nodes.reads.get(), reads, "the hint cannot scan the model");
+    let changed: Vec<_> = ordinary
+        .as_slice()
+        .iter()
+        .zip(with_hint.as_slice())
+        .enumerate()
+        .filter_map(|(i, (a, b))| (a != b).then_some(i % ordinary.width() as usize))
+        .collect();
+    assert!(!changed.is_empty());
+    assert!(
+        changed.iter().all(|&x| (588..600).contains(&x)),
+        "hint outside the trailing edge"
+    );
+    window.set_tree_scroll_hint(false);
+    assert_eq!(
+        ordinary.as_bytes(),
+        window.window().take_snapshot()?.as_bytes()
+    );
     assert!(row(&window, "Node 100008")
         .accessible_description()
         .is_none_or(|text| text.is_empty()));

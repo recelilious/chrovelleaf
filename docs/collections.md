@@ -18,6 +18,49 @@ The controller owns stable selection and focus keys. Reordering and filtering re
 
 Use one logical Tab stop for keyboard entry and exit. ListView routes both directions to the same key handler. Derive delegate indices from the viewport with a small guard band, and scroll keyboard focus into view.
 
+### Highlight search results
+
+In a development checkout, enable `search-highlights` on the **runtime** Chrovelleaf dependency. The Slint presenter can also accept a `styled-text` result from your own formatter. The [search example](editor-c03-c05.md#search-descriptions) uses a case-sensitive query.
+
+```slint
+import { Collection, ListView } from "@chrovelleaf";
+
+export component Results inherits Window {
+    in property <Collection> files;
+    in property <string> query;
+    pure callback mark(string, string, string, color) -> styled-text;
+    ListView {
+        collection: root.files;
+        row-height: 56px;
+        accessible-name: "Matches";
+        show-scroll-indicator: true;
+        highlight-descriptions: !root.query.is-empty;
+        format-description(key, text, ink) => {
+            return root.mark(key, text, root.query, ink);
+        }
+    }
+}
+```
+
+```rust
+use chrovelleaf::search_highlights::highlight_description;
+results.on_mark(|_key, text, query, ink| {
+    let hits: Vec<_> = text.match_indices(query.as_str())
+        .map(|(start, hit)| start..start + hit.len())
+        .collect();
+    if hits.is_empty() {
+        return slint::StyledText::default();
+    }
+    highlight_description(&text, &hits, ink)
+});
+```
+
+The callback receives the stable key, literal description and `match-color`. Bind the query or an explicit revision in Slint when matches change without a model edit. For an indexed search, look up the ranges by key. Derive offsets from the exact UTF-8 description before adding markup. The helper accepts unsorted half-open byte ranges, merges touching and overlapping hits, and ignores invalid ranges or those splitting grapheme clusters. The [implementation](../src/search_highlights.rs) interpolates literal data through the pinned Slint parser. User text cannot create a link or alter formatting.
+
+Returning an empty styled value preserves the plain row. Empty descriptions and disabled rows skip highlighting. The full plain description remains on the accessible row, including when truncated. Truncation limits the styled body to one line and reserves an ellipsis at the trailing edge. Wrapped styled text uses Slint's native word wrapping. The existing height model still owns row boundaries. The match ink defaults to the collection highlight border token for the current theme and uses the system link color in forced colors when available. Set `match-color` for a custom palette.
+
+For a standalone `ListViewItem` set `highlight-descriptions` and supply `highlighted-description` alongside the original row. The built-in list requests formatting only for realized rows. Neither the plain row type nor its typeahead key changes. [Passive scroll position](scroll-indicator.md) uses the same viewport and content extent.
+
 ### Typeahead
 
 The [Spectrum 2 ListView](https://github.com/adobe/react-spectrum/blob/064154814f6de5cd96968947b982431f8e6ff605/packages/%40react-spectrum/s2/src/ListView.tsx#L364) passes each item's text value to [GridList](https://github.com/adobe/react-spectrum/blob/740c6c5c4a717ca8c82fc4d15d199f6166cd42dc/packages/react-aria-components/src/GridList.tsx#L275-L307). GridList supplies a ListKeyboardDelegate with a search collator at base sensitivity. It compares the leading UTF-16 code units of each nonempty text value with the buffered query. The query's UTF-16 length determines where to cut the prefix, before comparison. The focused row participates. A miss searches from the beginning, skipping disabled items. Typing moves focus without selecting or activating a row.

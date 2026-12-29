@@ -692,6 +692,7 @@ dependencies = [
 name = "chrovelleaf"
 version = "0.1.1"
 dependencies = [
+ "i-slint-core",
  "icu_collator",
  "icu_locale_core",
  "icu_locale_fallback",
@@ -699,6 +700,8 @@ dependencies = [
  "icu_provider",
  "icu_provider_adapters",
  "icu_provider_blob",
+ "slint",
+ "unicode-segmentation",
 ]
 
 [[package]]
@@ -706,6 +709,7 @@ name = "chrovelleaf-collections-example"
 version = "0.1.0"
 dependencies = [
  "chrovelleaf",
+ "i-slint-backend-testing",
  "slint",
  "slint-build",
 ]

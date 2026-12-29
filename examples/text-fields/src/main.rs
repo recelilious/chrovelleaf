@@ -45,6 +45,22 @@ fn main() -> Result<(), slint::PlatformError> {
     let mut args = std::env::args_os().skip(1);
     #[cfg(feature = "fixture")]
     let mode = args.next();
+    #[cfg(not(feature = "fixture"))]
+    let mode = std::env::args_os().nth(1);
+    if mode.as_deref().is_some_and(|arg| arg == "--password") {
+        return PasswordWindow::new()?.run();
+    }
+    #[cfg(feature = "fixture")]
+    if mode
+        .as_deref()
+        .is_some_and(|arg| arg == "--password-isolated")
+    {
+        i_slint_backend_testing::init_no_event_loop();
+        let app = PasswordWindow::new()?;
+        app.show()?;
+        fixture::verify_password(&app);
+        return app.hide();
+    }
     #[cfg(feature = "fixture")]
     if mode
         .as_deref()
