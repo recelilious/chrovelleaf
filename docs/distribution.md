@@ -17,6 +17,8 @@ The crate contains the Rust build helper, Slint sources, package guides and thei
 
 For a build-only dependency, set `default-features = false` to use the dependency-free `library_paths()` helper. At runtime the default `menu-locale` feature supplies ICU4X collation for ComboBox and Autocomplete matching, the installed SideNav row search and [collection typeahead](collections.md#typeahead). Command menus keep plain lowercase prefix matching. The `numeric-window-input` feature is an optional runtime adapter for NumberField owners using winit. The Cargo manifest also lists the optional runtime features for preferences, dates, menus, overlays, file dialogs and platform drag and drop. [Cargo features](../Cargo.toml) · [NumberField window input](numbers-contract.md#winit-integration-in-a-downstream-application)
 
+The development feature `search-highlights` adds [literal search ranges](collections.md#highlight-search-results). It uses Slint and i-slint-core 1.19.1 plus the optional `unicode-segmentation` 1.13.3 crate (MIT OR Apache-2.0). Cargo resolves these dependencies separately. The helper relies on the pinned Slint styled-text parser. Recheck interpolation and grapheme tests on upgrades.
+
 | Provenance | Contents | Packaged license or attribution |
 | --- | --- | --- |
 | Chrovelleaf | Rust helper, native Slint implementation, guides and inventory | [Apache-2.0](../LICENSE) |

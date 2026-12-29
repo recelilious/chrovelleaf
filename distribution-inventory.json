@@ -2297,6 +2297,11 @@
     "windows-host": ["windows-menu-capture", "numeric-window-input", "native-preferences"]
   },
   "runtimeFeatures": {
+    "search-highlights": [
+      {"name": "slint", "version": "1.19.1", "target": "cfg(any(target_os = \"windows\", target_os = \"macos\", target_os = \"linux\"))", "license": "GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0"},
+      {"name": "i-slint-core", "version": "1.19.1", "target": "cfg(any(target_os = \"windows\", target_os = \"macos\", target_os = \"linux\"))", "license": "GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0"},
+      {"name": "unicode-segmentation", "version": "1.13.3", "target": "cfg(any(target_os = \"windows\", target_os = \"macos\", target_os = \"linux\"))", "license": "MIT OR Apache-2.0"}
+    ],
     "numeric-window-input": [
       {"name": "i-slint-core", "version": "1.19.1", "target": "cfg(any(target_os = \"windows\", target_os = \"macos\", target_os = \"linux\"))", "license": "GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0"},
       {"name": "i-slint-backend-winit", "version": "1.19.1", "target": "cfg(any(target_os = \"windows\", target_os = \"macos\", target_os = \"linux\"))", "license": "GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0"},

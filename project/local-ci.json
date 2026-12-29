@@ -661,6 +661,26 @@
     "args": ["test", "--locked", "--lib", "--features", "overlay-exit-paint", "overlays::tests"]
   },
   {
+    "name": "Literal Unicode search ranges",
+    "program": "cargo",
+    "args": ["test", "--locked", "--lib", "--features", "search-highlights", "search_highlights::tests"]
+  },
+  {
+    "name": "Virtualized search descriptions and scroll geometry",
+    "program": "cargo",
+    "args": ["test", "--locked", "--manifest-path", "examples/collections/Cargo.toml", "--features", "fixture", "search_rows_and_scroll_hints"]
+  },
+  {
+    "name": "Passive scroll position and pointer pass-through",
+    "program": "cargo",
+    "args": ["test", "--locked", "--manifest-path", "examples/scroll-indicator/Cargo.toml", "--no-default-features"]
+  },
+  {
+    "name": "Masked entry with an in-memory clipboard",
+    "program": "cargo",
+    "args": ["run", "--locked", "--manifest-path", "examples/text-fields/Cargo.toml", "--no-default-features", "--features", "fixture", "--", "--password-isolated"]
+  },
+  {
     "name": "External consumer with retained overlay paint",
     "program": "node",
     "args": ["tools/check-consumer-package.mjs", "--fixture", "consumer", "--example", "overlays", "--features", "overlay-exit-paint"]
