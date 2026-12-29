@@ -18,6 +18,8 @@ use crate::linux_process::ProcessSnapshot;
 use crate::windows::ProcessSnapshot;
 use crate::{metrics::summary, TableTreeProbeWindow, WARMUP};
 
+#[cfg(windows)]
+mod cpu;
 mod model;
 #[cfg(windows)]
 mod presentation;
@@ -79,6 +81,8 @@ impl Case {
 
 struct Config {
     case: Case,
+    #[cfg(windows)]
+    capture: bool,
     steps: u16,
     interval: Duration,
     idle_duration: Duration,
@@ -86,7 +90,7 @@ struct Config {
 
 impl Config {
     fn parse(mut args: impl Iterator<Item = String>) -> Result<Self, Box<dyn Error>> {
-        let input = args.next().ok_or("pass table-tree CASE [STEPS=40] [INTERVAL_MS=24], or table-tree {table-idle|tree-idle} [SECONDS=10]")?;
+        let input = args.next().ok_or("pass table-tree CASE [--no-capture on Windows] [STEPS=40] [INTERVAL_MS=24], or table-tree {table-idle|tree-idle} [SECONDS=10]")?;
         let case = [
             Case::Edit,
             Case::Width,
@@ -99,6 +103,10 @@ impl Config {
         .into_iter()
         .find(|case| case.name() == input)
         .ok_or("unknown table-tree case")?;
+        #[cfg(windows)]
+        let mut args = args.peekable();
+        #[cfg(windows)]
+        let capture = !case.idle() && args.next_if(|arg| arg == "--no-capture").is_none();
         let (steps, interval, idle_duration) = if case.idle() {
             let seconds = args.next().map_or(Ok(10), |value| value.parse())?;
             if !(1..=60).contains(&seconds) {
@@ -118,6 +126,8 @@ impl Config {
         }
         Ok(Self {
             case,
+            #[cfg(windows)]
+            capture,
             steps,
             interval,
             idle_duration,
@@ -183,6 +193,8 @@ struct Run {
     actions: Vec<Action>,
     redraw_ticks: Vec<i64>,
     max_delegates: [i32; 3],
+    #[cfg(windows)]
+    cpu: std::io::Result<cpu::Start>,
     #[cfg(any(windows, target_os = "linux"))]
     resources: std::io::Result<ProcessSnapshot>,
 }
@@ -197,6 +209,8 @@ impl Run {
             actions: Vec::new(),
             redraw_ticks: Vec::new(),
             max_delegates: [view.table_rows, view.table_columns, view.tree_items],
+            #[cfg(windows)]
+            cpu: cpu::Start::read(),
             #[cfg(any(windows, target_os = "linux"))]
             resources: ProcessSnapshot::read(),
         }
@@ -451,7 +465,10 @@ pub fn run(args: impl Iterator<Item = String>) -> Result<Value, Box<dyn Error>> 
         } else {
             #[cfg(windows)]
             {
-                *start_capture.borrow_mut() = Some(presentation::start(&window, &start_config));
+                if start_config.capture {
+                    *start_capture.borrow_mut() = Some(presentation::start(&window, &start_config));
+                }
+                // Keep the same paints and timers for the CPU-only comparison.
                 // Give a newly opened duplication session a real desktop update
                 // while the marker's center pixel still carries the zero ID.
                 for (delay, on) in [(100, true), (200, false)] {
@@ -491,6 +508,16 @@ pub fn run(args: impl Iterator<Item = String>) -> Result<Value, Box<dyn Error>> 
         .unwrap_or_else(|error| json!({"status": "unavailable", "error": error.to_string()}));
     #[cfg(not(any(windows, target_os = "linux")))]
     let resources = json!({"status": "unavailable"});
+    #[cfg(windows)]
+    let resources = {
+        let mut resources = resources;
+        resources["capture_requested"] = json!(config.capture);
+        resources["thread_cpu"] = run
+            .cpu
+            .and_then(|start| start.report(capture.borrow().as_ref()))
+            .unwrap_or_else(|error| json!({"status": "unavailable", "error": error.to_string()}));
+        resources
+    };
     #[cfg(windows)]
     let frequency = presentation::frequency()?;
     #[cfg(not(windows))]
@@ -554,6 +581,20 @@ fn quit() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn disabling_capture_keeps_the_jump_schedule() {
+        let parse = |args: &[&str]| Config::parse(args.iter().map(|s| s.to_string()));
+        let normal = parse(&["tree-jump", "120", "24"]).unwrap();
+        let control = parse(&["tree-jump", "--no-capture", "120", "24"]).unwrap();
+        assert!(normal.capture && !control.capture);
+        assert!(control.case == normal.case);
+        assert_eq!(control.steps, normal.steps);
+        assert_eq!(control.interval, normal.interval);
+        assert!(!parse(&["tree-idle"]).unwrap().capture);
+        assert!(parse(&["tree-jump", "--unknown"]).is_err());
+    }
 
     #[test]
     fn jumps_use_distant_indexes_inside_both_models() {

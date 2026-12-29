@@ -30,9 +30,26 @@ Run the existing release benchmark with `SLINT_BACKEND=winit-software`, `SLINT_S
 | Dispatch to DXGI desktop image, P95 | 11.94 ms | 8.51 ms |
 | Whole-process CPU time including capture | 687.5 ms | 843.75 ms |
 
-The whole-process increase warrants tracking. The desktop benchmark includes initialization and a capture worker. A separate 100-jump check at 16 ms pacing sampled the pinned UI thread at 3.046 and 3.003 million cycles per jump respectively. The desktop image timestamp measures compositor output. It cannot establish physical display latency.
+The desktop benchmark includes DXGI initialization and a capture worker. A separate 100-jump check at 16 ms pacing sampled the pinned UI thread at 3.046 and 3.003 million cycles per jump respectively. The desktop image timestamp measures compositor output. It cannot establish physical display latency.
 
-An isolated check compared both versions in one optimized process on the same core. A 760×536 software window used a reused RGB565 buffer, 20 warm-up jumps and ten alternating pairs of 80 jumps between rows 100008 and 900008. The first implementation cost 281.3 µs per jump against 273.7 µs. After keeping ordinary labels out of the decoration layout, the median block means were 273.4 µs for the baseline and 272.0 µs for the final code. Each block read 1,280 rows and had the same final pixel sum. These short checks support retaining the plain label path. The cause of the higher total CPU time with capture remains open.
+An isolated check compared both versions in one optimized process on the same core. A 760×536 software window used a reused RGB565 buffer, 20 warm-up jumps and ten alternating pairs of 80 jumps between rows 100008 and 900008. The first implementation cost 281.3 µs per jump against 273.7 µs. After keeping ordinary labels out of the decoration layout, the median block means were 273.4 µs for the baseline and 272.0 µs for the final code. Each block read 1,280 rows and had the same final pixel sum. These short checks support retaining the plain label path.
+
+## Windows CPU attribution
+
+The original 687.5 and 843.75 ms totals had no per-thread counters. They covered 143 and 152 desktop updates respectively. Each active desktop update can trigger a synchronous staging read even when the marker stays the same. The original 156.25 ms difference cannot be divided retrospectively among threads.
+
+For [#766](https://github.com/recelilious/chrovelleaf/issues/766), build the same [instrumented benchmark](performance-table-tree.md#measurement-contract) against `9223d7fc` (A) and `b8be01cf` (B, the merged development code). Use Windows x64, winit software, 1× scale, an 800×640 client and the same 165 Hz desktop. Pin the UI thread to logical processor 6 before the 2 s warm-up ends. Run A/B without capture, B/A with capture, then reverse both pairs in reverse order. Each process verifies 120 jumps at 24 ms pacing. Only the sampler changes between modes.
+
+| DXGI | Library | Process CPU, two runs (ms) | Mean UI CPU (ms) | Mean sampler CPU (ms) | Mean other CPU (ms) | Mean UI cycles (millions) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Off | A | 109.38 / 78.13 | 93.75 | 0 | 0 | 344.76 |
+| Off | B | 62.50 / 171.88 | 117.19 | 0 | 0 | 346.53 |
+| On | A | 1031.25 / 1625.00 | 93.75 | 210.94 | 1023.44 | 342.10 |
+| On | B | 1671.88 / 1312.50 | 85.94 | 195.31 | 1210.94 | 348.35 |
+
+The time samples here advance in 15.625 ms increments. With capture off, the time difference changed sign between pairs. The pinned UI cycle count changed by +0.51% on average. With capture on, about 92.6% of process cycles occurred outside the UI thread for each build. The difference between mean process times was +164.06 ms, including −7.81 ms on the UI thread, −15.63 ms on the sampler and +187.50 ms on other threads. The observed residual is associated with enabling DXGI. These counters cannot identify a particular graphics driver thread.
+
+All eight reports had the same action records after excluding timestamps, 120 redraws, 1,920 row reads and 16 peak delegates. Every capture paired all 120 markers. With capture off, the mean of the two redraw interval P95s was 24.94 ms for A and 24.85 ms for B. One B run with capture reached 27.63 ms. The two repetitions per combination bound this conclusion to a short diagnostic. They give no evidence of a 22.7% increase in plain TreeView work. Keep the existing implementation and compare CPU with capture off in future reviews.
 
 ## Offline consumer
 
