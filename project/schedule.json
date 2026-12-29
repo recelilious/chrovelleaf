@@ -350,6 +350,24 @@
   "project": "https://github.com/users/recelilious/projects/1/views/1",
   "chats": [
     {
+      "alias": "search-ranges",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "masked-field",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "alias": "scroll-hint",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "medium"
+    },
+    {
       "alias": "tree-decorations",
       "parent": "root",
       "model": "gpt-6.2-sol",
@@ -645,6 +663,42 @@
     }
   ],
   "tasks": [
+    {
+      "id": "search-ranges",
+      "issue": 768,
+      "title": "Highlight search hits in virtual ListView descriptions",
+      "owner": "search-ranges",
+      "branch": "codex/editor-c03-c05",
+      "pr": null,
+      "needs": ["editor-integration"],
+      "status": "in-progress",
+      "acceptance": "Preserve literal text, grapheme boundaries, row semantics, input and bounded reads through recycling and elision.",
+      "resume": "Root integrates the ListView presenter with the Rust range helper."
+    },
+    {
+      "id": "masked-field",
+      "issue": 769,
+      "title": "Provide masked single-line TextField entry",
+      "owner": "masked-field",
+      "branch": "codex/editor-c03-c05",
+      "pr": null,
+      "needs": ["editor-integration"],
+      "status": "in-progress",
+      "acceptance": "Check masking, paste, denied copy and cut, field chrome, focus, validation and accessible output using synthetic values.",
+      "resume": "Build on the existing single-line editor."
+    },
+    {
+      "id": "scroll-hint",
+      "issue": 770,
+      "title": "Provide a passive viewport scroll indicator",
+      "owner": "scroll-hint",
+      "branch": "codex/editor-c03-c05",
+      "pr": null,
+      "needs": ["editor-integration"],
+      "status": "in-progress",
+      "acceptance": "Check proportional placement, clamping, loading, shrinking, measured extents and pointer pass-through. Preserve opt-out virtualization.",
+      "resume": "Root integrates the passive indicator with collection and tree presenters."
+    },
     {
       "id": "tree-cpu-attribution",
       "issue": 766,
