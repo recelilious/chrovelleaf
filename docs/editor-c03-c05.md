@@ -38,4 +38,14 @@ $target = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { 'examples/
 )
 ```
 
-The focused checks passed on Windows x64 with Slint 1.19.1. They cover synthetic clipboard operations, UI Automation value and text ranges, software snapshots, pointer and keyboard routing, and bounded work for million-row models. The native Windows check uses winit software at 1×. Spoken feedback, physical touch, IME composition in masked mode, high-contrast desktop rendering, Linux and macOS remain unverified for these additions.
+For native masked composition, use Microsoft Pinyin on Windows with the sample field. The driver uses only synthetic input. Its state file records flags and counts, excluding the input text.
+
+```powershell
+cargo build --locked --manifest-path examples/text-fields/Cargo.toml --features ime-editor-trace
+& ./tools/with-desktop.ps1 -RequireQuotaGate -Program pwsh -ArgumentList @(
+    '-NoProfile', '-File', 'tools/check-text-fields-ime.ps1', '-MaskedEntry',
+    '-Fixture', "$target/debug/chrovelleaf-text-fields.exe", '-Output', "$target/masked-ime.json"
+)
+```
+
+The focused checks passed on Windows x64 with Slint 1.19.1. They cover synthetic clipboard operations, UI Automation value and text ranges, software snapshots, pointer and keyboard routing, and bounded work for million-row models. The native Windows check uses winit software at 1×. Microsoft Pinyin produced masked preedit, canceled on Escape, and committed one two-character edit. UI Automation exposed only mask glyphs. The candidate popup was not independently observed. Spoken feedback, physical touch, high-contrast desktop rendering, Linux and macOS remain unverified for these additions.

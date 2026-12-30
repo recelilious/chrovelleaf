@@ -20,6 +20,8 @@ export component SplitterExample inherits Window {
     in-out property <bool> dark-mode <=> ChrovelleafTheme.dark;
     in-out property <bool> contrast-mode <=> ChrovelleafTheme.forced-colors;
     out property <length> pane-divider-x: body.x + pane.x + pane.width / 2;
+    out property <bool> pane-focused: pane.focused;
+    out property <bool> pane-dragging: pane.dragging;
     out property <length> footer-divider-y: body.y + footer.y + footer.height / 2;
     callback pane-moved(length);
     callback pane-committed(length);

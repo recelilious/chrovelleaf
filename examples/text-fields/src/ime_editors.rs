@@ -14,6 +14,41 @@ extern "system" {
     fn SetForegroundWindow(window: isize) -> i32;
 }
 
+/// Keep password input out of the ordinary event and key logs.
+pub fn masked(path: PathBuf) -> Result<(), slint::PlatformError> {
+    let window = crate::PasswordWindow::new()?;
+    window.set_password_value("".into());
+    window.show()?;
+    let composing = Rc::new(std::cell::Cell::new(false));
+    let active = composing.clone();
+    window.window().on_winit_window_event(move |_, event| {
+        match event {
+            WindowEvent::Ime(Ime::Preedit(text, _)) => active.set(!text.is_empty()),
+            WindowEvent::Ime(Ime::Commit(_) | Ime::Disabled) => active.set(false),
+            _ => (),
+        }
+        EventResult::Propagate
+    });
+    let timer = Timer::default();
+    let weak = window.as_weak();
+    let mut previous = String::new();
+    timer.start(TimerMode::Repeated, Duration::from_millis(25), move || {
+        let Some(window) = weak.upgrade() else { return };
+        let snapshot = json!({
+            "composing": composing.get(),
+            "edits": window.get_password_edits(),
+            "empty": window.get_password_value().is_empty(),
+            "sampleCommitted": window.get_password_value() == "你好",
+        })
+        .to_string();
+        if snapshot != previous {
+            std::fs::write(&path, &snapshot).expect("write masked IME flags");
+            previous = snapshot;
+        }
+    });
+    slint::run_event_loop()
+}
+
 pub fn run(path: PathBuf, search_only: bool) -> Result<(), slint::PlatformError> {
     let window = ImeEditorWindow::new()?;
     window.set_search_only(search_only);

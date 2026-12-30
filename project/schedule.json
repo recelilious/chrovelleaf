@@ -349,6 +349,9 @@
   },
   "project": "https://github.com/users/recelilious/projects/1/views/1",
   "chats": [
+    {"alias": "consumer-tree", "parent": "root", "model": "gpt-6.2-sol", "effort": "medium"},
+    {"alias": "consumer-search", "parent": "root", "model": "gpt-6.2-sol", "effort": "high"},
+    {"alias": "consumer-panes", "parent": "root", "model": "gpt-6.2-sol", "effort": "high"},
     {
       "alias": "search-ranges",
       "parent": "root",
@@ -663,6 +666,42 @@
     }
   ],
   "tasks": [
+    {
+      "id": "editor-tabs-consumer",
+      "issue": 772,
+      "title": "Check narrow file tabs in the editor without forced resize",
+      "owner": "root",
+      "branch": "codex/v012-inkloom",
+      "pr": 775,
+      "needs": ["tabs-intrinsic-width"],
+      "status": "done",
+      "acceptance": "Retain the active file, visible focus and adjacent commands during title and key changes.",
+      "resume": "The focused regression and all 15 narrow editor states passed with no resize cycle. See docs/editor-012-verification.md."
+    },
+    {
+      "id": "editor-native-consumer",
+      "issue": 773,
+      "title": "Adopt five native capabilities in an isolated editor copy",
+      "owner": "root",
+      "branch": "codex/v012-inkloom",
+      "pr": 775,
+      "needs": ["editor-capabilities"],
+      "status": "done",
+      "acceptance": "Build with the original host dependency constraints, route input and verify bounded work on the new paths.",
+      "resume": "The audited 414c7a5f package passed in an isolated editor. Retain the four timing traces for completion P99 follow-up. See docs/editor-012-verification.md."
+    },
+    {
+      "id": "editor-input-boundaries",
+      "issue": 774,
+      "title": "Check masked composition and interrupted drags",
+      "owner": "root",
+      "branch": "codex/v012-inkloom",
+      "pr": 775,
+      "needs": ["masked-field", "pane-splitter"],
+      "status": "done",
+      "acceptance": "Verify synthetic composition, accessible output and capture interruption including focus retained where observable.",
+      "resume": "Windows Pinyin, masked UIA output and interrupted capture passed. Candidate popup placement was not observed. See docs/editor-012-verification.md."
+    },
     {
       "id": "search-ranges",
       "issue": 768,

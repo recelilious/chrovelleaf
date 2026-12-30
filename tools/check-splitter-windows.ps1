@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #requires -Version 7
 # Launch through tools/with-desktop.ps1. Use only the example from this checkout.
-param([Parameter(Mandatory)][string]$Fixture)
+param([Parameter(Mandatory)][string]$Fixture, [switch]$Interrupt)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'fixture-window.ps1')
@@ -48,6 +48,15 @@ function Invoke-PaneDrag([int]$X, [int]$Y, [int]$DX, [int]$DY) {
     $target.Y = $start.Y + $DY
     $mouse::QueueMove($target)
     Start-Sleep -Milliseconds 90
+    if ($Interrupt -and $script:interruptPending) {
+        $script:interruptPending = $false
+        Assert-SplitterWindow
+        Test-PaneRange 'Sidebar width' 176 100 320
+        $mouse::QueueButton($mouse::LeftUp)
+        $script:held = $false
+        Start-Sleep -Milliseconds 150
+        return
+    }
     if ($DX) { $target.Y += $rect.Bottom - $Y + 24 }
     else { $target.X += $rect.Right - $X + 24 }
     Assert-SplitterWindow
@@ -75,6 +84,7 @@ try {
     $startInfo.Environment['SLINT_BACKEND'] = 'winit-software'
     $startInfo.Environment['SLINT_SCALE_FACTOR'] = '1.25'
     $startInfo.ArgumentList.Add('--trace')
+    if ($Interrupt) { $startInfo.ArgumentList.Add('--interrupt') }
     $app = [Diagnostics.Process]::Start($startInfo)
     $output = $app.StandardOutput.ReadToEndAsync()
     $rect = [Chrovelleaf.LinkPointerInput+Rect]::new()
@@ -94,6 +104,10 @@ try {
         if (!$desktop::ActivateHitPoint($window, $blank.X, $blank.Y)) { throw 'Cannot activate the example.' }
     }
     Start-Sleep -Milliseconds 200
+    if ($Interrupt) {
+        $script:interruptPending = $true
+        Invoke-PaneDrag 220 250 50 0
+    }
     Invoke-PaneDrag 220 250 70 0
     Invoke-PaneDrag 500 ($rect.Bottom - 130) 0 -50
     Test-PaneRange 'Sidebar width' 232 100 320
@@ -101,6 +115,10 @@ try {
     if (!$app.CloseMainWindow() -or !$app.WaitForExit(3000)) { throw 'Splitter did not close.' }
     $events = $output.GetAwaiter().GetResult().Trim() -split '\r?\n'
     $events
+    if ($Interrupt -and ($events -notcontains 'capture released 1' -or
+        $events -notcontains 'pane moved 216' -or $events -notcontains 'pane moved 176')) {
+        throw 'The captured move and rollback were not both observed.'
+    }
     if (@($events -match ' committed ').Count -ne 2 -or $events -notcontains 'pane committed 232' -or
         $events -notcontains 'footer committed 144') { throw 'Expected one commit for each outside release.' }
 } finally {

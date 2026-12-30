@@ -35,6 +35,9 @@ fn main() -> Result<(), slint::PlatformError> {
             if mode == "--unicode-packet-paste" {
                 return unicode_packets::paste();
             }
+            if mode == "--ime-password" {
+                return ime_editors::masked(args.next().expect("IME state file").into());
+            }
             let search_only = mode == "--ime-search";
             if search_only || mode == "--ime-editors" {
                 return ime_editors::run(args.next().expect("IME state file").into(), search_only);

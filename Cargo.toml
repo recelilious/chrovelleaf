@@ -1,6 +1,6 @@
 [package]
 name = "chrovelleaf"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 rust-version = "1.95"
 description = "Native Spectrum 2 controls for Rust and Slint desktop applications"
@@ -160,7 +160,7 @@ raw-window-handle = { version = "=0.6.2", optional = true }
 rfd = { version = "=0.17.2", optional = true }
 
 [target.'cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))'.dependencies]
-unicode-segmentation = { version = "=1.13.3", optional = true }
+unicode-segmentation = { version = ">=1.13.3, <=1.14.0", optional = true }
 i-slint-core = { version = "=1.19.1", default-features = false, features = ["std"], optional = true }
 i-slint-backend-winit = { version = "=1.19.1", default-features = false, optional = true }
 slint = { version = "=1.19.1", default-features = false, features = ["compat-1-2", "std"], optional = true }

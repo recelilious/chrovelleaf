@@ -129,6 +129,43 @@ pub fn verify_password(app: &PasswordWindow) {
     password.set_accessible_value("disabled write".to_owned());
     assert_eq!(app.get_password_value(), "sample-é猫!");
     assert_eq!(app.get_password_edits(), 2);
+    app.set_password_enabled(true);
+    app.set_password_invalid(false);
+    app.invoke_focus_password();
+    key(window, Key::End);
+    let compose = |preedit: &str| {
+        window.dispatch_event(WindowEvent::internal(InternalKeyEvent {
+            event_type: KeyEventType::UpdateComposition,
+            preedit_text: preedit.into(),
+            preedit_selection: Some(preedit.len() as i32..preedit.len() as i32),
+            ..Default::default()
+        }));
+    };
+    let check_mask = || {
+        let PlainOrStyledText::Plain(text) = RenderString::text(input) else {
+            panic!("expected plain mask glyphs");
+        };
+        assert!(!text.is_empty() && text.chars().all(|c| c == '●'));
+        assert_eq!(password.accessible_value().unwrap_or_default(), "");
+    };
+    compose("にほん");
+    check_mask();
+    let commits = app.get_password_commits();
+    key(window, Key::Return);
+    assert_eq!(app.get_password_commits(), commits);
+    compose("");
+    assert_eq!(app.get_password_value(), "sample-é猫!");
+    assert_eq!(app.get_password_edits(), 2);
+    compose("にほん");
+    let mut commit = InternalKeyEvent {
+        event_type: KeyEventType::CommitComposition,
+        ..Default::default()
+    };
+    commit.key_event.text = "日本".into();
+    window.dispatch_event(WindowEvent::internal(commit));
+    assert_eq!(app.get_password_value(), "sample-é猫!日本");
+    assert_eq!(app.get_password_edits(), 3);
+    check_mask();
     println!("Masked entry and plain-text regression passed.");
 }
 

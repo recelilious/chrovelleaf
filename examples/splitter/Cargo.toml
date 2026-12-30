@@ -19,5 +19,8 @@ slint = { version = "=1.19.1", default-features = false, features = [
 chrovelleaf = { path = "../..", default-features = false }
 slint-build = "=1.19.1"
 
+[target.'cfg(windows)'.dependencies]
+chrovelleaf = { path = "../..", default-features = false, features = ["windows-menu-capture"] }
+
 [dev-dependencies]
 i-slint-backend-testing = { version = "=1.19.1", features = ["renderer-software"] }

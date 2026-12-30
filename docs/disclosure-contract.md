@@ -74,6 +74,8 @@ The shared `CenterBaseline` positions the disclosure glyph. The shared press pri
 
 ### Titles that change at a fixed width
 
+For the native opt-in mode, transfer keyboard focus between the visible strip and its picker if the header owns focus at the switch. Return to the active tab when the strip fits again. Preserve focus outside the header. Check a dirty title and a replaced sibling key at constant width with no selection event. `TabList.take-focus()` requests the enabled tab stop without selecting it.
+
 Leave `remeasure-on-content-change` at its default `false` for the S2 1.8.2 behavior above. Set it to `true` for an editor where renaming a file can make the row too wide or short enough to fit again. This native extension observes the unwrapped strip's preferred width, including while the picker is visible. It uses the same fit rule as a container resize. An empty or vertical strip stays expanded. A change to the displayed title alone must never emit `selection-changed`, switch the effective key or move focus out of a panel.
 
 ```slint

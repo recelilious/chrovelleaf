@@ -35,6 +35,16 @@ test('validates forwarded dependency features only on the reviewed opt-in featur
     features: {overlay: ['dep:example'], capture: ['dep:example', 'example/native-handle']},
   };
   assert.equal(hasReviewedDependencies(pkg, policy), true);
+  base.minimumVersion = '0.9.9';
+  policy.capture[0].minimumVersion = base.minimumVersion;
+  assert.equal(hasReviewedDependencies(pkg, policy), false);
+  pkg.dependencies[0].req = '>=0.9.9, <=1.0.0';
+  assert.equal(hasReviewedDependencies(pkg, policy), true);
+  pkg.dependencies[0].req = '>=0.9.9';
+  assert.equal(hasReviewedDependencies(pkg, policy), false);
+  pkg.dependencies[0].req = '=1.0.0';
+  delete base.minimumVersion;
+  delete policy.capture[0].minimumVersion;
   pkg.features.host = ['overlay', 'capture'];
   const groups = {host: ['capture', 'overlay']};
   assert.equal(hasReviewedDependencies(pkg, policy, [], groups), true);

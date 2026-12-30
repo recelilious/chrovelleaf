@@ -1,6 +1,6 @@
 # Quick start
 
-Build a native window with a **Save** button using the Chrovelleaf `0.1.1` source. You need Rust 1.95 or newer and the build tools for your target. On Windows use the MSVC toolchain with the Visual Studio C++ build tools and Windows SDK. Cargo loads Chrovelleaf from your local copy and fetches Slint 1.19.1 and its dependencies on the first build.
+Build a native window with a **Save** button using the Chrovelleaf `0.1.2` source. You need Rust 1.95 or newer and the build tools for your target. On Windows use the MSVC toolchain with the Visual Studio C++ build tools and Windows SDK. Cargo loads Chrovelleaf from your local copy and fetches Slint 1.19.1 and its dependencies on the first build.
 
 [Registry setup](#use-a-registry-dependency) · [Build the first window](#build-the-first-window) · [Choose a runtime](#choose-a-runtime) · [Verify a local archive](#use-the-release-archive) · [Browse components](components.md) · [Published tutorials](#published-release-documentation)
 
@@ -10,10 +10,10 @@ Build a native window with a **Save** button using the Chrovelleaf `0.1.1` sourc
 
 ## Use a registry dependency
 
-When `0.1.1` is on crates.io, use this entry under `[build-dependencies]` in place of the local path entry in the complete example below.
+When `0.1.2` is on crates.io, use this entry under `[build-dependencies]` in place of the local path entry in the complete example below.
 
 ```toml
-chrovelleaf = { version = "=0.1.1", default-features = false }
+chrovelleaf = { version = "=0.1.2", default-features = false }
 ```
 
 Keep the Slint and `slint-build` pins below. If you use a runtime feature such as `windows-host`, add a matching entry in `[dependencies]` with that feature and the same package source. For a local build or a version awaiting publication, follow the path example. The extended workspace uses the matching GitHub bundle.
@@ -22,7 +22,7 @@ Keep the Slint and `slint-build` pins below. If you use a runtime feature such a
 
 ### 1. Create the application
 
-Start in the parent directory of your local Chrovelleaf source. With the Cargo archive, [verify and unpack it first](#use-the-release-archive). For a source checkout, substitute the name of your checkout directory for `chrovelleaf-0.1.1` in the dependency path below. Create your application beside that directory.
+Start in the parent directory of your local Chrovelleaf source. With the Cargo archive, [verify and unpack it first](#use-the-release-archive). For a source checkout, substitute the name of your checkout directory for `chrovelleaf-0.1.2` in the dependency path below. Create your application beside that directory.
 
 ```sh
 cargo new --bin spectrum-example
@@ -45,7 +45,7 @@ slint = { version = "=1.19.1", default-features = false, features = [
 ] }
 
 [build-dependencies]
-chrovelleaf = { path = "../chrovelleaf-0.1.1", version = "=0.1.1", default-features = false }
+chrovelleaf = { path = "../chrovelleaf-0.1.2", version = "=0.1.2", default-features = false }
 slint-build = "=1.19.1"
 ```
 
@@ -117,27 +117,27 @@ The [component index](components.md) links to all 21 family APIs locally. Read t
 
 ## Use the release archive
 
-Use `chrovelleaf-0.1.1.crate` and `SHA256SUMS` from the same release or candidate directory. In PowerShell 7, run the following from that directory.
+Use `chrovelleaf-0.1.2.crate` and `SHA256SUMS` from the same release or candidate directory. In PowerShell 7, run the following from that directory.
 
 ```powershell
-$archive = 'chrovelleaf-0.1.1.crate'
+$archive = 'chrovelleaf-0.1.2.crate'
 $entry = @(Select-String -LiteralPath ./SHA256SUMS -Pattern ('^([0-9a-f]{64}) [ *]' + [regex]::Escape($archive) + '$'))
 if ($entry.Count -ne 1 -or (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $entry[0].Matches[0].Groups[1].Value) {
     throw "Missing or incorrect checksum for $archive"
 }
 ```
 
-On Linux, use `sha256sum chrovelleaf-0.1.1.crate` and compare the result with that filename's entry. Once it matches, extract the archive in a working directory that does not already contain `chrovelleaf-0.1.1`. The command creates that folder beside your app directory.
+On Linux, use `sha256sum chrovelleaf-0.1.2.crate` and compare the result with that filename's entry. Once it matches, extract the archive in a working directory that does not already contain `chrovelleaf-0.1.2`. The command creates that folder beside your app directory.
 
 ```sh
-tar -xf chrovelleaf-0.1.1.crate
+tar -xf chrovelleaf-0.1.2.crate
 ```
 
-Continue with [Build the first window](#build-the-first-window). If your Rust code also uses a Chrovelleaf runtime feature, use the same path and exact version in `[dependencies]`. For the optional prepared workspace, use a matching local `chrovelleaf-extended-0.1.1-v1.tar.gz`. Verify its own entry in `SHA256SUMS` and follow the README inside that bundle. [Generate the Rust API reference](distribution.md#generate-the-rust-api-reference)
+Continue with [Build the first window](#build-the-first-window). If your Rust code also uses a Chrovelleaf runtime feature, use the same path and exact version in `[dependencies]`. For the optional prepared workspace, use a matching local `chrovelleaf-extended-0.1.2-v1.tar.gz`. Verify its own entry in `SHA256SUMS` and follow the README inside that bundle. [Generate the Rust API reference](distribution.md#generate-the-rust-api-reference)
 
 ## Run the checkout examples
 
-From the root of a source checkout with package version `0.1.1`, use the example's own lockfile.
+From the root of a source checkout with package version `0.1.2`, use the example's own lockfile.
 
 ```sh
 cargo run --locked --manifest-path examples/consumer/Cargo.toml

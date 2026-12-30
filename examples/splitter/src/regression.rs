@@ -126,7 +126,9 @@ fn logical_drag_and_rollback() {
 
     fixture.press(220., 135.);
     fixture.move_to(246., 135.);
+    assert!(fixture.app.get_pane_focused() && fixture.app.get_pane_dragging());
     fixture.send(WindowEvent::PointerExited);
+    assert!(fixture.app.get_pane_focused() && !fixture.app.get_pane_dragging());
     fixture.release(246., 135.);
     fixture.expect(&[("move", 246.), ("move", 220.)]);
 
