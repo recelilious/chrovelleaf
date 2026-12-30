@@ -672,11 +672,11 @@
       "title": "Check narrow file tabs in the editor without forced resize",
       "owner": "root",
       "branch": "codex/v012-inkloom",
-      "pr": null,
+      "pr": 775,
       "needs": ["tabs-intrinsic-width"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Retain the active file, visible focus and adjacent commands during title and key changes.",
-      "resume": "Check the separate 0.8.0 editor with the development archive."
+      "resume": "The focused regression and all 15 narrow editor states passed with no resize cycle. See docs/editor-012-verification.md."
     },
     {
       "id": "editor-native-consumer",
@@ -684,11 +684,11 @@
       "title": "Adopt five native capabilities in an isolated editor copy",
       "owner": "root",
       "branch": "codex/v012-inkloom",
-      "pr": null,
+      "pr": 775,
       "needs": ["editor-capabilities"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Build with the original host dependency constraints, route input and verify bounded work on the new paths.",
-      "resume": "consumer-tree owns tree decoration, consumer-search owns search and passive markers, consumer-panes owns pane handles. Root integrates the password field and checks the application."
+      "resume": "The audited 414c7a5f package passed in an isolated editor. Retain the four timing traces for completion P99 follow-up. See docs/editor-012-verification.md."
     },
     {
       "id": "editor-input-boundaries",
@@ -696,11 +696,11 @@
       "title": "Check masked composition and interrupted drags",
       "owner": "root",
       "branch": "codex/v012-inkloom",
-      "pr": null,
+      "pr": 775,
       "needs": ["masked-field", "pane-splitter"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify synthetic composition, accessible output and capture interruption including focus retained where observable.",
-      "resume": "Reuse existing clipboard, UI Automation and outside-release evidence."
+      "resume": "Windows Pinyin, masked UIA output and interrupted capture passed. Candidate popup placement was not observed. See docs/editor-012-verification.md."
     },
     {
       "id": "search-ranges",
