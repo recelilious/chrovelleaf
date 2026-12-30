@@ -41,6 +41,31 @@ Use two release binaries from the same application revision, one per dependency 
 
 All four runs reached the expected edited content and released the edit lock. The 0.829 ms increase in completion P99 is worth tracking. The longest new start interval was 22.538 ms with adjacent handler durations of 1.095 and 3.326 ms. These short traces cannot attribute the longer gaps to a particular component or establish a timing guarantee. Retain the four traces for the next comparable workload.
 
+### Completion interval follow-up
+
+Issue [#776](https://github.com/recelilious/chrovelleaf/issues/776) reuses the four original traces and adds four runs in reverse order. A is the same 0.1.0 executable and B the same 0.1.2 executable as above. Both used the original full insertion workload, renderer, scale, size and desktop lease. Each run verified the final document and release of the edit lock. No executable was rebuilt.
+
+| Run order | Intervals A / B | A completion P99 | B completion P99 | B minus A |
+| --- | ---: | ---: | ---: | ---: |
+| Original A B B A | 521 / 522 | 19.906 ms | 20.735 ms | +0.829 ms |
+| Reversed B A A B | 522 / 522 | 20.353 ms | 20.253 ms | −0.100 ms |
+| All eight runs | 1,043 / 1,044 | 20.119 ms | 20.380 ms | +0.261 ms |
+
+The original increase did not repeat. Across all runs the redraw start interval P99 was 19.294 / 19.232 ms and the handler duration P95 was 3.516 / 3.505 ms. Two tail measurements were higher in B. Handler duration P99 was 4.079 / 4.305 ms and 12 / 20 completion intervals exceeded 20 ms. Neither build exceeded 25 ms between completions. The comparison covers the complete application integration, including its host bindings. These short runs cannot exclude a smaller change in tail cost.
+
+#### Where the time went
+
+Within each original group, the sixth longest interval determined P99. For each pair of consecutive changed values, the completion interval equals the start interval plus the current dispatch duration minus the previous one. Apply this identity to individual pairs before ranking. The two percentile samples occurred at different edit positions.
+
+| Original P99 sample | Start interval | Previous handler | Current handler | Completion interval |
+| --- | ---: | ---: | ---: | ---: |
+| A, 140 marked bytes | 18.045 ms | 0.672 ms | 2.533 ms | 19.906 ms |
+| B, 124 marked bytes | 20.520 ms | 1.600 ms | 1.815 ms | 20.735 ms |
+
+For the B sample, consecutive application ticks started 16.619 ms apart. Tick duration increased by 0.409 ms. Time from tick completion to the sampled redraw grew from 0.571 to 4.063 ms. Together these yield 20.520 ms, with another 0.215 ms from the change in handler duration. The next start interval was 13.129 ms. At the same 123 to 124 byte transition in the three other B runs the completion intervals were 16.493, 16.188 and 16.796 ms. The trace cannot identify what ran between the tick and the redraw.
+
+The redraw timestamp is sampled inside winit dispatch. Adding the full dispatch duration is a completion estimate that includes a small callback entry offset. Keep the original estimator for comparison. The evidence favors run variation for the original 0.829 ms. Leave timing, animation and rendering unchanged. If another workload shows a consistent difference, compare the same text transition and capture handler CPU time separately from elapsed time.
+
 ## Reproduce the library checks
 
 Run the [masked and scroll checks](editor-c03-c05.md#focused-checks) as needed. The input changes in this round use the following focused commands and the Windows desktop procedures above.

@@ -349,6 +349,7 @@
   },
   "project": "https://github.com/users/recelilious/projects/1/views/1",
   "chats": [
+    {"alias": "tail-check", "parent": "root", "model": "gpt-6.1-sol", "effort": "medium"},
     {"alias": "consumer-tree", "parent": "root", "model": "gpt-6.2-sol", "effort": "medium"},
     {"alias": "consumer-search", "parent": "root", "model": "gpt-6.2-sol", "effort": "high"},
     {"alias": "consumer-panes", "parent": "root", "model": "gpt-6.2-sol", "effort": "high"},
@@ -666,6 +667,18 @@
     }
   ],
   "tasks": [
+    {
+      "id": "editor-redraw-tail",
+      "issue": 776,
+      "title": "Separate redraw timing variation from a repeatable editor regression",
+      "owner": "root",
+      "branch": "codex/v012-redraw-tail",
+      "pr": null,
+      "needs": ["editor-native-consumer"],
+      "status": "in-progress",
+      "acceptance": "Recompute the original P99, reverse the binary order and locate the delay within the interval before changing the library.",
+      "resume": "The tail-check reviewer checked timing semantics. The root retains the original and reversed traces."
+    },
     {
       "id": "editor-tabs-consumer",
       "issue": 772,
