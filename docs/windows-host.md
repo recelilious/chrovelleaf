@@ -8,7 +8,7 @@ script for the `@chrovelleaf` import. The [quick start](build.md) covers that se
 
 ```toml
 [dependencies]
-chrovelleaf = { path = "../chrovelleaf-0.1.1", version = "=0.1.1", default-features = false, features = ["windows-host"] }
+chrovelleaf = { path = "../chrovelleaf-0.1.2", version = "=0.1.2", default-features = false, features = ["windows-host"] }
 ```
 
 For a registry install, remove the path from both Chrovelleaf entries and keep their exact version. Keep `[build-dependencies]` as shown in the [quick start](build.md#use-a-registry-dependency). When both dependency
@@ -94,7 +94,7 @@ replaces its event filter after `run` returns, install the next filter explicitl
 
 ## Run the checkout example
 
-From the root of a source checkout with package version `0.1.1`, run the print preview with its own lockfile.
+From the root of a source checkout with package version `0.1.2`, run the print preview with its own lockfile.
 
 ```sh
 cargo run --locked --manifest-path examples/windows-host/Cargo.toml

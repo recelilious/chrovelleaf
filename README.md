@@ -12,15 +12,15 @@ Native controls based on [Adobe's Spectrum 2](#adobe-spectrum-2-sources) for **R
 
 Use Rust 1.95 or newer with Slint 1.19.1. Chrovelleaf registers its controls at build time. The host application selects winit and a renderer.
 
-**Using crates.io** · Once version `0.1.1` is available in the registry, add these entries to your application's `Cargo.toml`.
+**Using crates.io** · Once version `0.1.2` is available in the registry, add these entries to your application's `Cargo.toml`.
 
 ```toml
 [build-dependencies]
-chrovelleaf = { version = "=0.1.1", default-features = false }
+chrovelleaf = { version = "=0.1.2", default-features = false }
 slint-build = "=1.19.1"
 ```
 
-**Using a local copy** · [Verify and extract](docs/build.md#use-the-release-archive) `chrovelleaf-0.1.1.crate` beside your app or use a checkout. Add `path = "../chrovelleaf-0.1.1"` to the Chrovelleaf entry, adjusting the path to match your directory. For the currently published version, follow the [release guide](#published-release-documentation).
+**Using a local copy** · [Verify and extract](docs/build.md#use-the-release-archive) `chrovelleaf-0.1.2.crate` beside your app or use a checkout. Add `path = "../chrovelleaf-0.1.2"` to the Chrovelleaf entry, adjusting the path to match your directory. For the currently published version, follow the [release guide](#published-release-documentation).
 
 Register the library in `build.rs`. Keep any other library paths your application already uses.
 
@@ -50,7 +50,7 @@ export component SaveButton inherits Button {
 
 ## Upgrading from 0.1.0
 
-Keep your Slint imports and registration. If you also use Rust helpers, use the same exact version and source in both dependency tables. The optional extended workspace stays a separate GitHub download. The 0.1.1 lockfile selects `field-offset 0.3.8`. Applications with older locks can update that transitive dependency with `cargo update -p field-offset --precise 0.3.8`.
+Keep your Slint imports and registration. If you also use Rust helpers, use the same exact version and source in both dependency tables. The optional extended workspace stays a separate GitHub download. The 0.1.2 lockfile selects `field-offset 0.3.8`. Applications with older locks can update that transitive dependency with `cargo update -p field-offset --precise 0.3.8`.
 
 ## Windows integration
 

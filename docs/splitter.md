@@ -33,6 +33,7 @@ component Workspace inherits Rectangle {
 | `reverse` | Increase toward the left or up. The default increases toward the right or down. Use this for panes docked at the right or bottom when their size grows toward the interior. |
 | `value`, `minimum`, `maximum` | Lengths in logical pixels. The range defaults to 0–100 px and collapses to the minimum when the maximum is smaller. User operations and accessibility use the bounded value. Assigning a value or changing bounds from the host is silent. |
 | `step`, `default-value` | The keyboard and accessible step defaults to 10 px, including for a nonpositive step. The reset value defaults to the minimum and is clamped to the range. The initial value follows the bounded default until the application or a gesture sets it. |
+| `focused`, `dragging` | Read these flags to suspend host size transitions while the handle has focus or a pointer drag is active. Cancellation clears `dragging` before restoring the size. Keyboard focus may remain on the handle. |
 | `moved(length)` | Emitted after each change from user input, including restoration after a canceled drag. |
 | `committed(length)` | Emitted after releasing a drag that changed the size or after a discrete action that changed the size. A canceled drag emits no commit. |
 | `accessible-name`, `value-text`, `enabled` | Supply a name for the pane dimension. Optional value text is the range description alongside the numeric value. Disabled splitters skip keyboard navigation and ignore adjustment actions. |

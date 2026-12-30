@@ -15,6 +15,8 @@ export component Splitter inherits Rectangle {
     in property <string> accessible-name;
     in property <string> value-text;
     in property <bool> enabled: true;
+    out property <bool> focused: range.has-focus;
+    out property <bool> dragging;
     callback moved(length);
     callback committed(length);
 
@@ -24,7 +26,6 @@ export component Splitter inherits Rectangle {
     private property <length> increment: root.step > 0px ? root.step : 10px;
     private property <length> current-value: root.limit(root.value);
     private property <length> current-default: root.limit(root.default-value);
-    private property <bool> dragging;
     private property <length> drag-start;
     private property <length> drag-origin;
     private property <bool> drag-moved;

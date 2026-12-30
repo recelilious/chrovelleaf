@@ -205,7 +205,7 @@ node reference/collections-compare.mjs "$collectionsLocal/browser" "$collections
 & ./tools/with-desktop.ps1 -Program pwsh -ArgumentList @('-NoProfile','-File','tools/check-collections-uia.ps1','-Fixture',$fixture)
 $distribution = Join-Path $collectionsLocal "distribution-$(git rev-parse HEAD)"
 node tools/check-consumer-package.mjs --audit --save-archive $distribution
-node tools/check-consumer-package.mjs --fixture collections --archive (Join-Path $distribution 'chrovelleaf-0.1.1.crate')
+node tools/check-consumer-package.mjs --fixture collections --archive (Join-Path $distribution 'chrovelleaf-0.1.2.crate')
 ```
 
 Use the local Fedora queue to build both clients and collect their traces. The trace command also acquires the Windows desktop mutex. Pass each protocol's trace folder to `reference/collections-compare.mjs` with the same browser baseline.
@@ -314,7 +314,7 @@ Windows UI Automation exposed a nonfocusable `ProgressBar` inside the list witho
 
 Use `node reference/collections-capture.mjs <output-directory> --grid-semantics` to repeat the Chromium 141.0.7390.37 capture. It asserts row and cell names, state updates for empty, single, multiple and cleared selection, and actual focus on Copy. The script checks S2 1.8.2 and the React Aria and React Stately versions and revisions before loading the reference.
 
-Make a Cargo archive with `node tools/check-consumer-package.mjs --audit --save-archive <output-directory>`. Prepare separate stock and extended downstream collections projects with `node tools/native-semantics/prepare.mjs <stock|extended> <output-directory>/chrovelleaf-0.1.1.crate <new-directory> . --collections`. Build each project's `consumer/Cargo.toml`. The example imports the archived package through both the build and runtime dependency.
+Make a Cargo archive with `node tools/check-consumer-package.mjs --audit --save-archive <output-directory>`. Prepare separate stock and extended downstream collections projects with `node tools/native-semantics/prepare.mjs <stock|extended> <output-directory>/chrovelleaf-0.1.2.crate <new-directory> . --collections`. Build each project's `consumer/Cargo.toml`. The example imports the archived package through both the build and runtime dependency.
 
 Keep the copied `consumer/Cargo.lock` when resolving the extended project. On Windows, first run `cargo tree --offline --manifest-path <extended-directory>/consumer/Cargo.toml -i accesskit_windows`, then repeat it with `-i accesskit_consumer`. Check that both crates resolve from the prepared `vendor` directory and build with `--offline --locked` once the overrides resolve.
 

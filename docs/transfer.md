@@ -20,7 +20,7 @@ cargo run --locked --manifest-path examples/transfer/Cargo.toml -- --pointer
 
 Use a repository source checkout and the locked Chromium setup in the [browser reference instructions](https://github.com/recelilious/chrovelleaf/blob/536239af900bc6775fefb1b64fd7c326e8abbe61/docs/reference.md). From the checkout, run `node reference/dragpreview-geometry.mjs <new-browser-dir>`. The browser fixture verifies the installed S2 source revision, pointer and hover media queries, and computed direction. It waits for the system Arial font and two animation frames before measuring the DOM and saving screenshots.
 
-Use the same transfer example source for both archives. Use the [package audit](build.md#verify-the-package-archive) from each matching clean checkout to retain the source revision and SHA-256. Extract the archives into separate staging directories. Set `<staging-directory>` to the parent of the extracted folder and `<archive-root>` to `chrovelleaf-0.1.0` for `536239af` or `chrovelleaf-0.1.1` for this version.
+Use the same transfer example source for both archives. Use the [package audit](build.md#verify-the-package-archive) from each matching clean checkout to retain the source revision and SHA-256. Extract the archives into separate staging directories. Set `<staging-directory>` to the parent of the extracted folder and `<archive-root>` to `chrovelleaf-0.1.0` for `536239af` or `chrovelleaf-0.1.2` for this version.
 
 ```sh
 node --input-type=module -e 'import {stageFixture} from "./tools/distribution/consumer.mjs"; stageFixture(process.cwd(), "transfer", process.argv[1], process.argv[2])' <staging-directory> <archive-root>
@@ -290,10 +290,10 @@ To build the example from the audited library archive, use an empty ignored outp
 mkdir -p "$X11_DRAG_OUTPUT" "$X11_DRAG_OUTPUT/staged"
 node tools/check-consumer-package.mjs --audit --save-archive "$X11_DRAG_OUTPUT" \
   > "$X11_DRAG_OUTPUT/archive-audit.json"
-tar -xf "$X11_DRAG_OUTPUT/chrovelleaf-0.1.1.crate" -C "$X11_DRAG_OUTPUT/staged"
+tar -xf "$X11_DRAG_OUTPUT/chrovelleaf-0.1.2.crate" -C "$X11_DRAG_OUTPUT/staged"
 node --input-type=module -e '
   import {stageFixture} from "./tools/distribution/consumer.mjs";
-  stageFixture(process.cwd(), "transfer", process.argv[1], "chrovelleaf-0.1.1");
+  stageFixture(process.cwd(), "transfer", process.argv[1], "chrovelleaf-0.1.2");
 ' "$X11_DRAG_OUTPUT/staged"
 cargo build --locked --manifest-path "$X11_DRAG_OUTPUT/staged/fixture/Cargo.toml" \
   --no-default-features --features x11-drag-source

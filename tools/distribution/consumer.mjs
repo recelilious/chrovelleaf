@@ -241,8 +241,9 @@ export function hasReviewedDependencies(pkg, policy, defaults = [], groups = {})
     ]).sort();
     if (!isDeepStrictEqual([...(pkg.features[feature] ?? [])].sort(), enabled)) return false;
   }
-  return [...declarations.values()].every(({name, version, target}) => pkg.dependencies.some(dep =>
-    dep.name === name && dep.req === '=' + version && dep.target === target &&
+  return [...declarations.values()].every(({name, minimumVersion, version, target}) => pkg.dependencies.some(dep =>
+    dep.name === name && dep.req === (minimumVersion ? `>=${minimumVersion}, <=${version}` : '=' + version) &&
+    dep.target === target &&
     dep.optional && !dep.kind && !dep.rename && !dep.path && !dep.registry &&
     dep.source === 'registry+https://github.com/rust-lang/crates.io-index'));
 }
