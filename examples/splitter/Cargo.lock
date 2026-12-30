@@ -690,6 +690,10 @@ dependencies = [
 [[package]]
 name = "chrovelleaf"
 version = "0.1.2"
+dependencies = [
+ "raw-window-handle",
+ "slint",
+]
 
 [[package]]
 name = "chrovelleaf-splitter-example"
@@ -3855,6 +3859,7 @@ dependencies = [
  "i-slint-renderer-software",
  "once_cell",
  "pin-weak",
+ "raw-window-handle",
  "slint-macros",
  "vtable",
 ]

@@ -71,4 +71,10 @@ To check actual capture and release outside the Windows client window, close the
 
 The Windows x64 headless Slint fixture passed with synthetic logical window input at scale factors 1, 1.25 and 1.5. It verified movement while the bar moved, bounds and re-entry, rollback by Escape, reported capture interruption, loss of focus or disablement, keyboard traversal and repeat, reversal, reset and range actions. The software fixture sampled light, dark, hover, keyboard-focus, forced-color and disabled strokes.
 
-The native Windows x64 winit software driver passed at 125% scale. It moved each bar, crossed the window edge along the other axis and released. Each bar committed once and stayed in place when the cursor returned. UI Automation reported Sidebar width 232 px with bounds 100–320 and Output height 144 px with bounds 60–180. A Win32 capture theft that leaves the window focused may go unreported by winit 0.30.13. Linux, macOS, physical touch or pen, and screen-reader speech were untested.
+The native Windows x64 winit software driver passed at 125% scale. It moved each bar, crossed the window edge along the other axis and released. Each bar committed once and stayed in place when the cursor returned. UI Automation reported Sidebar width 232 px with bounds 100–320 and Output height 144 px with bounds 60–180.
+
+### Interrupted Windows capture
+
+An interruption that leaves the window focused can go unreported by winit 0.30.13. On Windows the example enables `windows-menu-capture` on the runtime dependency and uses `chrovelleaf::menus::WindowsMenuCapture::run(&app)`. Hosts that manage a shared event loop can instead keep the result of `WindowsMenuCapture::install(&app)` after showing each window. Use only one registration per window. The Windows host adapter already provides this hook. It forwards an interrupted primary press to Slint and leaves ordinary releases alone.
+
+To check that path, add `'-Interrupt'` after `$demo` in the driver's argument list. The example releases its own Win32 capture while the mouse button is down. With foreground ownership unchanged the pane moved from 176 to 216 px and rolled back to 176 px with no commit. Both subsequent normal drags still committed once. Linux, macOS, physical touch or pen, and screen-reader speech were untested.

@@ -163,6 +163,21 @@ impl<W: Write> Trace<W> {
         self.expect_title_state("proportional font restored", "strip", FONT_PROBE);
         assert!(self.app.get_draft_snapshot().ends_with("|true"));
 
+        self.tab_from_before();
+        assert_eq!(self.app.get_focused(), "a");
+        let mut dirty = long[0].clone();
+        dirty.label = format!("{LONG}  ●").into();
+        entries.set_row_data(0, dirty.clone());
+        self.expect_title_state("dirty focused title", "picker", dirty.label.as_str());
+        assert_eq!(self.app.get_focused(), "picker");
+        let mut renamed = short.clone();
+        renamed[2].key = "replacement".into();
+        let entries = self.replace(&renamed, &order);
+        self.expect_title_state("new sibling key", "strip", short_label);
+        assert_eq!(self.app.get_focused(), "a");
+        self.key(Key::RightArrow);
+        assert_eq!(self.app.get_focused(), "replacement");
+        self.app.invoke_focus_draft();
         self.app.set_vertical(true);
         entries.set_row_data(0, long[0].clone());
         self.expect_title_state("long vertical title", "strip", LONG);
