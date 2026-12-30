@@ -172,8 +172,16 @@ impl<W: Write> Trace<W> {
         assert_eq!(self.app.get_focused(), "picker");
         let mut renamed = short.clone();
         renamed[2].key = "replacement".into();
-        let entries = self.replace(&renamed, &order);
+        self.replace(&renamed, &order);
         self.expect_title_state("new sibling key", "strip", short_label);
+        assert_eq!(self.app.get_focused(), "a");
+        let mut wide = renamed.clone();
+        wide[0] = dirty.clone();
+        self.replace(&wide, &order);
+        self.expect_title_state("replace focused strip", "picker", dirty.label.as_str());
+        assert_eq!(self.app.get_focused(), "picker");
+        let entries = self.replace(&renamed, &order);
+        self.expect_title_state("replace focused picker", "strip", short_label);
         assert_eq!(self.app.get_focused(), "a");
         self.key(Key::RightArrow);
         assert_eq!(self.app.get_focused(), "replacement");

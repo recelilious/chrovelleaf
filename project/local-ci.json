@@ -676,6 +676,16 @@
     "args": ["test", "--locked", "--manifest-path", "examples/scroll-indicator/Cargo.toml", "--no-default-features"]
   },
   {
+    "name": "Retain header focus through dynamic tab titles and model replacement",
+    "program": "cargo",
+    "args": ["run", "--locked", "--manifest-path", "examples/disclosure/Cargo.toml", "--", "--tabs-dynamic-titles"]
+  },
+  {
+    "name": "Splitter drag cancellation and keyboard focus",
+    "program": "cargo",
+    "args": ["test", "--locked", "--manifest-path", "examples/splitter/Cargo.toml", "--no-default-features", "logical_drag_and_rollback"]
+  },
+  {
     "name": "Masked entry with an in-memory clipboard",
     "program": "cargo",
     "args": ["run", "--locked", "--manifest-path", "examples/text-fields/Cargo.toml", "--no-default-features", "--features", "fixture", "--", "--password-isolated"]

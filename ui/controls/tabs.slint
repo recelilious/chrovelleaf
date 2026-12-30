@@ -275,6 +275,13 @@ export component TabList inherits Rectangle {
     }
 
     function request-focus(index: int) {
+        // Replacing the model can finish a focus scan after the picker took focus.
+        // A hidden delegate must never reclaim it during that same event turn.
+        if (!root.visible) {
+            requested-focus-index = -1;
+            observe-focus(-1, "");
+            return;
+        }
         if (focused-scope-index == index) {
             // The row's model key can change while its native scope still has focus.
             requested-focus-index = -1;
@@ -341,7 +348,7 @@ export component TabList inherits Rectangle {
             property <int> request: root.focus-serial;
             property <int> handled-request;
             function accept-focus-request() {
-                if (self.request != self.handled-request && root.requested-focus-index == index &&
+                if (root.visible && self.request != self.handled-request && root.requested-focus-index == index &&
                     root.selectable(index) && root.requested-focus-key == root.entries[index].key) {
                     self.handled-request = self.request;
                     if (!self.has-focus) { self.take-focus(); }

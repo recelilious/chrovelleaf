@@ -6,6 +6,7 @@ param (
     [switch]$EditorPlacement,
     [switch]$BrowserReference,
     [switch]$SearchField,
+    [switch]$MaskedEntry,
     [string]$ReferenceDependencies,
     [ValidateRange(1.0, 2.0)][double]$Scale = 1,
     [switch]$Moved
@@ -224,7 +225,7 @@ function Get-Rect($Rect) {
 }
 
 function Read-FixtureState {
-    if ($ComboBox) {
+    if ($ComboBox -or $MaskedEntry) {
         try { return Get-Content -Raw -LiteralPath $statePath | ConvertFrom-Json }
         catch { return }
     }
@@ -300,6 +301,9 @@ function Enter-Phonetic([string]$Text) {
     }
 }
 
+if ($MaskedEntry -and ($BrowserReference -or $EditorPlacement -or $SearchField -or $ComboBox)) {
+    throw 'Select a single native password fixture.'
+}
 if ($BrowserReference) {
     if ($EditorPlacement -or $ComboBox -or !$ReferenceDependencies) { throw 'Select the browser fixture and its pinned dependencies.' }
     & "$PSScriptRoot/windows-ime-editor-reference.ps1" -Node $Fixture -Output $Output -Dependencies $ReferenceDependencies -Moved:$Moved -SearchField:$SearchField
@@ -334,15 +338,21 @@ $start = [System.Diagnostics.ProcessStartInfo]::new((Resolve-Path -LiteralPath $
 $outputPath = [IO.Path]::GetFullPath($Output)
 $artifactBase = Join-Path ([IO.Path]::GetDirectoryName($outputPath)) ([IO.Path]::GetFileNameWithoutExtension($outputPath))
 $statePath = "$artifactBase.state"
-$start.ArgumentList.Add('--ime-observe')
-$start.ArgumentList.Add($statePath)
+if ($MaskedEntry) {
+    $result.control = 'Password'
+    $start.ArgumentList.Add('--ime-password')
+    $start.ArgumentList.Add($statePath)
+} else {
+    $start.ArgumentList.Add('--ime-observe')
+    $start.ArgumentList.Add($statePath)
+}
 $start.UseShellExecute = $false
 $start.CreateNoWindow = $true
 $start.EnvironmentVariables['SLINT_BACKEND'] = 'winit-software'
 $start.EnvironmentVariables['SLINT_SCALE_FACTOR'] = '1'
 $client = [System.Diagnostics.Process]::Start($start)
 try {
-    $title = if ($ComboBox) { 'Chrovelleaf menu and picker consumer' } else { 'Chrovelleaf text fields' }
+    $title = if ($MaskedEntry) { 'Chrovelleaf masked entry' } elseif ($ComboBox) { 'Chrovelleaf menu and picker consumer' } else { 'Chrovelleaf text fields' }
     $testWindow = Wait-For {
         if ($client.HasExited) { throw 'The fixture exited before opening its window.' }
         $handle = [FieldImeWindows]::FindFixtureWindow($client.Id, $title)
@@ -363,6 +373,10 @@ try {
     $null = Wait-For { [FieldImeWindows]::GetForegroundWindow() -eq $testWindow } 'Windows refused foreground access to the fixture.'
     $editorName = if ($ComboBox) { 'Search materials' } else { 'Search' }
     $otherName = if ($ComboBox) { 'Autocomplete' } else { 'Notes' }
+    if ($MaskedEntry) {
+        $editorName = 'Password'
+        $otherName = 'Account'
+    }
     $search = Wait-For { Get-NamedElement $window $editorName } "UI Automation did not find $editorName."
     $notes = Wait-For { Get-NamedElement $window $otherName } "UI Automation did not find $otherName."
     $result.fixtureBefore = Get-Rect $window.Current.BoundingRectangle
@@ -376,98 +390,129 @@ try {
     $result.insertion = @($result.editor[0], [Math]::Round(($result.editor[1] + $result.editor[3]) / 2, 1))
     $result.insertionMethod = 'Empty, left-aligned editor leading edge and vertical center from the UIA Edit rectangle'
 
-    if ($ComboBox) {
-        $result.beforeComposition = Select-FirstComboHighlight
-    }
-
-    $baseline = Wait-For {
-        $state = Read-FixtureState
-        if ($state -and $state.focused -and $state.value -eq '') { $state }
-    } 'The application did not report the initial empty, focused search field.'
-    $result.capture = Capture-Fixture 'baseline'
-    Enter-Phonetic 'nihao'
-    $preedit = Wait-For { Read-Preedit "^ni'?hao$" } 'The test did not observe the Pinyin preedit.'
-    if ($ComboBox) { $result.winitPreedit = $preedit } else { $result.uiaPreedit = $preedit }
-    $state = Read-FixtureState
-    if (!$state -or $state.value -ne '' -or $state.eventCount -ne $baseline.eventCount) {
-        throw 'Preedit changed the committed application value or emitted an edit.'
-    }
-    $result.applicationPreedit = $state.value
-    $result.immCandidateAnchor = [FieldImeWindows]::CandidateAnchor($testWindow)
-    $null = Capture-Fixture 'selection-preedit'
-    $candidate = Get-Candidate
-    if ($candidate) {
-        $result.candidate = Get-Rect $candidate.Current.BoundingRectangle
-        $result.candidateOffset = @(
-            [Math]::Round($result.candidate[0] - $result.insertion[0], 1),
-            [Math]::Round($result.candidate[1] - $result.insertion[1], 1)
-        )
-    }
-
-    if ($ComboBox) {
-        Assert-UnchangedCombo $baseline 'Preedit'
-        foreach ($arrow in @(@{key=0x28; name='Down'}, @{key=0x26; name='Up'})) {
-            [FieldImeWindows]::Press($testWindow, $arrow.key)
-            Start-Sleep -Milliseconds 150
-            $null = Wait-For { Read-Preedit "^ni'?hao$" } "$($arrow.name) did not leave Pinyin preedit active."
-            Assert-UnchangedCombo $baseline $arrow.name
-            $null = Capture-Fixture "candidate-$($arrow.name.ToLowerInvariant())"
+    if ($MaskedEntry) {
+        function Measure-PasswordMask {
+            $range = $search.GetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern).DocumentRange.GetText(-1)
+            $masked = $value.Current.Value
+            if (!$search.Current.IsPassword -or !$search.Current.HasKeyboardFocus -or
+                $masked -match '[^\u25cf]' -or $range -match '[^\u25cf]') {
+                throw 'The password lost focus or its accessible output was unmasked.'
+            }
+            return $masked.Length
         }
-        $result.arrowKeysPreservedOptions = $true
-    }
-
-    [FieldImeWindows]::Press($testWindow, 0x31)
-    $committed = Wait-For {
-        $state = Read-FixtureState
-        if ($state -and $state.focused -and $state.value -match '[\u3400-\u9FFF]') { $state }
-    } 'The first candidate did not commit Han characters and retain editor focus.'
-    $result.committed = $committed.value
-    $result.commitEvents = $committed.eventCount - $baseline.eventCount
-    if ($result.commitEvents -ne 1) { throw 'Selection did not emit exactly one edit.' }
-    Assert-UnchangedCombo $baseline 'Candidate selection' -AfterCommit
-    $null = Capture-Fixture 'post-selection'
-
-    $value.SetValue('')
-    $baseline = Wait-For {
-        $state = Read-FixtureState
-        if ($state -and $state.focused -and $state.value -eq '') { $state }
-    } 'Search did not reset for the cancel test.'
-    if ($ComboBox) { $baseline = Select-FirstComboHighlight }
-    Enter-Phonetic 'shijie'
-    $result.cancelPreedit = Wait-For { Read-Preedit "^shi'?jie$" } 'The test did not observe the cancel sequence preedit.'
-    $null = Capture-Fixture 'cancel-preedit'
-    [FieldImeWindows]::Press($testWindow, 0x1B)
-    $null = Wait-For { $value.Current.Value -eq '' -and $search.Current.HasKeyboardFocus } 'Escape did not dismiss preedit and keep editor focus.'
-    $state = Read-FixtureState
-    if (!$state -or $state.value -ne '' -or $state.eventCount -ne $baseline.eventCount) {
-        throw 'Cancel changed the committed application value or emitted an edit.'
-    }
-    if ($ComboBox) {
-        $null = Wait-For {
-            $event = Get-Content -LiteralPath "$artifactBase.events.jsonl" |
-                Where-Object { $_ -like '*Preedit*' } | Select-Object -Last 1 | ConvertFrom-Json
-            $event.ime -eq 'Preedit("", None)'
-        } 'winit did not report empty preedit after Escape.'
-        Assert-UnchangedCombo $baseline 'Escape during preedit'
-    }
-    $result.canceledValue = $state.value
-    $null = Capture-Fixture 'post-cancel'
-    if ($ComboBox) {
+        $baseline = Wait-For { $s = Read-FixtureState; if ($s.empty) { $s } } 'The masked editor did not start empty.'
         Enter-Phonetic 'nihao'
-        $null = Wait-For { Read-Preedit "^ni'?hao$" } 'The test did not observe preedit before Enter.'
-        [FieldImeWindows]::Press($testWindow, 0x0D)
-        $entered = Wait-For {
-            $state = Read-FixtureState
-            if ($state -and $state.value -ne '' -and $state.eventCount -eq ($baseline.eventCount + 1)) { $state }
-        } 'Enter during preedit did not commit IME text.'
-        Assert-UnchangedCombo $baseline 'Enter during preedit' -AfterCommit
-        $result.enterCommitted = $entered.value
+        $null = Wait-For { (Read-FixtureState).composing } 'No winit Pinyin preedit in the masked editor.'
+        $result.candidateVisible = [bool](Get-Candidate)
+        $result.preeditMaskLength = Measure-PasswordMask
         [FieldImeWindows]::Press($testWindow, 0x1B)
-        $result.afterPlainEscape = Wait-For {
+        $null = Wait-For {
+            $s = Read-FixtureState
+            $s.empty -and !$s.composing -and $s.edits -eq $baseline.edits -and (Measure-PasswordMask) -eq 0
+        } 'Escape failed to cancel masked preedit.'
+        $result.cancelled = $true
+        Enter-Phonetic 'nihao'
+        $null = Wait-For { (Read-FixtureState).composing } 'Pinyin did not reopen after cancellation.'
+        [FieldImeWindows]::Press($testWindow, 0x31)
+        $null = Wait-For {
+            $s = Read-FixtureState
+            $s.sampleCommitted -and $s.edits -eq ($baseline.edits + 1) -and (Measure-PasswordMask) -eq 2
+        } 'Expected one masked two-character commit.'
+        $result.committedMaskLength = Measure-PasswordMask
+    } else {
+        if ($ComboBox) {
+            $result.beforeComposition = Select-FirstComboHighlight
+        }
+
+        $baseline = Wait-For {
             $state = Read-FixtureState
-            if ($state -and !$state.open -and $state.focused -and $state.value -eq '' -and
-                $state.selections -eq $baseline.selections -and $state.accepts -eq $baseline.accepts) { $state }
-        } 'Escape after composition did not dismiss the ComboBox and retain focus.'
+            if ($state -and $state.focused -and $state.value -eq '') { $state }
+        } 'The application did not report the initial empty, focused search field.'
+        $result.capture = Capture-Fixture 'baseline'
+        Enter-Phonetic 'nihao'
+        $preedit = Wait-For { Read-Preedit "^ni'?hao$" } 'The test did not observe the Pinyin preedit.'
+        if ($ComboBox) { $result.winitPreedit = $preedit } else { $result.uiaPreedit = $preedit }
+        $state = Read-FixtureState
+        if (!$state -or $state.value -ne '' -or $state.eventCount -ne $baseline.eventCount) {
+            throw 'Preedit changed the committed application value or emitted an edit.'
+        }
+        $result.applicationPreedit = $state.value
+        $result.immCandidateAnchor = [FieldImeWindows]::CandidateAnchor($testWindow)
+        $null = Capture-Fixture 'selection-preedit'
+        $candidate = Get-Candidate
+        if ($candidate) {
+            $result.candidate = Get-Rect $candidate.Current.BoundingRectangle
+            $result.candidateOffset = @(
+                [Math]::Round($result.candidate[0] - $result.insertion[0], 1),
+                [Math]::Round($result.candidate[1] - $result.insertion[1], 1)
+            )
+        }
+
+        if ($ComboBox) {
+            Assert-UnchangedCombo $baseline 'Preedit'
+            foreach ($arrow in @(@{key=0x28; name='Down'}, @{key=0x26; name='Up'})) {
+                [FieldImeWindows]::Press($testWindow, $arrow.key)
+                Start-Sleep -Milliseconds 150
+                $null = Wait-For { Read-Preedit "^ni'?hao$" } "$($arrow.name) did not leave Pinyin preedit active."
+                Assert-UnchangedCombo $baseline $arrow.name
+                $null = Capture-Fixture "candidate-$($arrow.name.ToLowerInvariant())"
+            }
+            $result.arrowKeysPreservedOptions = $true
+        }
+
+        [FieldImeWindows]::Press($testWindow, 0x31)
+        $committed = Wait-For {
+            $state = Read-FixtureState
+            if ($state -and $state.focused -and $state.value -match '[\u3400-\u9FFF]') { $state }
+        } 'The first candidate did not commit Han characters and retain editor focus.'
+        $result.committed = $committed.value
+        $result.commitEvents = $committed.eventCount - $baseline.eventCount
+        if ($result.commitEvents -ne 1) { throw 'Selection did not emit exactly one edit.' }
+        Assert-UnchangedCombo $baseline 'Candidate selection' -AfterCommit
+        $null = Capture-Fixture 'post-selection'
+
+        $value.SetValue('')
+        $baseline = Wait-For {
+            $state = Read-FixtureState
+            if ($state -and $state.focused -and $state.value -eq '') { $state }
+        } 'Search did not reset for the cancel test.'
+        if ($ComboBox) { $baseline = Select-FirstComboHighlight }
+        Enter-Phonetic 'shijie'
+        $result.cancelPreedit = Wait-For { Read-Preedit "^shi'?jie$" } 'The test did not observe the cancel sequence preedit.'
+        $null = Capture-Fixture 'cancel-preedit'
+        [FieldImeWindows]::Press($testWindow, 0x1B)
+        $null = Wait-For { $value.Current.Value -eq '' -and $search.Current.HasKeyboardFocus } 'Escape did not dismiss preedit and keep editor focus.'
+        $state = Read-FixtureState
+        if (!$state -or $state.value -ne '' -or $state.eventCount -ne $baseline.eventCount) {
+            throw 'Cancel changed the committed application value or emitted an edit.'
+        }
+        if ($ComboBox) {
+            $null = Wait-For {
+                $event = Get-Content -LiteralPath "$artifactBase.events.jsonl" |
+                    Where-Object { $_ -like '*Preedit*' } | Select-Object -Last 1 | ConvertFrom-Json
+                $event.ime -eq 'Preedit("", None)'
+            } 'winit did not report empty preedit after Escape.'
+            Assert-UnchangedCombo $baseline 'Escape during preedit'
+        }
+        $result.canceledValue = $state.value
+        $null = Capture-Fixture 'post-cancel'
+        if ($ComboBox) {
+            Enter-Phonetic 'nihao'
+            $null = Wait-For { Read-Preedit "^ni'?hao$" } 'The test did not observe preedit before Enter.'
+            [FieldImeWindows]::Press($testWindow, 0x0D)
+            $entered = Wait-For {
+                $state = Read-FixtureState
+                if ($state -and $state.value -ne '' -and $state.eventCount -eq ($baseline.eventCount + 1)) { $state }
+            } 'Enter during preedit did not commit IME text.'
+            Assert-UnchangedCombo $baseline 'Enter during preedit' -AfterCommit
+            $result.enterCommitted = $entered.value
+            [FieldImeWindows]::Press($testWindow, 0x1B)
+            $result.afterPlainEscape = Wait-For {
+                $state = Read-FixtureState
+                if ($state -and !$state.open -and $state.focused -and $state.value -eq '' -and
+                    $state.selections -eq $baseline.selections -and $state.accepts -eq $baseline.accepts) { $state }
+            } 'Escape after composition did not dismiss the ComboBox and retain focus.'
+        }
     }
     $notes.SetFocus()
     $null = Wait-For { $notes.Current.HasKeyboardFocus } 'The temporary focus move to Notes failed.'
