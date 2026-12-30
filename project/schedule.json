@@ -673,11 +673,11 @@
       "title": "Separate redraw timing variation from a repeatable editor regression",
       "owner": "root",
       "branch": "codex/v012-redraw-tail",
-      "pr": null,
+      "pr": 777,
       "needs": ["editor-native-consumer"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Recompute the original P99, reverse the binary order and locate the delay within the interval before changing the library.",
-      "resume": "The tail-check reviewer checked timing semantics. The root retains the original and reversed traces."
+      "resume": "PR #777 recorded both orders and the timing review by tail-check. See docs/editor-012-verification.md#completion-interval-follow-up for the remaining tail observations."
     },
     {
       "id": "editor-tabs-consumer",
