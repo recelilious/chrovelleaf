@@ -187,7 +187,6 @@ for (const version of new Set([checkoutVersion, '0.1.0-rc.2', '0.1.0'])) {
     const guide = join(stage, 'docs/build.md');
     const source = readFileSync(guide, 'utf8');
     for (const [stale, error] of [
-      [source.replace(`version = "=${version}"`, `version = "=${previousPackage.version}"`), /Registry setup in docs\/build.md/],
       [source.replace(`path = "../${identity.directory}", version = "=${version}"`,
         `path = "../${identity.directory}", version = "=${previousPackage.version}"`), /First-window setup/],
       [source.replace(`path = "../${identity.directory}"`, `path = "../${previousPackage.directory}"`), /local chrovelleaf/],
@@ -227,13 +226,34 @@ for (const version of new Set([checkoutVersion, '0.1.0-rc.2', '0.1.0'])) {
     const readme = join(stage, 'README.md');
     const guide = readFileSync(readme, 'utf8');
     writeFileSync(readme, guide.replace(`version = "=${version}"`, `version = "=${previousPackage.version}"`));
-    assert.throws(validate, /Registry setup in README.md/);
+    assert.throws(validate, /Archive setup in README.md/);
     const archive = `\`${identity.archive}\``;
     writeFileSync(readme, guide.replace(archive, 'the local archive')
       .replace('## Published release documentation', '## Published release documentation\n\n' + archive));
     assert.throws(validate, /README must link to the local first-window setup and name/);
   });
 }
+
+test('registry preparation requires matching exact pins in both guides', t => {
+  const stage = stageInstallGuides(t, checkoutVersion);
+  const identity = packageIdentity(checkoutVersion);
+  const validate = () => checkLocalSetup(stage, identity);
+  const guide = join(stage, 'docs/build.md');
+  const readme = join(stage, 'README.md');
+  const registry = `chrovelleaf = { version = "=${checkoutVersion}", default-features = false }`;
+  const setup = readFileSync(guide, 'utf8').replace('## Use a registry dependency', '$&\n\n' + registry);
+  const instructions = readFileSync(readme, 'utf8').replace(/^chrovelleaf = .*$/m, registry);
+  writeFileSync(readme, instructions);
+  assert.throws(validate, /Archive setup in README.md/);
+  writeFileSync(guide, setup);
+  assert.doesNotThrow(validate);
+  for (const [path, text, error] of [[guide, setup, /Registry setup in docs\/build.md/],
+    [readme, instructions, /Registry setup in README.md/]]) {
+    writeFileSync(path, text.replace(registry, registry.replace(checkoutVersion, '0.0.0')));
+    assert.throws(validate, error);
+    writeFileSync(path, text);
+  }
+});
 
 test('shipping guides reject stale fixture archive commands', t => {
   const stage = stageInstallGuides(t, checkoutVersion);

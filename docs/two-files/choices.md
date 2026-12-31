@@ -2,7 +2,7 @@
 
 Which line of code decides whether a request may edit a file? In this exercise you can change the file, its preview, line numbers and a permission. Only the permission allows a write. A local Rust handler shows exactly what happened.
 
-[Prepare the Fieldnotes project](README.md#run-it) from the 0.1.2 development sources, then run this in `target/two-files`.
+[Prepare the Fieldnotes project](README.md#run-it) from the 0.1.2 package, then run this in `target/two-files`.
 
 ```sh
 cargo run --locked --features editor-lab --bin editor-lab -- choices

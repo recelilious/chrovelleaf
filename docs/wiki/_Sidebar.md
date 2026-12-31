@@ -6,4 +6,4 @@
 - [Native examples](https://recelilious.github.io/chrovelleaf/examples/)
 - [For AI agents](https://recelilious.github.io/chrovelleaf/agents/)
 - [Platform support](https://recelilious.github.io/chrovelleaf/platforms/)
-- [0.1.0 downloads](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0)
+- [0.1.2 downloads](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.2)

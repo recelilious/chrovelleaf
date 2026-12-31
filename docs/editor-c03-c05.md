@@ -1,6 +1,6 @@
 # Editor integration contract
 
-These additions follow [the consumer review](editor-integration.md) and keep the ordinary controls and row models unchanged. They are development APIs, separate from the 0.1.1 candidate at `c9bba545`. Use the existing named library import.
+These additions follow [the consumer review](editor-integration.md) and keep the ordinary controls and row models unchanged. They ship in 0.1.2. Use the existing named library import.
 
 ## Search descriptions
 
@@ -22,7 +22,7 @@ Run `cargo run --locked --manifest-path examples/scroll-indicator/Cargo.toml` to
 
 ## Focused checks
 
-Run the following from the development checkout. The desktop check reads only the example's synthetic fields.
+Run the following from the 0.1.2 source checkout. The desktop check reads only the example's synthetic fields.
 
 ```powershell
 cargo test --locked --lib --features search-highlights search_highlights::tests

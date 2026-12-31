@@ -2,7 +2,7 @@
 import {cargoPin, registryAvailability} from './install.mjs';
 import {repo} from './publication.mjs';
 
-export function agentGuide({baseURL,entries,put,doc,icon,code,esc,firstWindow,active,anchors,windows}) {
+export function agentGuide({baseURL,entries,put,doc,icon,code,esc,firstWindow,active,anchors,windows,editorLab}) {
   const {archive, archiveName, bundleName, bundleDigest, digest, evidence, release, releaseLabel, releaseNotes,
     revision, source, version, preview, registryUpload} = active;
   const install = preview ? 'Use the verified local candidate archive. Wait for registry publication before using the crates.io pin.'
@@ -36,7 +36,7 @@ Build locally. Check mouse and keyboard behavior where available. Report changed
 - [\`${bundleName}\`](${archive+bundleName}) · SHA-256 \`${bundleDigest}\``;
   const context = `# Chrovelleaf ${releaseLabel} integration guide
 
-Native Rust and Slint, winit backend. Windows 11 x64 is supported. The stock first window was verified with Rust 1.95. Linux is Beta. The 0.1.0 baseline ran on WSLg Wayland and XWayland. Earlier builds ran on virtual displays. macOS is unsupported and has earlier compile checks only.
+Native Rust and Slint, winit backend. Windows 11 x64 is supported. The stock first window was verified with Rust 1.95. Linux is Beta. Both ${preview ? '0.1.0' : releaseLabel} profiles ran on WSLg Wayland and XWayland. Earlier builds ran on virtual displays. macOS is unsupported and has earlier compile checks only.
 React Spectrum examples on the documentation site show upstream behavior in a browser. They do not run the native library. No React, npm, JavaScript or WebView belongs in the native application for this integration.
 
 ## Before changing an existing app
@@ -96,9 +96,11 @@ ${lesson}
 - [Switch documents](${indexBase}components/Tabs/) · [Keep panel state](${indexBase}components/TabPanel/)
 - [Switch a view](${indexBase}components/SegmentedControl/) · [Choose one permission](${indexBase}components/RadioGroup/) · [Toggle one setting](${indexBase}components/ToggleButton/)
 - [Rank Quick Open results](${source}docs/menus.md#asynchronous-results)
-- [Check which document receives an edit in the development guide](${repo}/blob/main/docs/editor-integration.md)
-- [Separate progress, labels and live status in a long list (0.1.2 development)](${repo}/blob/main/docs/two-files/updates.md)
-- [Verify keyboard choices and the request permission in Rust (0.1.2 development)](${repo}/blob/main/docs/two-files/choices.md)
+${editorLab ? `- [Check which document receives an edit](${source}docs/two-files/README.md)
+- [Resize a pane](${source}docs/splitter.md) · [Show scroll position](${source}docs/scroll-indicator.md)
+- [Highlight search hits](${source}docs/collections.md#highlight-search-results) · [Mask a password](${source}docs/text-fields-contract.md#masked-entry)
+- [Separate progress, labels and live status in a long list](${source}docs/two-files/updates.md)
+- [Verify keyboard choices and the request permission in Rust](${source}docs/two-files/choices.md)` : ''}
 
 ## Slint imports
 

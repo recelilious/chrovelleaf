@@ -2,7 +2,7 @@
 
 An indexing bar can move several times before its label changes from 7% to 8%. A person listening to a screen reader may only need a few milestones. Give each update its own rule.
 
-[Prepare Fieldnotes](README.md#run-it) from the 0.1.2 development sources. From `target/two-files`, start the eight-second simulation.
+[Prepare Fieldnotes](README.md#run-it) from the 0.1.2 package. From `target/two-files`, start the eight-second simulation.
 
 ```sh
 cargo run --locked --features editor-lab --bin editor-lab -- updates

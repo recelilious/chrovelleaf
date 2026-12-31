@@ -224,16 +224,22 @@ export function checkLocalSetup(root, {archive, bundle, directory, version}) {
   const section = title => build.split(/^## /m).find(part => part.startsWith(title + '\n')) ?? '';
   const firstWindow = section('Build the first window');
   const archiveSetup = section('Use the release archive');
-  // Earlier releases only documented path dependencies. For a registry guide
-  // verify both copies independently of the local path example.
+  // A GitHub-only release shows the local pin in both guides. Frozen
+  // registry-preparation packages also carry a separate registry example.
   const registry = section('Use a registry dependency');
   const registryLine = `chrovelleaf = { version = "=${version}", default-features = false }`;
-  if (registry || /^chrovelleaf\s*=/m.test(readme)) {
+  const localLine = `chrovelleaf = { path = "../${directory}", version = "=${version}", default-features = false }`;
+  if (/^chrovelleaf\s*=/m.test(registry)) {
     for (const [path, text] of [['docs/build.md', registry], ['README.md', readme]]) {
       const lines = text.match(/^chrovelleaf\s*=.+$/gm);
       if (lines?.length !== 1 || lines[0].trim() !== registryLine) {
         throw Error(`Registry setup in ${path} must use the exact Cargo version and no path.`);
       }
+    }
+  } else if (registry || /^chrovelleaf\s*=/m.test(readme)) {
+    const lines = readme.match(/^chrovelleaf\s*=.+$/gm);
+    if (lines?.length !== 1 || lines[0].trim() !== localLine) {
+      throw Error('Archive setup in README.md must match the local dependency and exact version.');
     }
   }
   const windowsHost = host.match(/^chrovelleaf\s*=.+$/gm);
@@ -242,8 +248,7 @@ export function checkLocalSetup(root, {archive, bundle, directory, version}) {
     throw Error('The Windows runtime and build script must use the same versioned local package.');
   }
   const dependency = firstWindow.match(/^chrovelleaf\s*=.+$/gm);
-  if (dependency?.length !== 1 || dependency[0].trim() !==
-      `chrovelleaf = { path = "../${directory}", version = "=${version}", default-features = false }`) {
+  if (dependency?.length !== 1 || dependency[0].trim() !== localLine) {
     throw Error(`First-window setup must use the local ${directory} dependency and exact Cargo version.`);
   }
   if (!readme.includes('](docs/build.md#build-the-first-window)') || !readme.includes(`\`${archive}\``)) {

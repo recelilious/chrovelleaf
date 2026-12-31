@@ -2,7 +2,7 @@
 
 Choose an export format, set two preferences and apply them. The panel shows the last applied values so you can see the difference between editing a setting and committing it.
 
-Keep the 0.1.0 archive, Slint 1.19.1 features, `Cargo.toml`, `build.rs` and `src/main.rs` from the first project. Replace only `ui/main.slint`. [First window](First-Window)
+Keep the 0.1.2 archive, Slint 1.19.1 features, `Cargo.toml`, `build.rs` and `src/main.rs` from the first project. Replace only `ui/main.slint`. [First window](First-Window)
 
 ## Bind the draft settings
 
@@ -65,6 +65,6 @@ export component AppWindow inherits Window {
 2. From a fresh window, press Tab to enter the radio group at PDF, then Down to select PNG. Tab to the checkbox and press Space to turn metadata off. Tab to the switch and press Space to turn it on.
 3. Tab to **Apply settings** and press Space. The summary changes to **PNG · Metadata off · Open file on**. Change one of the choices and verify that the summary still shows the applied values until you activate the button again. You can repeat the same check by clicking the visible labels and button.
 
-For more input cases and the pinned Adobe source paths, see the selection contract and its recorded comparisons. [Selection contract](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/docs/selection-contract.md) · [Comparison conditions](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/docs/selection-verification.md)
+For more input cases and the pinned Adobe source paths, see the selection contract and its recorded comparisons. [Selection contract](https://github.com/recelilious/chrovelleaf/blob/ea24688ced05591c19244416e13b993367db663d/docs/selection-contract.md) · [Comparison conditions](https://github.com/recelilious/chrovelleaf/blob/ea24688ced05591c19244416e13b993367db663d/docs/selection-verification.md)
 
-[Back to the visual tour](Visual-Tour) · [Find another 0.1.0 control](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/docs/components.md)
+[Back to the visual tour](Visual-Tour) · [Find another 0.1.2 control](https://github.com/recelilious/chrovelleaf/blob/ea24688ced05591c19244416e13b993367db663d/docs/components.md)
