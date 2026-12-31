@@ -4,7 +4,7 @@ Fieldnotes uses one Slint text input to edit two synthetic documents. The Rust h
 
 ## Run it
 
-Start at the root of the development checkout or its extracted archive. This lesson uses features added after the frozen 0.1.1 candidate. Use a fresh `target/two-files` directory. The [manifest template](Cargo.toml.in) points two directories up to the local Chrovelleaf copy. Copying it keeps the packaged sources unchanged.
+Start at the root of the [extracted 0.1.2 archive](../build.md#use-the-release-archive) or a matching source checkout. Use a fresh `target/two-files` directory. The [manifest template](Cargo.toml.in) points two directories up to the local Chrovelleaf copy. Copying it keeps the packaged sources unchanged.
 
 ```powershell
 New-Item -ItemType Directory -Path target/two-files
@@ -30,7 +30,7 @@ For offline use, run `cargo fetch --locked` in the prepared application while co
 
 ## Try the editor lab
 
-These optional exercises ship with the 0.1.2 development sources. From the same `target/two-files` directory, pick one command. Closing the window ends the exercise. Plain `cargo run --locked` still opens the two-file editor.
+These optional exercises ship with the 0.1.2 package. From the same `target/two-files` directory, pick one command. Closing the window ends the exercise. Plain `cargo run --locked` still opens the two-file editor.
 
 | What do you want to learn? | Run in the prepared project |
 | --- | --- |

@@ -47,8 +47,15 @@ for (const name of ['TreeView','Tabs','TabPanel','SegmentedControl','RadioGroup'
   assert(tasks?.includes('components/'+name+'/') && files.has(prefix+'components/'+name+'/'), name+' task entry');
 }
 assert(tasks.includes(source+'docs/menus.md#asynchronous-results'));
-for (const lesson of ['updates', 'choices']) {
-  assert(tasks.includes('/blob/main/docs/two-files/'+lesson+'.md'), lesson+' development task');
+if (!preview && version === '0.1.2') {
+  for (const lesson of ['README','updates','choices'])
+    assert(tasks.includes(source+'docs/two-files/'+lesson+'.md'), lesson+' release task');
+  for (const [control, api] of Object.entries({Tabs:'remeasure-on-content-change', TreeView:'decoration-for',
+    ListView:'highlight-descriptions', TextField:'password'})) {
+    assert(html('components/'+control+'/page.md').includes('| `'+api+'` |'), control+' exposes '+api);
+  }
+  assert(html('platforms/').includes('The 0.1.2 Wayland and X11 clients'));
+  assert(!html('llms.txt').includes('0.1.2 development'));
 }
 for (const id of anchors.downloadAliases)
   assert(html('guides/first-window/').includes('id="'+id+'"'), id);

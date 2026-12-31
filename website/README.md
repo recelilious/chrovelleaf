@@ -88,7 +88,7 @@ From the repository root, install the site dependencies with `npm ci --prefix we
 node website/offline.mjs <extracted-package> <output.html>
 ```
 
-The reader starts with the two-file lesson and inlines its three screenshots. All family API guides, linked package sources and notices remain local. The generator validates the internal destinations and reads the revision from the packaged `.cargo_vcs_info.json`. The result needs no server, scripts, external fonts or network to read. Online references are marked with an arrow.
+The reader starts with the two-file lesson. The 0.1.2 package includes two editor lab exercises and five native screenshots. All family API guides, linked package sources and notices remain local. The generator validates the internal destinations and reads the revision from the packaged `.cargo_vcs_info.json`. The result needs no server, scripts, external fonts or network to read. Online references are marked with an arrow.
 
 ## Deploy
 

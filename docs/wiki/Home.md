@@ -11,6 +11,8 @@ Learn how to build native Spectrum 2 interfaces in Rust and Slint. The documenta
 | [Use Chrovelleaf with an AI agent](https://recelilious.github.io/chrovelleaf/agents/) | Download the project context and copy a starter prompt. |
 | [Check platform support](https://recelilious.github.io/chrovelleaf/platforms/) | See tested configurations and known limitations. |
 
-The guides use **Chrovelleaf 0.1.0**, the first stable release. On Windows, Shift+Tab can cross a decorative path and reach a field inside a scroller after an explicit focus clear. The extended bundle exposes TableView headers to Windows UI Automation. [0.1.0 downloads](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.0) · [Release notes](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-010-notes.md) · [Windows host](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/docs/windows-host.md)
+The guides use **Chrovelleaf 0.1.2** from GitHub Releases. Windows 11 x64 is supported. Linux is Beta, with stock and extended runs on WSLg Wayland and XWayland and earlier virtual display checks. macOS is unsupported and has earlier compile checks only. [0.1.2 downloads and release notes](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.2) · [0.1.2 verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-012.md#frozen-candidate)
+
+On Windows, Shift+Tab can cross a decorative path and reach a field inside a scroller after an explicit focus clear. The extended bundle exposes TableView headers to Windows UI Automation. [Windows host](https://github.com/recelilious/chrovelleaf/blob/ea24688ced05591c19244416e13b993367db663d/docs/windows-host.md)
 
 Existing Wiki links for the [first window](First-Window), [settings panel](Settings-Panel) and [visual tour](Visual-Tour) remain available here.

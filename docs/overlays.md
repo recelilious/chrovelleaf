@@ -45,6 +45,8 @@ export component Example inherits Window {
 }
 ```
 
+If closing a dialog also opens a new native tool window, restore focus to an existing control first. Defer first-time window creation until the next event-loop turn and check that the dialog is still closed. Creating a native window inside the focus callback can re-enter Slint's change tracker. [Rust example and verification](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-012.md#opening-a-native-tool-after-a-dialog-closes)
+
 ### Stock modal commands
 
 Use one `OverlayFocusHost` per window and put its base content inside `OverlayFocusBackground`. Bind each background command's `enabled` to `focus-host.background-enabled` alongside its own eligibility. Set `guard-actions: true` on each dialog and bind its supplied child commands to `dialog.actions-enabled` alongside their own eligibility. Dialog close and AlertDialog buttons use this output internally. The output follows the open, active scope even while the exit paint is still visible. Custom accessibility handlers should check the same eligibility before changing application state. [Collection ActionBar example](actions.md#actionbar-behind-a-modal)

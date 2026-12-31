@@ -141,7 +141,9 @@ export function readRelease({revision, source} = publication) {
       return {...family, id, controls, command, exampleURL:repo + '/tree/' + revision + '/' + base};
     }).filter(f => f.controls.length);
     assert.equal(families.flatMap(f => f.controls).length, entries.length);
-    return {entries, families};
+    const editorLab = ['README.md','updates.md','choices.md'].every(file =>
+      existsSync(join(root,'docs/two-files',file)));
+    return {entries, families, editorLab};
   } finally {
     rmSync(root, {recursive:true, force:true});
   }

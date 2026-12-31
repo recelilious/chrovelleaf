@@ -36,7 +36,7 @@ const lessons = ['First-Window', 'Settings-Panel', 'Visual-Tour'].map(name => {
   } else assertReleaseReferences(text, publication, name + '.md');
   return {name, text};
 });
-const {entries, families} = readRelease(publication);
+const {entries, families, editorLab} = readRelease(publication);
 const output = preview ? previewDirectory(previewPath) : join(process.cwd(),'dist');
 if (preview) mkdirSync(output);
 else rmSync(output, {recursive:true, force:true});
@@ -149,7 +149,7 @@ function doc(path,title,category,html,family=null) {
   const blocks=fragment.childNodes.map(block).filter(b=>typeof b!=='string'||b.trim());
   page(path,title,{category,family:family?.id||null,sections,blocks});
 }
-agentGuide({baseURL,entries,put,doc,icon,code,esc,firstWindow:lessons[0].text,active:publication,anchors,windows});
+agentGuide({baseURL,entries,put,doc,icon,code,esc,firstWindow:lessons[0].text,active:publication,anchors,windows,editorLab});
 for (const [index, {name:file, text}] of lessons.entries()){
   const [path]=guides[index];
   let md=text;
@@ -177,7 +177,7 @@ for (const [index, {name:file, text}] of lessons.entries()){
 }
 doc('platforms/','Platform support','Compatibility',`<p>Use ${releaseLabel} with Rust 1.95 or newer, Slint 1.19.1 and the winit backend. The application owns the window and event loop.</p>
 <h2>Windows</h2><p><b>Supported on Windows 11 x64.</b> Install the MSVC toolchain, Visual Studio C++ build tools and the Windows SDK. The stock <a href="~/site/guides/first-window/">first window</a> was verified with Rust 1.95 and uses Slint’s software renderer.</p>
-<h2>Linux</h2><p><b>Beta.</b> The 0.1.0 Wayland and X11 clients ran on Fedora 44 in WSLg, with XWayland for X11. Earlier builds also ran on private Weston and Xvfb displays. Native Linux desktop timing and compositor differences still need hardware testing.</p>
+<h2>Linux</h2><p><b>Beta.</b> The ${preview ? '0.1.0' : releaseLabel} Wayland and X11 clients ran on Fedora 44 in WSLg, with XWayland for X11. Earlier builds also ran on private Weston and Xvfb displays. Native Linux desktop timing and compositor differences still need hardware testing.</p>
 <p><a href="${source}docs/linux-wslg.md">Set up Fedora under WSLg</a> · <a href="${source}docs/linux-servers.md">Earlier virtual display checks</a></p>
 <h2>macOS</h2><p><b>Unsupported.</b> Earlier Intel and Apple Silicon compile checks are available. ${releaseLabel} has no Mac desktop verification.</p>
 <h2>Choosing a package</h2><p>${preview ? `${registryAvailability(publication)} Follow the <a href="~/site/guides/first-window/">local archive setup</a> with the retained <code>${archiveName}</code>. The retained <code>${bundleName}</code> adds native accessibility and overlay behavior through patched dependencies.`
@@ -185,6 +185,7 @@ doc('platforms/','Platform support','Compatibility',`<p>Use ${releaseLabel} with
 <p>See the <a href="${evidence}">version-specific checks</a> for packaging and downstream evidence.</p>
 ${anchors.upgradeAliases.map(id=>`<a id="${id}"></a>`).join('')}<h2>Upgrading to ${releaseLabel}</h2>
 <p>Keep the <code>@chrovelleaf</code> import and <code>library_paths()</code> build setup. Pin the resolved package to <code>${version}</code>.</p>
+${editorLab ? `<p>For resizable file browsers, combine <a href="~/site/components/TreeView/">TreeView</a> with <a href="${source}docs/splitter.md">Splitter</a> and <a href="${source}docs/scroll-indicator.md">ScrollIndicator</a>. The <a href="${source}docs/two-files/README.md">packaged two-file editor</a> shows how to keep file selection and the active buffer in sync.</p>` : ''}
 <ul><li>Use the extended bundle for one-step undo of text replacement. Stock Slint 1.19.1 still records deletion and insertion separately. <a href="${source}docs/text-fields-verification.md#selection-replacement-history">Replacement history</a></li>
 <li>Set <code>notify-on-fine-escape: false</code> on <code>TableView</code> to dismiss a fine-pointer edit without a cancellation callback. The default preserves existing handlers. Explicit Cancel and coarse-pointer Escape still notify. <a href="${source}docs/tables-contract.md#model-and-input">Table editing rules</a></li>
 <li>On Windows, the opt-in NumberField handoff lets Shift+Tab pass ${windows.focus} after a custom sibling explicitly clears focus. Call <code>remember_before_clear()</code> immediately before the clear through <code>windows-host</code> or the low-level adapter. ${windows.fallback} <a href="${source}docs/numberfield-stock-tab.md#${windows.regression}">Windows regression</a> · <a href="${source}docs/windows-host.md">Windows host setup</a></li></ul>
@@ -235,6 +236,14 @@ for (const f of families) for (const entry of f.controls) {
   const historyGuide = ['TextField','TextArea','SearchField'].includes(name)
     ? `<p>The extended workspace groups a selection replacement into one undo step. Stock Slint 1.19.1 keeps separate deletion and insertion steps. ${ref('text-fields-verification.md#selection-replacement-history','Replacement history')}</p>` : '';
   const interactionGuide = {
+    ...editorLab && {
+      Tabs: `<p>When file titles change at a fixed width, set <code>remeasure-on-content-change: true</code> to let the tab strip switch to a picker. ${ref('disclosure-contract.md#titles-that-change-at-a-fixed-width','Dynamic tab titles')}</p>`,
+      TreeView: `<p>Use <code>decoration-for</code> to show file state by key. Keep the real hierarchy and bound visual indentation with <code>max-indent</code>. ${ref('two-files/README.md','Two-file editor')} · ${ref('splitter.md','Resize a pane')}</p>`,
+      ListView: `<p>Enable <code>highlight-descriptions</code> and supply <code>format-description</code> to highlight search hits. Keep the plain description for accessibility. ${ref('collections.md#highlight-search-results','UTF-8 hit ranges')} · ${ref('scroll-indicator.md','Scroll position')}</p>`,
+      TextField: `<p>Set <code>password: true</code> for masked entry. The application owns storage and clearing. ${ref('text-fields-contract.md#masked-entry','Password handling')}</p>`,
+      ProgressBar: `<p>Update the bar continuously and publish labels only when the displayed number changes. ${ref('two-files/updates.md','Run the live updates exercise')}</p>`,
+      SegmentedControl: `<p>Use segments to switch views and a radio group to choose one permission. ${ref('two-files/choices.md','Try both with the keyboard')}</p>`,
+    },
     NumberField: `<p>On Windows, register the handoff immediately before a focused custom sibling clears its focus. Shift+Tab can then pass ${windows.focus}. ${ref('numberfield-stock-tab.md#when-the-host-explicitly-clears-a-sibling','Custom focus handoff')} · ${ref('numberfield-stock-tab.md#'+windows.regression,'Windows regression')}</p>`,
     TableView: `<p>Set <code>notify-on-fine-escape: false</code> to dismiss a fine-pointer edit without calling <code>edit-canceled</code>. The default preserves existing handlers. ${ref('tables-contract.md#model-and-input','Table editing rules')}</p><p>${windows.table} ${ref('tables-accessibility.md#adapter-limits','Table accessibility limits')}</p>`,
   }[name] ?? '';

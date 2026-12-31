@@ -1,8 +1,8 @@
-# Chrovelleaf 0.1.2 release candidate
+# Chrovelleaf 0.1.2 release and verification
 
-[Acceptance task](https://github.com/recelilious/chrovelleaf/issues/784) · [Editor migration](editor-integration.md) · [Fieldnotes](two-files/README.md) · [Public release](release-010.md)
+[Download 0.1.2](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.2) · [Release notes](release-012-notes.md) · [Editor migration](editor-integration.md) · [Fieldnotes](two-files/README.md) · [Previous release](release-010.md)
 
-**Accepted for a Windows 11 x64 release.** No open release blockers remain within the supported scope. Linux remains Beta. The available Linux environments are Fedora 44 clients under WSLg. macOS remains unsupported. Publication is pending. The public release is still 0.1.0 and the [0.1.1 handoff](release-011.md) remains separate.
+**0.1.2 is a stable GitHub release for Windows 11 x64.** Linux remains Beta, with Fedora 44 clients tested under WSLg. macOS remains unsupported. Install from the GitHub assets. No package was uploaded to crates.io. The [0.1.1 handoff](release-011.md) remains separate.
 
 ## What changes for an application
 
@@ -14,7 +14,7 @@ Keep the `@chrovelleaf` import and `chrovelleaf::library_paths()`. Point the bui
 
 ## Frozen candidate
 
-Use [`ea24688c`](https://github.com/recelilious/chrovelleaf/commit/ea24688ced05591c19244416e13b993367db663d) for the tag and the retained files below for distribution. This revision already contained the complete editor lab. Later commits record evidence and project status. Repacking them would change the embedded revision.
+The [`v0.1.2` tag](https://github.com/recelilious/chrovelleaf/tree/v0.1.2) points to [`ea24688c`](https://github.com/recelilious/chrovelleaf/commit/ea24688ced05591c19244416e13b993367db663d). This revision contains the complete editor lab. Later documentation commits do not change the published bytes.
 
 | File | SHA-256 |
 | --- | --- |
@@ -75,6 +75,10 @@ ui.on_queue_tool(move || {
 
 Two fresh Windows stock processes used the packaged dialog example with this deferral. Normal and reduced motion each restored the trigger first and showed one new tool window. The reported synchronous crash was not independently reproduced in this release check. Preserve synchronous focus restoration for existing controls.
 
-## Publication boundary
+## Publication checks
 
-The release check covers the local artifacts. GitHub publication, registry upload, hosted docs.rs pages and public site changes need a separate release step. Keep the four files together and verify remote downloads against these hashes at that time. Physical Linux desktops, macOS runtime behavior, mixed-monitor DPI transitions and hardware latency remain outside the current evidence.
+GitHub marked the release as stable and Latest. All four anonymous downloads matched the frozen hashes, including the embedded archive and audit. The extended kit matched all 49 manifest entries. The [first-window guide](https://recelilious.github.io/chrovelleaf/guides/first-window/) uses a local Cargo path. Some files inside the frozen archive retain development-stage wording.
+
+The [Pages deployment](https://github.com/recelilious/chrovelleaf/commit/f1a6f53fc4778aa58a8d005399d9717a01a6fbb6) used [the updated guides](https://github.com/recelilious/chrovelleaf/commit/e71c889527492315c53f56d0f65306405fb4532d). All 48 sampled public files and all five [Wiki files](https://github.com/recelilious/chrovelleaf/wiki) matched their local sources. Both tutorial applications built with Rust 1.95.0 using the public archive. Local site checks covered 144 pages, 8,821 references and all 137 interactive examples.
+
+Physical Linux desktops, macOS runtime behavior, mixed-monitor DPI transitions and hardware latency remain outside the current evidence.

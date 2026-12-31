@@ -87,7 +87,7 @@ Tabs {
 }
 ```
 
-The host supplies `files` as a model of `TabEntry` rows with stable keys and `active-file` as a string. Use a persistent file ID for each key so changing the label does not replace the selection. The setting belongs to the development checkout. It is absent from 0.1.0 and the frozen 0.1.1 package.
+The host supplies `files` as a model of `TabEntry` rows with stable keys and `active-file` as a string. Use a persistent file ID for each key so changing the label does not replace the selection. The setting ships in 0.1.2. It is absent from 0.1.0 and the frozen 0.1.1 package.
 
 ### Native Disclosure actions and relationships
 

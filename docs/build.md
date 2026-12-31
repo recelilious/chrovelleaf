@@ -2,21 +2,15 @@
 
 Build a native window with a **Save** button using the Chrovelleaf `0.1.2` source. You need Rust 1.95 or newer and the build tools for your target. On Windows use the MSVC toolchain with the Visual Studio C++ build tools and Windows SDK. Cargo loads Chrovelleaf from your local copy and fetches Slint 1.19.1 and its dependencies on the first build.
 
-[Registry setup](#use-a-registry-dependency) · [Build the first window](#build-the-first-window) · [Choose a runtime](#choose-a-runtime) · [Verify a local archive](#use-the-release-archive) · [Browse components](components.md) · [Published tutorials](#published-release-documentation)
+[Download 0.1.2](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.2) · [Build the first window](#build-the-first-window) · [Choose a runtime](#choose-a-runtime) · [Verify a local archive](#use-the-release-archive) · [Browse components](components.md) · [Published tutorials](#published-release-documentation)
 
 ## Platform support
 
-0.1.0 supports **Windows 11 x64** with Slint 1.19.1, winit and software rendering. The 0.1.0 stock and extended applications also passed on Fedora 44 under WSLg with Wayland and XWayland. Earlier builds ran on private Weston and Xvfb. Linux remains **Beta** and physical Linux desktops remain untested. macOS is **unsupported**, with earlier Intel and Apple Silicon compile checks only. [0.1.0 downstream results](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-010.md#frozen-candidate) · [Earlier virtual display results](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-servers.md#local-results) · [Fedora build dependencies](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
+0.1.2 supports **Windows 11 x64** with Slint 1.19.1, winit and software rendering. The 0.1.2 stock and extended applications also passed on Fedora 44 under WSLg with Wayland and XWayland. Earlier builds ran on private Weston and Xvfb. Linux remains **Beta** and physical Linux desktops remain untested. macOS is **unsupported**, with earlier Intel and Apple Silicon compile checks only. [0.1.2 downstream results](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-012.md#frozen-candidate) · [Earlier virtual display results](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-servers.md#local-results) · [Fedora build dependencies](https://github.com/recelilious/chrovelleaf/blob/main/docs/linux-wslg.md)
 
 ## Use a registry dependency
 
-When `0.1.2` is on crates.io, use this entry under `[build-dependencies]` in place of the local path entry in the complete example below.
-
-```toml
-chrovelleaf = { version = "=0.1.2", default-features = false }
-```
-
-Keep the Slint and `slint-build` pins below. If you use a runtime feature such as `windows-host`, add a matching entry in `[dependencies]` with that feature and the same package source. For a local build or a version awaiting publication, follow the path example. The extended workspace uses the matching GitHub bundle.
+Version 0.1.2 is distributed through [GitHub Releases](https://github.com/recelilious/chrovelleaf/releases/tag/v0.1.2) only. A version-only crates.io dependency will not resolve. [Verify and unpack the archive](#use-the-release-archive), then use the local path below. Keep the build and runtime dependencies on the same package source and version.
 
 ## Build the first window
 
@@ -119,7 +113,7 @@ The [component index](components.md) links to all 21 family APIs locally. Read t
 
 ## Use the release archive
 
-Use `chrovelleaf-0.1.2.crate` and `SHA256SUMS` from the same release or candidate directory. In PowerShell 7, run the following from that directory.
+Download [`chrovelleaf-0.1.2.crate`](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.2/chrovelleaf-0.1.2.crate) and [`SHA256SUMS`](https://github.com/recelilious/chrovelleaf/releases/download/v0.1.2/SHA256SUMS) into the same directory. In PowerShell 7, run the following from that directory.
 
 ```powershell
 $archive = 'chrovelleaf-0.1.2.crate'
@@ -166,7 +160,7 @@ On Fedora under WSLg, Slint 1.19.1 selects X11 when both winit protocols are com
 
 ### Verify the first window on Fedora WSLg
 
-Earlier first-window runs changed the accessible button name from **Save** to **Saved** through AT-SPI on both WSLg protocols. The 0.1.0 stock and extended downstream applications also opened and rendered on both WSLg protocols. [Earlier first-window runs](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-verification.md#source-preview-7-at-4afdc7c) · [0.1.0 downstream results](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-010.md#frozen-candidate)
+Earlier first-window runs changed the accessible button name from **Save** to **Saved** through AT-SPI on both WSLg protocols. The 0.1.2 stock and extended downstream applications also opened and rendered on both WSLg protocols. [Earlier first-window runs](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-verification.md#source-preview-7-at-4afdc7c) · [0.1.2 downstream results](https://github.com/recelilious/chrovelleaf/blob/main/docs/release-012.md#frozen-candidate)
 
 Build each protocol profile and keep its executable before switching profiles. From a source checkout with the Fedora desktop test dependencies, run the following in the serialized Fedora desktop session. Replace the executable path with the absolute path for that profile, and use `x11` for the XWayland build. The probe opens the application on an isolated accessibility bus, invokes **Save** and checks that the same process now exposes **Saved**. [Desktop test setup](https://github.com/recelilious/chrovelleaf/blob/main/docs/desktop-tests.md)
 
@@ -199,7 +193,7 @@ For one Windows window, start with the [combined host](windows-host.md). It hand
 | Typography and nested themes | Import the content controls through the same library entry point. [Content and provider API](content-contract.md) |
 | Progress indicators | Keep `software-renderer-path` enabled for `ProgressCircle` with the software renderer. [Indicator API](indicators-contract.md) · [Example and verification](indicators-verification.md) |
 | Localized menu filtering and keyboard navigation | Add Chrovelleaf at the same revision to `[dependencies]` with its default features. Install `chrovelleaf::install_menu_logic!` after creating each window. [Menu setup](menus.md) |
-| Search results in a development checkout | Enable `search-highlights` on the matching runtime dependency for [UTF-8 hit ranges](collections.md#highlight-search-results). [Password entry and scroll position](editor-c03-c05.md) only require the regular Slint import. These additions are absent from the retained 0.1.1 archive. |
+| Search results in 0.1.2 | Enable `search-highlights` on the matching runtime dependency for [UTF-8 hit ranges](collections.md#highlight-search-results). [Password entry and scroll position](editor-c03-c05.md) only require the regular Slint import. These additions are absent from the retained 0.1.1 archive. |
 | Combine menu capture, NumberField navigation and system preferences on Windows | Enable `windows-host` on the runtime dependency. [Single-window setup](windows-host.md) |
 | Cancel interrupted menu presses on Windows | Enable `windows-menu-capture` on the runtime dependency. Use `WindowsMenuCapture::run` for a single window or install a guard per window. [Windows menu setup](menus.md#windows-host-capture-integration) |
 | Disable ActionBar commands under a dialog | Bind `enabled` to the background's input eligibility or the guarded parent layer's `actions-enabled` output. [ActionBar binding](actions.md#actionbar-behind-a-modal) |
