@@ -1,4 +1,4 @@
-# DropZone · Chrovelleaf 0.1.0
+# DropZone · Chrovelleaf 0.1.2
 
 https://recelilious.github.io/chrovelleaf/components/DropZone/
 
@@ -16,7 +16,7 @@ New to Slint? [Register the library in your application.](https://recelilious.gi
 
 ## In context
 
-See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/examples/transfer/ui/transfer.slint#L270-L270).
+See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/ea24688ced05591c19244416e13b993367db663d/examples/transfer/ui/transfer.slint#L270-L270).
 
 Slint example excerpt
 
@@ -26,7 +26,7 @@ DropZone { x: 252px; y: 16px; width: 176px; height: 112px; }
 
 ## API reference
 
-Selected Slint declarations from 0.1.0, including inherited members. See the family guide for defaults and usage.
+Selected Slint declarations from 0.1.2, including inherited members. See the family guide for defaults and usage.
 
 | Name | Type or signature | Kind |
 | --- | --- | --- |
@@ -61,11 +61,11 @@ Selected Slint declarations from 0.1.0, including inherited members. See the fam
 | `pointer-items` | `(data-transfer) -> [TransferItem]` | callback |
 | `clipboard-items` | `(ClipboardPasteMode) -> ClipboardContent` | callback |
 
-[Family guide](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/docs/transfer-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/ui/controls/transfer.slint)
+[Family guide](https://github.com/recelilious/chrovelleaf/blob/ea24688ced05591c19244416e13b993367db663d/docs/transfer-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/ea24688ced05591c19244416e13b993367db663d/ui/controls/transfer.slint)
 
 ## Run the example
 
-From the root of the [0.1.0 source checkout](https://github.com/recelilious/chrovelleaf/tree/3c5a87da4c948e0526312185ce010a08a9eae4ac), run the family example with its lockfile.
+From the root of the [0.1.2 source checkout](https://github.com/recelilious/chrovelleaf/tree/ea24688ced05591c19244416e13b993367db663d), run the family example with its lockfile.
 
 Shell
 
@@ -73,7 +73,7 @@ Shell
 cargo run --locked --manifest-path examples/transfer/Cargo.toml --features chooser
 ```
 
-[Example source](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/examples/transfer/ui/clipboard-paste.slint#L39)
+[Example source](https://github.com/recelilious/chrovelleaf/blob/ea24688ced05591c19244416e13b993367db663d/examples/transfer/ui/clipboard-paste.slint#L39)
 
 ## Platform evidence
 
@@ -86,7 +86,7 @@ These are the strongest recorded checks for this import. “Compared” covers s
 - Linux Wayland — Untested
 - Linux X11 — Untested
 
-[Test conditions](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/docs/transfer.md#local-platform-evidence) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/docs/transfer.md#known-differences)
+[Test conditions](https://github.com/recelilious/chrovelleaf/blob/ea24688ced05591c19244416e13b993367db663d/docs/transfer.md#local-platform-evidence) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/ea24688ced05591c19244416e13b993367db663d/docs/transfer.md#known-differences)
 
 ## Related imports
 

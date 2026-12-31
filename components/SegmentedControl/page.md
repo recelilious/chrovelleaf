@@ -1,4 +1,4 @@
-# SegmentedControl · Chrovelleaf 0.1.0
+# SegmentedControl · Chrovelleaf 0.1.2
 
 https://recelilious.github.io/chrovelleaf/components/SegmentedControl/
 
@@ -16,7 +16,7 @@ New to Slint? [Register the library in your application.](https://recelilious.gi
 
 ## In context
 
-See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/examples/actions/ui/action-palette.slint#L116-L122).
+See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/ea24688ced05591c19244416e13b993367db663d/examples/actions/ui/action-palette.slint#L116-L122).
 
 Slint example excerpt
 
@@ -32,7 +32,7 @@ segments := SegmentedControl {
 
 ## API reference
 
-Selected Slint declarations from 0.1.0, including inherited members. See the family guide for defaults and usage.
+Selected Slint declarations from 0.1.2, including inherited members. See the family guide for defaults and usage.
 
 | Name | Type or signature | Kind |
 | --- | --- | --- |
@@ -60,11 +60,13 @@ Selected Slint declarations from 0.1.0, including inherited members. See the fam
 | `triggered` | `(string)` | callback |
 | `propose-selection` | `(string, bool)` | callback |
 
-[Family guide](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/docs/actions.md#public-controls) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/ui/controls/action-groups.slint)
+[Family guide](https://github.com/recelilious/chrovelleaf/blob/ea24688ced05591c19244416e13b993367db663d/docs/actions.md#public-controls) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/ea24688ced05591c19244416e13b993367db663d/ui/controls/action-groups.slint)
+
+Use segments to switch views and a radio group to choose one permission. [Try both with the keyboard](https://github.com/recelilious/chrovelleaf/blob/ea24688ced05591c19244416e13b993367db663d/docs/two-files/choices.md)
 
 ## Run the example
 
-From the root of the [0.1.0 source checkout](https://github.com/recelilious/chrovelleaf/tree/3c5a87da4c948e0526312185ce010a08a9eae4ac), run the family example with its lockfile.
+From the root of the [0.1.2 source checkout](https://github.com/recelilious/chrovelleaf/tree/ea24688ced05591c19244416e13b993367db663d), run the family example with its lockfile.
 
 Shell
 
@@ -72,7 +74,7 @@ Shell
 cargo run --locked --manifest-path examples/actions/Cargo.toml
 ```
 
-[Example source](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/examples/actions/ui/action-palette.slint#L116)
+[Example source](https://github.com/recelilious/chrovelleaf/blob/ea24688ced05591c19244416e13b993367db663d/examples/actions/ui/action-palette.slint#L116)
 
 ## Platform evidence
 
@@ -85,7 +87,7 @@ These are the strongest recorded checks for this import. “Compared” covers s
 - Linux Wayland — Untested
 - Linux X11 — Untested
 
-[Test conditions](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/docs/actions.md#external-example-and-verification) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/docs/actions.md#known-differences)
+[Test conditions](https://github.com/recelilious/chrovelleaf/blob/ea24688ced05591c19244416e13b993367db663d/docs/actions.md#external-example-and-verification) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/ea24688ced05591c19244416e13b993367db663d/docs/actions.md#known-differences)
 
 ## Related imports
 

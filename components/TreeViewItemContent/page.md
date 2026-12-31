@@ -1,4 +1,4 @@
-# TreeViewItemContent · Chrovelleaf 0.1.0
+# TreeViewItemContent · Chrovelleaf 0.1.2
 
 https://recelilious.github.io/chrovelleaf/components/TreeViewItemContent/
 
@@ -16,7 +16,7 @@ New to Slint? [Register the library in your application.](https://recelilious.gi
 
 ## In context
 
-See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/examples/tables/ui/main.slint#L194-L194).
+See the surrounding imports and bindings in the [native example source](https://github.com/recelilious/chrovelleaf/blob/ea24688ced05591c19244416e13b993367db663d/examples/tables/ui/main.slint#L202-L202).
 
 Slint example excerpt
 
@@ -26,12 +26,14 @@ TreeViewItemContent { text: "Standalone item content"; }
 
 ## API reference
 
-Selected Slint declarations from 0.1.0, including inherited members. See the family guide for defaults and usage.
+Selected Slint declarations from 0.1.2, including inherited members. See the family guide for defaults and usage.
 
 | Name | Type or signature | Kind |
 | --- | --- | --- |
 | `text` | `string` | in |
 | `icon` | `image` | in |
+| `decorative-icon` | `bool` | in |
+| `status` | `string` | in |
 | `ink` | `color` | in |
 | `end-reserve` | `length` | in |
 | `custom-content` | `bool` | in |
@@ -55,11 +57,11 @@ Selected Slint declarations from 0.1.0, including inherited members. See the fam
 | `highlight-fill` | `color` | out |
 | `highlight-active` | `color` | out |
 
-[Family guide](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/docs/tables-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/ui/controls/tree-view.slint)
+[Family guide](https://github.com/recelilious/chrovelleaf/blob/ea24688ced05591c19244416e13b993367db663d/docs/tables-contract.md) · [Slint source](https://github.com/recelilious/chrovelleaf/blob/ea24688ced05591c19244416e13b993367db663d/ui/controls/tree-view.slint)
 
 ## Run the example
 
-From the root of the [0.1.0 source checkout](https://github.com/recelilious/chrovelleaf/tree/3c5a87da4c948e0526312185ce010a08a9eae4ac), run the family example with its lockfile.
+From the root of the [0.1.2 source checkout](https://github.com/recelilious/chrovelleaf/tree/ea24688ced05591c19244416e13b993367db663d), run the family example with its lockfile.
 
 Shell
 
@@ -67,7 +69,7 @@ Shell
 cargo run --locked --manifest-path examples/tables/Cargo.toml
 ```
 
-[Example source](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/examples/tables/ui/main.slint#L194)
+[Example source](https://github.com/recelilious/chrovelleaf/blob/ea24688ced05591c19244416e13b993367db663d/examples/tables/ui/main.slint#L202)
 
 ## Platform evidence
 
@@ -80,7 +82,7 @@ These are the strongest recorded checks for this import. “Compared” covers s
 - Linux Wayland — Untested
 - Linux X11 — Untested
 
-[Test conditions](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/docs/tables-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/3c5a87da4c948e0526312185ce010a08a9eae4ac/docs/tables-verification.md#known-differences)
+[Test conditions](https://github.com/recelilious/chrovelleaf/blob/ea24688ced05591c19244416e13b993367db663d/docs/tables-verification.md) · [Known differences](https://github.com/recelilious/chrovelleaf/blob/ea24688ced05591c19244416e13b993367db663d/docs/tables-verification.md#known-differences)
 
 ## Related imports
 
