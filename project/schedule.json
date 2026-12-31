@@ -759,6 +759,18 @@
       "resume": "PR #788 updated both tutorials and the five Wiki files from e71c8895. See docs/release-012.md#publication-checks."
     },
     {
+      "id": "stretch-focus",
+      "issue": 789,
+      "title": "Check stretched ColorSlider captions and single-match Autocomplete focus on 0.1.2",
+      "owner": "root",
+      "branch": "codex/v012-stretch-focus",
+      "pr": 790,
+      "needs": ["release-012-publish"],
+      "status": "done",
+      "acceptance": "Reproduce with an external consumer of 0.1.2. Check label geometry and input at both densities. Isolate dialog focus, models, filtering and activation. Fix confirmed defects with focused regressions.",
+      "resume": "PR #790 verified horizontal text placement and inline focus recovery on Windows. See docs/colors-verification.md#horizontal-slider-height and docs/menus-verification.md#inline-focus-interruptions. The original intermittent host event sequence remains unknown."
+    },
+    {
       "id": "release-012-publish",
       "issue": 787,
       "title": "Publish 0.1.2 on GitHub and update documentation",
@@ -5034,6 +5046,13 @@
     }
   ],
   "reviews": [
+    {
+      "alias": "focus_source",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "issues": [789]
+    },
     {
       "alias": "tab_source_review",
       "parent": "root",

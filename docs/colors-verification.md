@@ -1,5 +1,13 @@
 # Color control verification
 
+## Horizontal slider height
+
+An independent Windows x64 client imported the public 0.1.2 archive with Slint 1.19.1, winit/software, scale 1. With the same 240 px width, stretching the height from 46 to 170 px moved the visible Hue caption to rows 81–90 relative to the control. The 24 px track still began at row 22. The two text items were vertically centered in the whole control. The preferred-height layout also clipped part of the text behind the track.
+
+After anchoring both text boxes at the top, ordinary input placed the text at rows 5–14 in both layouts. Coarse input placed it at rows 6–17 with heights 50 and 170 px. The first 46 or 50 rows matched pixel for pixel across heights, including when only the output was shown. These ink bounds depend on the test font. Directed presses at one quarter of the track produced 90° and Right produced 91° before and after the fix. A press 12 px above the stretched bottom missed the track as expected.
+
+The light profile below checks both text regions and compares the same rendered strip at two heights. This regression used the local renderer, without a physical pointer or additional platform runs.
+
 ## Reproduce
 
 The external consumer imports all six controls through `@chrovelleaf` and pins Slint 1.19.1. Its interactive example uses the native winit software backend. The capture mode adds targeted Slint window events for input and reads the software framebuffer. The browser fixture runs the pinned Spectrum packages at Chromium's sRGB profile and sends input to its own page. Both fixtures use synthetic colors, a 624 × 470 logical-pixel board, 1× scale, fine input, light and dark themes, and dedicated RTL and disabled profiles. Arial is requested for the board. Fedora uses its installed font fallback when Arial is unavailable. The comparison excludes text rasterization.
@@ -20,7 +28,7 @@ node reference/colors.mjs $dependencies "$artifacts/browser"
 cargo build --locked --manifest-path examples/colors-consumer/Cargo.toml
 $env:SLINT_SCALE_FACTOR = '1'
 foreach ($profile in 'light', 'dark', 'rtl', 'disabled') {
-    & "$env:CARGO_TARGET_DIR/debug/chrovelleaf-colors-consumer.exe" --capture "$artifacts/windows" $profile
+    & ./tools/with-desktop.ps1 -RequireQuotaGate -Program "$env:CARGO_TARGET_DIR/debug/chrovelleaf-colors-consumer.exe" -ArgumentList @('--capture', "$artifacts/windows", $profile)
     if ($LASTEXITCODE -ne 0) { throw "Native color fixture failed in $profile" }
 }
 node reference/compare-colors.mjs "$artifacts/browser" "$artifacts/windows" $dependencies

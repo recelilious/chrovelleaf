@@ -308,6 +308,7 @@ export component ColorSlider inherits ColorTrack {
     }
 
     if !root.vertical: Text {
+        y: 0px;
         height: root.label-height;
         text: root.show-label ? root.channel-label : "";
         font-size: root.settings.coarse-input ? 17px : 14px;
@@ -319,6 +320,7 @@ export component ColorSlider inherits ColorTrack {
         accessible-role: none;
     }
     if !root.vertical: Text {
+        y: 0px;
         height: root.label-height;
         text: root.value-label;
         font-size: root.settings.coarse-input ? 17px : 14px;

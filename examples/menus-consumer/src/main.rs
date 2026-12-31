@@ -96,6 +96,9 @@ fn main() -> Result<(), slint::PlatformError> {
                 .any(|arg| arg == "--command-menu-loading-provider"),
         );
     }
+    if directory.as_deref() == Some(std::ffi::OsStr::new("--inline-refocus")) {
+        return model_work::inline_refocus();
+    }
     if flags.iter().any(|argument| argument == "--model-work") {
         return model_work::run(
             directory.expect("artifact directory").into(),

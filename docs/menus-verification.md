@@ -1,5 +1,20 @@
 # Menu verification
 
+## Inline focus interruptions
+
+An independent Windows x64 client used the public 0.1.2 archive, Slint 1.19.1, winit/software and scale 1. F1 opened a Dialog with an inline Autocomplete. The host synchronously replaced the row model after every character in `zen`. Without an interruption, the single matching key survived a 230 ms wait and a software snapshot. Enter fired once. With `WindowActiveChanged(false)` and then `true` on separate turns, 0.1.2 restored the editor but left the key empty. Enter did nothing. This demonstrates a focus recovery defect. The original application's intermittent failure did not record editor focus, so its cause remains unconfirmed.
+
+With the fix the key cleared on blur and returned on reactivation and after a round trip to another focus target in the dialog. Enter fired once. With automatic first focus disabled, the same query stayed unhighlighted until Down. The separate regression below filters 2,048 options to one. Unchanged results required zero source row reads during deactivation and return. Disabling or replacing the option, changing the query or hiding the panel prevented restoration and activation.
+
+Run on Windows at scale 1. The event sequence uses Slint dispatch. Native task switching, IME, Linux and macOS were outside this check.
+
+```powershell
+$env:CARGO_TARGET_DIR = "$PWD/.project-local/cargo-target"
+$env:SLINT_SCALE_FACTOR = '1'
+cargo build --locked --manifest-path examples/menus-consumer/Cargo.toml
+& ./tools/with-desktop.ps1 -RequireQuotaGate -Program "$env:CARGO_TARGET_DIR/debug/chrovelleaf-menus-consumer.exe" -ArgumentList @('--inline-refocus')
+```
+
 ## Reproduce
 
 Use the locked Chromium dependencies from `reference/package-lock.json` and Slint 1.19.1 with the winit software renderer. The fixtures use synthetic English labels, a 640 × 470 logical-pixel surface, scale 1, and fine and coarse input in each theme. The browser handles events in a dedicated headless page and the app uses directed `WindowEvent` dispatch. The native fixture's `composing` flag exercises the navigation guard without invoking a system IME.

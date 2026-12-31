@@ -47,6 +47,8 @@ Pointer presses on the track and thumb change the selected channel. Values snap 
 
 Validate min/mid/max pointer, drag outside/cancel, vertical RTL, boundary and page movement, value text, repeated keys, disabled hints, alpha checker sampling and lightness midpoint.
 
+Keep both horizontal text boxes in the top row even when the host allocates extra height. The track starts 4 px below that row. Spare height below the track is outside the gesture target. Hiding the label leaves the output and track in place.
+
 ## ColorSwatch
 
 S2 `src/ColorSwatch.tsx#ColorSwatch`, React Aria Components `dist/private/ColorSwatch.mjs` and React Aria `dist/private/color/useColorSwatch.mjs` supply the reference. A standalone swatch is a non-focusable named image. Bind `value: ColorValue` (transparent white by default) and optionally `label`. `ColorSwatchSize` XS/S/M/L maps to 16/24/32/40 px, default M. `ColorSwatchRounding` defaults to `rounded` (S2 default), with `none` and `full`. Use a gray-1000 at 42% 1 px inside border. Partial transparency uses the edge-anchored `#e6e6e6` and white checker with 16 px repeat. Fully transparent or omitted colors use the red-900 diagonal slash, ±2 px about the center of the diagonal.

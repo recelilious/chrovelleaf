@@ -211,6 +211,7 @@ export component ColorsWindow inherits Window {
     in-out property <ColorChannel> area-y: ColorChannel.green;
     in-out property <ColorValue> slider-value: { first: 200, second: 30, third: 60, alpha: 0.5 };
     in property <ColorChannel> slider-channel: alpha;
+    in property <length> slider-height: 46px;
     in-out property <ColorValue> wheel-value: { space: hsb, first: 30, second: 55, third: 90, alpha: 0.7 };
     in-out property <ColorValue> field-value: { first: 0, second: 0, third: 255, alpha: 1 };
     in property <ColorChannel> field-channel: automatic;
@@ -256,7 +257,7 @@ export component ColorsWindow inherits Window {
         change-ended(value) => { root.ended("wheel", value); }
     }
     slider := ColorSlider {
-        x: 24px; y: 258px; width: 192px; height: 46px;
+        x: 24px; y: 258px; width: 192px; height: root.slider-height;
         value <=> root.slider-value;
         channel: root.slider-channel;
         dark: root.dark;

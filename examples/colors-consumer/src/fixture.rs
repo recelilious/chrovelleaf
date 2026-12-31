@@ -31,6 +31,9 @@ pub fn verify(window: &ColorsWindow, directory: &Path, profile: &str) {
     let native = window.window();
     native.dispatch_event(WindowEvent::WindowActiveChanged(true));
     snapshot(native, &directory.join(format!("{profile}.png")));
+    if profile == "light" {
+        verify_slider_height(window);
+    }
     verify_color_model(window);
     let area_channels = || {
         let value = window.get_area_value();
@@ -425,6 +428,34 @@ fn push_value(trace: &RefCell<Vec<Value>>, event: &str, id: &str, value: ColorVa
         "value": [value.first, value.second, value.third, value.alpha],
         "space": match value.space { ColorSpace::Rgb => "rgb", ColorSpace::Hsl => "hsl", ColorSpace::Hsb => "hsb" },
     }));
+}
+
+fn verify_slider_height(window: &ColorsWindow) {
+    // Compare the same font and renderer in both layouts, without a platform golden.
+    let capture = |height| {
+        window.set_slider_height(height);
+        let image = window.window().take_snapshot().unwrap();
+        let stride = image.width() as usize;
+        let mut rows = Vec::new();
+        for y in 258..304 {
+            let start = y * stride + 24;
+            rows.extend_from_slice(&image.as_slice()[start..start + 192]);
+        }
+        rows
+    };
+    let preferred = capture(46.);
+    let stretched = capture(170.);
+    window.set_slider_height(46.);
+    for span in [0..72, 120..192] {
+        assert!(
+            preferred
+                .chunks_exact(192)
+                .take(18)
+                .any(|line| { line[span.clone()].iter().any(|pixel| pixel.r < 220) }),
+            "expected text above the track"
+        );
+    }
+    assert!(preferred == stretched, "the label, output or track moved");
 }
 
 fn snapshot(window: &Window, path: &Path) {
