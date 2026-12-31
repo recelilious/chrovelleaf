@@ -13,6 +13,44 @@
         "chrovelleaf-extended-0.1.2-v1.tar.gz": "2d501247320834a97b52bc74bd9ca88e57cf68f7e716cd1e5249ed240ced5fe4",
         "source-audit.json": "7f9ca51328770a278dad8985f3288ec8798527392f5e7ffabed54fffe6591e2a",
         "SHA256SUMS": "21bbb369cae992661257eea783f5311f66f4c92dfd9e0c0d8c0e171d0bfa63c7"
+      },
+      "acceptance": {
+        "result": "passed",
+        "clients": 6,
+        "renderer": "software",
+        "profiles": [
+          "stock",
+          "extended"
+        ],
+        "targets": [
+          "windows-winit",
+          "linux-wslg-wayland",
+          "linux-wslg-xwayland"
+        ],
+        "pageLogSha256": "e396b737817c3a88e57bbd1902d9c693cc95dd84ccb94734b434cd13562ccb8d",
+        "lockfiles": {
+          "stock": "06d88953fd0ffe7fb7c9372a1930e73f58452cb32dad978c0131b27d1448346a",
+          "extended": "b6a96ca952c82cb3fb7cfa34d5dfce4c90b1564d8e8d97a7a8fa60ec9f2e0237"
+        },
+        "bundleManifestSha256": "510177f48c4b9878b00f1a8a011d112e32d53cf1fbfe6ed93440f1658c169443",
+        "firstWindow": {
+          "target": "windows-winit",
+          "rust": "1.95.0",
+          "initialLockfile": false,
+          "focusWithTab": true,
+          "savedAfterSpace": true,
+          "binarySha256": "f28b7f2c7ef5e9d9a4fb14cf4cf8342272794e6acebdf48d6a7725714a986f60"
+        },
+        "cargoDryRun": true,
+        "registryConsumer": {
+          "source": "loopback-sparse",
+          "downloadedSha256": "3eeafd1eb8893438dac94f2fe31e2fc4913013c4af9e25154157af666353bf0a"
+        },
+        "rustdocTargets": [
+          "x86_64-pc-windows-msvc",
+          "x86_64-unknown-linux-gnu"
+        ],
+        "evidence": "docs/release-012.md#frozen-candidate"
       }
     }
   },
@@ -692,11 +730,11 @@
       "title": "Review the 0.1.2 editor controls against the retained evidence",
       "owner": "candidate-controls",
       "branch": "codex/v012-candidate",
-      "pr": null,
+      "pr": 785,
       "needs": ["editor-lab-delivery", "editor-redraw-tail"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Resolve reproducible blockers in changed controls and retain the public contract and valid regression evidence.",
-      "resume": "Review changes since the frozen 0.1.1 commit."
+      "resume": "PR #785 retained the public 0.1.0 API and reused the editor and Fieldnotes checks. See docs/release-012.md#reused-evidence."
     },
     {
       "id": "candidate-packaging",
@@ -704,11 +742,11 @@
       "title": "Check 0.1.2 distribution readiness",
       "owner": "candidate-packaging",
       "branch": "codex/v012-candidate",
-      "pr": null,
+      "pr": 785,
       "needs": ["editor-lab-delivery"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Check both installation profiles, version references and reusable release evidence before freeze.",
-      "resume": "Identify blockers before generating the four files."
+      "resume": "PR #785 verified the inventory, compatibility, package identity, tutorial dependency and Rust documentation targets. See docs/release-012.md#release-checks."
     },
     {
       "id": "candidate-012",
@@ -716,11 +754,11 @@
       "title": "Freeze and accept 0.1.2 in clean downstream applications",
       "owner": "root",
       "branch": "codex/v012-candidate",
-      "pr": null,
+      "pr": 785,
       "needs": ["candidate-controls", "candidate-packaging"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify four frozen files and both profiles on Windows and WSLg with retained evidence. Preserve 0.1.1 and leave publication pending.",
-      "resume": "Prepare clean consumers and record release readiness after both reviews."
+      "resume": "PR #785 verified six clean consumer launches. Use only the retained files at ea24688c after authorization. No upload or tag. See docs/release-012.md#frozen-candidate."
     },
     {
       "id": "lesson-updates",

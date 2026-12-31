@@ -2,7 +2,7 @@
 
 [Acceptance task](https://github.com/recelilious/chrovelleaf/issues/784) · [Editor migration](editor-integration.md) · [Fieldnotes](two-files/README.md) · [Public release](release-010.md)
 
-**Frozen for Windows 11 x64.** Linux remains Beta. The available Linux environments are Fedora 44 clients under WSLg. macOS remains unsupported. Publication is pending. The public release is still 0.1.0 and the [0.1.1 handoff](release-011.md) remains separate.
+**Accepted for a Windows 11 x64 release.** No open release blockers remain within the supported scope. Linux remains Beta. The available Linux environments are Fedora 44 clients under WSLg. macOS remains unsupported. Publication is pending. The public release is still 0.1.0 and the [0.1.1 handoff](release-011.md) remains separate.
 
 ## What changes for an application
 
@@ -34,6 +34,20 @@ From the checkout containing this record, run `node tools/check-release-files.mj
 | New application | Rust 1.95.0 on Windows resolved the packaged first-window tutorial with no initial lockfile or local dependency path. The loopback registry served the retained bytes once. Cargo selected `field-offset` 0.3.8. Tab focused **Save** and Space changed the same focused button to **Saved**. |
 | Rust API documentation | The package's docs.rs feature list built with broken intra-doc links denied on Windows MSVC and Fedora x86-64. Both outputs included `search_highlights::highlight_description`. Only Windows included `windows_host`. These are local builds. |
 | Editor additions | On Windows both profiles rendered a separate 600×340 offscreen app with a decorated tree row, selected tab, 200 px pane, masked field, a formatted Chinese search result and a moving scroll hint. This covers additions outside the pinned Spectrum import set. |
+
+### Clean downstream applications
+
+Each cell used a fresh application and target directory outside the checkout, Rust 1.96.0, Slint 1.19.1, winit 0.30.13 and software rendering. Each application built offline, rendered all 20 pages and then launched the same executable on the desktop.
+
+| Client | Stock | Extended | Native observation |
+| --- | --- | --- | --- |
+| Windows 11 x64 | Pass | Pass | A visible HWND owned by the candidate process and software frames |
+| Fedora 44 under WSLg Wayland | Pass | Pass | Projected socket, shared-memory buffer commit and compositor frame callback |
+| Fedora 44 under WSLg XWayland | Pass | Pass | X11 connection and a viewable window owned by the client process |
+
+The [comparison](../tools/native-semantics/compare-public-launches.mjs) checked six distinct executable digests and their launch records. The three clients agreed on their lockfile within each profile. Every run mounted 136 controls and checked the Collection model. The page log agreed with 0.1.0. See the [schedule](../project/schedule.json) under `release012.candidate.acceptance` for the hashes. Both extracted extended kits matched all 49 entries in the bundle manifest.
+
+Fedora reported a systemd user-session startup warning on some launches. Both projected transports still produced the required native evidence. The Linux builds used fresh directories on the Windows volume because the Fedora virtual disk had little space available. These runs cover the client protocols. They do not establish physical Linux display timing or validate services that require a systemd user session.
 
 ### Reused evidence
 
