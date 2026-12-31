@@ -1,0 +1,66 @@
+# Chrovelleaf 0.1.2 release candidate
+
+[Acceptance task](https://github.com/recelilious/chrovelleaf/issues/784) · [Editor migration](editor-integration.md) · [Fieldnotes](two-files/README.md) · [Public release](release-010.md)
+
+**Frozen for Windows 11 x64.** Linux remains Beta. The available Linux environments are Fedora 44 clients under WSLg. macOS remains unsupported. Publication is pending. The public release is still 0.1.0 and the [0.1.1 handoff](release-011.md) remains separate.
+
+## What changes for an application
+
+Keep the `@chrovelleaf` import and `chrovelleaf::library_paths()`. Point the build and runtime dependencies at the same extracted `chrovelleaf-0.1.2` directory. The [first window](build.md#build-the-first-window) shows the complete local configuration.
+
+- **File navigation.** [Tabs](disclosure-contract.md#titles-that-change-at-a-fixed-width) can opt into remeasurement when a title changes without a resize. [TreeView](tables-contract.md) supports keyed row decorations and a visual indentation cap. [Splitter](splitter.md) handles pane resizing.
+- **Search and input.** Enable the optional `search-highlights` Cargo feature for the Rust helper. [ListView](collections.md#highlight-search-results) accepts a formatted description. Keep the plain description for accessibility. [TextField](text-fields-contract.md#masked-entry) can mask input. The application still owns secret storage and clearing.
+- **Scrolling and updates.** [ScrollIndicator](scroll-indicator.md) tracks a viewport. Try [Live updates](two-files/updates.md) and [Control choices](two-files/choices.md) in the packaged tutorial. The default command continues to launch the original two-file editor.
+
+## Frozen candidate
+
+Use [`ea24688c`](https://github.com/recelilious/chrovelleaf/commit/ea24688ced05591c19244416e13b993367db663d) for the tag and the retained files below for distribution. This revision already contained the complete editor lab. Later commits record evidence and project status. Repacking them would change the embedded revision.
+
+| File | SHA-256 |
+| --- | --- |
+| `chrovelleaf-0.1.2.crate` | `3eeafd1eb8893438dac94f2fe31e2fc4913013c4af9e25154157af666353bf0a` |
+| `chrovelleaf-extended-0.1.2-v1.tar.gz` | `2d501247320834a97b52bc74bd9ca88e57cf68f7e716cd1e5249ed240ced5fe4` |
+| `source-audit.json` | `7f9ca51328770a278dad8985f3288ec8798527392f5e7ffabed54fffe6591e2a` |
+| `SHA256SUMS` | `21bbb369cae992661257eea783f5311f66f4c92dfd9e0c0d8c0e171d0bfa63c7` |
+
+From the checkout containing this record, run `node tools/check-release-files.mjs release012 <directory>` on a directory containing only these four files. The [audit](distribution.md) covers 231 package members. The extended kit uses the same source and tool revision, includes the stock archive and audit, and retains the fractional Divider placement and Windows Unicode packet options from 0.1.0. Both hosts prepared the 12 pinned inputs.
+
+## Release checks
+
+| Gate | Result |
+| --- | --- |
+| Compatibility | Compared the extracted package with `3c5a87da` using [the API check](../tools/check-release-api.mjs) and `--windows-host`. Retained all 320 Slint exports, 5,230 signatures and 16 feature entries. The old Windows host example and low-level host probe compiled. |
+| Packaging | A clean detached checkout reproduced the same 1,463,566 bytes. Cargo 1.96.0 on Windows produced the identical archive in its locked crates.io dry run, with no yanked dependency warning and no upload. |
+| New application | Rust 1.95.0 on Windows resolved the packaged first-window tutorial with no initial lockfile or local dependency path. The loopback registry served the retained bytes once. Cargo selected `field-offset` 0.3.8. Tab focused **Save** and Space changed the same focused button to **Saved**. |
+| Rust API documentation | The package's docs.rs feature list built with broken intra-doc links denied on Windows MSVC and Fedora x86-64. Both outputs included `search_highlights::highlight_description`. Only Windows included `windows_host`. These are local builds. |
+| Editor additions | On Windows both profiles rendered a separate 600×340 offscreen app with a decorated tree row, selected tab, 200 px pane, masked field, a formatted Chinese search result and a moving scroll hint. This covers additions outside the pinned Spectrum import set. |
+
+### Reused evidence
+
+The [Fieldnotes acceptance](editor-012-verification.md#fieldnotes-editor-lab) used this exact archive and checked all five screenshots. The [downstream editor](editor-012-verification.md) used `414c7a5f`. Its Rust library, Slint controls and dependency lock are identical to this candidate. The intervening manifest changes added tutorial files. The previous keyboard, IME, masked-value, focus, scaling and [redraw observations](editor-012-verification.md#completion-interval-follow-up) still apply. No new frame-rate claim follows from the page checks.
+
+### Opening a native tool after a dialog closes
+
+Use [`restore-focus`](overlays.md#stock-modal-commands) to focus an **existing** eligible trigger. A host reported a Slint 1.19.1 change-tracker assertion when creating another native window synchronously inside this callback. [The layer](../ui/overlays/layer.slint) can call it while evaluating a change to `open` or `live-exiting`. This path is unchanged from 0.1.0.
+
+If the tool window does not exist yet, queue its creation on the next event-loop turn. Keep the parent weak, then recheck whether a dialog has reopened or another tool has taken its place. For example, with `presented` bound to the dialog's open state and `queue-tool` invoked after restoring the trigger, the host can use this pattern.
+
+```rust
+let parent = ui.as_weak();
+ui.on_queue_tool(move || {
+    let parent = parent.clone();
+    slint::Timer::single_shot(std::time::Duration::ZERO, move || {
+        let Some(ui) = parent.upgrade() else { return };
+        if !ui.get_presented() {
+            // The host checks its other windows and retains the new handle.
+            show_tool_if_still_requested(&ui);
+        }
+    });
+});
+```
+
+Two fresh Windows stock processes used the packaged dialog example with this deferral. Normal and reduced motion each restored the trigger first and showed one new tool window. The reported synchronous crash was not independently reproduced in this release check. Preserve synchronous focus restoration for existing controls.
+
+## Publication boundary
+
+The release check covers the local artifacts. GitHub publication, registry upload, hosted docs.rs pages and public site changes need a separate release step. Keep the four files together and verify remote downloads against these hashes at that time. Physical Linux desktops, macOS runtime behavior, mixed-monitor DPI transitions and hardware latency remain outside the current evidence.
