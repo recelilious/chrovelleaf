@@ -182,6 +182,9 @@ export function generateComponentIndex(root) {
       link('docs/splitter.md', 'Resize a pane with Splitter') + ' · ' +
       link('docs/editor-integration.md', 'Coordinate the tree, tabs and edit target'),
     '',
+    link('docs/two-files/updates.md', 'Keep progress and text updates independent') + ' · ' +
+      link('docs/two-files/choices.md', 'Choose controls for views and permissions'),
+    '',
     link('docs/editor-c03-c05.md', 'Highlight search hits, mask input and show scroll position') + ' · ' +
       link('docs/scroll-indicator.md', 'ScrollIndicator geometry and usage'),
     '',

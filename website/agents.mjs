@@ -97,6 +97,8 @@ ${lesson}
 - [Switch a view](${indexBase}components/SegmentedControl/) · [Choose one permission](${indexBase}components/RadioGroup/) · [Toggle one setting](${indexBase}components/ToggleButton/)
 - [Rank Quick Open results](${source}docs/menus.md#asynchronous-results)
 - [Check which document receives an edit in the development guide](${repo}/blob/main/docs/editor-integration.md)
+- [Separate progress, labels and live status in a long list (0.1.2 development)](${repo}/blob/main/docs/two-files/updates.md)
+- [Verify keyboard choices and the request permission in Rust (0.1.2 development)](${repo}/blob/main/docs/two-files/choices.md)
 
 ## Slint imports
 

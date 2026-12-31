@@ -1,0 +1,235 @@
+import { Button, ButtonVariant, RadioGroup, SegmentedControl, SelectionOrientation, TabPanel, Tabs, ToggleButton } from "@chrovelleaf";
+import { LessonHeader } from "lesson.slint";
+
+component LessonCard inherits Rectangle {
+    background: white;
+    border-width: 1px;
+    border-color: #d8dce8;
+    border-radius: 10px;
+}
+
+component ChoiceHeading inherits Text {
+    font-size: 19px;
+    font-weight: 650;
+    color: #202638;
+}
+
+component ChoiceCaption inherits Text {
+    font-size: 13px;
+    color: #51596d;
+}
+
+export component ChoicesWindow inherits Window {
+    title: "Fieldnotes · Control choices";
+    width: 880px;
+    height: 600px;
+    background: #f3f4f8;
+
+    in-out property <string> file-key <=> tabs.selected-key;
+    in-out property <string> view-key <=> versions.selected-key;
+    in-out property <string> permission <=> permissions.selected-value;
+    in-out property <bool> show-line-numbers <=> line-numbers.selected;
+    in property <string> preview-text;
+    in property <string> preview-numbers;
+    in property <string> receipt-title: "Waiting for a request";
+    in property <string> receipt-detail: "The local handler records which file and permission were sent.";
+
+    out property <string> file-focused: tabs.focused-key;
+    out property <string> view-focused: versions.focused-key;
+    out property <string> permission-focused: permissions.focused-value;
+    out property <bool> toggle-focused: line-numbers.has-focus;
+    out property <bool> send-focused: send.has-focus;
+
+    callback preview-requested();
+    callback request-sent();
+
+    public function focus-before-files() { before-files.focus(); }
+
+    LessonHeader {
+        x: 0px; y: 0px;
+        width: parent.width;
+        height: 84px;
+        title: "Control choices";
+        subtitle: "Choose a file, its view, and what a sample request can do.";
+    }
+
+    before-files := FocusScope {
+        width: 0px; height: 0px;
+        focus-on-tab-navigation: false;
+        focus-on-click: false;
+    }
+
+    LessonCard {
+        x: 20px; y: 104px;
+        width: 504px;
+        height: 434px;
+
+        ChoiceHeading { x: 18px; y: 17px; text: "Open files"; }
+
+        tabs := Tabs {
+            x: 18px; y: 48px;
+            width: parent.width - 36px;
+            height: parent.height - self.y - 21px;
+            selected-key: "notes";
+            accessible-name: "Open files";
+            entries: [{ key: "notes", label: "notes.txt" }, { key: "theme", label: "theme.txt" }];
+            selection-changed(_) => { root.preview-requested(); }
+
+            TabPanel {
+                key: tabs.effective-selected-key;
+                selected-key: tabs.effective-selected-key;
+                accessible-name: tabs.active-panel-name;
+                has-tabbable-content: true;
+
+                VerticalLayout {
+                    spacing: 10px;
+
+                    ChoiceCaption { text: "View of " + tabs.active-panel-name; }
+
+                    versions := SegmentedControl {
+                        height: self.preferred-height;
+                        accessible-name: "File version";
+                        selected-key: "current";
+                        items: [
+                            { key: "current", text: "Current" },
+                            { key: "saved", text: "Last saved" },
+                            { key: "changes", text: "Changes" },
+                        ];
+                        selection-changed(_) => { root.preview-requested(); }
+                    }
+
+                    Rectangle {
+                        vertical-stretch: 1;
+                        background: #f7f8fc;
+                        border-width: 1px;
+                        border-color: #d8dce8;
+                        border-radius: 7px;
+
+                        Text {
+                            x: 14px; y: 14px;
+                            text: tabs.active-panel-name;
+                            font-size: 14px;
+                            font-weight: 650;
+                            color: #202638;
+                        }
+                        ChoiceCaption {
+                            x: parent.width - self.width - 14px; y: 15px;
+                            text: root.view-key == "changes" ? "Unsaved changes"
+                                : root.view-key == "saved" ? "Saved copy" : "Working copy";
+                        }
+                        Rectangle {
+                            x: 14px; y: 43px;
+                            width: parent.width - 28px;
+                            height: 1px;
+                            background: #d8dce8;
+                        }
+                        Text {
+                            x: 15px; y: 58px;
+                            visible: root.show-line-numbers;
+                            text: root.preview-numbers;
+                            font-family: "monospace";
+                            font-size: 14px;
+                            color: #51596d;
+                        }
+                        Text {
+                            x: root.show-line-numbers ? 42px : 15px;
+                            y: 58px;
+                            width: parent.width - self.x - 14px;
+                            text: root.preview-text;
+                            font-family: "monospace";
+                            font-size: 14px;
+                            color: #202638;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    LessonCard {
+        x: 540px; y: 104px;
+        width: parent.width - self.x - 20px;
+        height: 434px;
+
+        ChoiceHeading { x: 18px; y: 17px; text: "Request permission"; }
+
+        permissions := RadioGroup {
+            x: 18px; y: 51px;
+            width: parent.width - 36px;
+            height: self.preferred-height;
+            label: "Next request";
+            selected-value: "chat";
+            orientation: SelectionOrientation.horizontal;
+            options: [
+                { key: "chat", label: "Chat" },
+                { key: "read", label: "Read" },
+                { key: "edit", label: "Edit" },
+            ];
+        }
+
+        ChoiceCaption {
+            x: 18px; y: 120px;
+            width: parent.width - 36px;
+            text: root.permission == "edit" ? "Edit can inspect and amend the working copy."
+                : root.permission == "read" ? "Read can inspect the working copy."
+                : "Chat can reply without opening the file.";
+        }
+
+        Rectangle { x: 18px; y: 151px; width: parent.width - 36px; height: 1px; background: #d8dce8; }
+
+        ChoiceHeading { x: 18px; y: 166px; text: "Display setting"; }
+
+        line-numbers := ToggleButton {
+            x: 18px; y: 200px;
+            width: self.preferred-width;
+            height: self.preferred-height;
+            text: "Show line numbers";
+            emphasized: true;
+        }
+
+        Rectangle { x: 18px; y: 250px; width: parent.width - 36px; height: 1px; background: #d8dce8; }
+
+        ChoiceCaption {
+            x: 18px; y: 266px;
+            width: parent.width - 36px;
+            text: "Ask the local handler to inspect and add a note.";
+        }
+
+        send := Button {
+            x: 18px; y: 291px;
+            width: self.preferred-width;
+            height: self.preferred-height;
+            variant: ButtonVariant.accent;
+            text: "Send sample request";
+            activated => { root.request-sent(); }
+        }
+
+        Rectangle {
+            x: 18px; y: 339px;
+            width: parent.width - 36px;
+            height: 76px;
+            border-radius: 7px;
+            background: #e9eef9;
+
+            Text {
+                x: 12px; y: 9px;
+                text: root.receipt-title;
+                font-size: 14px;
+                font-weight: 650;
+                color: #202638;
+            }
+            ChoiceCaption {
+                x: 12px; y: 32px;
+                width: parent.width - 24px;
+                height: parent.height - self.y - 7px;
+                text: root.receipt-detail;
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    ChoiceCaption {
+        x: 20px; y: 557px;
+        text: "Tab moves between controls  ·  Arrow keys move within a group  ·  Space or Enter activates";
+    }
+}

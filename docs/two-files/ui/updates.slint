@@ -1,0 +1,232 @@
+import { Button, ButtonVariant, Collection, CollectionIntent, ListView, ListViewRow, ProgressBar } from "@chrovelleaf";
+import { LessonHeader } from "lesson.slint";
+
+export { Collection, ListViewRow }
+
+export component UpdatesWindow inherits Window {
+    title: "Fieldnotes · Live updates";
+    width: 880px;
+    height: 600px;
+    background: #f3f4f8;
+
+    in property <Collection> document-lines;
+    in property <float> progress;
+    in property <string> percent-text: "0%";
+    in property <string> status;
+    in property <bool> running;
+    in property <bool> complete;
+    in property <int> visual-writes;
+    in property <int> label-writes;
+    in property <int> status-writes;
+    out property <int> realized-rows: lines.realized-count;
+    out property <int> first-realized: lines.first-realized;
+    callback pause-requested();
+    callback restart-requested();
+
+    public function reveal-line(index: int) { lines.scroll-to(index); }
+
+    private property <color> ink: #202638;
+    private property <color> muted: #51596d;
+    private property <color> line: #d8dce8;
+
+    LessonHeader {
+        x: 0px; y: 0px;
+        width: parent.width;
+        height: 84px;
+        title: "Live updates";
+        subtitle: "Track progress while browsing a long document.";
+    }
+
+    Rectangle {
+        x: 20px; y: 104px;
+        width: parent.width - 40px;
+        height: 186px;
+        background: white;
+        border-radius: 10px;
+        border-width: 1px;
+        border-color: root.line;
+
+        Text {
+            x: 18px; y: 15px;
+            text: "Indexing a document";
+            font-size: 20px;
+            font-weight: 700;
+            color: root.ink;
+        }
+        Text {
+            x: 18px; y: 49px;
+            text: "The bar takes fractional values. The label changes at whole percentages.";
+            font-size: 13px;
+            color: root.muted;
+        }
+        Text {
+            x: parent.width - self.width - 18px; y: 19px;
+            text: root.percent-text;
+            font-size: 20px;
+            font-weight: 700;
+            color: root.ink;
+            accessible-role: none;
+        }
+        ProgressBar {
+            x: 18px; y: 76px;
+            width: parent.width - 36px;
+            height: self.preferred-height;
+            accessibility-label: "Document indexing progress";
+            value: root.progress;
+            value-text: root.percent-text;
+        }
+        Button {
+            x: 18px; y: 127px;
+            width: 100px;
+            height: self.preferred-height;
+            text: root.running ? "Pause" : "Resume";
+            variant: ButtonVariant.accent;
+            enabled: !root.complete;
+            activated => { root.pause-requested(); }
+        }
+        Button {
+            x: 128px; y: 127px;
+            width: 94px;
+            height: self.preferred-height;
+            text: "Restart";
+            variant: ButtonVariant.secondary;
+            activated => { root.restart-requested(); }
+        }
+        // Expose one polite announcement node. The percentage remains available on the bar.
+        Rectangle {
+            x: 242px; y: 129px;
+            width: parent.width - 260px;
+            height: 34px;
+            border-radius: 6px;
+            background: #f3f4f8;
+            accessible-role: text;
+            accessible-label: root.status;
+            accessible-live-region: polite;
+
+            Text {
+                x: 10px;
+                width: parent.width - 20px;
+                height: parent.height;
+                vertical-alignment: center;
+                text: root.status;
+                color: root.ink;
+                font-size: 13px;
+                accessible-role: none;
+            }
+        }
+    }
+
+    Rectangle {
+        x: 20px; y: 308px;
+        width: parent.width - 358px;
+        height: parent.height - 328px;
+        background: white;
+        border-radius: 10px;
+        border-width: 1px;
+        border-color: root.line;
+
+        Text {
+            x: 16px; y: 13px;
+            text: "Document lines";
+            font-weight: 700;
+            font-size: 16px;
+            color: root.ink;
+        }
+        Text {
+            x: 16px; y: 41px;
+            text: "Scroll or use the arrow keys to browse the preview.";
+            font-size: 12px;
+            color: root.muted;
+        }
+        lines := ListView {
+            x: 16px; y: 64px;
+            width: parent.width - 32px;
+            height: parent.height - 80px;
+            accessible-name: "Document lines";
+            collection: root.document-lines;
+            show-scroll-indicator: true;
+            focused-index: root.line-focus;
+            item-event(event) => {
+                let last = root.document-lines.rows.length - 1;
+                let current = max(0, root.line-focus);
+                let next = event.intent == CollectionIntent.first ? 0
+                    : event.intent == CollectionIntent.last ? last
+                    : event.intent == CollectionIntent.next ? current + 1
+                    : event.intent == CollectionIntent.previous ? current - 1
+                    : event.intent == CollectionIntent.page-down ? current + event.page-size
+                    : event.intent == CollectionIntent.page-up ? current - event.page-size
+                    : event.intent == CollectionIntent.enter-view ? current
+                    : event.intent == CollectionIntent.pointer-down ? event.index : -2;
+                if (next == -2) { return false; }
+                root.line-focus = min(last, max(0, next));
+                return true;
+            }
+        }
+    }
+
+    private property <int> line-focus: -1;
+
+    Rectangle {
+        x: parent.width - 322px; y: 308px;
+        width: 302px;
+        height: parent.height - 328px;
+        background: white;
+        border-radius: 10px;
+        border-width: 1px;
+        border-color: root.line;
+
+        Text {
+            x: 16px; y: 13px;
+            text: "Work performed";
+            font-size: 16px;
+            font-weight: 700;
+            color: root.ink;
+        }
+        for row[i] in [
+            { name: "Fractional values", count: root.visual-writes },
+            { name: "Whole-percent labels", count: root.label-writes },
+            { name: "Status messages", count: root.status-writes }
+        ]: Rectangle {
+            x: 16px; y: 43px + i * 22px;
+            width: parent.width - 32px;
+            height: 22px;
+            Text { x: 0px; text: row.name; color: root.ink; font-size: 14px; }
+            Text {
+                x: parent.width - self.width;
+                text: row.count;
+                color: #284bb4;
+                font-size: 14px;
+                font-weight: 700;
+            }
+        }
+        Text {
+            x: 16px; y: 113px;
+            width: parent.width - 32px;
+            text: "Host property writes since opening, sampled when the status changes.";
+            wrap: word-wrap;
+            font-size: 12px;
+            color: root.muted;
+        }
+        Rectangle {
+            x: 16px; y: 160px;
+            width: parent.width - 32px;
+            height: 1px;
+            background: root.line;
+        }
+        Text {
+            x: 16px; y: 172px;
+            text: "Preview slots  \{root.realized-rows} / \{root.document-lines.rows.length}";
+            font-size: 14px;
+            font-weight: 650;
+            color: root.ink;
+        }
+        Text {
+            x: 16px; y: 200px;
+            width: parent.width - 32px;
+            text: "The list lays out a small viewport and scroll buffer from one stable model.";
+            wrap: word-wrap;
+            font-size: 12px;
+            color: root.muted;
+        }
+    }
+}

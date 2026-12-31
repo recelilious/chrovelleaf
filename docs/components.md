@@ -7,6 +7,8 @@ All family API links open packaged Markdown. The family commands below run from 
 
 [Build the packaged two-file editor](two-files/README.md) · [Resize a pane with Splitter](splitter.md) · [Coordinate the tree, tabs and edit target](editor-integration.md)
 
+[Keep progress and text updates independent](two-files/updates.md) · [Choose controls for views and permissions](two-files/choices.md)
+
 [Highlight search hits, mask input and show scroll position](editor-c03-c05.md) · [ScrollIndicator geometry and usage](scroll-indicator.md)
 
 | I want to… | Component families |

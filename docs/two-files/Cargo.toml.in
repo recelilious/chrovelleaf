@@ -3,6 +3,15 @@ name = "chrovelleaf-two-files"
 version = "0.1.0"
 edition = "2021"
 publish = false
+default-run = "chrovelleaf-two-files"
+
+[features]
+editor-lab = []
+
+[[bin]]
+name = "editor-lab"
+path = "src/lab.rs"
+required-features = ["editor-lab"]
 
 [dependencies]
 chrovelleaf = { path = "../..", default-features = false }

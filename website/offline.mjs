@@ -69,7 +69,9 @@ function render(file) {
   documents.set(file,{title:title || file,html:serialize(root)});
 }
 
-const start = ['docs/two-files/README.md','docs/editor-integration.md','docs/splitter.md','docs/build.md','docs/components.md'];
+const exercises = ['docs/two-files/updates.md','docs/two-files/choices.md'];
+const start = ['docs/two-files/README.md',...exercises.filter(file=>Object.hasOwn(inventory,file)),
+  'docs/editor-integration.md','docs/splitter.md','docs/build.md','docs/components.md'];
 for (const file of new Set([...start,...Object.keys(inventory).filter(f=>f.endsWith('.md')).sort()])) render(file);
 for (const file of Object.keys(inventory)) {
   if (file.startsWith('docs/two-files/') && !/\.(md|png)$/.test(file)) sources.add(file);

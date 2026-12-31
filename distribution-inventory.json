@@ -426,6 +426,74 @@
         "chrovelleaf"
       ]
     },
+    "docs/two-files/updates.png": {
+      "kind": "binary-data",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "binarySha256": "345e4b3bf7277b46b242c178603d1970fc86457cbbca719248e797be429b37cb"
+    },
+    "docs/two-files/choices.png": {
+      "kind": "binary-data",
+      "origins": [
+        "chrovelleaf"
+      ],
+      "binarySha256": "371afa1ce2d9f6ba312eadecc2ef4ef981cdb67f7b74cd50ec02f215b24de51e"
+    },
+    "docs/two-files/src/lab.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/two-files/src/updates.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/two-files/src/choices.rs": {
+      "kind": "rust",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/two-files/ui/lab.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/two-files/ui/lesson.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/two-files/ui/updates.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/two-files/ui/choices.slint": {
+      "kind": "slint",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/two-files/updates.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
+    "docs/two-files/choices.md": {
+      "kind": "documentation",
+      "origins": [
+        "chrovelleaf"
+      ]
+    },
     "docs/two-files/README.md": {
       "kind": "documentation",
       "origins": [

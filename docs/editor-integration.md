@@ -28,6 +28,8 @@ When documenting a screen, include the dependency version, what the controls do,
 
 ## Choose controls by what changes · D03
 
+[Try Control choices](two-files/choices.md) to change the document, view, permission and line numbers independently, then inspect a local request using the keyboard.
+
 | User action | Starting point |
 | --- | --- |
 | View the same files as a grid or a list | `SegmentedControl` |
@@ -51,6 +53,8 @@ Bind the radio group's `selected-value` to the request draft. Test the complete 
 **A03. Mount docked Windows clients before showing them.** When using a native child window for a docked tool, acquire its handle while hidden, attach it to the parent, apply the final client rectangle calculated from the current layout, then show it. Retain the previous page key until the replacement is ready. Check the first visible rectangle and active window during cold open, repeat open, undock and redock, including reduced motion. Chrovelleaf controls can be used in those windows while their creation, parenting and activation remain application responsibilities. [Windows host integration](windows-host.md)
 
 ## Measure high-frequency updates · P01
+
+[Try Live updates](two-files/updates.md) to compare the number of fractional values, label changes and milestone messages in the same run. Scroll halfway through 14,600 lines and inspect how many rows the list realizes.
 
 Keep stable collection models and update the changed rows when possible. Budget text layout to the visible range plus overscan, preserve the scroll anchor as content grows and record how much text reaches the layout engine on each edit. Clipping a rectangle still allows its child to lay out a full document. Large editors should measure the cost of shaping and wrapping as well as paint.
 

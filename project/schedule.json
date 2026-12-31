@@ -349,6 +349,8 @@
   },
   "project": "https://github.com/users/recelilious/projects/1/views/1",
   "chats": [
+    {"alias": "lesson-updates", "parent": "root", "model": "gpt-6.2-sol", "effort": "high"},
+    {"alias": "lesson-choices", "parent": "root", "model": "gpt-6.2-sol", "effort": "high"},
     {"alias": "tail-check", "parent": "root", "model": "gpt-6.1-sol", "effort": "medium"},
     {"alias": "consumer-tree", "parent": "root", "model": "gpt-6.2-sol", "effort": "medium"},
     {"alias": "consumer-search", "parent": "root", "model": "gpt-6.2-sol", "effort": "high"},
@@ -667,6 +669,42 @@
     }
   ],
   "tasks": [
+    {
+      "id": "lesson-updates",
+      "issue": 778,
+      "title": "Demonstrate high-frequency progress with bounded text layout",
+      "owner": "lesson-updates",
+      "branch": "codex/v012-editor-lessons",
+      "pr": null,
+      "needs": ["editor-native-consumer"],
+      "status": "in-progress",
+      "acceptance": "Keep the model stable and the visible text bounded. Check independent visual, integer and live-region updates with fixed samples and a paused clock.",
+      "resume": "Implement the opt-in Fieldnotes updates exercise."
+    },
+    {
+      "id": "lesson-choices",
+      "issue": 779,
+      "title": "Teach document, view, permission and toggle choices in one screen",
+      "owner": "lesson-choices",
+      "branch": "codex/v012-editor-lessons",
+      "pr": null,
+      "needs": ["editor-tutorial"],
+      "status": "in-progress",
+      "acceptance": "Exercise the keyboard paths and assert the file, version, independent toggle and permission seen by the fake handler.",
+      "resume": "Implement the opt-in Fieldnotes choices exercise."
+    },
+    {
+      "id": "editor-lab-delivery",
+      "issue": 780,
+      "title": "Deliver both Fieldnotes exercises in the native package and reader",
+      "owner": "root",
+      "branch": "codex/v012-editor-lessons",
+      "pr": null,
+      "needs": ["lesson-updates", "lesson-choices"],
+      "status": "in-progress",
+      "acceptance": "Preserve default runtime paths. Verify the packaged examples and user guides with shortcuts, counterexamples, native captures and pinned S2 sources.",
+      "resume": "Integrate both optional exercises, run focused checks, then test the extracted package and offline reader."
+    },
     {
       "id": "editor-redraw-tail",
       "issue": 776,

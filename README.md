@@ -76,6 +76,7 @@ All six 0.1.0 downstream applications rendered 20 pages, mounted 136 visual cont
 | --- | --- |
 | Find a control or try its example | [136 visual controls and the Collection data model](docs/components.md) |
 | Build a two-file editor | [Runnable tutorial with screenshots](docs/two-files/README.md) · [Keep the tree, tabs and editor in sync](docs/editor-integration.md) |
+| Try the 0.1.2 development examples | [Update a long document efficiently](docs/two-files/updates.md) · [Choose controls for views and permissions](docs/two-files/choices.md) |
 | Resize a sidebar or footer | [Splitter input, cancellation and limits](docs/splitter.md) |
 | Follow the OS theme or accessibility preferences | [Native host preferences](docs/preferences.md) |
 | Localize dates and resolve time zones | [Date locale guide](docs/date-locale.md) |

@@ -47,6 +47,9 @@ for (const name of ['TreeView','Tabs','TabPanel','SegmentedControl','RadioGroup'
   assert(tasks?.includes('components/'+name+'/') && files.has(prefix+'components/'+name+'/'), name+' task entry');
 }
 assert(tasks.includes(source+'docs/menus.md#asynchronous-results'));
+for (const lesson of ['updates', 'choices']) {
+  assert(tasks.includes('/blob/main/docs/two-files/'+lesson+'.md'), lesson+' development task');
+}
 for (const id of anchors.downloadAliases)
   assert(html('guides/first-window/').includes('id="'+id+'"'), id);
 for (const id of [...anchors.upgradeAliases, anchors.upgrade])
