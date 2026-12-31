@@ -5047,6 +5047,13 @@
   ],
   "reviews": [
     {
+      "alias": "focus_source",
+      "parent": "root",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "issues": [789]
+    },
+    {
       "alias": "tab_source_review",
       "parent": "root",
       "model": "gpt-6.1-sol",

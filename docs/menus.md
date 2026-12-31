@@ -154,6 +154,8 @@ The fixture sends keys to a ComboBox on Slint's offscreen software backend. It c
 
 ## Row models and layout
 
+For an inline `Autocomplete`, distinguish the filtered rows, `trigger-focused` (the editor) and `focused-key` (the highlighted result). One visible match alone does not guarantee that Enter will run it. Set `presented` to the dialog's `open` state when the editor stays mounted across dismissals. Keep the same row keys when refreshing the same results. [Focus after an interruption](menus-contract.md#inline-suggestion-focus-across-interruptions)
+
 Import `MenuTriggerMode` to opt a command `MenuTrigger` into `trigger-mode: MenuTriggerMode.context-menu;` or `trigger-mode: MenuTriggerMode.long-press;`. Context menus open at the secondary release point or at the center of the focused trigger with Shift+F10 or the Menu key. Long-press menus open after a 500 ms hold or with Alt+Down, Alt+Up, Alt+Enter or Alt+Space. Ordinary press is the default.
 
 Opening an ordinary or context menu with the pointer starts without a highlighted row. Tab and Shift+Tab keep focus inside the command popup. If you reopen it while it is fading out, either Tab direction returns to the previous row. You can also point to a row to resume navigation. Enter cannot activate a row before recovery. Press Escape to close the current menu level. Picker and editable popups have their own Tab behavior. [Focus behavior](menus-contract.md#root-menu-focus-on-reopening) · [Test results and known differences](https://github.com/recelilious/chrovelleaf/blob/main/docs/menus-verification.md#root-menu-reopening-and-focus-ownership)

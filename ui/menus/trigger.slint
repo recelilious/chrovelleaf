@@ -13,6 +13,7 @@ import { ActionMenuSize, ComboBoxOpenMode, MenuClosePolicy, MenuLabelPosition, M
 
 struct CapturedMenuRelease { level: int, key: string, x: length, y: length, dismiss-miss: bool }
 struct MenuDragPosition { level: int, key: string, x: length, y: length, branches-only: bool }
+struct SuspendedSuggestion { key: string, query: string }
 
 global MenuViewportState {
     in-out property <OverlayAnchor> bounds;
@@ -112,6 +113,12 @@ export component MenuTrigger inherits MenuStyle {
     private property <int> focus-level;
     private property <string> focus-key;
     private property <bool> focus-pending;
+    // Only watch the filtered row while focus is away from an active suggestion.
+    private property <SuspendedSuggestion> suspended;
+    private property <bool> stale-suggestion: self.suspended.key != "" && (
+        !self.inline || !self.enabled || !self.visible || !self.presented
+        || self.query != self.suspended.query || !self.valid-suggestion(self.suspended.key));
+    changed stale-suggestion => { if (root.stale-suggestion) { root.suspended = {}; } }
     private property <MenuMovement> opening-move: MenuMovement.keep;
     private property <bool> pointer-panel-on-open;
     private property <bool> interrupted-pointer-open;
@@ -442,6 +449,13 @@ export component MenuTrigger inherits MenuStyle {
             if (leave-window-focus && root.reduced-motion) { root.close-menu(false, false); }
             else { root.close-with-focus-restoration(menu-owns-focus, false); }
         }
+    }
+
+    pure function valid-suggestion(key: string) -> bool {
+        let index = MenuLogic.index-of(suggestions.displayed, key);
+        if (index < 0) { return false; }
+        let row = suggestions.displayed[index];
+        return row.enabled && row.kind != MenuRowKind.section;
     }
 
     pure function valid-branch(key: string, parent-key: string) -> bool {
@@ -845,7 +859,18 @@ export component MenuTrigger inherits MenuStyle {
             changed has-focus => {
                 if (self.has-focus && root.open-mode == ComboBoxOpenMode.focus) { root.open-with(MenuMovement.keep, false); }
                 if (!self.has-focus && root.editable && root.open) { root.input-blur-pending = true; }
-                if (!self.has-focus && root.inline) { suggestions.clear-highlight(); }
+                if (root.inline && !self.has-focus) {
+                    if (root.enabled && root.visible && root.presented && suggestions.focused-key != "") {
+                        root.suspended = { key: suggestions.focused-key, query: root.query };
+                    }
+                    suggestions.clear-highlight();
+                } else if (self.has-focus && root.suspended.key != "") {
+                    // MenuMovement.keep would fall back to the first row if the old key disappeared.
+                    if (suggestions.focused-key == "" && !root.stale-suggestion) {
+                        suggestions.focused-key = root.suspended.key;
+                    }
+                    root.suspended = {};
+                }
             }
         }
 

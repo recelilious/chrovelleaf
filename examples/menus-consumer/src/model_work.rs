@@ -419,6 +419,91 @@ async fn selection_contract(ui: &AsyncLoadingWindow, inline: bool, custom: bool)
         "removedKey": key_to_remove.as_str()})
 }
 
+pub fn inline_refocus() -> Result<(), PlatformError> {
+    use slint::platform::WindowEvent::WindowActiveChanged;
+    let ui = AsyncLoadingWindow::new()?;
+    install_menu_logic(ui.global::<MenuLogic>());
+    ui.set_inline_mode(true);
+    ui.set_isolate_model(true);
+    ui.set_auto_first(true);
+    let weak = ui.as_weak();
+    slint::spawn_local(async move {
+        let ui = weak.upgrade().unwrap();
+        let window = ui.window();
+        let access = Rc::new(Access::default());
+        let model = dataset(2048, &access);
+        let last = model.row_count() - 1;
+        let option = MenuRow {
+            key: "focus".into(),
+            label: "Zen mode".into(),
+            enabled: true,
+            ..Default::default()
+        };
+        model.rows.set_row_data(last, option.clone());
+        ui.set_rows(ModelRc::from(model.clone()));
+        let actions = Rc::new(RefCell::new(Vec::new()));
+        ui.on_action({
+            let actions = actions.clone();
+            move |key| actions.borrow_mut().push(key.to_string())
+        });
+        wait(100).await;
+        window.dispatch_event(WindowActiveChanged(true));
+        ui.invoke_focus_input();
+        for c in ["z", "e", "n"] {
+            key(window, c, None);
+        }
+        wait(25).await;
+        assert_eq!(ui.get_query(), "zen");
+        assert_eq!(ui.get_focused_key(), "focus");
+        access.data.set(0);
+        for case in ["unchanged", "disabled", "replaced", "query", "dismissed"] {
+            if case != "unchanged" {
+                ui.invoke_set_control_query("zen".into());
+                model.rows.set_row_data(last, option.clone());
+                wait(20).await;
+                key(window, Key::DownArrow, None);
+                assert_eq!(ui.get_focused_key(), "focus");
+            }
+            window.dispatch_event(WindowActiveChanged(false));
+            wait(20).await;
+            assert!(!ui.get_input_focused());
+            assert!(ui.get_focused_key().is_empty());
+            let mut row = option.clone();
+            match case {
+                "disabled" => {
+                    row.enabled = false;
+                    model.rows.set_row_data(last, row);
+                }
+                "replaced" => {
+                    row.key = "other".into();
+                    model.rows.set_row_data(last, row);
+                }
+                "query" => ui.invoke_set_control_query("ze".into()),
+                "dismissed" => ui.set_panel_visible(false),
+                _ => {}
+            }
+            wait(20).await;
+            ui.set_panel_visible(true);
+            window.dispatch_event(WindowActiveChanged(true));
+            ui.invoke_focus_input();
+            wait(20).await;
+            assert!(ui.get_input_focused());
+            if case == "unchanged" {
+                assert_eq!(ui.get_focused_key(), "focus");
+                assert_eq!(access.data.get(), 0, "focus must reuse the filtered model");
+            } else {
+                assert!(ui.get_focused_key().is_empty(), "{case}");
+            }
+            key(window, Key::Return, None);
+            assert_eq!(*actions.borrow(), ["focus"], "{case}");
+        }
+        println!("Inline refocus passed with no source reads on unchanged results");
+        slint::quit_event_loop().unwrap();
+    })
+    .unwrap();
+    ui.run()
+}
+
 pub fn run(directory: PathBuf, frameless: bool) -> Result<(), PlatformError> {
     let ui = AsyncLoadingWindow::new()?;
     ui.set_isolate_model(true);

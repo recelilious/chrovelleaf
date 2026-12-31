@@ -4,6 +4,7 @@ import { Autocomplete, ChrovelleafTheme, ComboBox, MenuLoadingState, MenuRow } f
 export component AsyncLoadingWindow inherits Window {
     in property <[MenuRow]> rows;
     in property <bool> inline-mode;
+    in property <bool> auto-first;
     in property <bool> frameless;
     in property <bool> control-visible: true;
     in property <bool> control-enabled: true;
@@ -89,7 +90,7 @@ export component AsyncLoadingWindow inherits Window {
                     loading-state: root.inline-mode ? root.load-state : MenuLoadingState.idle;
                     has-more: root.inline-mode && root.has-more;
                     load-generation: root.load-generation;
-                    disable-auto-focus-first: true;
+                    disable-auto-focus-first: !root.auto-first;
                     reduced-motion: true;
                     edited(query) => { root.edited(query); }
                     action(key) => { root.action(key); }
