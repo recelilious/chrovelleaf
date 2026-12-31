@@ -113,6 +113,8 @@ Click **Save**, or focus the button with Tab and press Space. Its label changes 
 
 [Run the two-file editor](two-files/README.md) from this package. Move keyboard focus to the other file, activate it, then let the host change the active document. After each step, predict which buffer will receive the next edit. The [integration guide](editor-integration.md) explains why the file tree, tabs, editor and permission controls have different state.
 
+Use the same prepared project for two optional exercises. [Live updates](two-files/updates.md) counts progress, label and status writes against a 14,600-line preview. [Control choices](two-files/choices.md) lets you send a local sample request and inspect what the host actually received.
+
 The [component index](components.md) links to all 21 family APIs locally. Read the Markdown, source and screenshots offline. Cargo needs a populated dependency cache and an installed toolchain for an offline build. The family comparison programs, raw measurements and upstream sources live in the linked repositories.
 
 ## Use the release archive

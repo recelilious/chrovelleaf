@@ -28,6 +28,15 @@ cargo run --locked
 
 For offline use, run `cargo fetch --locked` in the prepared application while connected. Then use `cargo run --locked --offline` with the same Cargo cache and installed toolchain. Reading this guide, its screenshots, the [API index](../components.md) and all the code requires no network access. See the [quick start](../build.md) for toolchain setup and platform support.
 
+## Try the editor lab
+
+These optional exercises ship with the 0.1.2 development sources. From the same `target/two-files` directory, pick one command. Closing the window ends the exercise. Plain `cargo run --locked` still opens the two-file editor.
+
+| What do you want to learn? | Run in the prepared project |
+| --- | --- |
+| [How often should progress, text and announcements change?](updates.md) | `cargo run --locked --features editor-lab --bin editor-lab -- updates` |
+| [Which control should change the next request?](choices.md) | `cargo run --locked --features editor-lab --bin editor-lab -- choices` |
+
 ## Follow the next edit
 
 ### 1. Edit the active file

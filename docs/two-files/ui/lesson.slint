@@ -1,0 +1,29 @@
+export component LessonHeader inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle;
+    background: #23304a;
+
+    Text {
+        x: 24px; y: 11px;
+        text: root.title;
+        font-size: 25px;
+        font-weight: 700;
+        color: white;
+        accessible-role: text;
+    }
+    Text {
+        x: 24px; y: 48px;
+        text: root.subtitle;
+        font-size: 14px;
+        color: #d5def0;
+    }
+    Text {
+        x: parent.width - self.width - 24px;
+        height: parent.height;
+        vertical-alignment: center;
+        text: "Fieldnotes";
+        font-size: 16px;
+        font-weight: 600;
+        color: #b8c8ed;
+    }
+}

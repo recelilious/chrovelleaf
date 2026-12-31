@@ -59,7 +59,8 @@ test('all family APIs and the editor lesson resolve inside the stock package', (
   const docs = [...index.matchAll(/\[Family API\]\(([^)#]+)(?:#[^)]*)?\)/g)].map(m => m[1]);
   assert.deepEqual(docs.sort(), Object.values(json('project/component-index.json').families)
     .map(family => family.api.split('#')[0]).sort());
-  for (const guide of [...docs, 'two-files/README.md', 'editor-integration.md', 'splitter.md']) {
+  for (const guide of [...docs, 'two-files/README.md', 'two-files/updates.md', 'two-files/choices.md',
+    'editor-integration.md', 'splitter.md']) {
     assert.ok(index.includes('](' + guide), guide);
     assert.equal(files['docs/' + guide]?.kind, 'documentation', guide);
     assert.ok(!files['docs/' + guide].optional, guide);
@@ -99,6 +100,8 @@ function fullWaveFixture(t) {
   put('ui/internal/glyph.slint', 'export component NativeControl {}\nexport struct Context {}');
   put('docs/build.md', '# Build');
   put('docs/two-files/README.md', '# Editor');
+  put('docs/two-files/updates.md', '# Live updates');
+  put('docs/two-files/choices.md', '# Control choices');
   put('docs/editor-integration.md', '# State');
   put('docs/splitter.md', '# Splitter');
   put('docs/editor-c03-c05.md', '# Editor integration contract');
