@@ -15,7 +15,15 @@
       "publishedAt": "2026-12-31T06:57:49Z",
       "remoteTagCreated": true,
       "registryUpload": false,
-      "downloadedAssetsVerified": 4
+      "downloadedAssetsVerified": 4,
+      "documentation": {
+        "source": "e71c889527492315c53f56d0f65306405fb4532d",
+        "pages": "f1a6f53fc4778aa58a8d005399d9717a01a6fbb6",
+        "wiki": "2495fa4219cdaea6d450eeaf0f14c8e41b524e23",
+        "verifiedFiles": 48,
+        "verifiedWikiFiles": 5,
+        "tutorialsBuilt": 2
+      }
     },
     "candidate": {
       "version": "0.1.2",
@@ -744,11 +752,11 @@
       "title": "Update the 0.1.2 tutorials and Wiki",
       "owner": "release-lessons",
       "branch": "codex/v012-publish",
-      "pr": null,
+      "pr": 788,
       "needs": ["candidate-012"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Use the published archive, checksum and evidence across the tutorial sources. Keep the site links and native examples usable.",
-      "resume": "Refresh the five source pages and check generated versions."
+      "resume": "PR #788 updated both tutorials and the five Wiki files from e71c8895. See docs/release-012.md#publication-checks."
     },
     {
       "id": "release-012-publish",
@@ -756,11 +764,11 @@
       "title": "Publish 0.1.2 on GitHub and update documentation",
       "owner": "root",
       "branch": "codex/v012-publish",
-      "pr": null,
+      "pr": 788,
       "needs": ["candidate-012", "release-012-lessons"],
-      "status": "in-progress",
+      "status": "done",
       "acceptance": "Verify the tag at the accepted revision, exactly four matching public files, the main README and deployed site. Keep the 0.1.1 handoff intact.",
-      "resume": "Publish the accepted GitHub release and verify its public artifacts and documentation."
+      "resume": "PR #788 documents the GitHub release at ea24688c and verifies public downloads and Pages. Keep crates.io unpublished. See docs/release-012.md#publication-checks."
     },
     {
       "id": "candidate-controls",

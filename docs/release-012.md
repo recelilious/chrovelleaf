@@ -79,4 +79,6 @@ Two fresh Windows stock processes used the packaged dialog example with this def
 
 GitHub marked the release as stable and Latest. All four anonymous downloads matched the frozen hashes, including the embedded archive and audit. The extended kit matched all 49 manifest entries. The [first-window guide](https://recelilious.github.io/chrovelleaf/guides/first-window/) uses a local Cargo path. Some files inside the frozen archive retain development-stage wording.
 
+The [Pages deployment](https://github.com/recelilious/chrovelleaf/commit/f1a6f53fc4778aa58a8d005399d9717a01a6fbb6) used [the updated guides](https://github.com/recelilious/chrovelleaf/commit/e71c889527492315c53f56d0f65306405fb4532d). All 48 sampled public files and all five [Wiki files](https://github.com/recelilious/chrovelleaf/wiki) matched their local sources. Both tutorial applications built with Rust 1.95.0 using the public archive. Local site checks covered 144 pages, 8,821 references and all 137 interactive examples.
+
 Physical Linux desktops, macOS runtime behavior, mixed-monitor DPI transitions and hardware latency remain outside the current evidence.
