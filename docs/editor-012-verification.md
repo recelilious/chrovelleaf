@@ -78,3 +78,26 @@ node tools/check-release-api.mjs --baseline 0e41f219
 ```
 
 The editor copy and application traces stay local. New Linux, macOS, hardware touch and pen, mixed-monitor DPI transitions, spoken screen-reader feedback and GPU checks remain outstanding. No network model or user credentials were needed.
+
+## Fieldnotes editor lab
+
+[PR #781](https://github.com/recelilious/chrovelleaf/pull/781) adds two optional exercises to the [packaged project](two-files/README.md#run-it). The 231-file development archive at `ea24688ced05591c19244416e13b993367db663d` passed the package audit. Its SHA-256 is `3eeafd1eb8893438dac94f2fe31e2fc4913013c4af9e25154157af666353bf0a`. The frozen 0.1.1 handoff is separate.
+
+On Windows 11 x64, extract the archive into a fresh directory and follow the preparation steps. Use the locked Cargo cache, Slint 1.19.1 and winit 0.30.13 with software rendering. Run these checks sequentially from `target/two-files` with fresh output paths.
+
+```sh
+cargo tree --locked --offline -i chrovelleaf
+cargo build --locked --offline --features editor-lab --bins
+cargo run --locked --offline --features editor-lab --bin editor-lab -- updates --verify updates-check
+cargo run --locked --offline --features editor-lab --bin editor-lab -- choices --verify choices-check
+cargo run --locked --offline -- --verify original-check
+```
+
+| Exercise | Observed result |
+| --- | --- |
+| [Live updates](two-files/updates.md) | The fixed 8-second clock yielded 500 fractional writes, 100 integer labels and 3 status messages. Pause, resume, restart and completion passed. The 14,600-row model needed 7 realized slots at the midpoint and 14 reads through capture. The remaining 250 synchronous progress steps made no additional model reads before returning to the event loop. |
+| [Control choices](two-files/choices.md) | Slint key events selected `theme.txt`, Changes, Read and line numbers. No request ran before Enter. One Read receipt denied the edit. Direct callback checks covered Chat and two Edit requests with one append, preserving the saved version and the other file. |
+| Default editor | The command without the feature selected the original binary. The edit target, keyboard focus, background switch and request checks passed. All three existing captures and both exercise captures matched the packaged PNGs byte for byte at 1×. |
+| Offline and agent guides | The unpacked reader included both exercises, all five images and their sources. Its 78 sections passed 355 internal link checks. The generated `llms.txt` linked both development guides separately from the public release. |
+
+Library code, default editor sources and dependency locks stayed unchanged. Counts describe work in this example. This check did not repeat frame timing benchmarks, measure spoken output, test a GPU or run the new exercises on Linux or macOS.
